@@ -97,7 +97,7 @@ const DIM_BY_CODE: Record<number, RoleSortDim> = {
 export function sortCodeToDimDir(code: number): { dim: RoleSortDim; dir: SortDir } | null {
   const dim = DIM_BY_CODE[code];
   if (!dim) return null;
-  const ascCodes = new Set([2, 4, 6, 8, 10]);
+  const ascCodes = new Set([2, 4, 6, 7, 10]);
   return { dim, dir: ascCodes.has(code) ? "asc" : "desc" };
 }
 

@@ -21,7 +21,16 @@ import {
 import {
   autoSelectQiwu, listQiwuProps, settleQiwuSacrifice, totemSelectLimit,
 } from "../../src/core/totem.js";
+import { estateHintFor, type EstateOpResult } from "../../src/core/estate.js";
 import { initGoldAdd } from "../../src/core/settlement.js";
+import { domain } from "../../src/core/events/domain/economy.js";
+import type { EventContext, EventPacket } from "../../src/core/events/types.js";
+import { seqRandom } from "./fixture-helpers.js";
+import lzEstateEvent from "../../src/data/generated/tables/lz_estate_event.json";
+import lzGuardEvent from "../../src/data/generated/tables/lz_guard_event.json";
+import lzPropGet from "../../src/data/generated/tables/lz_prop_get.json";
+import lzTrade from "../../src/data/generated/tables/lz_trade.json";
+import lzEventRate from "../../src/data/generated/tables/lz_event_rate.json";
 import { monthRefresh, createSettlementEvents } from "../../src/core/timeSettlement.js";
 import { windows } from "../../src/ui/windows/economy.registry.js";
 import { addMember, depsWith, newSave } from "./fixture-helpers.js";
@@ -525,3 +534,332 @@ function assignEstateRoleSafe(data: SaveData, deps: ReturnType<typeof stubDeps>)
   if (first !== undefined) assignEstateRole(data, deps, 101, 0, first);
   void row;
 }
+
+// ============================ P1 第二批：经营线领域事件（只追加） ============================
+
+const estateEventRows = lzEstateEvent.rows as Row[];
+const guardEventRows = lzGuardEvent.rows as Row[];
+const tradeRows = lzTrade.rows as Row[];
+const eventRateRows = lzEventRate.rows as Row[];
+void lzPropGet;
+
+function evCtx(data: SaveData, seq: number[], date: { year: number; month: number; day: number }): EventContext {
+  return { data, deps: { config: defaultGameConfig, rng: seqRandom(seq) }, date };
+}
+function gateRate(id: number): number {
+  return num(eventRateRows.find((r) => r.id === id)?.rate);
+}
+void gateRate;
+
+describe("domain registry shape", () => {
+  it("exports line and handlers/appliers for type 2/5/8/11 only", () => {
+    expect(domain.line).toBe("经营线");
+    expect(Object.keys(domain.handlers).sort()).toEqual(["11", "2", "5", "8"]);
+    expect(Object.keys(domain.appliers).sort()).toEqual(["11", "2", "5", "8"]);
+    expect(domain.handlers[15]).toBeUndefined();
+  });
+});
+
+describe("type2 estate: handler hits, gates, and count source", () => {
+  it("handler produces.choice packet without writing count; unknown rate misses", () => {
+    const data = newSave();
+    const id = member(data, 1, { age: 30 });
+    void id;
+    const hit = domain.handlers[2]!(evCtx(data, [0, 0, 0], { year: 1, month: 1, day: 1 }));
+    expect(hit).not.toBeNull();
+    expect(hit!.type).toBe(2);
+    expect(hit!.payload?.requiresPlayerChoice).toBe(true);
+    const row101 = data.chanyInfo.objs["101"];
+    expect(row101 === undefined || num(row101.count) === 0).toBe(true);
+    const missData = newSave();
+    member(missData, 1, { age: 30 });
+    expect(domain.handlers[2]!(evCtx(missData, [0.999, 0.999, 0.999, 0.999, 0.999, 0.999, 0.999], { year: 1, month: 1, day: 1 }))).toBeNull();
+  });
+
+  it("applier success adds count from award, writes life record, refreshes income (original path)", () => {
+    const data = newSave();
+    const targetId = member(data, 1);
+    const row = estateEventRows.find((r) => num(r.kind) === 2 && num(r.rate1) >= 100 && r.award1_s && r.award1_s !== 0 && r.award1_s !== "0")!;
+    const award = String(row.award1_s).split("|").map((s) => parseInt(s, 10));
+    const estateId = award[1] ?? 0;
+    const addCount = award[2] ?? 0;
+    const packet: EventPacket = {
+      type: 2,
+      kind: 2,
+      roleIds: [targetId],
+      payload: {
+        title: "t", body: "b", requiresPlayerChoice: true,
+        options: [{ id: "estate:1", label: "办理", applySpec: { eventId: row.id, kind: 2, answer: 1, rate: num(row.rate1) } }],
+        details: { targetId },
+      },
+    };
+    const res = domain.appliers[2]!(evCtx(data, [0], { year: 1, month: 1, day: 1 }), packet, "estate:1");
+    expect(res.ok).toBe(true);
+    const erow = data.chanyInfo.objs[String(estateId)];
+    expect(erow).toBeDefined();
+    expect(num(erow!.count)).toBe(addCount);
+    expect(String(data.roleInfo4.roleSp[String(targetId)] ?? "")).toContain("|sp4-");
+    const est = estateRows.find((r) => r.id === estateId);
+    expect(data.base.goldAdd).toBe(Math.floor(num(est?.output) * addCount * 1) + num(data.base.duishouAdd));
+  });
+
+  it("applier failure anji branch does not add count", () => {
+    const data = newSave();
+    const targetId = member(data, 1);
+    const row = estateEventRows.find((r) => r.award1_f && r.award1_f !== 0 && String(r.award1_f).startsWith("9|"))!;
+    const parts = String(row.award1_f).split("|").map((s) => parseInt(s, 10));
+    const beforeAnji = num(data.roleInfo1.objs[String(targetId)]?.anji);
+    const packet: EventPacket = {
+      type: 2,
+      roleIds: [targetId],
+      payload: {
+        title: "t", body: "b", requiresPlayerChoice: true,
+        options: [{ id: "estate:1", label: "办理", applySpec: { eventId: row.id, kind: 2, answer: 1, rate: 0 } }],
+        details: { targetId },
+      },
+    };
+    const res = domain.appliers[2]!(evCtx(data, [0], { year: 1, month: 1, day: 1 }), packet, "estate:1");
+    expect(res.ok).toBe(true);
+    expect(num(data.roleInfo1.objs[String(targetId)]?.anji)).toBe(beforeAnji + (parts[2] ?? 0));
+    const erow = data.chanyInfo.objs["101"];
+    expect(erow === undefined || num(erow.count) === 0).toBe(true);
+  });
+
+  it("失败档拿到资源/场所也不重算月收入（原文 initGoldAdd 只在成功分支）", () => {
+    // 原文 WTufashijian5：b.initGoldAdd() 只出现在 d<=f（成功）块末尾一次；
+    // 失败侧三支（9 暗疾 / 2 资源 / 3 场所）都不调用。旧实现失败档也调了一次，
+    // 会让失败档拿到场所后重算 base.goldAdd，与原文不一致。
+    const cases = [
+      { prefix: "2|", label: "资源" },
+      { prefix: "3|", label: "场所" },
+    ];
+    for (const c of cases) {
+      const data = newSave();
+      const targetId = member(data, 1);
+      const row = estateEventRows.find((r) => r.award1_f && r.award1_f !== 0 && String(r.award1_f).startsWith(c.prefix));
+      if (!row) continue; // 真表里该分支没有行时跳过（不伪造行）
+      // 先把月收入固定成一个非零值，任何重算都会让它变化
+      data.base.goldAdd = 777;
+      const packet: EventPacket = {
+        type: 2,
+        roleIds: [targetId],
+        payload: {
+          title: "t", body: "b", requiresPlayerChoice: true,
+          options: [{ id: "estate:1", label: "办理", applySpec: { eventId: row.id, kind: 2, answer: 1, rate: 0 } }],
+          details: { targetId },
+        },
+      };
+      const res = domain.appliers[2]!(evCtx(data, [0], { year: 1, month: 1, day: 1 }), packet, "estate:1");
+      expect(res.ok).toBe(true);
+      expect(data.base.goldAdd).toBe(777);
+    }
+  });
+});
+
+describe("type5 guard: kind gates and appliers", () => {
+  it("kind12/13/14 handlers gate by guard_lv; kind15 never produced", () => {
+    const data = newSave();
+    addMember(data, { jinjie: 5, stamp: 1, xing: "守", ming: "护", age: 30, tianz: 100, embryonic: 0, death: 0 } as never);
+    const hit = domain.handlers[5]!(evCtx(data, [0, 0, 0.5, 0], { year: 1, month: 1, day: 1 }));
+    expect(hit).not.toBeNull();
+    expect(hit!.kind).toBe(12);
+    const low = newSave();
+    addMember(low, { jinjie: 5, stamp: 1, xing: "守", ming: "护", age: 30, tianz: 100, embryonic: 0, death: 0 } as never);
+    low.jzttInfo.lv = 1;
+    const miss = domain.handlers[5]!(evCtx(low, [0.999, 0.9999, 0, 0.999, 0.999, 0.999], { year: 1, month: 1, day: 1 }));
+    expect(miss === null || miss.kind !== 15).toBe(true);
+  });
+
+  it("kind16 applier grants month-exp via checkUpExp without paying", () => {
+    const data = newSave();
+    const targetId = member(data, 1);
+    const before = data.base.gold;
+    const packet: EventPacket = {
+      type: 5, kind: 16, roleIds: [targetId],
+      payload: {
+        title: "拔高修为", body: "b", requiresPlayerChoice: true,
+        options: [{ id: `guard16:${targetId}`, label: "助修为", applySpec: { kind: 16, targetId, num: 2 } }],
+        details: { chosenIds: [targetId] },
+      },
+    };
+    const res = domain.appliers[5]!(evCtx(data, [0], { year: 1, month: 1, day: 1 }), packet, `guard16:${targetId}`);
+    expect(res.ok).toBe(true);
+    expect(data.base.gold).toBe(before);
+  });
+
+  it("kind18 applier reduces anji by full or half-plus roll", () => {
+    const data = newSave();
+    const targetId = addMember(data, { jinjie: 5, stamp: 1, xing: "祛", ming: "疾", age: 30, tianz: 100, anji: 20, embryonic: 0, death: 0 } as never);
+    const packet: EventPacket = {
+      type: 5, kind: 18, roleIds: [targetId],
+      payload: {
+        title: "消除暗疾", body: "b", requiresPlayerChoice: true,
+        options: [{ id: `guard18:${targetId}`, label: "祛疾", applySpec: { kind: 18, targetId, anji: 20 } }],
+        details: { chosenIds: [targetId] },
+      },
+    };
+    const res = domain.appliers[5]!(evCtx(data, [0], { year: 1, month: 1, day: 1 }), packet, `guard18:${targetId}`);
+    expect(res.ok).toBe(true);
+    expect(num(data.roleInfo1.objs[String(targetId)]?.anji)).toBeLessThan(20);
+  });
+
+  it("kind12 applier normal option pays nothing; pay5 requires shenyuan", () => {
+    const data = newSave();
+    data.jzttInfo.id = 201;
+    data.jzttInfo.lv = 1;
+    const targetId = addMember(data, { jinjie: 1, stamp: 1, xing: "护", ming: "体", age: 30, tianz: 100, embryonic: 0, death: 0 } as never);
+    const row = guardEventRows.find((r) => num(r.type) === 1 && num(r.last_age) <= 30 && num(r.last_realm) <= 1)!;
+    const packet: EventPacket = {
+      type: 5, kind: 12, roleIds: [targetId],
+      payload: {
+        title: "t", body: "b", requiresPlayerChoice: true,
+        options: [{ id: "guard:normal", label: "接受", applySpec: { kind: 12, xishu: 1, targetId, guardEventId: row.id } }],
+        details: { targetId },
+      },
+    };
+    const beforeTianz = num(data.roleInfo1.objs[String(targetId)]?.tianz);
+    const res = domain.appliers[5]!(evCtx(data, [0.5, 0.5, 0.5, 0.5, 0.5], { year: 1, month: 1, day: 1 }), packet, "guard:normal");
+    expect(res.ok).toBe(true);
+    expect(num(data.roleInfo1.objs[String(targetId)]?.tianz)).toBeGreaterThanOrEqual(beforeTianz);
+  });
+});
+
+describe("type8 qiwu & type11 trader", () => {
+  it("type8 handler hits with await options; applier puts qiwu into storage by grade", () => {
+    const data = newSave();
+    addMember(data, { jinjie: 5, stamp: 1, xing: "寻", ming: "宝", age: 30, tianz: 100, embryonic: 0, death: 0 } as never);
+    const hit = domain.handlers[8]!(evCtx(data, [0, 0, 0.1, 0.3, 0.5], { year: 1, month: 1, day: 1 }));
+    expect(hit).not.toBeNull();
+    expect(hit!.payload?.options.length).toBe(3);
+    const optId = hit!.payload!.options[0]!.id;
+    const res = domain.appliers[8]!(evCtx(data, [0.5, 0.5, 0.5, 0.5, 0.5, 0.5], { year: 1, month: 1, day: 1 }), hit!, optId);
+    expect(res.ok).toBe(true);
+    const total = Object.values(data.kfInfo.objs).reduce((s, r) => s + num(r.num), 0);
+    expect(total).toBeGreaterThan(0);
+  });
+
+  it("type11 handler creates offers within guard gate; applier buys into storage and charges need x num", () => {
+    const data = newSave();
+    addMember(data, { jinjie: 1, stamp: 1, xing: "买", ming: "家", age: 25, tianz: 50, embryonic: 0, death: 0 } as never);
+    const hit = domain.handlers[11]!(evCtx(data, [0, 0, 0, 0.1, 0.3, 0.5, 0.7, 0.2, 0.4, 0.6, 0.8, 0, 0], { year: 1, month: 1, day: 1 }));
+    expect(hit).not.toBeNull();
+    expect(hit!.payload!.options.length).toBeGreaterThanOrEqual(4);
+    const buy = hit!.payload!.options.find((o) => o.id.startsWith("trade:"))!;
+    const spec = buy.applySpec as { propId: number; num: number; need: [number, number] };
+    const trade = tradeRows.find((r) => num(r.id) === Number(buy.id.split(":")[1]))!;
+    const total = Object.values(data.kfInfo.objs).reduce((s, r) => s + num(r.num), 0);
+    const beforeGold = data.base.gold;
+    const beforeDiamond = data.base.diamond;
+    const res = domain.appliers[11]!(evCtx(data, [0], { year: 1, month: 1, day: 1 }), hit!, buy.id);
+    expect(res.ok).toBe(true);
+    const afterTotal = Object.values(data.kfInfo.objs).reduce((s, r) => s + num(r.num), 0);
+    expect(afterTotal).toBe(total + spec.num);
+    void trade;
+    if (spec.need[0] === 1) expect(data.base.gold).toBe(beforeGold - spec.need[1] * spec.num);
+    if (spec.need[0] === 2) expect(data.base.diamond).toBe(beforeDiamond - spec.need[1] * spec.num);
+  });
+});
+
+describe("estate window guard hint (core refusal has visible reason and writes nothing)", () => {
+  it("assignEstateRole refusal reason flows to estateHintFor; storage unchanged after SaveStore saveDirty", async () => {
+    const { MemoryStorage, SaveStore } = await import("../../src/core/index.js");
+    const data = newSave();
+    const deps = stubDeps();
+    const cid = member(data, 1);
+    const row = ensureEstateRow(data, deps, 101);
+    row.count = 0;
+    const snap = JSON.stringify(data.chanyInfo);
+    const res: EstateOpResult = assignEstateRole(data, deps, 101, 0, cid);
+    expect(res.ok).toBe(false);
+    expect(res.reason).toContain("尚未获得该产业场所");
+    const hint = estateHintFor(res, "assign");
+    expect(hint.isError).toBe(true);
+    expect(hint.text).toContain("尚未获得该产业场所");
+    expect(JSON.stringify(data.chanyInfo)).toBe(snap);
+    const store = new SaveStore(new MemoryStorage());
+    Object.assign(store.data, JSON.parse(JSON.stringify(data)) as SaveData);
+    const first = store.saveDirty();
+    expect(first).toContain("chanyInfo");
+    const again = assignEstateRole(data, deps, 101, 0, cid);
+    expect(again.ok).toBe(false);
+    expect(store.saveDirty()).toEqual([]);
+  });
+
+  it("successful assign clears hint (empty text, no error)", () => {
+    const data = newSave();
+    const deps = stubDeps();
+    const cid = member(data, 1);
+    const row = ensureEstateRow(data, deps, 101);
+    row.count = 1;
+    const res = assignEstateRole(data, deps, 101, 0, cid);
+    expect(res.ok).toBe(true);
+    expect(estateHintFor(res, "assign")).toEqual({ text: "", isError: false });
+  });
+});
+
+describe("self-check regression: guard preview equals payout (single roll)", () => {
+  it("staged gains in applySpec are paid verbatim, no second roll", () => {
+    const data = newSave();
+    data.jzttInfo.id = 201;
+    const targetId = member(data, 1, { age: 30, tianz: 100 });
+    const row = guardEventRows.find((r) => num(r.type) === 1)!;
+    const staged = [{ key: "flair", attr: "tianz", num: 777 }];
+    const packet: EventPacket = {
+      type: 5, kind: 12, roleIds: [targetId],
+      payload: {
+        title: "t", body: "b", requiresPlayerChoice: true,
+        options: [{ id: "guard:normal", label: "接受", applySpec: { kind: 12, xishu: 1, targetId, guardEventId: row.id, gains: staged } }],
+        details: { targetId },
+      },
+    };
+    const before = num(data.roleInfo1.objs[String(targetId)]?.tianz);
+    const res = domain.appliers[5]!(evCtx(data, [0.11, 0.22], { year: 1, month: 1, day: 1 }), packet, "guard:normal");
+    expect(res.ok).toBe(true);
+    expect(num(data.roleInfo1.objs[String(targetId)]?.tianz)).toBe(before + 777);
+    expect(res.text).toContain("+777");
+    void row;
+  });
+});
+
+describe("集成：九张表登记进 configRuntime（RAW_TABLES）", () => {
+  const NINE = [
+    "lz_gong_buy", "lz_estate_event", "lz_guard_event", "lz_prop_get",
+    "lz_trader", "lz_trade", "lz_dx", "lz_dx_event", "lz_award_bao",
+  ];
+
+  it("九张表可从 config 直接读（不再需要各模块 import 生成表回落）", () => {
+    const names = defaultGameConfig.tableNames();
+    for (const table of NINE) {
+      expect(names, table + " 未登记").toContain(table);
+      expect((defaultGameConfig.rows(table) as unknown[]).length, table + " 行为空").toBeGreaterThan(0);
+    }
+    // 登记只是换读取通道，不改数据：行数与同一份生成表 JSON 一致
+    expect((defaultGameConfig.rows("lz_estate_event") as unknown[]).length)
+      .toBe((lzEstateEvent as unknown as { rows: unknown[] }).rows.length);
+    expect((defaultGameConfig.rows("lz_guard_event") as unknown[]).length)
+      .toBe((lzGuardEvent as unknown as { rows: unknown[] }).rows.length);
+    expect((defaultGameConfig.rows("lz_prop_get") as unknown[]).length)
+      .toBe((lzPropGet as unknown as { rows: unknown[] }).rows.length);
+    expect((defaultGameConfig.rows("lz_trade") as unknown[]).length)
+      .toBe((lzTrade as unknown as { rows: unknown[] }).rows.length);
+  });
+
+  it("登记后 hasFullBaseline() 仍通过（81 表 / 17693 行基线不受登记清单影响）", () => {
+    expect(defaultGameConfig.hasFullBaseline()).toBe(true);
+  });
+
+  it("产业/图腾/奇物/商人事件从 config 取表：分组非空且与生成表同集合", () => {
+    // lz_estate_event 按 kind 分组（原作 objs[kind]）
+    const kindRows = defaultGameConfig.group("lz_estate_event", 2, "kind") as unknown as Array<Record<string, unknown>>;
+    expect(kindRows.length).toBe((lzEstateEvent as unknown as { rows: Array<Record<string, unknown>> }).rows.filter((r) => num(r.kind) === 2).length);
+    expect(kindRows.length).toBeGreaterThan(0);
+    // lz_guard_event 按 type 分组
+    const guardRows = (lzGuardEvent as unknown as { rows: Array<Record<string, unknown>> }).rows;
+    const guardGroup = defaultGameConfig.group("lz_guard_event", 1, "type") as unknown as Array<Record<string, unknown>>;
+    expect(guardGroup.length).toBe(guardRows.filter((r) => num(r.type) === 1).length);
+    // lz_dx 按 kind 分组（婚育线配偶池）
+    const dxGroup = defaultGameConfig.group("lz_dx", 1, "kind") as unknown as Array<Record<string, unknown>>;
+    expect(dxGroup.length).toBeGreaterThan(0);
+  });
+});
+

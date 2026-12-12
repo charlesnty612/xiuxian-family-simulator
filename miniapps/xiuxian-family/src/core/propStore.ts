@@ -1,22 +1,19 @@
 /**
  * 库房道具库存（kfInfo 行 {id, num}）：增减、出售；奇物/尸体只能卖或祭，无直接使用路径。
  * 数值全部经 GameConfig 读真实生成表 lz_prop，不手抄表值。
- * 资源口径与 settlement.ts 的 addConst 一致：1 灵石 2 仙晶 3 推演点 4 神源 5 大阵宝玉。
+ * 资源口径与 settlement.ts 的 addConst 一致，名字取 core/resourceLabels.ts 单点
+ * （原作 xxGoldStrgt：1 灵石 2 仙晶 3 推演点 4 神源 5 黑曜宝玉）。
  */
 import type { GameConfig } from "./configRuntime.js";
 import { parseNeed } from "./configRuntime.js";
+import { RESOURCE_LABELS } from "./resourceLabels.js";
 import { addConst } from "./settlement.js";
 import type { SaveData } from "./types.js";
 
 export interface EconomyDeps { config: GameConfig; rng?: unknown }
 
-export const RESOURCE_NAMES: Record<number, string> = {
-  1: "灵石",
-  2: "仙晶",
-  3: "推演点",
-  4: "神源",
-  5: "大阵宝玉",
-};
+/** 资源显示名：全仓单点（core/resourceLabels.ts）。旧表把 type5 写成「大阵宝玉」，原文为「黑曜宝玉」。 */
+export const RESOURCE_NAMES: Record<number, string> = RESOURCE_LABELS;
 
 export function resourceName(type: number): string {
   return RESOURCE_NAMES[type] ?? ("资源" + type);

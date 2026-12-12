@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>P1 第二批 · 事件/功法 实测页</title>
+    <style>
+      body { margin: 0; background: #f3eedd; font-family: system-ui, "Microsoft YaHei", sans-serif; color: #2b2b2b; }
+      #banner { padding: 10px 16px; background: #efe6cc; border-bottom: 1px solid #d9cda8; font-size: 13px; line-height: 1.7; }
+      #banner b { color: #7a5a1e; }
+      #stage { padding: 18px 16px 40px; }
+      .win { max-width: 820px; border: 1px solid #cbb98c; border-radius: 10px; background: #fffdf6; box-shadow: 0 6px 22px rgba(0,0,0,.12); padding: 16px 18px; }
+      .win h2 { margin: 4px 0 10px; font-size: 20px; }
+      .win ul { margin: 8px 0 12px; padding-left: 18px; }
+      .win button { margin: 4px 6px 4px 0; padding: 6px 10px; border: 1px solid #b7a377; border-radius: 6px; background: #f7f1de; cursor: pointer; }
+      .win button:disabled { opacity: .55; cursor: not-allowed; }
+      [data-testid="event-success"] { color: #1f6b34; font-weight: 600; }
+      [data-testid="event-failure"] { color: #9a3b2e; }
+      #nums { font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: #4a4a4a; }
+    </style>
+  </head>
+  <body>
+    <div id="banner">加载中…</div>
+    <div id="stage"><div id="root"></div></div>
+    <script type="module" src="./harness.tsx"></script>
+  </body>
+</html>

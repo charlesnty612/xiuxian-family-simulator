@@ -1,0 +1,463 @@
+{
+  "generatedAt": "2026-12-12T15:42:50.235Z",
+  "cases": [
+    {
+      "file": "01-yuanfen-before.png",
+      "query": "case=yuanfen",
+      "url": "http://127.0.0.1:5205/tests/evidence/p1-batch2/harness.html?case=yuanfen",
+      "probe": {
+        "type": "1",
+        "title": "缘分",
+        "body": "王承远正追踪一头凶兽去处，忽闻不远处，传来呼救声，遂寻声而去，瞧见几个贼人正欲对龙淑谨行不轨之事。",
+        "details": [
+          "王承远"
+        ],
+        "options": [
+          "动手，让几个贼人瞧见自己的太奶",
+          "模仿凶兽吼叫声，吓走贼人",
+          "命运的齿轮重新转动，换一段缘分"
+        ],
+        "success": "",
+        "failure": "",
+        "result": "",
+        "banner": "type 1 缘分（相遇→婚礼 多步） · case=yuanfen · 事件类型 1 · 需要选择 true · 选项 meet:1 | meet:2 | meet:reroll\n存档读数：灵石 5001000 · 仙晶 20100 · 神源 2000 · 推演点 5000 · 成员 6 · 功法池 40 行 · 图腾 lv40 · 日期 16年1月11日",
+        "nums": "存档读数：灵石 5001000 · 仙晶 20100 · 神源 2000 · 推演点 5000 · 成员 6 · 功法池 40 行 · 图腾 lv40 · 日期 16年1月11日"
+      }
+    },
+    {
+      "file": "02-yuanfen-wedding.png",
+      "query": "case=yuanfen&pick=0",
+      "url": "http://127.0.0.1:5205/tests/evidence/p1-batch2/harness.html?case=yuanfen&pick=0",
+      "probe": {
+        "type": "1",
+        "title": "议定婚事",
+        "body": "王承远 与 龙淑谨 情意已定，家族开始商议婚事的排场。排场越大，声势越盛，也越费资源。",
+        "details": [
+          "王承远"
+        ],
+        "options": [
+          "依礼成婚（普通排场，耗灵石）：需 360 灵石（消耗 灵石 360） — 声势 +10",
+          "不设排场，婚事作罢：无需花费 — 声势 +0（不结连理）",
+          "大宴宾朋（盛大排场，耗仙晶）：需 10 仙晶（消耗 仙晶 10） — 声势 +30"
+        ],
+        "success": "",
+        "failure": "",
+        "result": "",
+        "banner": "type 1 缘分（相遇→婚礼 多步） · case=yuanfen · 事件类型 1 · 需要选择 true · 选项 meet:1 | meet:2 | meet:reroll · 已点第 0 项\n存档读数：灵石 5001000 · 仙晶 20100 · 神源 2000 · 推演点 5000 · 成员 6 · 功法池 40 行 · 图腾 lv40 · 日期 16年1月11日",
+        "nums": "存档读数：灵石 5001000 · 仙晶 20100 · 神源 2000 · 推演点 5000 · 成员 6 · 功法池 40 行 · 图腾 lv40 · 日期 16年1月11日"
+      }
+    },
+    {
+      "file": "03-yuanfen-settled.png",
+      "query": "case=yuanfen&pick=0&pick2=0",
+      "url": "http://127.0.0.1:5205/tests/evidence/p1-batch2/harness.html?case=yuanfen&pick=0&pick2=0",
+      "probe": {
+        "type": "1",
+        "title": "议定婚事",
+        "body": "王承远 与 龙淑谨 情意已定，家族开始商议婚事的排场。排场越大，声势越盛，也越费资源。",
+        "details": [
+          "王承远"
+        ],
+        "options": [],
+        "success": "婚事既定，两姓结好。",
+        "failure": "",
+        "result": "耗灵石 360，声势 +10。龙淑谨 自此归入 王家，与 王承远 结为道侣，收贺礼 1 件。",
+        "banner": "type 1 缘分（相遇→婚礼 多步） · case=yuanfen · 事件类型 1 · 需要选择 true · 选项 meet:1 | meet:2 | meet:reroll · 已点第 0 项 · 再点第 0 项\n存档读数：灵石 5000640 · 仙晶 20100 · 神源 2000 · 推演点 5000 · 成员 7 · 功法池 40 行 · 图腾 lv40 · 日期 16年1月11日",
+        "nums": "存档读数：灵石 5000640 · 仙晶 20100 · 神源 2000 · 推演点 5000 · 成员 7 · 功法池 40 行 · 图腾 lv40 · 日期 16年1月11日"
+      }
+    },
+    {
+      "file": "04-fertility-before.png",
+      "query": "case=fertility",
+      "url": "http://127.0.0.1:5205/tests/evidence/p1-batch2/harness.html?case=fertility",
+      "probe": {
+        "type": "3",
+        "title": "孕育",
+        "body": "李婉 与 王玄德 有了孕育之机。可静候新生命，也可耗神源为胎儿祈求更好的根基。",
+        "details": [
+          "李婉",
+          "王玄德"
+        ],
+        "options": [
+          "顺其自然，孕育此子：天资 175~220，灵根 杂灵根、无灵根、四灵根 — 建成胚胎，300 天后出世",
+          "祈求更好的根基（10 神源）：天资区间 ×1.05、灵根档 +2，均有上限；每扇窗仅可祈求一次（消耗 神源 10） — 区间上移并重抽灵根候选",
+          "此事暂缓：不留任何结果"
+        ],
+        "success": "",
+        "failure": "",
+        "result": "",
+        "banner": "type 3 孕育（确认/付神源刷新/放弃） · case=fertility · 事件类型 3 · 需要选择 true · 选项 child:confirm | child:refresh | child:decline\n存档读数：灵石 5001000 · 仙晶 20100 · 神源 2000 · 推演点 5000 · 成员 6 · 功法池 40 行 · 图腾 lv40 · 日期 16年1月11日",
+        "nums": "存档读数：灵石 5001000 · 仙晶 20100 · 神源 2000 · 推演点 5000 · 成员 6 · 功法池 40 行 · 图腾 lv40 · 日期 16年1月11日"
+      }
+    },
+    {
+      "file": "05-fertility-refresh.png",
+      "query": "case=fertility&pick=1",
+      "url": "http://127.0.0.1:5205/tests/evidence/p1-batch2/harness.html?case=fertility&pick=1",
+      "probe": {
+        "type": "3",
+        "title": "孕育",
+        "body": "李婉 与 王玄德 有了孕育之机。可静候新生命，也可耗神源为胎儿祈求更好的根基。",
+        "details": [
+          "李婉",
+          "王玄德"
+        ],
+        "options": [
+          "顺其自然，孕育此子：天资 183~231，灵根 三灵根 — 建成胚胎，300 天后出世",
+          "此事暂缓：不留任何结果"
+        ],
+        "success": "",
+        "failure": "",
+        "result": "",
+        "banner": "type 3 孕育（确认/付神源刷新/放弃） · case=fertility · 事件类型 3 · 需要选择 true · 选项 child:confirm | child:refresh | child:decline · 已点第 1 项\n存档读数：灵石 5001000 · 仙晶 20100 · 神源 1990 · 推演点 5000 · 成员 6 · 功法池 40 行 · 图腾 lv40 · 日期 16年1月11日",
+        "nums": "存档读数：灵石 5001000 · 仙晶 20100 · 神源 1990 · 推演点 5000 · 成员 6 · 功法池 40 行 · 图腾 lv40 · 日期 16年1月11日"
+      }
+    },
+    {
+      "file": "06-birth-announce.png",
+      "query": "case=birth",
+      "url": "http://127.0.0.1:5205/tests/evidence/p1-batch2/harness.html?case=birth",
+      "probe": {
+        "type": "3",
+        "title": "新生儿",
+        "body": "王承安 出世，父母 王玄德、李婉。",
+        "details": [
+          "王承安",
+          "王玄德",
+          "李婉"
+        ],
+        "options": [],
+        "success": "家族添丁，人丁更旺。",
+        "failure": "",
+        "result": "",
+        "banner": "type 3 出生公告（自动型） · case=birth · 事件类型 3 · 需要选择 false\n存档读数：灵石 5001000 · 仙晶 20100 · 神源 2000 · 推演点 5000 · 成员 7 · 功法池 40 行 · 图腾 lv40 · 日期 16年1月11日",
+        "nums": "存档读数：灵石 5001000 · 仙晶 20100 · 神源 2000 · 推演点 5000 · 成员 7 · 功法池 40 行 · 图腾 lv40 · 日期 16年1月11日"
+      }
+    },
+    {
+      "file": "07-emotion-before.png",
+      "query": "case=emotion",
+      "url": "http://127.0.0.1:5205/tests/evidence/p1-batch2/harness.html?case=emotion",
+      "probe": {
+        "type": "12",
+        "title": "增进感情",
+        "body": "李婉 与 王玄德 近来相处甚欢，可借此机会增进道侣情谊（合计 8 次月修的修为）。",
+        "details": [
+          "李婉",
+          "王玄德"
+        ],
+        "options": [
+          "收下这段相处：「背靠背修炼」2 次月修，「共赏月华如水」3 次月修，「互说你侬我侬的情话」3 次月修 — 双方各 +8 次月修",
+          "换一批相处之道（25 仙晶）：重新抽三项，金额另计（消耗 仙晶 25） — 重抽三项相处之道",
+          "不予理会：不留任何结果"
+        ],
+        "success": "",
+        "failure": "",
+        "result": "",
+        "banner": "type 12 增进感情（三项/付仙晶换一批/婉拒） · case=emotion · 事件类型 12 · 需要选择 true · 选项 emotion:accept | emotion:refresh | emotion:decline\n存档读数：灵石 5001000 · 仙晶 20100 · 神源 2000 · 推演点 5000 · 成员 6 · 功法池 40 行 · 图腾 lv40 · 日期 16年1月11日",
+        "nums": "存档读数：灵石 5001000 · 仙晶 20100 · 神源 2000 · 推演点 5000 · 成员 6 · 功法池 40 行 · 图腾 lv40 · 日期 16年1月11日"
+      }
+    },
+    {
+      "file": "08-emotion-reroll.png",
+      "query": "case=emotion&pick=1",
+      "url": "http://127.0.0.1:5205/tests/evidence/p1-batch2/harness.html?case=emotion&pick=1",
+      "probe": {
+        "type": "12",
+        "title": "增进感情",
+        "body": "李婉 与 王玄德 近来相处甚欢，可借此机会增进道侣情谊（合计 35 次月修的修为）。",
+        "details": [
+          "李婉",
+          "王玄德"
+        ],
+        "options": [
+          "收下这段相处：「深入的心灵对话」14 次月修，「分享彼此的修炼心得」1 次月修，「同赏雪落无声」20 次月修 — 双方各 +35 次月修",
+          "换一批相处之道（25 仙晶）：重新抽三项，金额另计（消耗 仙晶 25） — 重抽三项相处之道",
+          "不予理会：不留任何结果"
+        ],
+        "success": "",
+        "failure": "",
+        "result": "",
+        "banner": "type 12 增进感情（三项/付仙晶换一批/婉拒） · case=emotion · 事件类型 12 · 需要选择 true · 选项 emotion:accept | emotion:refresh | emotion:decline · 已点第 1 项\n存档读数：灵石 5001000 · 仙晶 20075 · 神源 2000 · 推演点 5000 · 成员 6 · 功法池 40 行 · 图腾 lv40 · 日期 16年1月11日",
+        "nums": "存档读数：灵石 5001000 · 仙晶 20075 · 神源 2000 · 推演点 5000 · 成员 6 · 功法池 40 行 · 图腾 lv40 · 日期 16年1月11日"
+      }
+    },
+    {
+      "file": "09-stamp-wake.png",
+      "query": "case=stampwake",
+      "url": "http://127.0.0.1:5205/tests/evidence/p1-batch2/harness.html?case=stampwake",
+      "probe": {
+        "type": "7",
+        "title": "印记觉醒",
+        "body": "六月六日，族中尚有 1 人未曾觉醒印记，王承觉 率先凝聚起属于自己的印记。",
+        "details": [
+          "王承觉"
+        ],
+        "options": [],
+        "success": "王承觉 觉醒印记「凤血印记」，修为境界定为「淬体三层」。",
+        "failure": "",
+        "result": "",
+        "banner": "type 7 印记觉醒（自动型，6 月 6 日） · case=stampwake · 事件类型 7 · 需要选择 false\n存档读数：灵石 5001000 · 仙晶 20100 · 神源 2000 · 推演点 5000 · 成员 7 · 功法池 40 行 · 图腾 lv40 · 日期 16年1月11日",
+        "nums": "存档读数：灵石 5001000 · 仙晶 20100 · 神源 2000 · 推演点 5000 · 成员 7 · 功法池 40 行 · 图腾 lv40 · 日期 16年1月11日"
+      }
+    },
+    {
+      "file": "10-stamp-change.png",
+      "query": "case=stampchange",
+      "url": "http://127.0.0.1:5205/tests/evidence/p1-batch2/harness.html?case=stampchange",
+      "probe": {
+        "type": "19",
+        "title": "印记变化",
+        "body": "王承正 体内「金石印记」印记似有松动，机缘之下或可变换一番根基。",
+        "details": [
+          "王承正"
+        ],
+        "options": [
+          "冲击更高品阶：在当前品阶之上随机新的印记 — 新印记品阶高于现在",
+          "随机变换印记：在全部印记中随机新的印记 — 新印记随机抽取",
+          "维持现状：本次不变换印记 — 无变化"
+        ],
+        "success": "",
+        "failure": "",
+        "result": "",
+        "banner": "type 19 印记变化（冲击更高品阶 / 随机变换） · case=stampchange · 事件类型 19 · 需要选择 true · 选项 stamp:upgrade | stamp:random | decline\n存档读数：灵石 5001000 · 仙晶 20100 · 神源 2000 · 推演点 5000 · 成员 6 · 功法池 40 行 · 图腾 lv40 · 日期 16年1月11日",
+        "nums": "存档读数：灵石 5001000 · 仙晶 20100 · 神源 2000 · 推演点 5000 · 成员 6 · 功法池 40 行 · 图腾 lv40 · 日期 16年1月11日"
+      }
+    },
+    {
+      "file": "11-buy-gongfa.png",
+      "query": "case=buygongfa",
+      "url": "http://127.0.0.1:5205/tests/evidence/p1-batch2/harness.html?case=buygongfa",
+      "probe": {
+        "type": "29",
+        "title": "功法坊市",
+        "body": "李婉 在坊市遇到有人出让《化鸿神术》，可按不同价位议购。",
+        "details": [
+          "李婉"
+        ],
+        "options": [
+          "出价 仙晶 80（成功率 90%）：购得《化鸿神术》的概率 90%（消耗 仙晶 80） — 《化鸿神术》入功法池",
+          "出价 仙晶 40（成功率 55%）：购得《化鸿神术》的概率 55%（消耗 仙晶 40） — 《化鸿神术》入功法池",
+          "出价 仙晶 20（成功率 30%）：购得《化鸿神术》的概率 30%（消耗 仙晶 20） — 《化鸿神术》入功法池",
+          "暂不购买：不耗资源"
+        ],
+        "success": "",
+        "failure": "",
+        "result": "",
+        "banner": "type 29 购买功法（三档出价） · case=buygongfa · 事件类型 29 · 需要选择 true · 选项 buy:103 | buy:104 | buy:105 | decline\n存档读数：灵石 5001000 · 仙晶 20100 · 神源 2000 · 推演点 5000 · 成员 6 · 功法池 40 行 · 图腾 lv40 · 日期 16年1月11日",
+        "nums": "存档读数：灵石 5001000 · 仙晶 20100 · 神源 2000 · 推演点 5000 · 成员 6 · 功法池 40 行 · 图腾 lv40 · 日期 16年1月11日"
+      }
+    },
+    {
+      "file": "11b-buy-gongfa-settled.png",
+      "query": "case=buygongfa&pick=0",
+      "url": "http://127.0.0.1:5205/tests/evidence/p1-batch2/harness.html?case=buygongfa&pick=0",
+      "probe": {
+        "type": "29",
+        "title": "功法坊市",
+        "body": "李婉 在坊市遇到有人出让《化鸿神术》，可按不同价位议购。",
+        "details": [
+          "李婉"
+        ],
+        "options": [],
+        "success": "交易达成，功法收入族中功法池。",
+        "failure": "",
+        "result": "购得《化鸿神术》，已收入功法池（成功率 90%，掷 11）。",
+        "banner": "type 29 购买功法（三档出价） · case=buygongfa · 事件类型 29 · 需要选择 true · 选项 buy:103 | buy:104 | buy:105 | decline · 已点第 0 项\n存档读数：灵石 5001000 · 仙晶 20020 · 神源 2000 · 推演点 5000 · 成员 6 · 功法池 41 行 · 图腾 lv40 · 日期 16年1月11日",
+        "nums": "存档读数：灵石 5001000 · 仙晶 20020 · 神源 2000 · 推演点 5000 · 成员 6 · 功法池 41 行 · 图腾 lv40 · 日期 16年1月11日"
+      }
+    },
+    {
+      "file": "12-qiwu.png",
+      "query": "case=qiwu",
+      "url": "http://127.0.0.1:5205/tests/evidence/p1-batch2/harness.html?case=qiwu",
+      "probe": {
+        "type": "8",
+        "title": "奇物探访",
+        "body": "王玄德 听说几处地方或有奇物，可亲自前往探访。",
+        "details": [
+          "王玄德"
+        ],
+        "options": [
+          "前往「隐秘的山谷中」：奇物 1~4 件（品阶 1~1） — 寻回奇物入库房",
+          "前往「碧水寒潭中」：奇物 1~4 件（品阶 1~1） — 寻回奇物入库房",
+          "前往「断裂的古桥下」：奇物 1~4 件（品阶 1~1） — 寻回奇物入库房"
+        ],
+        "success": "",
+        "failure": "",
+        "result": "",
+        "banner": "type 8 奇物（三处可选） · case=qiwu · 事件类型 8 · 需要选择 true · 选项 qiwu:63 | qiwu:67 | qiwu:70\n存档读数：灵石 5001000 · 仙晶 20100 · 神源 2000 · 推演点 5000 · 成员 6 · 功法池 40 行 · 图腾 lv40 · 日期 16年1月11日",
+        "nums": "存档读数：灵石 5001000 · 仙晶 20100 · 神源 2000 · 推演点 5000 · 成员 6 · 功法池 40 行 · 图腾 lv40 · 日期 16年1月11日"
+      }
+    },
+    {
+      "file": "13-trader.png",
+      "query": "case=trader",
+      "url": "http://127.0.0.1:5205/tests/evidence/p1-batch2/harness.html?case=trader",
+      "probe": {
+        "type": "11",
+        "title": "奇物商人",
+        "body": "王玄德 遇见一位行商——「与双手都缺少中指的商人交易」，摊上摆着几件奇物，可逐件选购。",
+        "details": [
+          "王玄德"
+        ],
+        "options": [
+          "买下「凶·紫金神龙[尸]」×1：总价 仙晶 36（消耗 仙晶 36） — 奇物 ×1 入库房",
+          "买下「凶·飞角猊[尸]」×1：总价 仙晶 18（消耗 仙晶 18） — 奇物 ×1 入库房",
+          "买下「凶·青狼[尸]」×1：总价 仙晶 6（消耗 仙晶 6） — 奇物 ×1 入库房",
+          "买下「凶·鬼火青牦[尸]」×1：总价 仙晶 12（消耗 仙晶 12） — 奇物 ×1 入库房",
+          "买下「冰髓」×4：总价 灵石 200（消耗 灵石 200） — 奇物 ×4 入库房",
+          "离开摊位：本次不购买"
+        ],
+        "success": "",
+        "failure": "",
+        "result": "",
+        "banner": "type 11 奇物商人（逐件选购） · case=trader · 事件类型 11 · 需要选择 true · 选项 trade:84 | trade:63 | trade:49 | trade:56 | trade:30 | decline\n存档读数：灵石 5001000 · 仙晶 20100 · 神源 2000 · 推演点 5000 · 成员 6 · 功法池 40 行 · 图腾 lv40 · 日期 16年1月11日",
+        "nums": "存档读数：灵石 5001000 · 仙晶 20100 · 神源 2000 · 推演点 5000 · 成员 6 · 功法池 40 行 · 图腾 lv40 · 日期 16年1月11日"
+      }
+    },
+    {
+      "file": "14-estate.png",
+      "query": "case=estate",
+      "url": "http://127.0.0.1:5205/tests/evidence/p1-batch2/harness.html?case=estate",
+      "probe": {
+        "type": "2",
+        "title": "灵田",
+        "body": "因为一位仙人临时落脚在附近的某个山脚，致使山脚周围的荒地沾染仙气，生机勃发。",
+        "details": [
+          "王玄德"
+        ],
+        "options": [
+          "开采山脚周围的荒地 — 成功率约 100%"
+        ],
+        "success": "",
+        "failure": "",
+        "result": "",
+        "banner": "type 2 产业（两档办理） · case=estate · 事件类型 2 kind 2 · 需要选择 true · 选项 estate:1\n存档读数：灵石 5001000 · 仙晶 20100 · 神源 2000 · 推演点 5000 · 成员 6 · 功法池 40 行 · 图腾 lv40 · 日期 16年1月11日",
+        "nums": "存档读数：灵石 5001000 · 仙晶 20100 · 神源 2000 · 推演点 5000 · 成员 6 · 功法池 40 行 · 图腾 lv40 · 日期 16年1月11日"
+      }
+    },
+    {
+      "file": "14b-estate-settled.png",
+      "query": "case=estate&pick=0",
+      "url": "http://127.0.0.1:5205/tests/evidence/p1-batch2/harness.html?case=estate&pick=0",
+      "probe": {
+        "type": "2",
+        "title": "灵田",
+        "body": "因为一位仙人临时落脚在附近的某个山脚，致使山脚周围的荒地沾染仙气，生机勃发。",
+        "details": [
+          "王玄德"
+        ],
+        "options": [],
+        "success": "产业机缘落定。",
+        "failure": "",
+        "result": "成功：王玄德成功开采1块灵田（品阶 1）（获得灵田 +1 处；声势 +1）",
+        "banner": "type 2 产业（两档办理） · case=estate · 事件类型 2 kind 2 · 需要选择 true · 选项 estate:1 · 已点第 0 项\n存档读数：灵石 5001000 · 仙晶 20100 · 神源 2000 · 推演点 5000 · 成员 6 · 功法池 40 行 · 图腾 lv40 · 日期 16年1月11日",
+        "nums": "存档读数：灵石 5001000 · 仙晶 20100 · 神源 2000 · 推演点 5000 · 成员 6 · 功法池 40 行 · 图腾 lv40 · 日期 16年1月11日"
+      }
+    },
+    {
+      "file": "15-guard.png",
+      "query": "case=guard",
+      "url": "http://127.0.0.1:5205/tests/evidence/p1-batch2/harness.html?case=guard",
+      "probe": {
+        "type": "5",
+        "title": "破旧功法",
+        "body": "王承正在垃圾堆中捡到一本破旧功法，抱着怀疑的态度修炼后，修为竟有所增长。",
+        "details": [
+          "王承正"
+        ],
+        "options": [
+          "接受守护之力：exp +4000 — exp +4000",
+          "耗神源参悟（五倍）：exp +20000（消耗 神源 5） — exp +20000"
+        ],
+        "success": "",
+        "failure": "",
+        "result": "",
+        "banner": "type 5 图腾守护（接受 / 五倍神源） · case=guard · 事件类型 5 kind 13 · 需要选择 true · 选项 guard:normal | guard:pay5\n存档读数：灵石 5001000 · 仙晶 20100 · 神源 2000 · 推演点 5000 · 成员 6 · 功法池 40 行 · 图腾 lv40 · 日期 16年1月11日",
+        "nums": "存档读数：灵石 5001000 · 仙晶 20100 · 神源 2000 · 推演点 5000 · 成员 6 · 功法池 40 行 · 图腾 lv40 · 日期 16年1月11日"
+      }
+    },
+    {
+      "file": "16-gongfa-window.png",
+      "query": "case=gongfa",
+      "url": "http://127.0.0.1:5205/tests/evidence/p1-batch2/harness.html?case=gongfa",
+      "probe": {
+        "type": null,
+        "title": "",
+        "windowText": "功法\n图腾等级 40\n一键分配\n一键取消\n关闭\n气血\n杀伐\n真元\n炼体\n步法\n回春功（1级）\n生息诀（1级）\n再生法（1级）\n归真功（1级）\n生生不息功（1级）\n融天仙法（1级）\n万物化兵诀（1级）\n太浩手（1级） 🔒\n\n回春功 · 当前 气血 +10 · 容量 3 人（已占 0）\n\n槽1：空槽2：空槽3：空\n装配到槽1（存活、已觉醒印记成员）：\n王玄德装配李婉装配王承明装配王承正装配王承远装配王承志装配\n下一级：回春功 · 气血 +20 · 容量 3 · 消耗 推演点 5 升级",
+        "banner": "功法窗（开局按图腾预建的 40 部专属功法） · case=gongfa\n存档读数：灵石 5001000 · 仙晶 20100 · 神源 2000 · 推演点 5000 · 成员 6 · 功法池 40 行 · 图腾 lv40 · 日期 16年1月11日",
+        "nums": "存档读数：灵石 5001000 · 仙晶 20100 · 神源 2000 · 推演点 5000 · 成员 6 · 功法池 40 行 · 图腾 lv40 · 日期 16年1月11日"
+      }
+    }
+  ],
+  "shellCases": {
+    "note": "17/18/19 的真实壳读数由 shot.mjs 的 DOM 探针在截图同一次渲染取得（date / status / popupTitle / popupType / success）。功法池行数不在壳层 HUD 上，故不作为任何一张图的读数。",
+    "cases": [
+      {
+        "file": "17-shell-stampwake-natural.png",
+        "probe": {
+          "date": "第 16 年 · 第 6 月 · 第 6 日",
+          "status": "已载入存档 · 成员 3 · 第 16 年 · 第 6 月 · 第 6 日",
+          "popupTitle": "印记觉醒",
+          "popupType": "7",
+          "success": "王承觉 觉醒印记「玄胎印记」，修为境界定为「淬体一层」。",
+          "notVisibleInShot": [
+            "功法池行数（shell HUD 不显示）"
+          ]
+        }
+      },
+      {
+        "file": "18-shell-birth-natural.png",
+        "probe": {
+          "date": "第 16 年 · 第 3 月 · 第 6 日",
+          "status": "已载入存档 · 成员 3 · 第 16 年 · 第 3 月 · 第 6 日",
+          "popupTitle": "新生儿",
+          "popupType": "3",
+          "success": "家族添丁，人丁更旺。"
+        }
+      },
+      {
+        "file": "19-shell-birth-after-close.png",
+        "probe": {
+          "date": "第 16 年 · 第 3 月 · 第 16 日",
+          "status": "已载入存档 · 成员 3 · 第 16 年 · 第 3 月 · 第 16 日",
+          "popupTitle": "",
+          "popupType": "",
+          "success": ""
+        }
+      },
+      {
+        "file": "20-shell-birth-on-0606-both.png",
+        "probe": {
+          "date": "第 16 年 · 第 6 月 · 第 6 日",
+          "status": "已载入存档 · 成员 4 · 第 16 年 · 第 6 月 · 第 6 日",
+          "popupTitle": "印记觉醒",
+          "popupType": "7",
+          "popupsInDom": [
+            {
+              "type": "3",
+              "title": "新生儿"
+            },
+            {
+              "type": "7",
+              "title": "印记觉醒"
+            }
+          ]
+        }
+      },
+      {
+        "file": "21-shell-birth-on-0606-underneath.png",
+        "probe": {
+          "date": "第 16 年 · 第 6 月 · 第 6 日",
+          "status": "已载入存档 · 成员 4 · 第 16 年 · 第 6 月 · 第 6 日",
+          "popupTitle": "新生儿",
+          "popupType": "3",
+          "popupsInDom": [
+            "3"
+          ]
+        }
+      }
+    ]
+  }
+}

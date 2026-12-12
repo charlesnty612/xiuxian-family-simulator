@@ -42,8 +42,8 @@ export function eventDetailLines(
     case 24: {
       const per = (d.per as Array<{ id: number; times: number; cost: number }> | undefined) ?? [];
       return [
-        "准入门槛（全族月耗×50）：" + String(d.needGold ?? 0) + " 金币",
-        ...per.map((p) => roleName(p.id) + " ×" + p.times + " 次（" + p.cost + " 金币）"),
+        "准入门槛（全族月耗×50）：" + String(d.needGold ?? 0) + " 灵石",
+        ...per.map((p) => roleName(p.id) + " ×" + p.times + " 次（" + p.cost + " 灵石）"),
       ];
     }
     case 27: {

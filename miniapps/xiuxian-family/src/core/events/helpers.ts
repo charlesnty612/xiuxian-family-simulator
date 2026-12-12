@@ -8,14 +8,18 @@ import {
   findFamilyNoBaby, getRole1, getRole3, randDistinct, randInt, randInt1,
 } from "../settlement.js";
 import type { RoleInfo1Row, SaveData } from "../types.js";
+import { RESOURCE_LABELS } from "../resourceLabels.js";
 import { num, str, tableRow } from "./tables.js";
 import type { EventContext, EventResourceCost } from "./types.js";
 
 export { num, str };
 
-export const COST_LABEL: Record<number, string> = {
-  1: "金币", 2: "仙晶", 3: "推演点", 4: "神源", 5: "大阵宝玉",
-};
+/**
+ * 消耗标签：直接取全仓单点 core/resourceLabels.ts（原作 xxGoldStrgt 口径）。
+ * 旧表把 type1 写作「金币」、type5 写作「大阵宝玉」，与原文（灵石 / 黑曜宝玉）和顶部资源条不一致，
+ * 同一窗口会出现两种叫法；原文 modules/ 检索「金币」「大阵宝玉」均为 0 命中。
+ */
+export const COST_LABEL: Record<number, string> = RESOURCE_LABELS;
 
 export function costOf(type: number, amount: number): EventResourceCost {
   return { type, amount, label: COST_LABEL[type] ?? (`资源${type}`) };

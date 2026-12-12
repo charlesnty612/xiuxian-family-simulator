@@ -6,13 +6,17 @@
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
-import { newSave, addMember, depsWith } from "./fixture-helpers.js";
+import { newSave, addMember, depsWith, seqRandom } from "./fixture-helpers.js";
 import { defaultGameConfig } from "../../src/core/configRuntime.js";
 import { getRole1, getRole3 } from "../../src/core/settlement.js";
 import {
-  equipGongfa, gongfaCapacity, gongfaOccupants, gongfaFenpei, isGongfaLocked,
-  num, onekeyCancelGongfa, unequipGongfa, upgradeGongfa,
+  equipGongfa, gongfaCapacity, gongfaOccupants, gongfaFenpei, gongfaPool, gongfaUpRowFor,
+  isGongfaLocked, num, onekeyCancelGongfa, unequipGongfa, upgradeGongfa,
 } from "../../src/core/gongfa.js";
+import {
+  buyGongfaApplier, buyGongfaCandidates, buyGongfaHandler, domain, gongBuyRows, BUY_GONGFA_RATE_ID,
+} from "../../src/core/events/domain/cultivation.js";
+import { applyEventOption, clearDomainEvents, domainApplierOf, registerDomainEvents, slotOf } from "../../src/core/events/index.js";
 import {
   assignPeakMember, fenpeiXianfengSorted, onekeyCancelPeak, peakCapacityFor,
   peakOccupantsOf, removePeakMember, upgradePeak,
@@ -304,3 +308,301 @@ describe("windows smoke", () => {
     expect(html).toContain("一键分配");
   });
 });
+
+// ===================== P1 第二批：type 29 购买功法（追加用例，既有断言不改） =====================
+
+function buyCtx(data: ReturnType<typeof newSave>, rollSeq: number[], date = { year: 16, month: 1, day: 11 }) {
+  return { data, deps: { config: defaultGameConfig, rng: seqRandom(rollSeq) }, date };
+}
+
+function setupBuy() {
+  const data = newSave();
+  data.jzttInfo.id = 201;
+  data.jzttInfo.lv = 50;           // 通用池功法 lv 5..50 全部解锁
+  data.base.diamond = 500;
+  const member = addMember(data, { stamp: 1, tianz: 1, flairId: 1, jinjie: 5, age: 20 }, { gongfa: [], gongfaAdd: {} });
+  return { data, member };
+}
+
+describe("type 29 购买功法：判定", () => {
+  it("domain 形状与槽位登记：line=功法线，handler/applier 覆盖 29", () => {
+    expect(domain.line).toBe("功法线");
+    expect(typeof domain.handlers[29]).toBe("function");
+    expect(typeof domain.appliers[29]).toBe("function");
+    expect(typeof buyGongfaHandler).toBe("function");
+    expect(BUY_GONGFA_RATE_ID).toBe(536);
+  });
+
+  it("未命中：概率掷点超过 rate", () => {
+    const { data } = setupBuy();
+    // randInt1(1,10000) 由 seq 0.9 得 9000 > rate(222)
+    expect(buyGongfaHandler(buyCtx(data, [0.9]))).toBeNull();
+  });
+
+  it("未命中：总月数未达 lz_event_rate 536 的 num", () => {
+    const { data } = setupBuy();
+    expect(buyGongfaHandler(buyCtx(data, [0], { year: 1, month: 1, day: 11 }))).toBeNull();
+  });
+
+  it("未命中：图腾等级不足使候选功法为空", () => {
+    const { data } = setupBuy();
+    data.jzttInfo.lv = 1;            // 低于通用池最低门槛 lv=5
+    expect(buyGongfaCandidates(buyCtx(data, [0]))).toEqual([]);
+    expect(buyGongfaHandler(buyCtx(data, [0]))).toBeNull();
+  });
+
+  it("命中：返回 29 包、价目选项+放弃项，且不写盘", () => {
+    const { data, member } = setupBuy();
+    const before = JSON.stringify(data.gfInfo);
+    const snapshot = JSON.stringify({ gold: data.base.gold, diamond: data.base.diamond, tuiyuan: data.base.tuiyan });
+    // seq：门槛掷点 → 成员下标 → 功法下标（与原文取值序一致）
+    const packet = buyGongfaHandler(buyCtx(data, [0, 0, 0]));
+    expect(packet).not.toBeNull();
+    expect(packet!.type).toBe(29);
+    expect(packet!.roleIds).toEqual([member]);
+    const payload = packet!.payload!;
+    expect(payload.requiresPlayerChoice).toBe(true);
+    const gongId = num(payload.details!.gongId);
+    expect(gongId).toBeGreaterThan(0);
+    const rows = gongBuyRows(defaultGameConfig, gongId);
+    expect(rows.length).toBeGreaterThan(0);
+    expect(payload.options.length).toBe(rows.length + 1);
+    expect(payload.options[payload.options.length - 1].id).toBe("decline");
+    for (const opt of payload.options.slice(0, rows.length)) {
+      expect(opt.applySpec?.gongId).toBe(gongId);
+      expect(opt.applySpec?.roleId).toBe(member);
+      expect(Array.isArray(opt.cost)).toBe(true);
+    }
+    // 处理器不写盘：功法池与资源均未变
+    expect(JSON.stringify(data.gfInfo)).toBe(before);
+    expect(JSON.stringify({ gold: data.base.gold, diamond: data.base.diamond, tuiyuan: data.base.tuiyan })).toBe(snapshot);
+  });
+
+  it("候选只含未持功法；购买后该功法退出候选", () => {
+    const { data } = setupBuy();
+    const all = buyGongfaCandidates(buyCtx(data, [0]));
+    expect(all.length).toBeGreaterThan(0);
+    const gongId = num(all[0].id);
+    data.gfInfo.objs[String(gongId)] = { id: gongId, lv: 1, num: [] };
+    const after = buyGongfaCandidates(buyCtx(data, [0]));
+    expect(after.some((g) => num(g.id) === gongId)).toBe(false);
+  });
+});
+
+describe("type 29 购买功法：结算", () => {
+  function hitPacket(data: ReturnType<typeof newSave>) {
+    const packet = buyGongfaHandler(buyCtx(data, [0, 0, 0]));
+    expect(packet).not.toBeNull();
+    return packet!;
+  }
+  function bestOption(packet: NonNullable<ReturnType<typeof buyGongfaHandler>>) {
+    const payload = packet.payload!;
+    const rates = payload.details!.rates as number[];
+    const ix = rates.indexOf(Math.max(...rates));
+    return { opt: payload.options[ix], row: gongBuyRows(defaultGameConfig, num(payload.details!.gongId))[ix] };
+  }
+
+  it("费用不足：不扣费、不进池，返回失败文案", () => {
+    const { data } = setupBuy();
+    data.base.diamond = 0;
+    const packet = hitPacket(data);
+    const { opt, row } = bestOption(packet);
+    const res = buyGongfaApplier({ data, deps: { config: defaultGameConfig, rng: seqRandom([0]) }, date: { year: 16, month: 1, day: 11 } }, packet, opt.id);
+    expect(res.ok).toBe(false);
+    expect(data.base.diamond).toBe(0);
+    expect(data.gfInfo.objs[String(num(packet.payload!.details!.gongId))]).toBeUndefined();
+    expect(res.next).toBeUndefined();
+    expect(row).toBeDefined();
+  });
+
+  it("购买成功：按档位 need 扣费并把功法幂等建行进池", () => {
+    const { data } = setupBuy();
+    const packet = hitPacket(data);
+    const { opt, row } = bestOption(packet);
+    const gongId = num(packet.payload!.details!.gongId);
+    const needType = num((row.need as string).split("|")[0]);
+    const needAmount = num((row.need as string).split("|")[1]);
+    const before = needType === 2 ? data.base.diamond : data.base.gold;
+    // 掷点 0 → randInt(1,100)=1 ≤ rate 必成
+    const res = buyGongfaApplier({ data, deps: { config: defaultGameConfig, rng: seqRandom([0]) }, date: { year: 16, month: 1, day: 11 } }, packet, opt.id);
+    expect(res.ok).toBe(true);
+    expect(data.gfInfo.objs[String(gongId)]).toEqual({ id: gongId, lv: 1, num: [] });
+    const after = needType === 2 ? data.base.diamond : data.base.gold;
+    expect(before - after).toBe(needAmount);
+    expect(res.next).toBeUndefined();
+  });
+
+  it("购买失败：掷点超过 rate 时仍扣费但不进池", () => {
+    const { data } = setupBuy();
+    const packet = hitPacket(data);
+    const { opt } = bestOption(packet);
+    const gongId = num(packet.payload!.details!.gongId);
+    const before = data.base.diamond;
+    // 掷点 0.999 → randInt(1,100)=100，高于任意 rate（表内 rate 上限 90）
+    const res = buyGongfaApplier({ data, deps: { config: defaultGameConfig, rng: seqRandom([0.999]) }, date: { year: 16, month: 1, day: 11 } }, packet, opt.id);
+    expect(res.ok).toBe(false);
+    expect(data.base.diamond).toBeLessThan(before);
+    expect(data.gfInfo.objs[String(gongId)]).toBeUndefined();
+  });
+
+  it("放弃购买：不扣费、不进池", () => {
+    const { data } = setupBuy();
+    const packet = hitPacket(data);
+    const gongId = num(packet.payload!.details!.gongId);
+    const before = JSON.stringify({ d: data.base.diamond, g: data.base.gold, t: data.base.tuiyan });
+    const res = buyGongfaApplier({ data, deps: { config: defaultGameConfig, rng: seqRandom([0]) }, date: { year: 16, month: 1, day: 11 } }, packet, "decline");
+    expect(res.ok).toBe(true);
+    expect(data.gfInfo.objs[String(gongId)]).toBeUndefined();
+    expect(JSON.stringify({ d: data.base.diamond, g: data.base.gold, t: data.base.tuiyan })).toBe(before);
+  });
+
+  it("已持有同一功法时重复结算：拒绝且不再扣费", () => {
+    const { data } = setupBuy();
+    const packet = hitPacket(data);
+    const { opt } = bestOption(packet);
+    const gongId = num(packet.payload!.details!.gongId);
+    const first = buyGongfaApplier({ data, deps: { config: defaultGameConfig, rng: seqRandom([0]) }, date: { year: 16, month: 1, day: 11 } }, packet, opt.id);
+    expect(first.ok).toBe(true);
+    const diamondAfterFirst = data.base.diamond;
+    const second = buyGongfaApplier({ data, deps: { config: defaultGameConfig, rng: seqRandom([0]) }, date: { year: 16, month: 1, day: 11 } }, packet, opt.id);
+    expect(second.ok).toBe(false);
+    expect(data.base.diamond).toBe(diamondAfterFirst);
+    expect(data.gfInfo.objs[String(gongId)].lv).toBe(1);
+  });
+});
+
+describe("购买后进池与装配口径（复用 gongfa.ts）", () => {
+  function purchased() {
+    const { data, member } = setupBuy();
+    const packet = buyGongfaHandler(buyCtx(data, [0, 0, 0]))!;
+    const rates = packet.payload!.details!.rates as number[];
+    const ix = rates.indexOf(Math.max(...rates));
+    const gongId = num(packet.payload!.details!.gongId);
+    const res = buyGongfaApplier({ data, deps: { config: defaultGameConfig, rng: seqRandom([0]) }, date: { year: 16, month: 1, day: 11 } }, packet, packet.payload!.options[ix].id);
+    expect(res.ok).toBe(true);
+    return { data, member, gongId };
+  }
+
+  it("通用池功法（guard_id=0）进入功法池且不锁定，图腾专属池仍并存", () => {
+    const { data, gongId } = purchased();
+    data.gfInfo.objs["1101"] = { id: 1101, lv: 1, num: [] };  // 图腾 201 专属池对照
+    const deps = depsWith(3);
+    const pool = gongfaPool(data, deps);
+    const bought = pool.find((g) => g.id === gongId);
+    expect(bought).toBeDefined();
+    expect(bought!.locked).toBe(false);
+    expect(pool.some((g) => g.id === 1101)).toBe(true);
+  });
+
+  it("装配/撤装对称：gongfaAdd 为该功法行增量，撤装钳回 0", () => {
+    const { data, member, gongId } = purchased();
+    const deps = depsWith(3);
+    expect(equipGongfa(data, deps, gongId, member, 0)).toBe("ok");
+    const firstRow = gongfaUpRowFor(defaultGameConfig, gongId, 1)!;
+    const bag = getRole3(data, member)!.gongfaAdd as Record<string, number>;
+    const keys = ["att", "hp", "def", "speed", "exp"];
+    const nonZero = keys.filter((k) => num((firstRow as unknown as Record<string, unknown>)[k]) !== 0);
+    expect(nonZero.length).toBe(1);
+    expect(bag[nonZero[0]]).toBe(num((firstRow as unknown as Record<string, unknown>)[nonZero[0]]));
+    expect(data.gfInfo.objs[String(gongId)].num[0]).toBe(member);
+    expect(unequipGongfa(data, deps, gongId, member)).toBe(true);
+    expect(bag[nonZero[0]]).toBe(0);
+    expect(data.gfInfo.objs[String(gongId)].num[0]).toBe(0);
+  });
+
+  it("一键分配把已购通用功法纳入填槽", () => {
+    const { data, member, gongId } = purchased();
+    const deps = depsWith(3);
+    gongfaFenpei(data, deps, 1);
+    const occupants = gongfaOccupants(data, gongId);
+    expect(occupants).toContain(member);
+    expect(getRole1(data, member)!.gongfaPos[1]).toBe(gongId);
+  });
+});
+
+
+describe("领域登记接线：registerDomainEvents + applyEventOption 路由", () => {
+  it("登记后槽位 29 归功法线，结算走本线 applier，清理可复原", () => {
+    registerDomainEvents(domain);
+    const slot = slotOf(29)!;
+    expect(slot.implemented).toBe(true);
+    expect(slot.ownerLine).toBe("功法线");
+    expect(slot.reason).toBe("");
+    const { data } = setupBuy();
+    const packet = buyGongfaHandler(buyCtx(data, [0, 0, 0]))!;
+    const gongId = num(packet.payload!.details!.gongId);
+    const before = data.base.diamond;
+    // 放弃项：领域结算器路径生效（内置 switch 对 29 只会回「尚未实现结算」）
+    const res = applyEventOption(
+      { data, deps: { config: defaultGameConfig, rng: seqRandom([0]) }, date: { year: 16, month: 1, day: 11 } },
+      packet, "decline",
+    );
+    expect(res.ok).toBe(true);
+    expect(data.base.diamond).toBe(before);
+    expect(data.gfInfo.objs[String(gongId)]).toBeUndefined();
+    clearDomainEvents();
+    // 集成后槽位 29 的静态基线已是「已实现（功法线接续）」：清理只摘掉处理器/结算器，不改槽位元信息。
+    expect(slot.implemented).toBe(true);
+    expect(slot.handler ?? null).toBeNull();
+    expect(domainApplierOf(29)).toBeNull();
+  });
+
+  it("经 applyEventOption 成功购入：扣费并在功法池建行", () => {
+    registerDomainEvents(domain);
+    const { data } = setupBuy();
+    const packet = buyGongfaHandler(buyCtx(data, [0, 0, 0]))!;
+    const payload = packet.payload!;
+    const rates = payload.details!.rates as number[];
+    const ix = rates.indexOf(Math.max(...rates));
+    const gongId = num(payload.details!.gongId);
+    const res = applyEventOption(
+      { data, deps: { config: defaultGameConfig, rng: seqRandom([0]) }, date: { year: 16, month: 1, day: 11 } },
+      packet, payload.options[ix].id,
+    );
+    expect(res.ok).toBe(true);
+    expect(data.gfInfo.objs[String(gongId)]).toEqual({ id: gongId, lv: 1, num: [] });
+    clearDomainEvents();
+  });
+});
+
+describe("集成：功法锁只对 kind==1 按图腾等级判（原作 WGongfa）", () => {
+  // 原作 bindTips：let o = i.lv > jzttInfo.lv && 1 == i.kind —— 锁图标/可点性只对 kind==1；
+  // kind==2 是 lz_gong_buy 的 50 部通用池，不受图腾等级限制。
+  const buyPool = (defaultGameConfig.rows("lz_gong") as unknown as Array<Record<string, unknown>>).filter((r) => num(r.guard_id) === 0);
+
+  it("通用池（kind==2）在低等级图腾下不锁，专属池（kind==1）仍按 lv 锁", () => {
+    const data = newSave();
+    const deps = depsWith(7);
+    data.jzttInfo.id = 201;
+    data.jzttInfo.lv = 1;
+    // 通用池里挑一行 lv 明显高于图腾等级（lz_gong_buy 池 lv 5..50）
+    const common = buyPool.find((r) => num(r.lv) > 1)!;
+    data.gfInfo.objs[String(num(common.id))] = { id: num(common.id), lv: 1, num: [] };
+    expect(isGongfaLocked(data, deps, num(common.id))).toBe(false);
+    // 专属池 1102（kind==1、lv 门槛 6）在 lv=1 时仍锁
+    data.gfInfo.objs["1102"] = { id: 1102, lv: 1, num: [] };
+    expect(isGongfaLocked(data, deps, 1102)).toBe(true);
+    // 图腾升级到 6 后专属功法解锁
+    data.jzttInfo.lv = 6;
+    expect(isGongfaLocked(data, deps, 1102)).toBe(false);
+  });
+
+  it("换到低等级图腾后，已购通用功法仍可装备（不再被误锁）", () => {
+    const data = newSave();
+    const deps = depsWith(9);
+    const common = buyPool.find((r) => num(r.lv) > 1)!;
+    const gongId = num(common.id);
+    data.gfInfo.objs[String(gongId)] = { id: gongId, lv: 1, num: [] };
+    const member = addMember(data, { stamp: 1, tianz: 50, jinjie: 5, age: 20 }, { gongfa: [], gongfaAdd: {} });
+    // 先在高等级图腾下装好
+    data.jzttInfo.id = 201;
+    data.jzttInfo.lv = 40;
+    expect(equipGongfa(data, deps, gongId, member, 0)).toBe("ok");
+    expect(unequipGongfa(data, deps, gongId, member)).toBe(true);
+    // 换成低等级图腾（同一图腾降到 lv1；等价于换低等级图腾的等级面）
+    data.jzttInfo.lv = 1;
+    expect(equipGongfa(data, deps, gongId, member, 0)).toBe("ok");
+  });
+});
+
+

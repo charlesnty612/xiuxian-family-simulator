@@ -58,14 +58,14 @@
       "title": "生育排除链七项与唯一首胎十倍窗",
       "given": "七对各命中一排除+一对全合; 唯一夫妇首胎场景",
       "when": "inoculationMan()",
-      "expect": "{仅全合入选; 唯一且首胎有效率222*10; 果断言用固定掷点222/223边界参考}",
+      "expect": "{仅全合入选; 1==存活夫妇总数且该夫妇首胎才有效率222*10（存活夫妇>1时即使只剩1个候选也不放大）; 果断言用固定掷点222/223边界参考}",
       "not_expect": "下代>=10/tab>=20/年龄和>300/末胎胚胎/任死/child>=hou/child>=3不得入",
       "evidence": {
         "module": "SJHomeTufa.ts",
         "function": "inoculationMan",
         "report_section": "7.7",
         "evidence_grade": "证实",
-        "note": "排除链已核切片; rate509=222见7.9"
+        "note": "排除链已核切片; rate509=222见7.9; 【2026-12-12更正】十倍窗判据为存活夫妇总数x（inoculationMan 内 x+=1 只死在 !death 处），非排除后候选数，见 CORRECTIONS-2026-12-12.md（MARR-004 节）"
       }
     },
     {
@@ -90,14 +90,14 @@
       "title": "胚胎300天周期与命名/出生窗无输入",
       "given": "字辈第3代明 sex1 区间可控",
       "when": "建胚胎->300次dayRefresh->1109",
-      "expect": "{day300起递减归零出世, 名含字辈+name3否则name1+name2, 开WTufashijian7}",
+      "expect": "{day300起递减归零出世, 姓按lz_frist.form取父/母/老祖姓, 名=有字辈时zibei[母方tabId]+name3、无字辈时仅name2（lz_name按sex两次独立抽取，名取次抽行）, 开WTufashijian7}",
       "not_expect": "出生窗无取名输入; 名在建胚胎dealBaby抽",
       "evidence": {
         "module": "XXSJTimefhF.ts + SJHomehMap.ts(报告)",
         "function": "dayRefresh/openBirthBaby",
         "report_section": "7.7",
         "evidence_grade": "证实",
-        "note": "embryonic默认day300见Motherm"
+        "note": "embryonic默认day300见Motherm; 【2026-12-12更正】命名取 WTufashijian6.dealBaby 原文（j=u.name2，有字辈才 zibei[i.tabId]+name3），原基线写的 name1+name2 与原文冲突，见 CORRECTIONS-2026-12-12.md（MARR-006 节）"
       }
     },
     {

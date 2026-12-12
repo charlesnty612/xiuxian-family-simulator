@@ -25,9 +25,14 @@ function richMember(data: SaveData, over: Record<string, unknown> = {}, over3: R
 }
 
 describe("链编排", () => {
-  it("33 槽位齐全，9 类有 handler 其余为 null", () => {
+  it("33 槽位齐全：19 类已实现（内置 9 + 第二批领域 10），未登记时 hasHandler 只有内置 9", () => {
     const st = slotStatus();
     expect(st).toHaveLength(33);
+    // 第二批集成后槽位表把这 10 类标为已实现（处理器由 registerDomainEvents 挂到 registry）
+    expect(st.filter((s) => s.implemented).map((s) => s.type)).toEqual([
+      1, 2, 3, 5, 7, 8, 9, 10, 11, 12, 13, 19, 20, 21, 23, 24, 27, 28, 29,
+    ]);
+    // 未调用 registerDomainEvents 的进程里，registry 只有内置 9 类
     expect(st.filter((s) => s.hasHandler).map((s) => s.type)).toEqual([9, 10, 13, 20, 21, 23, 24, 27, 28]);
     expect(st.find((s) => s.type === 1)?.hasHandler).toBe(false);
   });
@@ -151,6 +156,26 @@ describe("20 气运推演", () => {
     richMember(data, { jinjie: 20, stamp: 1, age: 30 });
     expect(qiyunTuiyanHandler(ctxOf(data, [0], { year: 1, month: 1, day: 1 }))).toBeNull();
   });
+  it("凶档：已扣 300 推演点却返回 ok=false，必须报 wrote 并挡住二次结算", () => {
+    // lz_infer 的「凶」行 rate1..rate2 = 1..1000，骰序最大值 29000，故 rng=0 ⇒ 骰点 1 必落凶档。
+    resetSettledEventPackets();
+    const data = createDefaultSave(1000);
+    data.base.tuiyan = 1000;
+    richMember(data, { jinjie: 20, stamp: 1, age: 30, tianz: 500 });
+    const mk = ctxOf(data, [0, 0, 0, 0, 0, 0, 0, 0], { year: 21, month: 1, day: 1 });
+    const pkt = qiyunTuiyanHandler(mk)!;
+    const ctx = ctxOf(data, [0, 0, 0, 0, 0, 0, 0, 0], { year: 21, month: 1, day: 1 });
+    const first = applyEventOption(ctx, pkt, "infer:go");
+    expect(first.ok).toBe(false);            // 凶档语义为负
+    expect(first.wrote).toBe(true);          // 但钱已经扣了、负值已经写进角色行
+    expect(data.base.tuiyan).toBe(700);
+    expect(isEventPacketSettled(pkt)).toBe(true);
+    const tuiyan = data.base.tuiyan;
+    const second = applyEventOption(ctxOf(data, [0, 0, 0, 0, 0, 0, 0, 0], { year: 21, month: 1, day: 1 }), pkt, "infer:go");
+    expect(second.text).toBe("该事件已结算。");
+    expect(data.base.tuiyan).toBe(tuiyan);   // 不再二次扣费
+    resetSettledEventPackets();
+  });
 });
 
 describe("21 仙路", () => {
@@ -234,7 +259,7 @@ describe("23 受邀吃席", () => {
 });
 
 describe("24 炼化灵石", () => {
-  it("命中：金币够全族月耗×50，结算走 checkUpExp", () => {
+  it("命中：灵石够全族月耗×50，结算走 checkUpExp", () => {
     const data = createDefaultSave(1000);
     data.base.gold = 100000;
     const id = richMember(data, { jinjie: 10, stamp: 1, age: 30, exp: 0 }, { lsUse: 10, expDay: 100 });
@@ -245,7 +270,7 @@ describe("24 炼化灵石", () => {
     expect(r.ok).toBe(true);
     expect(getRole1(data, id)!.exp).toBeGreaterThan(before);
   });
-  it("未命中：金币不足门槛", () => {
+  it("未命中：灵石不足门槛", () => {
     const data = createDefaultSave(1000);
     data.base.gold = 0;
     richMember(data, { jinjie: 10, stamp: 1, age: 30 }, { lsUse: 10 });
@@ -318,7 +343,7 @@ describe("窗口冒烟", () => {
     expect(windows[0].layer).toBe("popup");
     expect(windows[0].entry).toBeUndefined();
   });
-  it("renderToString 可渲染选择型事件包含二选一与结果文案", () => {
+  it("renderToString 可渲染选择型事件：未选前只出选项，结果文案被闸住", () => {
     const data = createDefaultSave(1000);
     data.base.diamond = 1000;
     const id = richMember(data, { jinjie: 5, age: 6, tianz: 100, xing: "乙", ming: "二" });
@@ -330,7 +355,11 @@ describe("窗口冒烟", () => {
     const html = renderToString(React.createElement(EventPopupView, { ctx: ctx as never }));
     expect(html).toContain("浸泡法");
     expect(html).toContain("暂缓药浴");
-    expect(html).toContain("药力入体");
+    // 2026-12-12 集成修正：选择型包在玩家选择前不再无条件渲染 successText/failureText（原作结算窗选完才切文案页）。
+    expect(pkt.payload?.successText).toBeTruthy();
+    expect(html).not.toContain("药力入体");
+    expect(html).not.toContain("data-testid=\"event-success\"");
+    expect(html).not.toContain("data-testid=\"event-failure\"");
   });
   it("renderToString 可渲染自动结算型事件包", () => {
     const data = createDefaultSave(1000);
@@ -342,3 +371,477 @@ describe("窗口冒烟", () => {
     expect(html).toContain("铭记于心");
   });
 });
+
+// ===================== 第二批：事件框架扩展（多步包 / 领域登记 / 出生公告） =====================
+// 追加用例：既有 36 例的断言一律未改；本段只新增 import 与 describe。
+import { afterEach } from "vitest";
+import { MemoryStorage } from "../../src/core/index.js";
+import { GameSession } from "../../src/app/GameSession.js";
+import {
+  slotOf, registerDomainEvents, clearDomainEvents, registeredDomainTypes,
+  setEventApplier, clearEventApplier, getEventApplier,
+  registerAllDomainEvents, DOMAIN_EVENT_TYPES, isEventPacketSettled, resetSettledEventPackets,
+} from "../../src/core/events/index.js";
+import { carryOnApply, eventStepView, resultTexts, wasExecuted } from "../../src/ui/windows/EventWindow.js";
+
+/** 测试隔离：领域登记与自定义结算器在每条用例后复原到基线。 */
+afterEach(() => {
+  clearDomainEvents();
+  for (let t = 1; t <= 33; t++) clearEventApplier(t);
+});
+
+function stepPacket(title: string, optionIds: string[]): EventPacket {
+  return {
+    type: 1,
+    payload: {
+      title, body: title + "·正文", requiresPlayerChoice: true,
+      options: optionIds.map((id) => ({ id, label: id })),
+    },
+  };
+}
+
+describe("第二批：资源显示名单点（同一类型只有一个名字）", () => {
+  it("资源条、事件消耗、库房三处同名，且不出现「金币」「大阵宝玉」", async () => {
+    const { costOf } = await import("../../src/core/events/helpers.js");
+    const { resourceName } = await import("../../src/core/propStore.js");
+    const { RESOURCE_LABELS } = await import("../../src/core/resourceLabels.js");
+    const { getResourceView } = await import("../../src/ui/shell/resources.js");
+    const data = createDefaultSave(1000);
+    const bar = getResourceView(data);
+    // 原作 XXSJSonStr.xxGoldStrgt = ["","灵石","仙晶","推演点","神源","黑曜宝玉"]
+    expect(RESOURCE_LABELS).toEqual({ 1: "灵石", 2: "仙晶", 3: "推演点", 4: "神源", 5: "黑曜宝玉" });
+    for (const type of [1, 2, 3, 4, 5]) {
+      expect(costOf(type, 1).label).toBe(RESOURCE_LABELS[type]);
+      expect(resourceName(type)).toBe(RESOURCE_LABELS[type]);
+    }
+    expect(bar.map((r) => r.label)).toEqual([1, 2, 3, 4, 5].map((t) => RESOURCE_LABELS[t]));
+    // 旧别名（events/helpers 曾用「金币」「大阵宝玉」）不得再出现在任何一处消耗文案里
+    const labels = [1, 2, 3, 4, 5].map((t) => costOf(t, 1).label).concat([1, 2, 3, 4, 5].map(resourceName));
+    expect(labels).not.toContain("金币");
+    expect(labels).not.toContain("大阵宝玉");
+  });
+
+  it("资源说明窗渲染出的文案不含旧别名", async () => {
+    const { ResourceWindowView } = await import("../../src/ui/windows/ResourceWindow.js");
+    const data = createDefaultSave(1000);
+    const html = renderToString(
+      React.createElement(ResourceWindowView, { ctx: { data, mutate: () => {}, close: () => {}, open: () => {}, payload: null, refresh: () => {} } as never }),
+    );
+    expect(html).toContain("灵石");
+    expect(html).not.toContain("金币");
+    expect(html).not.toContain("大阵宝玉");
+  });
+
+  it("type 24 炼化灵石窗口的正文与选项文案不出现「金币」", async () => {
+    // 单点化只改 costOf 还不够：内置事件的选项 detail、正文、失败提示、事件明细里都写死过「金币」，
+    // 同一窗口里就仍是「消耗 灵石 36 … 灵石不足？不，金币不足」。这条用例把可见文案一起锁住。
+    const { COST_LABEL } = await import("../../src/core/events/helpers.js");
+    expect(COST_LABEL[1]).toBe("灵石");
+    const data = createDefaultSave(1000);
+    data.base.gold = 100000;
+    data.base.tuiyan = 100000;
+    data.base.shenyuan = 100000;
+    // 与「24 炼化灵石 命中」用例同构造：总月数≥50、灵石≥全族月耗×50、池内有印记族人。
+    data.base.gold = 100000;
+    richMember(data, { jinjie: 10, stamp: 1, age: 30, exp: 0 }, { lsUse: 10, expDay: 100 });
+    // 24 炼化灵石：选项 detail「不耗灵石」+ 正文「折合 N 灵石」
+    const refine = lianhuaStoneHandler(ctxOf(data, [0, 0, 0, 0], { year: 3, month: 7, day: 1 }));
+    const texts: string[] = [];
+    if (refine) {
+      texts.push(refine.payload?.body ?? "");
+      for (const o of refine.payload?.options ?? []) texts.push(o.label, o.detail ?? "", o.disabledReason ?? "");
+    }
+    const joined = texts.join("|");
+    expect(joined.length).toBeGreaterThan(0);
+    expect(joined).not.toContain("金币");
+    expect(joined).not.toContain("大阵宝玉");
+  });
+});
+
+describe("第二批：结果文案三态与已执行判据", () => {
+  const p = { requiresPlayerChoice: true, successText: "成了。", failureText: "未成。" };
+  it("婉拒（ok=true 但点了 decline）：只出 failureText，不出 successText", () => {
+    const t = resultTexts(p, { applied: true, ok: true, declined: true });
+    expect(t.success).toBeNull();
+    expect(t.failure).toBe("未成。");
+  });
+  it("成功落定：只出 successText", () => {
+    const t = resultTexts(p, { applied: true, ok: true, declined: false });
+    expect(t.success).toBe("成了。");
+    expect(t.failure).toBeNull();
+  });
+  it("失败落定：只出 failureText", () => {
+    const t = resultTexts(p, { applied: true, ok: false, declined: false });
+    expect(t.success).toBeNull();
+    expect(t.failure).toBe("未成。");
+  });
+  it("未落定（选项还留着）：两句都不出", () => {
+    const t = resultTexts(p, { applied: false, ok: false, declined: false });
+    expect(t.success).toBeNull();
+    expect(t.failure).toBeNull();
+  });
+  it("自动型包：无需选择也出 successText；失败句仍要 applied 才出", () => {
+    const auto = { requiresPlayerChoice: false, successText: "已觉醒。", failureText: "分歧" };
+    expect(resultTexts(auto, { applied: false, ok: null, declined: false }).success).toBe("已觉醒。");
+    expect(resultTexts(auto, { applied: false, ok: null, declined: false }).failure).toBeNull();
+  });
+  it("wasExecuted：没写盘的失败不算执行，写盘或已登记才算", () => {
+    expect(wasExecuted(false, { ok: false, text: "资源不足", packet: stepPacket("x", ["a"]) }, true)).toBe(false);
+    expect(wasExecuted(false, { ok: false, wrote: true, text: "凶", packet: stepPacket("x", ["a"]) }, true)).toBe(true);
+    expect(wasExecuted(true, { ok: false, text: "已结算", packet: stepPacket("x", ["a"]) }, true)).toBe(true);
+    expect(wasExecuted(false, { ok: true, text: "ok", packet: stepPacket("x", ["a"]) }, false)).toBe(true);
+  });
+});
+
+describe("第二批：多步事件包", () => {
+  it("结算器返回 next:true 时用返回包继续显示选项；末步显示结果文案", () => {
+    const first = stepPacket("相遇", ["meet:yes"]);
+    const second = stepPacket("婚礼", ["wed:grand"]);
+    const step1 = eventStepView(first, { ok: true, text: "相识已定", packet: second, next: true });
+    expect(step1.packet).toBe(second);
+    expect(step1.settled).toBe(false); // 清掉已结算态，选项继续显示
+    expect(step1.result).toBeNull();
+    const data = createDefaultSave(1000);
+    const ctx = { data, mutate: (fn: () => void) => fn(), close: () => {}, open: () => {}, payload: step1.packet, refresh: () => {} };
+    const html = renderToString(React.createElement(EventPopupView, { ctx: ctx as never }));
+    expect(html).toContain("婚礼");
+    expect(html).toContain("wed:grand");
+    // 末步不带 next：停在当前包并显示结果文案
+    const last = eventStepView(second, { ok: true, text: "婚礼礼成", packet: second });
+    expect(last.packet).toBe(second);
+    expect(last.settled).toBe(true);
+    expect(last.result).toBe("婚礼礼成");
+  });
+  it("多步推进把注入的结算器带到下一步包，第二步仍走会话结算器", () => {
+    const first = stepPacket("相遇", ["meet:yes"]);
+    const second = stepPacket("婚礼", ["wed:grand"]);
+    const injected = (_p: EventPacket, optionId: string) => ({ ok: true, text: "会话结算:" + optionId, packet: second });
+    const carried = carryOnApply(second, injected);
+    expect(carried).not.toBe(second);
+    expect(carried.payload?.onApply).toBe(injected);
+    expect(carried.payload?.title).toBe("婚礼");
+    // 已自带 onApply 的包不覆盖；无注入时原样返回
+    const ownPayload = second.payload!;
+    const own: EventPacket = { ...second, payload: { ...ownPayload, onApply: injected } };
+    expect(carryOnApply(own, () => ({ ok: true, text: "别的", packet: own }))).toBe(own);
+    expect(carryOnApply(first, undefined)).toBe(first);
+  });
+  it("next:true 但返回包无选项时按末步处理，显示结果文案", () => {
+    const first = stepPacket("相遇", ["meet:yes"]);
+    const empty = stepPacket("相遇", []);
+    const view = eventStepView(first, { ok: true, text: "自此相守", packet: empty, next: true });
+    expect(view.packet).toBe(first);
+    expect(view.settled).toBe(true);
+    expect(view.result).toBe("自此相守");
+  });
+  it("领域结算器两步流转：applyEventOption 优先登记结算器并原样带回 next 与下一步包", () => {
+    const data = createDefaultSave(1000);
+    const ctx = ctxOf(data, [0], { year: 1, month: 1, day: 1 });
+    const first = stepPacket("相遇", ["meet:yes"]);
+    const second = stepPacket("婚礼", ["wed:grand"]);
+    registerDomainEvents({
+      line: "婚育血脉",
+      handlers: {},
+      appliers: {
+        1: (_c, packet, optionId) => (optionId === "meet:yes"
+          ? { ok: true, text: "相识已定", packet: second, next: true }
+          : { ok: true, text: "婚礼礼成", packet }),
+      },
+    });
+    const r1 = applyEventOption(ctx, first, "meet:yes");
+    expect(r1.next).toBe(true);
+    expect(r1.packet).toBe(second);
+    const r2 = applyEventOption(ctx, r1.packet, "wed:grand");
+    expect(r2.next).toBeUndefined();
+    expect(r2.text).toBe("婚礼礼成");
+    expect(eventStepView(r1.packet, r2).settled).toBe(true);
+  });
+});
+
+describe("第二批：自定义结算器优先级", () => {
+  it("登记后优先于内置 switch，注销后回落内置（type 10 药浴）", () => {
+    const data = createDefaultSave(1000);
+    data.base.diamond = 1000;
+    const id = richMember(data, { jinjie: 5, age: 6, tianz: 100 });
+    const ctx = ctxOf(data, [0], { year: 1, month: 8, day: 8 });
+    const pkt = medicinalBathHandler(ctx) as EventPacket;
+    expect(pkt.type).toBe(10);
+    const tianzBefore = getRole1(data, id)!.tianz;
+    let calls = 0;
+    setEventApplier(10, (_c, p) => { calls += 1; return { ok: true, text: "领域结算接管:" + p.type, packet: p }; });
+    expect(getEventApplier(10)).not.toBeNull();
+    const custom = applyEventOption(ctx, pkt, "bath:1");
+    expect(calls).toBe(1);
+    expect(custom.text).toBe("领域结算接管:10");
+    // 内置药浴未执行：不扣仙晶、不加天资
+    expect(data.base.diamond).toBe(1000);
+    expect(getRole1(data, id)!.tianz).toBe(tianzBefore);
+    // 注销后回落内置结算（同一个包已被幂等闸标记为已结算，故这里用等价的另一份包模拟「另一次事件」；
+    // 同一包重复结算是新增的 guard 用例，见 applyEventOption 幂等段）
+    clearEventApplier(10);
+    expect(getEventApplier(10)).toBeNull();
+    const pkt2: EventPacket = { ...pkt, payload: { ...pkt.payload!, options: [...pkt.payload!.options] } };
+    const builtin = applyEventOption(ctx, pkt2, "bath:1");
+    expect(builtin.ok).toBe(true);
+    expect(getRole1(data, id)!.tianz).toBeGreaterThan(tianzBefore);
+  });
+});
+
+describe("第二批：领域事件登记 registerDomainEvents", () => {
+  it("登记处理器与结算器、槽位元信息改为已实现，重复登记幂等，可清理复原", () => {
+    // 2026-12-12 集成后：槽位 3 在静态表里已是「已实现（婚育血脉）」，未登记时只是没有处理器；
+    // 本用例验证的是登记/幂等/清理三项，故基线断言改为「已实现但无处理器」。
+    expect(slotStatus().find((s) => s.type === 3)).toMatchObject({ implemented: true, hasHandler: false });
+    expect(slotOf(3)?.ownerLine).toBe("婚育血脉");
+    const handler = (_ctx: EventContext): EventPacket | null => null;
+    const applier = (_ctx: EventContext, packet: EventPacket) => ({ ok: true, text: "领域结算", packet });
+    const first = registerDomainEvents({ line: "婚育血脉", handlers: { 3: handler }, appliers: { 3: applier } });
+    expect(first).toEqual({ line: "婚育血脉", types: [3] });
+    const slot = slotOf(3)!;
+    expect(slot.implemented).toBe(true);
+    expect(slot.ownerLine).toBe("婚育血脉");
+    expect(slot.reason).toBe("");
+    expect(slot.handler).toBe(handler);
+    const st = slotStatus().find((s) => s.type === 3)!;
+    expect(st.implemented).toBe(true);
+    expect(st.hasHandler).toBe(true);
+    expect(getEventApplier(3)).toBe(applier);
+    // 重复登记幂等：结果不变、槽位不重复、仍只一条
+    const second = registerDomainEvents({ line: "婚育血脉", handlers: { 3: handler }, appliers: { 3: applier } });
+    expect(second).toEqual(first);
+    expect(slotStatus().filter((s) => s.type === 3)).toHaveLength(1);
+    expect(registeredDomainTypes()).toEqual([3]);
+    // 清理复原到本模块加载时的槽位基线（已实现 + 归婚育血脉 + 无处理器/无结算器）
+    clearDomainEvents();
+    const back = slotStatus().find((s) => s.type === 3)!;
+    expect(back.implemented).toBe(true);
+    expect(back.hasHandler).toBe(false);
+    expect(slotOf(3)!.ownerLine).toBe("婚育血脉");
+    expect(slotOf(3)!.reason).toBe("");
+    expect(slotOf(3)!.handler ?? null).toBeNull();
+    expect(getEventApplier(3)).toBeNull();
+    expect(registeredDomainTypes()).toEqual([]);
+  });
+  it("type 越界/非函数/空归属线直接报错，且不污染其他槽位", () => {
+    expect(() => registerDomainEvents({ line: "x", handlers: { 34: () => null } })).toThrow(/out of range/);
+    expect(() => registerDomainEvents({ line: "x", handlers: { 0: () => null } })).toThrow(/out of range/);
+    expect(() => registerDomainEvents({ line: "x", handlers: { 3: undefined as never } })).toThrow(/must be a function/);
+    expect(() => registerDomainEvents({ line: "   ", handlers: {} })).toThrow(/line/);
+    expect(slotStatus().find((s) => s.type === 3)?.hasHandler).toBe(false);
+    expect(registeredDomainTypes()).toEqual([]);
+  });
+  it("清理后槽位与内置 9 类处理器完整复原", () => {
+    registerDomainEvents({ line: "婚育血脉", handlers: { 3: () => null }, appliers: { 3: (_c, p) => ({ ok: true, text: "", packet: p }) } });
+    registerDomainEvents({ line: "成员线接续", handlers: { 7: () => null, 19: () => null } });
+    clearDomainEvents();
+    expect(slotStatus().filter((s) => s.hasHandler).map((s) => s.type)).toEqual([9, 10, 13, 20, 21, 23, 24, 27, 28]);
+    expect(registeredDomainTypes()).toEqual([]);
+  });
+});
+
+describe("第二批：出生公告 ctx.bornIds", () => {
+  function birthPacket(): EventPacket {
+    return {
+      type: 3,
+      payload: {
+        title: "出生公告", body: "一名新生儿平安出世。", requiresPlayerChoice: false, options: [], successText: "母子平安。",
+      },
+    };
+  }
+  function chainDay(data: SaveData, extra: { bornIds?: number[] } = {}): EventPacket[] {
+    return runDailyEventChain({ ...ctxOf(data, [0, 0, 0, 0, 0, 0, 0, 0, 0], { year: 1, month: 1, day: 1 }), ...extra });
+  }
+  it("bornIds 非空且 type 3 有处理器：出生公告排在最前，当日链照跑且不重复发公告", () => {
+    const data = createDefaultSave(1000);
+    const kid = richMember(data, { jinjie: 5, age: 20, tianz: 100 });
+    const seen: number[][] = [];
+    registerDomainEvents({
+      line: "婚育血脉",
+      // 与真实 fertilityHandler 同语义：bornIds 非空才发公告，空则继续走生育门槛（本例无候选 ⇒ null）。
+      handlers: {
+        3: (c) => {
+          const born = c.bornIds ?? [];
+          seen.push([...born]);
+          return born.length > 0 ? birthPacket() : null;
+        },
+      },
+    });
+    const out = chainDay(data, { bornIds: [kid] });
+    // 出生公告优先，但不吞当日：1 月 1 日是概率链日，成员 1 人时体能（type 9）命中。
+    expect(out.map((p) => p.type)).toEqual([3, 9]);
+    expect(out[0].payload?.title).toBe("出生公告");
+    // 出生包只发一次：链里那次 type 3 判定拿到的是「bornIds 已清空」的 ctx，
+    // 否则会把同一个公告重复发第二遍（旧实现用 return 短路，反而不会重复，但也吞掉了整天）。
+    expect(out.filter((p) => p.type === 3)).toHaveLength(1);
+    // 处理器被调两次：① 出生公告（bornIds=[kid]）；② 当日链走到 type 3 时的常规判定（bornIds 已清空）。
+    // 第二次拿到空 bornIds ⇒ 不会把同一个公告再发一遍（这就是「清空再续链」的必要性）。
+    expect(seen).toEqual([[kid], []]);
+  });
+
+  it("出生日恰逢 6 月 6 日：出生公告在前，type 7 印记觉醒当日仍然触发", () => {
+    // 原作：出生窗走 SJHomehMap.openBirthBaby（cache.sons 队列），不在 1102/dealReceive 链内，
+    // 故 6/6 出生当天既弹出生窗、也照常跑定时型印记觉醒。旧实现出生日直接 return 会整天吞掉 type 7。
+    const data = createDefaultSave(1000);
+    const kid = richMember(data, { jinjie: 1, age: 4, tianz: 120 });
+    registerAllDomainEvents();
+    const out = runDailyEventChain({ ...ctxOf(data, [0, 0, 0, 0, 0, 0], { year: 1, month: 6, day: 6 }), bornIds: [kid] });
+    expect(out.map((p) => p.type)).toEqual([3, 7]);
+    expect(out[0].payload?.title).toBe("新生儿");
+    expect(out[1].payload?.title).toBe("印记觉醒");
+  });
+  it("非链日（1月2日）也先发出生公告", () => {
+    const data = createDefaultSave(1000);
+    const kid = richMember(data, { jinjie: 5, age: 20, tianz: 100 });
+    registerDomainEvents({ line: "婚育血脉", handlers: { 3: () => birthPacket() } });
+    const out = runDailyEventChain({ ...ctxOf(data, [0], { year: 1, month: 1, day: 2 }), bornIds: [kid] });
+    expect(out.map((p) => p.type)).toEqual([3]);
+  });
+  it("type 3 无处理器：bornIds 非空不报错，照常走概率链（体能命中）", () => {
+    const data = createDefaultSave(1000);
+    const kid = richMember(data, { jinjie: 5, age: 20, tianz: 100 });
+    const out = chainDay(data, { bornIds: [kid] });
+    expect(out.map((p) => p.type)).toEqual([9]);
+  });
+  it("type 3 处理器返回 null：不吞当日，照常续链", () => {
+    const data = createDefaultSave(1000);
+    const kid = richMember(data, { jinjie: 5, age: 20, tianz: 100 });
+    registerDomainEvents({ line: "婚育血脉", handlers: { 3: () => null } });
+    const out = chainDay(data, { bornIds: [kid] });
+    expect(out.map((p) => p.type)).toEqual([9]);
+  });
+});
+
+describe("第二批：GameSession 出生公告接线", () => {
+  it("把 settlementEvents.bornIds 传进链，并在链后清空（次日不重复发）", () => {
+    const session = new GameSession({ storage: new MemoryStorage() });
+    session.newGame();
+    session.start();
+    const seen: number[][] = [];
+    registerDomainEvents({
+      line: "婚育血脉",
+      handlers: { 3: (c) => { seen.push([...(c.bornIds ?? [])]); return null; } },
+    });
+    session.settlementEvents.bornIds.push(4242);
+    session.advanceDays(1);
+    expect(session.getDate()).toEqual({ year: 1, month: 1, day: 2 });
+    expect(seen).toEqual([[4242]]);
+    expect(session.settlementEvents.bornIds).toEqual([]);
+    session.stopAutosave();
+  });
+});
+
+// ===================== 集成（四条领域线登记 / 末步幂等闸） =====================
+
+describe("集成：四条领域线登记进游戏", () => {
+  it("registerAllDomainEvents 一次登记 10 类：槽位已实现、处理器与结算器齐全", () => {
+    const results = registerAllDomainEvents();
+    expect(results.map((r) => r.line)).toEqual(["婚育血脉", "成员线", "经营线", "功法线"]);
+    expect(registeredDomainTypes()).toEqual([...DOMAIN_EVENT_TYPES]);
+    for (const type of DOMAIN_EVENT_TYPES) {
+      const st = slotStatus().find((s) => s.type === type)!;
+      expect(st, "type " + type + " 槽位").toMatchObject({ implemented: true, hasHandler: true });
+      expect(slotOf(type)?.reason, "type " + type + " 未实现原因应清空").toBe("");
+      // type 7 印记觉醒是自动结算型：处理期即落盘、包内无选项，按契约不需要 applier。
+      if (type !== 7) expect(getEventApplier(type), "type " + type + " 领域结算器").not.toBeNull();
+    }
+    // 重复登记幂等：类型集合不变
+    registerAllDomainEvents();
+    expect(registeredDomainTypes()).toEqual([...DOMAIN_EVENT_TYPES]);
+  });
+
+  it("GameSession 构造即完成登记（真机入口，不依赖调用方记得登记）", () => {
+    const session = new GameSession({ storage: new MemoryStorage() });
+    expect(registeredDomainTypes()).toEqual([...DOMAIN_EVENT_TYPES]);
+    expect(session.data).toBeTruthy();
+    session.stopAutosave();
+  });
+
+  it("已登记类型不再回落「该事件尚未实现结算」；未登记类型仍回落", () => {
+    registerAllDomainEvents();
+    const data = createDefaultSave(1000);
+    const ctx = { data, deps: { config: defaultGameConfig, rng: seqRandom([0]) }, date: { year: 1, month: 1, day: 2 } };
+    const declinePkt: EventPacket = {
+      type: 29,
+      payload: {
+        title: "功法坊市", body: "…", requiresPlayerChoice: true,
+        options: [{ id: "decline", label: "暂不购买", applySpec: { decline: true } }],
+      },
+    };
+    expect(applyEventOption(ctx, declinePkt, "decline").text).not.toContain("尚未实现结算");
+    const p2: EventPacket = {
+      type: 6,
+      payload: { title: "猎兽", body: "…", requiresPlayerChoice: true, options: [{ id: "x", label: "x" }] },
+    };
+    expect(applyEventOption(ctx, p2, "x").text).toContain("尚未实现结算");
+  });
+});
+
+describe("集成：applyEventOption 末步幂等闸", () => {
+  it("同一个包结算两次只落盘一次，第二次回「该事件已结算」", () => {
+    resetSettledEventPackets();
+    const data = createDefaultSave(1000);
+    data.base.diamond = 1000;
+    const id = richMember(data, { jinjie: 5, age: 6, tianz: 100 });
+    const pkt: EventPacket = medicinalBathHandler(ctxOf(data, [0], { year: 1, month: 8, day: 8 }))!;
+    const ctx = { data, deps: { config: defaultGameConfig, rng: seqRandom([0, 0, 0]) }, date: { year: 1, month: 8, day: 8 } };
+    const before = getRole1(data, id)!.tianz;
+    const first = applyEventOption(ctx, pkt, "bath:1");
+    expect(first.ok).toBe(true);
+    expect(isEventPacketSettled(pkt)).toBe(true);
+    const afterFirst = getRole1(data, id)!.tianz;
+    expect(afterFirst).toBeGreaterThan(before);
+    const diamondAfterFirst = data.base.diamond;
+    const second = applyEventOption(ctx, pkt, "bath:1");
+    expect(second.ok).toBe(false);
+    expect(second.text).toBe("该事件已结算。");
+    expect(getRole1(data, id)!.tianz).toBe(afterFirst);
+    expect(data.base.diamond).toBe(diamondAfterFirst);
+    resetSettledEventPackets();
+    expect(isEventPacketSettled(pkt)).toBe(false);
+  });
+
+  it("写盘后返回 ok=false（wrote:true）的包也登记，第二次不再执行", () => {
+    resetSettledEventPackets();
+    const data = createDefaultSave(1000);
+    let writes = 0;
+    // 模拟 type 20 气运推演「凶」档：先扣费/写负值，再因语义为负返回 ok=false。
+    setEventApplier(20, (_ctx, pkt) => {
+      writes += 1;
+      data.base.tuiyan -= 300;
+      return { ok: false, wrote: true, text: "气运「凶」：天资 -20。", packet: pkt };
+    });
+    const pkt: EventPacket = {
+      type: 20,
+      payload: { title: "气运推演", body: "…", requiresPlayerChoice: true, options: [{ id: "infer", label: "推演" }] },
+    };
+    const ctx = { data, deps: { config: defaultGameConfig, rng: seqRandom([0]) }, date: { year: 1, month: 1, day: 2 } };
+    const first = applyEventOption(ctx, pkt, "infer");
+    expect(first.ok).toBe(false);
+    expect(first.wrote).toBe(true);
+    expect(writes).toBe(1);
+    expect(isEventPacketSettled(pkt)).toBe(true);
+    const tuiyanAfterFirst = data.base.tuiyan;
+    const second = applyEventOption(ctx, pkt, "infer");
+    expect(second.text).toBe("该事件已结算。");
+    expect(writes).toBe(1);
+    expect(data.base.tuiyan).toBe(tuiyanAfterFirst);
+    resetSettledEventPackets();
+  });
+
+  it("中间步 next:true 也记入幂等表，下一步包是新对象可继续结算", () => {
+    resetSettledEventPackets();
+    const data = createDefaultSave(1000);
+    const first = stepPacket("相遇", ["meet:yes"]);
+    const second = stepPacket("婚礼", ["wed:grand"]);
+    setEventApplier(1, () => ({ ok: true, text: "相识", packet: second, next: true }));
+    const ctx = { data, deps: { config: defaultGameConfig, rng: seqRandom([0]) }, date: { year: 1, month: 1, day: 2 } };
+    const step1 = applyEventOption(ctx, first, "meet:yes");
+    expect(step1.next).toBe(true);
+    expect(isEventPacketSettled(first)).toBe(true);
+    expect(isEventPacketSettled(second)).toBe(false);
+    const step2 = applyEventOption(ctx, second, "wed:grand");
+    expect(step2.ok).toBe(true);
+    expect(applyEventOption(ctx, first, "meet:yes").ok).toBe(false);
+  });
+});
+

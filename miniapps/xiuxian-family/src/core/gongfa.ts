@@ -34,26 +34,61 @@ export function gongfaUpRows(config: GameConfig, gongId: number): readonly Confi
   return config.group("lz_gong_up", gongId, "gong_id");
 }
 
-/** 图腾等级对某功法的锁定判定：图腾未选（id=0）一律锁定；jzttInfo.lv 不足行内 lv 门槛则锁定。 */
+/**
+ * 图腾等级对某功法的锁定判定（原作 WGongfa.bindTips / gongfafenpei）：
+ * 锁图标与可点性取 `o = i.lv > jzttInfo.lv && 1 == i.kind`——**只有 kind==1（图腾专属池）**按图腾等级锁；
+ * kind==2（lz_gong_buy 的 50 部通用池）不受图腾等级限制，换到低等级图腾后已购的通用功法仍可用。
+ * 图腾未选（id=0）时 kind==1 一律锁定（原文此时 lv=0，绝大多数专属功法 lv>0 本就锁）。
+ * 原实现不区分 kind，导致通用功法在低等级图腾下被误锁（购买后装不上、升级被拒）。
+ */
 export function isGongfaLocked(data: SaveData, deps: GongfaDeps, gongId: number): boolean {
   const g = gongfaRowFor(deps.config, gongId);
   if (!g) return true;
+  if (num(g.kind) !== 1) return false;
   if (!data.jzttInfo.id) return true;
   return num(g.lv) > num(data.jzttInfo.lv);
 }
 
-/** 图腾限定功法池：已建行（gfInfo）∩ lz_gong.guard_id == 当前图腾；未选图腾时池为空（不猜默认图腾）。 */
+/**
+ * 功法归属图腾判定：guard_id=0 为通用功法池（购买功法事件的 50 部，kind=2，见 lz_gong_buy），
+ * 任何图腾都可用；其余为图腾专属池，须与当前 jzttInfo.id 一致。
+ * 原作 WGongfa 直接遍历 gfInfo 不筛图腾（池的限定体现在开局按图腾预建 gfInfo 行 + lv 门槛），
+ * 此处把该语义显式化：通用池放行，专属池按图腾筛，lv 门槛仍由 isGongfaLocked 判定。
+ */
+export function isGongfaUsableForTotem(data: SaveData, deps: GongfaDeps, gongId: number): boolean {
+  const g = gongfaRowFor(deps.config, gongId);
+  if (!g) return false;
+  const guard = num(g.guard_id);
+  if (guard === 0) return true;
+  return guard === num(data.jzttInfo.id);
+}
+
+/** 功法池：已建行（gfInfo）∩（图腾专属池 == 当前图腾，或通用池 guard_id=0）；未选图腾时仅通用池可见。 */
 export function gongfaPool(data: SaveData, deps: GongfaDeps, type?: number): Array<{ id: number; lv: number; kind: number; gongType: number; locked: boolean; reqLv: number }> {
-  const guardId = num(data.jzttInfo.id);
-  if (!guardId) return [];
   const out: Array<{ id: number; lv: number; kind: number; gongType: number; locked: boolean; reqLv: number }> = [];
   for (const gf of Object.values(data.gfInfo.objs)) {
     const g = gongfaRowFor(deps.config, gf.id);
-    if (!g || num(g.guard_id) !== guardId) continue;
+    if (!g || !isGongfaUsableForTotem(data, deps, gf.id)) continue;
     if (type !== undefined && num(g.type) !== type) continue;
     out.push({ id: gf.id, lv: gf.lv, kind: num(g.kind), gongType: num(g.type), locked: isGongfaLocked(data, deps, gf.id), reqLv: num(g.lv) });
   }
   return out;
+}
+
+/**
+ * 原作 createNewObj2("gfInfo", id) 的幂等补建：行已存在不覆盖（返回 false），否则按默认模板建 {id, lv:1, num:[]}（返回 true）。
+ * 由购买功法事件（type 29）调用，购买成功后功法即进入 gongfaPool / 一键分配候选。
+ */
+export function ensureGongfaOwned(data: SaveData, gongId: number): boolean {
+  if (!gongId) return false;
+  if (data.gfInfo.objs[String(gongId)]) return false;
+  data.gfInfo.objs[String(gongId)] = { id: gongId, lv: 1, num: [] };
+  return true;
+}
+
+/** 该功法是否已在功法池（gfInfo 有行）。 */
+export function isGongfaOwned(data: SaveData, gongId: number): boolean {
+  return !!data.gfInfo.objs[String(gongId)];
 }
 
 export function gongfaCapacity(config: GameConfig, gongId: number, lv: number): number {
@@ -246,7 +281,8 @@ export function upgradeGongfa(data: SaveData, deps: GongfaDeps, gongId: number):
 /**
  * 一键分配：先全清；候选＝存活、非胚胎、已觉醒印记者（findFamilyNoBaby∩stamp）；
  * 按 sortType.gongfa_Sort 维度排序；每类功法按主增量 exp→att→hp→def→speed 首非零降序（并列 id 升序），依次填进容量槽 num（当前行容量，游标跨行续进）。
- * 图腾等级不足的功法参与填充并会锁定（isGongfaLocked），故候选成员不会被装上锁定功法；与原作“锁定仍参与填槽”口径不同，此处以任务锁定约束为准并在回传披露。
+ * 图腾等级不足的功法不参与填充：与原文 WGongfa.gongfafenpei 的
+ * `if(n.lv>l.jzttInfo.lv&&1==n.kind)continue;` 同口径（已核原文，不是本地取舍），此处以任务锁定约束为准并在回传披露。
  */
 export function gongfaFenpei(data: SaveData, deps: GongfaDeps, sortDim?: number): void {
   onekeyCancelGongfa(data, deps);
@@ -258,7 +294,7 @@ export function gongfaFenpei(data: SaveData, deps: GongfaDeps, sortDim?: number)
     for (const gf of Object.values(data.gfInfo.objs)) {
       const g = gongfaRowFor(deps.config, gf.id);
       if (!g || num(g.type) !== kind) continue;
-      if (num(g.guard_id) !== num(data.jzttInfo.id)) continue;
+      if (!isGongfaUsableForTotem(data, deps, gf.id)) continue;
       if (isGongfaLocked(data, deps, gf.id)) continue;
       const row = gongfaUpRowFor(deps.config, gf.id, gf.lv);
       if (!row) continue;

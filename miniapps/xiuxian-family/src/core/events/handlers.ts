@@ -168,10 +168,10 @@ export const lianhuaStoneHandler: EventHandler = (ctx) => {
   const options = [
     { id: "refine:go", label: "炼化灵石", cost: [costOf(1, total)], rewardPreview: `${chosen.length} 人各得 5~20 次月修（已掷：${per.map((p) => `${roleName(ctx.data, p.id)}×${p.times}`).join("、")}）`, applySpec: { per } },
     ...(total <= needGold && needGold > 0 ? [] : []),
-    { id: "decline", label: "暂不炼化", detail: "不耗金币", applySpec: { decline: true } },
+    { id: "decline", label: "暂不炼化", detail: "不耗灵石", applySpec: { decline: true } },
   ];
   const payload: EventPayload = {
-    title: "炼化灵石", body: `全族月耗灵石折合 ${needGold} 金币，${per.length} 位族人可借灵石冲刷修为。`,
+    title: "炼化灵石", body: `全族月耗灵石折合 ${needGold} 灵石，${per.length} 位族人可借灵石冲刷修为。`,
     requiresPlayerChoice: true, options,
     successText: "灵石炼化，修为精进。", failureText: "灵石未化，修为停滞。",
     details: { needGold, per, total },
@@ -255,7 +255,7 @@ function xianluOptions(ctx: EventContext, kind: number, roleId: number): EventPa
       opts.push({ id: `xianlu:${kind}:tier:${num(tier.id)}`, label: `尝试 ${n} 次`, detail: full ? `最得 ${full.name}` : "", cost: [costOf(1, cost)], rewardPreview: full ? `${full.name}（加成 ${num(full.add)}，声望 +${num(full.impetus)}，于第 ${best?.at} 次）` : "", applySpec: { kind, tierId: num(tier.id), pickId: best?.id ?? 0, attempts: n, attemptValue: val } });
     }
   } else if (kind === 16) {
-    // 出处：WTufashijian57.ts（kind16 仙路窗，send(1102,…,21) 的 kind=16 分支）：constructor infoList=[12,60,180] 为三档月耗倍率，endEven 中 selIdx 0/1/2 → grade 下限 1/4/5；费用=[1, lsUse*倍率] type1 金币口径（XXSJUncleFather.checkConst2/useConst）。
+    // 出处：WTufashijian57.ts（kind16 仙路窗，send(1102,…,21) 的 kind=16 分支）：constructor infoList=[12,60,180] 为三档月耗倍率，endEven 中 selIdx 0/1/2 → grade 下限 1/4/5；费用=[1, lsUse*倍率] type1 灵石口径（XXSJUncleFather.checkConst2/useConst）。
     const gradeFloor = [1, 4, 5];
     [12, 60, 180].forEach((mult, idx) => {
       const gf = gradeFloor[idx];
@@ -269,7 +269,7 @@ function xianluOptions(ctx: EventContext, kind: number, roleId: number): EventPa
         if (hit) ids.push(hit.id);
       }
       const cost = lsUse * mult;
-      opts.push({ id: `xianlu:16:tier:${idx}`, label: `凝丹 ${idx + 1} 档`, detail: `消耗 ${cost} 金币`, cost: [costOf(1, cost)], rewardPreview: ids.join("、"), applySpec: { kind: 16, tierIndex: idx, mult, danIds: ids } });
+      opts.push({ id: `xianlu:16:tier:${idx}`, label: `凝丹 ${idx + 1} 档`, detail: `消耗 ${cost} 灵石`, cost: [costOf(1, cost)], rewardPreview: ids.join("、"), applySpec: { kind: 16, tierIndex: idx, mult, danIds: ids } });
     });
   }
   opts.push({ id: "decline", label: "暂缓选择", detail: "本次不耗资源", applySpec: { decline: true } });
@@ -333,11 +333,11 @@ export const joinChixiHandler: EventHandler = (ctx) => {
       id: `eat:${r2.id}`, label: r2.name,
       detail: `席面档位约 ${r2.rate1}/${r2.rate2}/${r2.rate3}/${r2.rate4}`,
       cost: [costOf(1, cost)], rewardPreview: "四维按席面档位结算（区间见 lz_eat）",
-      disabled: !afford, disabledReason: afford ? undefined : "金币不足",
+      disabled: !afford, disabledReason: afford ? undefined : "灵石不足",
       applySpec: { prezzieId: num(r2.id), partyIds: party.map((r) => r.id) },
     };
   });
-  options.push({ id: "decline", label: "婉谢赴席", detail: "不耗金币", applySpec: { decline: true, partyIds: party.map((r) => r.id) } as Record<string, unknown> });
+  options.push({ id: "decline", label: "婉谢赴席", detail: "不耗灵石", applySpec: { decline: true, partyIds: party.map((r) => r.id) } as Record<string, unknown> });
   const payload: EventPayload = {
     title: "受邀吃席", body: `外宗设宴，${party.map((r) => memberBrief(r)).join("、")} 受邀前往，可备礼赴约。`,
     requiresPlayerChoice: true, options,

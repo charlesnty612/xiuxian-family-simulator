@@ -13,10 +13,15 @@ export interface EventContext {
   data: SaveData;
   deps: { config: GameConfig; rng: RandomSource };
   date: GameDate;
+  /**
+   * 当日出世的新生儿 id（timeSettlement.dayRefresh 在胚胎归零时写入 SettlementEvents.bornIds，
+   * 由 GameSession 传入链）。非空时链先给 type 3（生育/出生公告）处理器；处理器缺席或未命中照常续链。
+   */
+  bornIds?: number[];
 }
 
 export interface EventResourceCost {
-  /** 1 金币 · 2 仙晶 · 3 推演点 · 4 神源 · 5 大阵宝玉（settlement addConst 口径） */
+  /** 1 灵石 · 2 仙晶 · 3 推演点 · 4 神源 · 5 黑曜宝玉（settlement addConst 口径；名字取 core/resourceLabels.ts） */
   type: number;
   amount: number;
   label?: string;
@@ -47,8 +52,11 @@ export interface EventPayload {
   failureText?: string;
   /** 处理器自定义明细：表行 id、已掷数值区间、候选名单等 */
   details?: Record<string, unknown>;
-  /** 集成注入的结算回调（绑定会话 rng 时由主界面传入；缺省时窗口用默认配置结算） */
-  onApply?: (optionId: string) => { ok: boolean; text: string; packet?: unknown };
+  /**
+   * 集成注入的结算回调（绑定会话 rng 时由主界面传入；缺省时窗口用默认配置结算）。
+   * 传入当前事件包：多步事件第二步要用上一步返回的包结算，不能再用首包。
+   */
+  onApply?: (packet: EventPacket, optionId: string) => ApplyEventResult;
 }
 
 export interface EventPacket {
@@ -67,4 +75,30 @@ export interface ApplyEventResult {
   ok: boolean;
   text: string;
   packet: EventPacket;
+  /**
+   * true＝还有下一步：窗口用返回包替换当前包继续显示选项（已结算态清掉）。
+   * 多步事件（相遇→婚礼→结算、孕育刷新）中间步不写盘，末步不带 next、只写盘。
+   */
+  next?: boolean;
+  /**
+   * true＝本次调用**已经写过存档**（哪怕语义判定为负、ok=false）。
+   * 供 applyEventOption 的幂等闸判断「是否已执行」：只看 ok 会漏掉「先落盘、后判定为凶」
+   * 的结算器（如 type 20 气运推演的「凶」档：扣推演点 + 写负值，但 ok=!bad 为 false），
+   * 那种包会被允许再结算一次，等于二次扣费。不填视为「按 ok 判断」。
+   */
+  wrote?: boolean;
 }
+
+/**
+ * 领域结算器（P1-第二批接口与边界 §3 的 DomainApplier 同形）：
+ * 由 registerDomainEvents 按事件类型登记，applyEventOption 优先于内置 switch 使用。
+ */
+export type EventApplier = (ctx: EventContext, packet: EventPacket, optionId: string) => ApplyEventResult;
+
+/**
+ * 领域结算器（P1-第二批接口与边界 §3 的 DomainApplier）：与内置 applyEventOption 的单步结算同形，
+ * next=true 表示还有下一步（多步包：相遇→婚礼→结算、孕育刷新）。
+ * 四条领域线统一从这里取类型，不再各自本地同形定义（避免四处漂移）。
+ */
+export type DomainApplier = (ctx: EventContext, packet: EventPacket, optionId: string)
+  => ApplyEventResult & { next?: boolean };

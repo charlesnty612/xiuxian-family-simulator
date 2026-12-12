@@ -3,13 +3,15 @@ import type { GameConfig } from "../../core/configRuntime.js";
 import {
   canPromotePrestige, currentTitleRow, nextTitleRow, parseTitleAward, prestigeStars, promotePrestige,
 } from "../../core/prestige.js";
+import { RESOURCE_LABELS } from "../../core/resourceLabels.js";
 import type { EconomyWindowCtx } from "./EstateWindow.js";
 
 function numOf(v: unknown): number {
   return typeof v === "number" && Number.isFinite(v) ? v : 0;
 }
 
-const RES: Record<number, string> = { 1: "灵石", 2: "仙晶", 3: "推演点", 4: "神源", 5: "大阵宝玉" };
+/** 资源显示名：全仓单点（core/resourceLabels.ts；原作 xxGoldStrgt 口径）。 */
+const RES: Record<number, string> = RESOURCE_LABELS;
 
 export function PrestigeWindowView(props: { ctx: EconomyWindowCtx; deps: { config: GameConfig; rng: unknown } }): ReactElement {
   const { ctx, deps } = props;

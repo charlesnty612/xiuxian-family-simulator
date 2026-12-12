@@ -6,6 +6,11 @@
  *    （已解锁 100012 则清三聚合短路，未解锁则跳过续链）→ 缘分起链（type1）→
  *    2..33 依次尝试，未命中下一型；33 过后收尾（return 空数组，原作收尾发 1109 新生儿窗上层承接）。
  * 3) 既非定时日又非 day%10==1 时返回空数组（原作无链日不判定）。
+ * 4) 出生公告（bornIds 非空→type 3）**优先但不独占**：原作出生窗走 SJHomehMap.openBirthBaby 的
+ *    cache.sons 队列（家庭场景），并不在 1102/dealReceive 链内，所以同一天既会弹出生窗、
+ *    也照常跑当天的定时型与概率链。本层据此先取出生包，再用「bornIds 已清空」的 ctx 跑当日链，
+ *    两包按 出生→其它 的顺序返回（壳层逐包开窗）。旧实现出生日直接 return，会把 6/6、8/8、
+ *    12/16/20/24/28 日的事件整天吞掉。
  * 挂载方式见 index.ts 文件头与回传集成清单：不要在本层改 GameSession/timeSettlement。
  */
 import { implementedHandlers } from "./handlers.js";
@@ -32,7 +37,11 @@ export function getEventHandler(type: number): EventHandler | null {
   return registry.get(type) ?? null;
 }
 
-/** 当前 33 槽位命中状态快照（集成与测试断言用）。 */
+/**
+ * 当前 33 槽位命中状态快照（集成与测试断言用）。
+ * implemented / title 取自 EVENT_SLOTS（领域线经 registerDomainEvents 改为已实现后即时反映），
+ * hasHandler 以运行时 registry 为准（setEventHandler / registerDomainEvents 均登记到这里）。
+ */
 export function slotStatus(): Array<{ type: number; title: string; implemented: boolean; hasHandler: boolean }> {
   return EVENT_SLOTS.map((s) => ({ type: s.type, title: s.title, implemented: s.implemented, hasHandler: s.implemented ? (typeof s.handler === "function" || registry.has(s.type)) : registry.has(s.type) }));
 }
@@ -57,8 +66,24 @@ function tryTianjiangGuard(ctx: EventContext): boolean {
   return true;
 }
 
-/** 每日事件链入口：返回本日命中的事件包数组（至多 1 个）。 */
-export function runDailyEventChain(ctx: EventContext): EventPacket[] {
+/**
+ * 出生公告前置：ctx.bornIds 非空（当日有新生儿出世）时先把 ctx 交给 type 3（生育）处理器。
+ * 命中则本包排在当日其它事件包之前返回（原作 1109 新生儿窗上层承接）；处理器未实现或返回 null 时
+ * 不吞掉当日，照常走下面的定时型/概率链判定顺序。
+ */
+function tryBirthAnnouncement(ctx: EventContext): EventPacket | null {
+  const born = ctx.bornIds;
+  if (!born || born.length === 0) return null;
+  const h = registry.get(3);
+  if (!h) return null;
+  return h(ctx);
+}
+
+/**
+ * 当日链（不含出生公告）：定时型 → 概率链，至多 1 个包。
+ * 与出生公告正交：出生日也要照跑本函数，见 runDailyEventChain 注释。
+ */
+function runDayChain(ctx: EventContext): EventPacket[] {
   const d = ctx.date;
   if (!d) return [];
   // 定时型（原作在进位后、结算钩子前按原日期直触发，不消耗概率链序号）。
@@ -77,6 +102,18 @@ export function runDailyEventChain(ctx: EventContext): EventPacket[] {
     if (packet) return [packet];
   }
   return [];
+}
+
+/**
+ * 每日事件链入口：返回本日命中的事件包数组（出生包在前，至多 2 个）。
+ * 出生公告不吞当日：见文件头 4)。传给出生日链的 ctx 清空 bornIds，
+ * 避免概率链中的 type 3 再次命中、把同一个公告重复发一遍。
+ */
+export function runDailyEventChain(ctx: EventContext): EventPacket[] {
+  const birth = tryBirthAnnouncement(ctx);
+  const hasBorn = (ctx.bornIds?.length ?? 0) > 0;
+  const rest = runDayChain(hasBorn ? { ...ctx, bornIds: [] } : ctx);
+  return birth ? [birth, ...rest] : rest;
 }
 
 export { TIMED_TYPES };

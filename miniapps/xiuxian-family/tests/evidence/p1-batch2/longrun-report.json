@@ -1,0 +1,260 @@
+{
+  "generatedAt": "2026-12-12T16:08:59.151Z",
+  "days": 2880,
+  "errorCount": 0,
+  "errMsgs": [],
+  "saveKeys": 43,
+  "totalBytes": 12882,
+  "topKeys": [
+    [
+      "roleInfo1",
+      2952
+    ],
+    [
+      "roleInfo2",
+      2872
+    ],
+    [
+      "roleInfo3",
+      1534
+    ],
+    [
+      "gfInfo",
+      1466
+    ],
+    [
+      "roleInfo4",
+      469
+    ],
+    [
+      "config",
+      325
+    ],
+    [
+      "base",
+      281
+    ],
+    [
+      "sortType",
+      257
+    ]
+  ],
+  "packetsApplied": 98,
+  "eventTypeHits": {
+    "2": 21,
+    "3": 3,
+    "5": 42,
+    "8": 13,
+    "10": 4,
+    "11": 3,
+    "12": 6,
+    "19": 1,
+    "23": 2,
+    "24": 3
+  },
+  "appliedSample": [
+    {
+      "type": 3,
+      "optionId": "child:confirm",
+      "ok": true,
+      "text": "李氏 与 王玄德 有了骨肉：李知淳（300 天后出世）。"
+    },
+    {
+      "type": 12,
+      "optionId": "emotion:accept",
+      "ok": true,
+      "text": "15 次月修的相处：李氏 修为 +0；王玄德 修为 +420。"
+    },
+    {
+      "type": 5,
+      "kind": 13,
+      "optionId": "guard:normal",
+      "ok": true,
+      "text": "图腾守护「破旧功法」：exp +80。"
+    },
+    {
+      "type": 2,
+      "kind": 2,
+      "optionId": "estate:1",
+      "ok": true,
+      "text": "成功：李氏开垦得到1块灵田（品阶 1）（获得灵田 +1 处；声势 +1）"
+    },
+    {
+      "type": 5,
+      "kind": 14,
+      "optionId": "guard:normal",
+      "ok": true,
+      "text": "图腾守护「观摩阵纹」：att +16。"
+    },
+    {
+      "type": 5,
+      "kind": 13,
+      "optionId": "guard:normal",
+      "ok": true,
+      "text": "图腾守护「破旧功法」：exp +80。"
+    },
+    {
+      "type": 5,
+      "kind": 16,
+      "optionId": "guard16:2",
+      "ok": true,
+      "text": "李氏 修为灌注 +210 次月修（+0），修为增长。"
+    },
+    {
+      "type": 3,
+      "optionId": "child:confirm",
+      "ok": true,
+      "text": "李氏 与 王玄德 有了骨肉：李知初（300 天后出世）。"
+    },
+    {
+      "type": 12,
+      "optionId": "emotion:accept",
+      "ok": true,
+      "text": "12 次月修的相处：李氏 修为 +0；王玄德 修为 +336。"
+    },
+    {
+      "type": 2,
+      "kind": 2,
+      "optionId": "estate:1",
+      "ok": true,
+      "text": "成功：李氏成功开采1块灵田（品阶 1）（获得灵田 +1 处；声势 +1）"
+    },
+    {
+      "type": 8,
+      "optionId": "qiwu:70",
+      "ok": true,
+      "text": "寻回奇物 3 件，已入库房。"
+    },
+    {
+      "type": 5,
+      "kind": 13,
+      "optionId": "guard:normal",
+      "ok": true,
+      "text": "图腾守护「炼化残魂」：exp +320。"
+    }
+  ],
+  "routeReport": [
+    {
+      "type": 1,
+      "hasHandler": true,
+      "hasApplier": true,
+      "text": "缘分对象缺失，事件作废。",
+      "routed": true
+    },
+    {
+      "type": 2,
+      "hasHandler": true,
+      "hasApplier": true,
+      "text": "产业事件对象不可用。",
+      "routed": true
+    },
+    {
+      "type": 3,
+      "hasHandler": true,
+      "hasApplier": true,
+      "text": "孕育信息缺失，事件作废。",
+      "routed": true
+    },
+    {
+      "type": 5,
+      "hasHandler": true,
+      "hasApplier": true,
+      "text": "守护对象不存在。",
+      "routed": true
+    },
+    {
+      "type": 7,
+      "hasHandler": true,
+      "hasApplier": true,
+      "text": "印记觉醒已结算。",
+      "routed": true
+    },
+    {
+      "type": 8,
+      "hasHandler": true,
+      "hasApplier": true,
+      "text": "探访地点不可用。",
+      "routed": true
+    },
+    {
+      "type": 11,
+      "hasHandler": true,
+      "hasApplier": true,
+      "text": "货物信息不可用。",
+      "routed": true
+    },
+    {
+      "type": 12,
+      "hasHandler": true,
+      "hasApplier": true,
+      "text": "相处信息缺失，事件作废。",
+      "routed": true
+    },
+    {
+      "type": 19,
+      "hasHandler": true,
+      "hasApplier": true,
+      "text": "印记变化对象不存在。",
+      "routed": true
+    },
+    {
+      "type": 29,
+      "hasHandler": true,
+      "hasApplier": true,
+      "text": "该功法已不在坊市。",
+      "routed": true
+    }
+  ],
+  "domainRegistration": {
+    "totemId": 201,
+    "prebuiltGongfa": 40
+  },
+  "notes": [
+    "PASS 开局:老祖落盘",
+    "PASS 开局:guideId=1000 :: guideId=1000",
+    "PASS 开局:图腾专属功法预建 40 行 :: ids=40",
+    "PASS 开局:gfInfo 行数 :: rows=40",
+    "PASS 建族:老祖+配偶+二子 :: count=4",
+    "INFO type 5 结算成功但存档无变化（可能为婉拒/无副作用档）",
+    "INFO type 5 结算成功但存档无变化（可能为婉拒/无副作用档）",
+    "INFO type 5 结算成功但存档无变化（可能为婉拒/无副作用档）",
+    "INFO type 5 结算成功但存档无变化（可能为婉拒/无副作用档）",
+    "INFO type 2 结算成功但存档无变化（可能为婉拒/无副作用档）",
+    "INFO type 2 结算成功但存档无变化（可能为婉拒/无副作用档）",
+    "PASS 长跑:2880 天零异常",
+    "PASS 长跑:完成 :: applied=98",
+    "PASS 路由:type 1 有处理器",
+    "PASS 路由:type 1 不走未实现兜底 :: 缘分对象缺失，事件作废。",
+    "PASS 路由:type 2 有处理器",
+    "PASS 路由:type 2 不走未实现兜底 :: 产业事件对象不可用。",
+    "PASS 路由:type 3 有处理器",
+    "PASS 路由:type 3 不走未实现兜底 :: 孕育信息缺失，事件作废。",
+    "PASS 路由:type 5 有处理器",
+    "PASS 路由:type 5 不走未实现兜底 :: 守护对象不存在。",
+    "PASS 路由:type 7 有处理器",
+    "PASS 路由:type 7 不走未实现兜底 :: 印记觉醒已结算。",
+    "PASS 路由:type 8 有处理器",
+    "PASS 路由:type 8 不走未实现兜底 :: 探访地点不可用。",
+    "PASS 路由:type 11 有处理器",
+    "PASS 路由:type 11 不走未实现兜底 :: 货物信息不可用。",
+    "PASS 路由:type 12 有处理器",
+    "PASS 路由:type 12 不走未实现兜底 :: 相处信息缺失，事件作废。",
+    "PASS 路由:type 19 有处理器",
+    "PASS 路由:type 19 不走未实现兜底 :: 印记变化对象不存在。",
+    "PASS 路由:type 29 有处理器",
+    "PASS 路由:type 29 不走未实现兜底 :: 该功法已不在坊市。",
+    "PASS 路由:type 1 有领域结算器",
+    "PASS 路由:type 2 有领域结算器",
+    "PASS 路由:type 3 有领域结算器",
+    "PASS 路由:type 5 有领域结算器",
+    "PASS 路由:type 8 有领域结算器",
+    "PASS 路由:type 11 有领域结算器",
+    "PASS 路由:type 12 有领域结算器",
+    "PASS 路由:type 19 有领域结算器",
+    "PASS 路由:type 29 有领域结算器",
+    "PASS 存档:43 个分键 :: keys=43",
+    "PASS 存档:落盘分键恰好 43 个 :: subkeys=43 stray=[\"xxsj-save\"]",
+    "PASS 存档:NaN/Infinity/undefined 零泄漏"
+  ],
+  "problems": []
+}

@@ -116,6 +116,26 @@ function isCandidate(data: SaveData, roleId: number): boolean {
 }
 
 export interface EstateOpResult { ok: boolean; reason?: string; cost?: [number, number] }
+export type EstateOpKind = "assign" | "remove" | "unlock" | "clear" | "auto";
+export interface EstateHint { text: string; isError: boolean }
+
+/**
+ * 产业窗操作提示（纯函数）：把核心守卫的拒绝原因格式化为窗口可见提示。
+ * 成功返回空文本（窗口不渲染提示行）；失败含核心 reason（如尚未获得该产业场所）。
+ * EstateWindow 在每次 mutate 后用它更新提示行，保证被拒时玩家能看到原因；核心整体拒绝不写盘。
+ */
+export function estateHintFor(result: EstateOpResult, kind: EstateOpKind): EstateHint {
+  if (result.ok) return { text: "", isError: false };
+  const reason = result.reason && result.reason.length > 0 ? result.reason : "操作未成功";
+  const verb: Record<EstateOpKind, string> = {
+    assign: "派人未成",
+    remove: "撤人未成",
+    unlock: "扩建未成",
+    clear: "一键取消未成",
+    auto: "一键安排未成",
+  };
+  return { text: verb[kind] + "：" + reason, isError: true };
+}
 
 /**
  * 解锁/扩建一岗：仅 -1 未解锁岗可解，价格对表并经 useConst 扣费（不足整体失败）；

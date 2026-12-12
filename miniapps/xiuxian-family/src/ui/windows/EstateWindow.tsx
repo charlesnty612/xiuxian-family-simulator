@@ -1,8 +1,10 @@
+import { useState } from "react";
 import type { ReactElement } from "react";
 import type { GameConfig } from "../../core/configRuntime.js";
 import {
-  assignEstateRole, clearEstateAssignments, estateCandidates, estateUnlockNeed,
+  assignEstateRole, clearEstateAssignments, estateCandidates, estateHintFor, estateUnlockNeed,
   initEstateRoleset, listEstates, removeEstateRole, unlockEstateSlot,
+  type EstateHint,
 } from "../../core/estate.js";
 import { getRole1 } from "../../core/settlement.js";
 import type { SaveData } from "../../core/types.js";
@@ -26,6 +28,10 @@ export function EstateWindowView(props: { ctx: EconomyWindowCtx; deps: { config:
   const { ctx, deps } = props;
   const data = ctx.data;
   const st = deps as never;
+  const [hint, setHint] = useState<EstateHint>({ text: "", isError: false });
+  const applyResult = (result: ReturnType<typeof assignEstateRole>, kind: Parameters<typeof estateHintFor>[1]) => {
+    setHint(estateHintFor(result as never, kind));
+  };
   const estates = listEstates(data, deps as never);
   const candidates = estateCandidates(data);
   const nameOf = (id: number): string => {
@@ -36,9 +42,12 @@ export function EstateWindowView(props: { ctx: EconomyWindowCtx; deps: { config:
     <section aria-label="产业">
       <h2>产业（七处经营场所）</h2>
       <p>宗门月收入：{data.base.goldAdd} 灵石/月。点空位选人派工，点在岗成员撤下；未解锁岗位点金色锁扩建。</p>
+      {hint.text ? (
+        <p role="alert" aria-live="polite" style={{ color: hint.isError ? "#b00020" : "#333", border: "1px solid #d8a", borderRadius: 6, padding: "6px 10px" }}>{hint.text}</p>
+      ) : null}
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-        <button onClick={() => ctx.mutate(() => { clearEstateAssignments(data, st); })}>一键取消安排</button>
-        <button onClick={() => ctx.mutate(() => { initEstateRoleset(data, st); ctx.refresh(); })}>一键安排</button>
+        <button onClick={() => ctx.mutate(() => { applyResult(clearEstateAssignments(data, st), "clear"); ctx.refresh(); })}>一键取消安排</button>
+        <button onClick={() => ctx.mutate(() => { applyResult(initEstateRoleset(data, st), "auto"); ctx.refresh(); })}>一键安排</button>
         <button onClick={() => ctx.close()}>关闭</button>
       </div>
       {estates.map((e) => (
@@ -53,7 +62,7 @@ export function EstateWindowView(props: { ctx: EconomyWindowCtx; deps: { config:
                 <li key={slot}>
                   岗{slot + 1}：{occupant}
                   {v === -1 ? (
-                    <button disabled={e.count <= 0} onClick={() => ctx.mutate(() => { unlockEstateSlot(data, st, e.id, slot); ctx.refresh(); })}>
+                    <button disabled={e.count <= 0} onClick={() => ctx.mutate(() => { applyResult(unlockEstateSlot(data, st, e.id, slot), "unlock"); ctx.refresh(); })}>
                       扩建（{need[0] === 2 ? "仙晶" : need[0] === 1 ? "灵石" : "免费"} {need[1] > 0 ? need[1] : ""}）
                     </button>
                   ) : null}
@@ -63,14 +72,14 @@ export function EstateWindowView(props: { ctx: EconomyWindowCtx; deps: { config:
                       {candidates.length === 0 ? "（暂无可派成员）" : (
                         <span style={{ display: "inline-flex", gap: 4, flexWrap: "wrap", maxWidth: 520, maxHeight: 96, overflowY: "auto" }}>
                           {candidates.map((cid) => (
-                            <button key={cid} onClick={() => ctx.mutate(() => { assignEstateRole(data, st, e.id, slot, cid); ctx.refresh(); })}>{nameOf(cid)} 入岗</button>
+                            <button key={cid} onClick={() => ctx.mutate(() => { applyResult(assignEstateRole(data, st, e.id, slot, cid), "assign"); ctx.refresh(); })}>{nameOf(cid)} 入岗</button>
                           ))}
                         </span>
                       )}
                     </span>
                   ) : null}
                   {v > 0 ? (
-                    <button onClick={() => ctx.mutate(() => { removeEstateRole(data, st, e.id, slot); ctx.refresh(); })}>撤下</button>
+                    <button onClick={() => ctx.mutate(() => { applyResult(removeEstateRole(data, st, e.id, slot), "remove"); ctx.refresh(); })}>撤下</button>
                   ) : null}
                 </li>
               );

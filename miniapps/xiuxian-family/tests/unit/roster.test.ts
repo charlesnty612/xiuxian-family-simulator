@@ -57,6 +57,10 @@ import {
   sortRolesByFourDim,
 } from "../../src/core/roleSort.js";
 import { windows } from "../../src/ui/windows/roster.registry.js";
+import { domain as rosterDomain } from "../../src/core/events/domain/roster.js";
+import {
+  registerDomainEvents, clearDomainEvents, registeredDomainTypes, slotStatus, slotOf, domainApplierOf,
+} from "../../src/core/events/index.js";
 import { generationCharsFromInputs } from "../../src/ui/windows/StartWizard.js";
 import { getRole1 } from "../../src/core/settlement.js";
 import lzFrist from "../../src/data/generated/tables/lz_frist.json";
@@ -642,12 +646,13 @@ describe("成员排序（roleSort 五维口径）", () => {
     return { data, a: a.id, b: b.id, c: c.id };
   }
 
-  it("sortCodeToDimDir 旧编码映射与升序档[2,4,6,8,10]", () => {
+  it("sortCodeToDimDir 旧编码映射与升序档[2,4,6,7,10]（原作 chanye 口径：7 升 8 降）", () => {
     expect(sortCodeToDimDir(1)).toEqual({ dim: "tianz", dir: "desc" });
     expect(sortCodeToDimDir(2)).toEqual({ dim: "tianz", dir: "asc" });
     expect(sortCodeToDimDir(3)).toEqual({ dim: "jinjie", dir: "desc" });
     expect(sortCodeToDimDir(5)).toEqual({ dim: "age", dir: "desc" });
-    expect(sortCodeToDimDir(7)).toEqual({ dim: "tabId", dir: "desc" });
+    expect(sortCodeToDimDir(7)).toEqual({ dim: "tabId", dir: "asc" });
+    expect(sortCodeToDimDir(8)).toEqual({ dim: "tabId", dir: "desc" });
     expect(sortCodeToDimDir(9)).toEqual({ dim: "body", dir: "desc" });
     expect(sortCodeToDimDir(99)).toBeNull();
   });
@@ -661,6 +666,9 @@ describe("成员排序（roleSort 五维口径）", () => {
     expect(sortRolesBy(data, [a, b, c], "tabId", "desc")).toEqual([c, b, a]);
     expect(sortRolesBy(data, [a, b, c], "body", "desc")).toEqual([a, c, b]);
     expect(sortRoleIdsByCode(data, [a, b, c], 2)).toEqual([b, c, a]);
+    // 编码 7 = tabId 升序（原作 chanye 升序档含 7），编码 8 = tabId 降序
+    expect(sortRoleIdsByCode(data, [c, b, a], 7)).toEqual([a, b, c]);
+    expect(sortRoleIdsByCode(data, [a, b, c], 8)).toEqual([c, b, a]);
     expect(sortRoleIdsByCode(data, [a, b, c], 99)).toEqual([a, b, c].sort((x, y) => x - y));
     // compareByDim 同值 id 决胜确定性
     expect(compareByDim(data, a, b, "tianz", "desc")).toBeLessThan(0);
@@ -749,5 +757,162 @@ describe("窗口注册表与 renderToString 冒烟", () => {
     const wDetail = windows.find((w) => w.id === "roster.memberDetail")!;
     const html = renderToString(createElement(() => wDetail.render(mkCtx(data, undefined) as never)));
     expect(html).toContain("未找到该成员");
+  });
+});
+
+describe("领域事件 roster（type7 印记觉醒 / type19 印记变化）", () => {
+  function ectx(data: SaveData, rng: RandomSource, date: { year: number; month: number; day: number }) {
+    return { data, deps: { config: defaultGameConfig, rng }, date };
+  }
+  const JUN6 = { year: 2, month: 6, day: 6 };
+  const Y5 = { year: 5, month: 1, day: 1 }; // 总月数 49，达 528 行 num=40 门槛
+
+  it("domain 形状：line 为成员线，handlers 覆盖 7/19，appliers 覆盖 7/19（7 为只回文案的自动型结算器）", () => {
+    expect(rosterDomain.line).toBe("成员线");
+    expect(Object.keys(rosterDomain.handlers).sort()).toEqual(["19", "7"].sort());
+    // 集成后 type 7 也登记结算器：处理器已在判定期落盘，结算面只把 successText 回给窗口，
+    // 否则包被任何入口交给 applyEventOption 就会落到 default 的「该事件尚未实现结算」。
+    expect(Object.keys(rosterDomain.appliers).sort()).toEqual(["19", "7"].sort());
+    const data = newSave();
+    const pkt = {
+      type: 7,
+      payload: { title: "印记觉醒", body: "b", requiresPlayerChoice: false, options: [], successText: "已觉醒" },
+    };
+    const res = rosterDomain.appliers[7](ectx(data, constRandom(0), JUN6), pkt, "");
+    expect(res.ok).toBe(true);
+    expect(res.text).toBe("已觉醒");
+    expect(JSON.stringify(data)).toBe(JSON.stringify(newSave())); // 自动型结算面不写盘
+  });
+
+  it("type7 非 6 月 6 日未命中且不落盘", () => {
+    const data = newSave();
+    const c = createRole(data, deps(101), 1, { xing: "王", ming: "觉", age: 5, tianz: 60, jinjie: 0, stamp: 0 });
+    const pkt = rosterDomain.handlers[7](ectx(data, constRandom(0), { year: 2, month: 6, day: 7 }));
+    expect(pkt).toBeNull();
+    expect(getRole1(data, c.id)?.stamp).toBe(0);
+  });
+
+  it("type7 6 月 6 日无候选未命中（已觉醒与年岁不足均被过滤）", () => {
+    const data = newSave();
+    const d = deps(102);
+    createRole(data, d, 1, { xing: "王", ming: "已觉", age: 10, tianz: 60, jinjie: 1, stamp: 1 });
+    createRole(data, d, 1, { xing: "王", ming: "年幼", age: 1, tianz: 60, jinjie: 0, stamp: 0 });
+    expect(rosterDomain.handlers[7](ectx(data, constRandom(0), JUN6))).toBeNull();
+  });
+
+  it("type7 命中首位候选：自动型落盘 stamp 与 sp11，candidateIds 只含合格者", () => {
+    const data = newSave();
+    const d = deps(103);
+    const c1 = createRole(data, d, 1, { xing: "王", ming: "首位", age: 5, tianz: 60, jinjie: 0, stamp: 0 });
+    const c2 = createRole(data, d, 1, { xing: "王", ming: "次位", age: 9, tianz: 60, jinjie: 0, stamp: 0 });
+    createRole(data, d, 1, { xing: "王", ming: "已觉", age: 12, tianz: 60, jinjie: 1, stamp: 1 });
+    createRole(data, d, 1, { xing: "王", ming: "年幼", age: 1, tianz: 60, jinjie: 0, stamp: 0 });
+    const pkt = rosterDomain.handlers[7](ectx(data, constRandom(0.1), JUN6));
+    expect(pkt?.type).toBe(7);
+    expect(pkt?.roleIds).toEqual([c1.id]);
+    expect(pkt?.payload?.requiresPlayerChoice).toBe(false);
+    expect(pkt?.payload?.options).toEqual([]);
+    expect(pkt?.payload?.details?.candidateIds).toEqual([c1.id, c2.id]);
+    const stampId = num(pkt?.payload?.details?.stampId);
+    expect(stampId).toBeGreaterThan(0);
+    expect(getRole1(data, c1.id)?.stamp).toBe(stampId);
+    expect(getRole1(data, c2.id)?.stamp).toBe(0);
+    expect(data.roleInfo4.roleSp[String(c1.id)] ?? "").toContain("|sp11-5-" + stampId);
+    const srow = stampRows.find((r) => num(r.id) === stampId) as Row;
+    expect(pkt?.payload?.successText).toContain(str(srow.name));
+  });
+
+  it("type19 总月数门槛未达未命中（528 行 num=40）", () => {
+    const data = newSave();
+    const c = createRole(data, deps(104), 1, { xing: "王", ming: "变", age: 20, tianz: 60, jinjie: 2, stamp: 1 });
+    const pkt = rosterDomain.handlers[19](ectx(data, constRandom(0), { year: 1, month: 6, day: 1 }));
+    expect(pkt).toBeNull();
+    expect(getRole1(data, c.id)?.stamp).toBe(1);
+  });
+
+  it("type19 万分率未命中（掷点大于 111）", () => {
+    const data = newSave();
+    const c = createRole(data, deps(105), 1, { xing: "王", ming: "变", age: 20, tianz: 60, jinjie: 2, stamp: 1 });
+    expect(rosterDomain.handlers[19](ectx(data, constRandom(0.999), Y5))).toBeNull();
+    expect(getRole1(data, c.id)?.stamp).toBe(1);
+  });
+
+  it("type19 无合格候选未命中（只有六阶印记与无印记者）", () => {
+    const data = newSave();
+    const d = deps(106);
+    const g6 = stampRows.find((r) => num(r.grade) === 6) as Row;
+    createRole(data, d, 1, { xing: "王", ming: "满阶", age: 30, tianz: 60, jinjie: 5, stamp: num(g6.id) });
+    createRole(data, d, 1, { xing: "王", ming: "无印", age: 20, tianz: 60, jinjie: 2, stamp: 0 });
+    expect(rosterDomain.handlers[19](ectx(data, constRandom(0), Y5))).toBeNull();
+  });
+
+  it("type19 门槛命中只产选择型包、不落盘", () => {
+    const data = newSave();
+    const c = createRole(data, deps(107), 1, { xing: "王", ming: "变", age: 20, tianz: 60, jinjie: 2, stamp: 1 });
+    const pkt = rosterDomain.handlers[19](ectx(data, constRandom(0), Y5));
+    expect(pkt?.type).toBe(19);
+    expect(pkt?.roleIds).toEqual([c.id]);
+    expect(pkt?.payload?.requiresPlayerChoice).toBe(true);
+    expect((pkt?.payload?.options ?? []).map((o) => o.id)).toEqual(["stamp:upgrade", "stamp:random", "decline"]);
+    expect(pkt?.payload?.details?.stampGrade).toBe(1);
+    expect(getRole1(data, c.id)?.stamp).toBe(1);
+  });
+
+  it("type19 applier 升品档：品阶必升、落盘新印记并重算修为预期", () => {
+    const data = newSave();
+    data.roleInfo3.obj.expDay = 0;
+    const c = createRole(data, deps(108), 1, { xing: "王", ming: "升", age: 20, tianz: 60, jinjie: 2, stamp: 1 });
+    const pkt = rosterDomain.handlers[19](ectx(data, constRandom(0), Y5));
+    if (!pkt) throw new Error("须先命中 type19");
+    const res = rosterDomain.appliers[19](ectx(data, constRandom(0.999), Y5), pkt, "stamp:upgrade");
+    expect(res.ok).toBe(true);
+    expect(res.text).toContain("品阶晋升");
+    const expectedLast = stampRows.filter((r) => num(r.grade) > 1).at(-1) as Row;
+    expect(getRole1(data, c.id)?.stamp).toBe(num(expectedLast.id));
+  });
+
+  it("type19 applier 全表档：落盘为表首行印记", () => {
+    const data = newSave();
+    const g3 = stampRows.find((r) => num(r.grade) === 3) as Row;
+    const c = createRole(data, deps(109), 1, { xing: "王", ming: "换", age: 20, tianz: 60, jinjie: 2, stamp: num(g3.id) });
+    const pkt = rosterDomain.handlers[19](ectx(data, constRandom(0), Y5));
+    if (!pkt) throw new Error("须先命中 type19");
+    const res = rosterDomain.appliers[19](ectx(data, constRandom(0), Y5), pkt, "stamp:random");
+    expect(res.ok).toBe(true);
+    expect(getRole1(data, c.id)?.stamp).toBe(num((stampRows[0] as Row).id));
+    expect(res.text).toContain("品阶变迁");
+  });
+
+  it("type19 applier 维持现状与未知选项均不落盘", () => {
+    const data = newSave();
+    const c = createRole(data, deps(110), 1, { xing: "王", ming: "守", age: 20, tianz: 60, jinjie: 2, stamp: 2 });
+    const pkt = rosterDomain.handlers[19](ectx(data, constRandom(0), Y5));
+    if (!pkt) throw new Error("须先命中 type19");
+    const res = rosterDomain.appliers[19](ectx(data, constRandom(0), Y5), pkt, "decline");
+    expect(res.ok).toBe(true);
+    expect(getRole1(data, c.id)?.stamp).toBe(2);
+    const bad = rosterDomain.appliers[19](ectx(data, constRandom(0), Y5), pkt, "不存在的选项");
+    expect(bad.ok).toBe(false);
+    expect(getRole1(data, c.id)?.stamp).toBe(2);
+  });
+
+  it("可被 registerDomainEvents 直接登记：types [7,19]、槽位转已实现，clearDomainEvents 复原", () => {
+    try {
+      const reg = registerDomainEvents(rosterDomain);
+      expect(reg).toEqual({ line: "成员线", types: [7, 19] });
+      expect(registeredDomainTypes()).toEqual([7, 19]);
+      expect(slotStatus().find((s) => s.type === 7)).toMatchObject({ title: "印记觉醒", implemented: true, hasHandler: true });
+      expect(slotStatus().find((s) => s.type === 19)).toMatchObject({ title: "印记变化", implemented: true, hasHandler: true });
+      expect(slotOf(7)?.ownerLine).toBe("成员线");
+      expect(slotOf(7)?.reason).toBe("");
+      expect(domainApplierOf(19)).toBe(rosterDomain.appliers[19]);
+    } finally {
+      clearDomainEvents();
+    }
+    expect(registeredDomainTypes()).toEqual([]);
+    // 集成后 type 7/19 的静态槽位基线＝已实现 + 归属「成员线接续」（处理器由登记挂载，清理后为空）
+    expect(slotOf(7)?.ownerLine).toBe("成员线接续");
+    expect(slotOf(7)?.implemented).toBe(true);
+    expect(slotStatus().find((s) => s.type === 7)?.hasHandler).toBe(false);
   });
 });

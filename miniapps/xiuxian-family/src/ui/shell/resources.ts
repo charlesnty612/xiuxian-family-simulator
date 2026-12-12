@@ -1,5 +1,6 @@
 import type { GameConfig } from "../../core/configRuntime.js";
 import type { SaveData } from "../../core/types.js";
+import { RESOURCE_LABELS } from "../../core/resourceLabels.js";
 import { getGuardRow } from "./tableFallback.js";
 
 /**
@@ -19,13 +20,28 @@ function finiteOr0(v: unknown): number {
   return typeof v === "number" && Number.isFinite(v) ? v : 0;
 }
 
+/**
+ * 资源类型 → 显示名：真源已下沉到 core（src/core/resourceLabels.ts），本文件只 re-export，
+ * 取值不变（原作 XXSJSonStr.xxGoldStrgt：1 灵石 2 仙晶 3 推演点 4 神源 5 黑曜宝玉）。
+ * 这样 core 侧（事件消耗文案、库房）与 ui 侧（资源条、评价、资源说明窗）共用同一张表，
+ * 且 core 不反向依赖 ui。
+ */
+export { RESOURCE_LABELS } from "../../core/resourceLabels.js";
+
+/** 资源条 key → 资源类型（与 settlement.addConst 的 type 编号一致）。 */
+const RESOURCE_TYPE_OF: Record<ResourceKey, number> = { gold: 1, diamond: 2, tuiyan: 3, shenyuan: 4, dazhen: 5 };
+
+function labelOf(key: ResourceKey): string {
+  return RESOURCE_LABELS[RESOURCE_TYPE_OF[key]] ?? key;
+}
+
 export function getResourceView(data: SaveData): ResourceView[] {
   return [
-    { key: "gold", label: "灵石", value: finiteOr0(data.base.gold) },
-    { key: "diamond", label: "仙晶", value: finiteOr0(data.base.diamond) },
-    { key: "tuiyan", label: "推演点", value: finiteOr0(data.base.tuiyan) },
-    { key: "shenyuan", label: "神源", value: finiteOr0(data.base.shenyuan) },
-    { key: "dazhen", label: "黑曜宝玉", value: finiteOr0(data.dazhenInfo?.num) },
+    { key: "gold", label: labelOf("gold"), value: finiteOr0(data.base.gold) },
+    { key: "diamond", label: labelOf("diamond"), value: finiteOr0(data.base.diamond) },
+    { key: "tuiyan", label: labelOf("tuiyan"), value: finiteOr0(data.base.tuiyan) },
+    { key: "shenyuan", label: labelOf("shenyuan"), value: finiteOr0(data.base.shenyuan) },
+    { key: "dazhen", label: labelOf("dazhen"), value: finiteOr0(data.dazhenInfo?.num) },
   ];
 }
 

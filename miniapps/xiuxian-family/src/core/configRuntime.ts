@@ -55,6 +55,16 @@ import lzAlchemist from "../data/generated/tables/lz_alchemist.json";
 import lzTalisman from "../data/generated/tables/lz_talisman.json";
 import lzRefiner from "../data/generated/tables/lz_refiner.json";
 import lzEnmityClan from "../data/generated/tables/lz_enmity_clan.json";
+// P1 第二批集成补登（2026-12-12）：此前各线直接 import 生成表 JSON 回落，登记后统一走 config 正道
+import lzGongBuy from "../data/generated/tables/lz_gong_buy.json";
+import lzEstateEvent from "../data/generated/tables/lz_estate_event.json";
+import lzGuardEvent from "../data/generated/tables/lz_guard_event.json";
+import lzPropGet from "../data/generated/tables/lz_prop_get.json";
+import lzTrader from "../data/generated/tables/lz_trader.json";
+import lzTrade from "../data/generated/tables/lz_trade.json";
+import lzDx from "../data/generated/tables/lz_dx.json";
+import lzDxEvent from "../data/generated/tables/lz_dx_event.json";
+import lzAwardBao from "../data/generated/tables/lz_award_bao.json";
 import type { DayStepProvider, DayStepContext } from "./clock.js";
 
 export type ConfigRow = Record<string, unknown> & { id: number };
@@ -119,6 +129,16 @@ const RAW_TABLES: Record<string, RawTable> = {
   lz_talisman: asRaw(lzTalisman),
   lz_refiner: asRaw(lzRefiner),
   lz_enmity_clan: asRaw(lzEnmityClan),
+  // P1 第二批领域事件与婚育线实际依赖的九张表（hasFullBaseline 只比对生成基线的 81 表 / 17693 行，与本清单无关）
+  lz_gong_buy: asRaw(lzGongBuy),
+  lz_estate_event: asRaw(lzEstateEvent),
+  lz_guard_event: asRaw(lzGuardEvent),
+  lz_prop_get: asRaw(lzPropGet),
+  lz_trader: asRaw(lzTrader),
+  lz_trade: asRaw(lzTrade),
+  lz_dx: asRaw(lzDx),
+  lz_dx_event: asRaw(lzDxEvent),
+  lz_award_bao: asRaw(lzAwardBao),
 };
 
 export interface GameConfig {

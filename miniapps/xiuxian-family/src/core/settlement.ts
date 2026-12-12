@@ -611,13 +611,11 @@ export function fertilityCandidates(data: SaveData): RoleInfo1Row[] {
     if (r) genCount[r.tabId] = (genCount[r.tabId] || 0) + 1;
   }
   const out: RoleInfo1Row[] = [];
-  let coupleCount = 0;
   for (const id of Object.keys(data.femaleRole.objs)) {
     const e = getRole1(data, id);
     if (!e || e.death) continue;
     const mate = e.peiou ? getRole1(data, e.peiou) : undefined;
     if (!mate || mate.death) continue;
-    coupleCount += 1;
     if (e.child.length >= 3) continue;
     if (e.child.length > 0) {
       const last = getRole1(data, e.child[e.child.length - 1]);
@@ -629,15 +627,37 @@ export function fertilityCandidates(data: SaveData): RoleInfo1Row[] {
     if (e.hou <= e.child.length) continue;
     out.push(e);
   }
-  void coupleCount;
   return out;
 }
 
+/**
+ * 存活夫妇数（原作 inoculationMan 的 x）：遍历 femaleRole，女方存活且配偶行存活即 +1。
+ * 与候选排除链无关——被 child>=3 / 末胎胚胎 / 下代满员 / 年龄和 / hou 等条件排除的夫妇仍然计数。
+ */
+export function fertilityCoupleCount(data: SaveData): number {
+  let count = 0;
+  for (const id of Object.keys(data.femaleRole.objs)) {
+    const e = getRole1(data, id);
+    if (!e || e.death) continue;
+    const mate = e.peiou ? getRole1(data, e.peiou) : undefined;
+    if (!mate || mate.death) continue;
+    count += 1;
+  }
+  return count;
+}
+
+/**
+ * 生育概率（原作 inoculationMan）：
+ * `1==x && f.length>0 && 0==f[0].child.length && (h*=10)`，其中 x 是**存活夫妇总数**、f 是候选列表。
+ * 即「全族只有一对存活夫妇、且这一对还没有孩子」才进入唯一首胎十倍窗；
+ * 若有第二对存活夫妇（哪怕该对被排除在候选之外），原作不放大。
+ * 旧实现用「排除后的候选数 ===1」判定，2 对存活、1 对被排除时会错误放大（222→2220）。
+ */
 export function fertilityRate(data: SaveData, deps: SettlementDeps): number {
   const row = deps.config.row("lz_event_rate", 509);
   let rate = row ? num(row.rate) : 0;
   const cands = fertilityCandidates(data);
-  if (cands.length === 1 && cands[0].child.length === 0) rate *= 10;
+  if (fertilityCoupleCount(data) === 1 && cands.length > 0 && num(cands[0].child.length) === 0) rate *= 10;
   return rate;
 }
 

@@ -652,8 +652,11 @@ describe("MARR fixtures", () => {
     const good = mkCouple({ ...baseF, hou: 1 }, baseM);
     const cands = fertilityCandidates(data);
     expect(cands.map((r) => r.id)).toEqual([good.f]);
-    expect(fertilityRate(data, deps)).toBe(2220);
-    // 掷点边界参考：222 命中基线率、223 落空（唯一首胎时率 2220，223 亦命中；此处单测基线率面）
+    // 2026-12-12 更正（按原文 SJHomeTufa.inoculationMan）：
+    // 十倍窗判据是「存活夫妇总数 x==1」，不是「排除后候选数==1」。本例存活夫妇 5 对、只有 1 对过链，
+    // 原文 1==x 不成立 ⇒ 不放大，率仍为基线 222。旧断言 2220 复刻的是旧实现（cands.length===1）。
+    expect(fertilityRate(data, deps)).toBe(222);
+    // 掷点边界参考：222 命中基线率、223 落空（此处单测基线率面）
     const at = (t: number) => (t - 1) / 9999;
     void at;
     expect(defaultGameConfig.row("lz_event_rate", 509)?.rate).toBe(222);

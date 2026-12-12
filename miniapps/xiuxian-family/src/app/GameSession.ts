@@ -21,6 +21,7 @@ import {
   type SettlementEvents,
 } from "../core/index.js";
 import { applyEventOption, runDailyEventChain, type EventPacket as CoreEventPacket } from "../core/events/index.js";
+import { registerAllDomainEvents } from "../core/events/domain/index.js";
 import { emitEvent } from "../ui/shell/eventBus.js";
 
 export interface GameSessionOptions {
@@ -71,6 +72,9 @@ export class GameSession {
   private readonly frame: (cb: (nowMs: number) => void) => number;
 
   constructor(options: GameSessionOptions) {
+    // P1 第二批集成：先把四条领域线的处理器与结算器登记进事件框架（幂等，重复构造/刷新不叠加）。
+    // 登记后 type 1/2/3/5/7/8/11/12/19/29 在真机上走领域结算器，不再落到「该事件尚未实现结算」。
+    registerAllDomainEvents();
     this.store = new SaveStore(options.storage);
     this.config = options.config ?? defaultGameConfig;
     this.settlementEvents = createSettlementEvents();
@@ -91,22 +95,29 @@ export class GameSession {
             // 使弹窗走注入结算器（窗口自身亦有确定性回退，绑定在前优先）。
             // 发射失败/抛错不阻断主推进（事件链为展示与选择层，数值根已在 settleOneDay 内）。
             try {
-              const packets = runDailyEventChain({ data: this.store.data, deps, date: d });
+              // ctx.bornIds 传当日出世新生儿（dayRefresh 写入）：链据此先发 type 3 出生公告。
+              // 传快照而非原数组引用，链跑完立即清空原数组，避免次日再发同一批公告。
+              const packets = runDailyEventChain({
+                data: this.store.data, deps, date: d, bornIds: [...this.settlementEvents.bornIds],
+              });
+              this.settlementEvents.bornIds.length = 0;
               for (const packet of packets) {
                 const bound: CoreEventPacket = {
                   ...packet,
                   payload: packet.payload
                     ? {
                         ...packet.payload,
-                        onApply: (optionId: string) =>
-                          applyEventOption({ data: this.store.data, deps, date: this.clock.getDate() }, packet, optionId),
+                        // 注入结算器带「当前包」：多步事件的下一步按上一步返回的包结算。
+                        onApply: (current: CoreEventPacket, optionId: string) =>
+                          applyEventOption({ data: this.store.data, deps, date: this.clock.getDate() }, current, optionId),
                       }
                     : packet.payload,
                 };
                 emitEvent(bound);
               }
             } catch {
-              // 事件链异常不影响每日结算与时间推进
+              // 事件链异常不影响每日结算与时间推进；当日出生记录一并清掉，避免异常日次次重发。
+              this.settlementEvents.bornIds.length = 0;
             }
             userEvents.onDay?.(d);
           },
