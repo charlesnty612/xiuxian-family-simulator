@@ -1,0 +1,126 @@
+{
+  "createdAt": "2026-12-12T11:59:26.535Z",
+  "url": "http://127.0.0.1:51731/",
+  "stages": {
+    "wizardOnFreshSave": true,
+    "main": {
+      "gold": "灵石12,345",
+      "diamond": "仙晶678",
+      "tuiyan": "推演点90",
+      "shenyuan": "神源45",
+      "dazhen": "黑曜宝玉77",
+      "totem": "图腾 · 评价神柳 Lv.12 · 小家族 ★",
+      "date": "第 2 年 · 第 3 月 · 第 15 日",
+      "pauseBtn": "继续",
+      "node1": "李玄真120岁",
+      "node6": "李青云20岁",
+      "scale": "80",
+      "status": "已载入存档 · 成员 7 · 第 2 年 · 第 3 月 · 第 15 日"
+    },
+    "memberDetail": {
+      "title": "成员详情",
+      "text": "成员详情×成员详情（占位）李承业姓名李承业字辈（无字辈）性别男年龄60 岁辈分第 0 代境界境界未知升境进度已至顶境或未入品天资0灵根灵根#0印记尚未觉醒仙峰未入峰修为（月增）0月耗灵石0修炼状态修炼"
+    },
+    "afterDrag": {
+      "node1x": 252,
+      "node1y": 220
+    },
+    "settings": {
+      "musicChecked": true,
+      "version": "0,0,0"
+    },
+    "settingsAfterToggle": {
+      "musicChecked": false,
+      "cfgMusic": 0
+    },
+    "prestige": {
+      "title": "家族评价",
+      "text": "家族评价×家族评价当前：小家族（阶 6 · 星 1 · 品阶 2）声势：0；下一阶需 400下一阶：小家族（星 2） · 升阶奖励 仙晶×60、推演点×60升阶"
+    },
+    "offline": {
+      "goldAward": "60",
+      "shenyuanAward": "30",
+      "goldBefore": "灵石12,345",
+      "shenyuanBefore": "神源45"
+    },
+    "offlineAfterClaim": {
+      "goldAfter": "灵石12,405",
+      "shenyuanAfter": "神源75",
+      "offlineOpen": false
+    },
+    "newFeature": {
+      "name": "成就",
+      "date": "第 2 年 · 第 3 月 · 第 15 日"
+    }
+  },
+  "screenshots": [
+    "00-start-wizard.png",
+    "01-main-tree.png",
+    "01b-member-detail.png",
+    "02-main-dragged.png",
+    "03-settings.png",
+    "04-help.png",
+    "05-prestige-window.png",
+    "06-offline.png",
+    "07-offline-claimed.png",
+    "08-newfeature.png"
+  ],
+  "rework": {
+    "createdAt": "2026-12-12T12:16:52.758Z",
+    "url": "http://127.0.0.1:51731/",
+    "stages": {
+      "runningA": {
+        "dateBefore": "第 2 年 · 第 3 月 · 第 15 日",
+        "date": "第 2 年 · 第 3 月 · 第 16 日",
+        "pauseBtn": "暂停",
+        "acc": "加速：关"
+      },
+      "runningB": {
+        "date": "第 2 年 · 第 3 月 · 第 18 日",
+        "pauseBtn": "暂停",
+        "acc": "加速：关"
+      },
+      "accelerated": {
+        "date": "第 2 年 · 第 3 月 · 第 25 日",
+        "accPressed": "true",
+        "accText": "加速：开"
+      },
+      "zhuyan": {
+        "title": "驻颜询问",
+        "zyArr": [
+          3
+        ],
+        "text": "驻颜询问×驻颜询问李承业年龄60 岁天资0境界境界未知灵根灵根#0队列剩余1 人（含其本人）年满三十，可考虑驻颜（驻颜后年龄段恒定，其余无额外消耗）。驻颜不驻颜"
+      },
+      "offlineFixed": {
+        "diamondAward": "60",
+        "shenyuanAward": "30",
+        "diamondBefore": "仙晶678",
+        "goldBefore": "灵石12,345",
+        "shenyuanBefore": "神源45"
+      },
+      "offlineFixedAfterClaim": {
+        "diamondAfter": "仙晶738",
+        "goldAfter": "灵石12,345",
+        "shenyuanAfter": "神源75",
+        "offlineOpen": false
+      },
+      "afterReset": {
+        "status": "已载入存档（暂无成员）· 第 1 年 · 第 1 月 · 第 1 日",
+        "date": "第 1 年 · 第 1 月 · 第 1 日",
+        "gold": "灵石1,000",
+        "diamond": "仙晶100",
+        "guideId": 0
+      }
+    },
+    "screenshots": [
+      "09-running-a.png",
+      "10-running-b.png",
+      "11-accelerated.png",
+      "12-zhuyan.png",
+      "13-offline-fixed.png",
+      "14-offline-fixed-claimed.png",
+      "15-after-reset.png"
+    ]
+  }
+}

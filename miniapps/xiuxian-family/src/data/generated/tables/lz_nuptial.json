@@ -1,0 +1,43 @@
+{
+  "table": "lz_nuptial",
+  "sourceModule": "APK分析中间产物/modules/lz_nuptial.ts",
+  "conversionVersion": "1.0.0",
+  "fields": [
+    "id",
+    "type",
+    "content",
+    "ratio",
+    "impetus",
+    "award_bao_num1",
+    "award_bao_num2"
+  ],
+  "rows": [
+    {
+      "id": 1,
+      "type": 1,
+      "content": "举行普通婚礼，避免惹人嫉妒 ",
+      "ratio": 10,
+      "impetus": 10,
+      "award_bao_num1": 1,
+      "award_bao_num2": 1
+    },
+    {
+      "id": 2,
+      "type": 2,
+      "content": "真心相爱就好，婚礼什么的没必要",
+      "ratio": 0,
+      "impetus": 0,
+      "award_bao_num1": 0,
+      "award_bao_num2": 0
+    },
+    {
+      "id": 3,
+      "type": 3,
+      "content": "举行盛大婚礼，宣扬家族声势",
+      "ratio": 1,
+      "impetus": 30,
+      "award_bao_num1": 2,
+      "award_bao_num2": 4
+    }
+  ]
+}

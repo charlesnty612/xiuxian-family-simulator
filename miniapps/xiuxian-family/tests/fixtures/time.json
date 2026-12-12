@@ -1,0 +1,296 @@
+{
+  "schema_version": 1,
+  "suite": "time",
+  "description": "日/月/年边界、推进顺序、暂停/加速、跨日重置与年龄段",
+  "source_report": "APK功能与实现分析.md",
+  "cases": [
+    {
+      "id": "TIME-001",
+      "domain": "time",
+      "title": "普通日推进: day 29->30 不触发月结算",
+      "given": "base={year:1,month:1,day:29} 三暂停标志均 false",
+      "when": "timeCount() 一次",
+      "expect": "{year:1,month:1,day:30, monthRefresh:false, yearRefresh:false}",
+      "not_expect": "不得在 day>30 判断前提前结算",
+      "evidence": {
+        "module": "XXSJTimefhF.ts",
+        "function": "timeCount",
+        "report_section": "7.1",
+        "evidence_grade": "证实",
+        "note": "day++ 后 day>30 才进位月"
+      }
+    },
+    {
+      "id": "TIME-002",
+      "domain": "time",
+      "title": "月末进位调用顺序 monthRefresh 后 dayRefresh",
+      "given": "base={year:1,month:1,day:30}",
+      "when": "timeCount() 一次",
+      "expect": "{year:1,month:2,day:1, order:[monthRefresh, dayRefresh]}",
+      "not_expect": "年末顺序见 TIME-003",
+      "evidence": {
+        "module": "XXSJTimefhF.ts",
+        "function": "timeCount",
+        "report_section": "7.1",
+        "evidence_grade": "证实",
+        "note": "原文 o&&monthRefresh 然后 dayRefresh"
+      }
+    },
+    {
+      "id": "TIME-003",
+      "domain": "time",
+      "title": "年末进位顺序 yearRefresh 先于 monthRefresh",
+      "given": "base={year:1,month:12,day:30}",
+      "when": "timeCount() 一次",
+      "expect": "{year:2,month:1,day:1, order:[yearRefresh, monthRefresh, dayRefresh]}",
+      "not_expect": "不得交换 month 与 year 顺序",
+      "evidence": {
+        "module": "XXSJTimefhF.ts",
+        "function": "timeCount",
+        "report_section": "7.1",
+        "evidence_grade": "证实",
+        "note": "原文 n&&yearRefresh 在 o&&monthRefresh 之前"
+      }
+    },
+    {
+      "id": "TIME-004",
+      "domain": "time",
+      "title": "突发链尝试日 day%10==1 即 1/11/21 日, 1月1日先 dealTufa6",
+      "given": "day 进位后分别取 1,11,12",
+      "when": "timeCount()",
+      "expect": "{day1: 先dealTufa6后dealTufa1(6成功返回false则短路), day11: 尝试dealTufa1, day12: 不尝试}",
+      "not_expect": "季内其它日期不得触发该链",
+      "evidence": {
+        "module": "XXSJTimefhF.ts",
+        "function": "timeCount/dealTufa6",
+        "report_section": "7.1, 7.9",
+        "evidence_grade": "证实",
+        "note": "原文 day%10==1 && dealTufa6() && dealTufa1()"
+      }
+    },
+    {
+      "id": "TIME-005",
+      "domain": "time",
+      "title": "暂停三标志任一为真即停表",
+      "given": "cache.yindaoStop=false, base.stopGame=true, cache.timeStop=false",
+      "when": "timeCount()",
+      "expect": "{day 不变, 无结算}",
+      "not_expect": "三标志任一单独为真结果相同; 全 false 才推进(checkDingshi 同守卫)",
+      "evidence": {
+        "module": "XXSJTimefhF.ts",
+        "function": "timeCount + checkDingshi",
+        "report_section": "7.1",
+        "evidence_grade": "证实",
+        "note": "timeCount 开头三连 return; checkDingshi 0.01s 调度三重守卫"
+      }
+    },
+    {
+      "id": "TIME-006",
+      "domain": "time",
+      "title": "人数步长分档: 活人数不含胚胎, 1-5人 cd 0.15",
+      "given": "非胚胎5人另有胚胎2人, qTime=0",
+      "when": "sjTimeNumCd()",
+      "expect": "{count:5, row:{num1:1,num2:5,cd:0.15}, base.sec=15}",
+      "not_expect": "6人应为0.16->16; 96人0.43->43",
+      "evidence": {
+        "module": "XXSJUnclelFun.ts",
+        "function": "sjTimeNumCd",
+        "report_section": "7.1",
+        "evidence_grade": "证实",
+        "note": "胚胎 embryonic>=1 不计数; 找不到行回退 values[0]"
+      }
+    },
+    {
+      "id": "TIME-007",
+      "domain": "time",
+      "title": "加速系数: qTime>0 时乘数50, 6人档得8",
+      "given": "活人数6, qTime=1800000",
+      "when": "sjTimeNumCd()",
+      "expect": "{base.sec=8} (0.16*50)",
+      "not_expect": "qTime<=0 时置0且sec=16; 表值本身不变",
+      "evidence": {
+        "module": "XXSJUnclelFun.ts",
+        "function": "sjTimeNumCd",
+        "report_section": "7.1",
+        "evidence_grade": "证实",
+        "note": "原文 o=100, qTime>0?o=50; return cd*o"
+      }
+    },
+    {
+      "id": "TIME-008",
+      "domain": "time",
+      "title": "加速到期重算步长并刷新",
+      "given": "qTime 小量递减至0, 三暂停标志 false",
+      "when": "countZxTimeOut() 循环至到期",
+      "expect": "{到期后 base.sec=sjTimeNumCd().cd(无加速), 发2200与2018}",
+      "not_expect": "暂停任一为真不递减; 未到期不重算",
+      "evidence": {
+        "module": "XXSJTimefhF.ts",
+        "function": "countZxTimeOut",
+        "report_section": "6.4, 7.1",
+        "evidence_grade": "证实",
+        "note": "原文每秒-1000守卫三标志"
+      }
+    },
+    {
+      "id": "TIME-009",
+      "domain": "time",
+      "title": "胚胎每日递减归零出世",
+      "given": "embryonicRole 42 day=1, role42 embryonic=1",
+      "when": "dayRefresh()",
+      "expect": "{embryonic=0, cache.sons含42, 胚胎行删除, isDeathUp本tick后复位}",
+      "not_expect": "先递减后判 day%30==0 发1120",
+      "evidence": {
+        "module": "XXSJTimefhF.ts",
+        "function": "dayRefresh",
+        "report_section": "7.1, 7.7",
+        "evidence_grade": "证实",
+        "note": "原文 day--, %30==0 send1120, <=0 出世"
+      }
+    },
+    {
+      "id": "TIME-010",
+      "domain": "time",
+      "title": "每月10日升境扫描仅day==10",
+      "given": "两成员exp够升境, day=9与10各一次dayRefresh",
+      "when": "dayRefresh() x2",
+      "expect": "{day9无扫描, day10均升境且upNum>0才发1120}",
+      "not_expect": "不得每日扫描",
+      "evidence": {
+        "module": "XXSJTimefhF.ts",
+        "function": "dayRefresh",
+        "report_section": "7.1",
+        "evidence_grade": "证实",
+        "note": "原文 if(10==e) 遍历 upJingjie"
+      }
+    },
+    {
+      "id": "TIME-011",
+      "domain": "time",
+      "title": "季末跑马灯播报并清季度账",
+      "given": "pmdInfo lsZc=100 lsAdd=60, day30 month6",
+      "when": "dayRefresh()",
+      "expect": "{发2001播报, lsZc=0 lsAdd=0}",
+      "not_expect": "文案选支: gold-6*(lsZc-lsAdd)>=0 用104否则105; 播报后两账清零在文案同tick内完成",
+      "evidence": {
+        "module": "XXSJTimefhF.ts",
+        "function": "dayRefresh",
+        "report_section": "7.1",
+        "evidence_grade": "证实",
+        "note": "原文30==e && [3,6,9,12]"
+      }
+    },
+    {
+      "id": "TIME-012",
+      "domain": "time",
+      "title": "每月20日升境人数播报",
+      "given": "jjInfo=[7,9], day=20",
+      "when": "dayRefresh()",
+      "expect": "{发2001 xx116(2), jjInfo=[]}",
+      "not_expect": "空则不发; 其它日期不清",
+      "evidence": {
+        "module": "XXSJTimefhF.ts",
+        "function": "dayRefresh",
+        "report_section": "7.1",
+        "evidence_grade": "证实",
+        "note": ""
+      }
+    },
+    {
+      "id": "TIME-013",
+      "domain": "time",
+      "title": "自然日跨日四项重置不得扩写",
+      "given": "签到已解锁 dayy=7 award全1, lingjiang.now=5, infoRed非空, zudi state1, outTime非今日",
+      "when": "eveDayCz()",
+      "expect": "{now=0, dayy=1且award/award2清零, infoRed=[], zudi state0 arr[], outTime最新}",
+      "not_expect": "仅四项; 未解锁100002时dayy不变; 同自然日不重复(checkTimeToday)",
+      "evidence": {
+        "module": "XXSJTimefhF.ts",
+        "function": "eveDayCz",
+        "report_section": "7.1",
+        "evidence_grade": "证实",
+        "note": "原文四项后更新outTime"
+      }
+    },
+    {
+      "id": "TIME-014",
+      "domain": "time",
+      "title": "年结顺序: 先快照生平(age未加)再age++与stage更新",
+      "given": "成员age29 zhuyan0 stage4, 新装功法快照gf空",
+      "when": "yearRefresh()",
+      "expect": "{sp3以age29入生平, age=30进zyArr, stage=xxGtStage(30,false)=4, 快照更新}",
+      "not_expect": "不得先age++再记生平",
+      "evidence": {
+        "module": "XXSJTimefhF.ts",
+        "function": "yearRefresh",
+        "report_section": "7.1, 5.3",
+        "evidence_grade": "证实",
+        "note": "原文先roleInfo3遍历再roleInfo1遍历 age++"
+      }
+    },
+    {
+      "id": "TIME-015",
+      "domain": "time",
+      "title": "驻颜入队恰一次",
+      "given": "成员age29 zhuyan0",
+      "when": "连续两次yearRefresh",
+      "expect": "{首次入zyArr并发2015, 次年age31不重复; zhuyan=1永不入队}",
+      "not_expect": "不得age>=30每年入队",
+      "evidence": {
+        "module": "XXSJTimefhF.ts + XXSJNumEnum.ts",
+        "function": "yearRefresh / xxGtStage",
+        "report_section": "7.1, 7.7",
+        "evidence_grade": "证实",
+        "note": "原文30==age && 0==zhuyan"
+      }
+    },
+    {
+      "id": "TIME-016",
+      "domain": "time",
+      "title": "年龄段分界全覆盖",
+      "given": "age逐格 1,3,4,10,11,18,19,30,31,50,51,80,81 及驻颜",
+      "when": "xxGtStage(age,zhuyan)",
+      "expect": "{1:1,3:1,4:2,10:2,11:3,18:3,19:4,30:4,31:5,50:5,51:6,80:6,81:7, 驻颜恒4}",
+      "not_expect": "80/81与50/51不得差一",
+      "evidence": {
+        "module": "XXSJNumEnum.ts",
+        "function": "xxGtStage",
+        "report_section": "7.1",
+        "evidence_grade": "证实",
+        "note": "原文三元链逐段"
+      }
+    },
+    {
+      "id": "TIME-017",
+      "domain": "time",
+      "title": "离线结算门槛与封顶, 非逐日重演(第二阶段纠正)",
+      "given": "离档120分钟 guideId1000 year2 非引导暂停",
+      "when": "EVENT_SHOW lxGetAward",
+      "expect": "{神源=min(60,floor(120/60*15))=30, 金币=min(120,floor(120/60*30))=60, 普通1x}",
+      "not_expect": "5分钟神源floor(5/60*15)=1、金币floor(5/60*30)=2(非双下限1, 下限1仅floor=0时); 门槛任一不满足不开窗; 广告2x单机模拟不计原作必现",
+      "evidence": {
+        "module": "XXSJTimefhF.ts + WLixian",
+        "function": "lxGetAward",
+        "report_section": "2, 6.4",
+        "evidence_grade": "证实",
+        "note": "公式见报告6.4原文; 【2026-12-12更正】WLixian原文e=floor(i/60*15)钳60下限1、a=floor(i/60*30)钳120下限1(i=floor(秒/60)), 5分钟金币=2非1, 见 CORRECTIONS-2026-12-12.md"
+      }
+    },
+    {
+      "id": "TIME-018",
+      "domain": "time",
+      "title": "签到8日轮回清标记",
+      "given": "dayy=7已解锁",
+      "when": "eveDayCz()",
+      "expect": "{dayy=1, award=[0]*8, award2=[0]*8}",
+      "not_expect": "普通日递增不清标记",
+      "evidence": {
+        "module": "XXSJTimefhF.ts",
+        "function": "eveDayCz",
+        "report_section": "7.1, 7.10",
+        "evidence_grade": "证实",
+        "note": ""
+      }
+    }
+  ]
+}

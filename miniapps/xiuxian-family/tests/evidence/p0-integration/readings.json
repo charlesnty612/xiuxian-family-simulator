@@ -1,0 +1,163 @@
+{
+  "url": "http://127.0.0.1:5175/",
+  "note": "headless Chrome via Playwright python, real button clicks, localStorage read-only; app console excludes favicon.ico 404 which is listed separately",
+  "steps": [
+    {
+      "step": "00-initial",
+      "date": "1-1-1",
+      "screenshot": "step-00-initial.png",
+      "xxsj_base": {
+        "keyCount": 43,
+        "base": {
+          "year": 1,
+          "month": 1,
+          "day": 1,
+          "sec": 1,
+          "stopGame": true,
+          "gold": 1000
+        }
+      },
+      "lastWrittenKeys": "sysId, config, base, youjian, epcmEven, maJianli, yjIds, yindao, shijiaInfo, baowuInfo, femaleRole, bloodFamily, embryonicRole, daiBelong, huodong, lilianInfo, zudiInfo, kfInfo, jzttInfo, roleInfo1, r",
+      "consoleWarnErrorAtStep": 0,
+      "httpFailAtStep": 1
+    },
+    {
+      "step": "01-newgame",
+      "date": "1-1-1",
+      "screenshot": "step-01-newgame.png",
+      "xxsj_base": {
+        "keyCount": 43,
+        "base": {
+          "year": 1,
+          "month": 1,
+          "day": 1,
+          "sec": 1,
+          "stopGame": true,
+          "gold": 1000
+        }
+      },
+      "lastWrittenKeys": "sysId, config, base, youjian, epcmEven, maJianli, yjIds, yindao, shijiaInfo, baowuInfo, femaleRole, bloodFamily, embryonicRole, daiBelong, huodong, lilianInfo, zudiInfo, kfInfo, jzttInfo, roleInfo1, r",
+      "consoleWarnErrorAtStep": 0,
+      "httpFailAtStep": 1
+    },
+    {
+      "step": "02-start-autoplay",
+      "date": "1-1-4",
+      "screenshot": "step-02-start-autoplay.png",
+      "xxsj_base": {
+        "keyCount": 43,
+        "base": {
+          "year": 1,
+          "month": 1,
+          "day": 4,
+          "sec": 1,
+          "stopGame": false,
+          "gold": 1000
+        }
+      },
+      "lastWrittenKeys": "base",
+      "consoleWarnErrorAtStep": 0,
+      "httpFailAtStep": 1
+    },
+    {
+      "step": "03-accelerated",
+      "date": "1-1-12",
+      "screenshot": "step-03-accelerated.png",
+      "xxsj_base": {
+        "keyCount": 43,
+        "base": {
+          "year": 1,
+          "month": 1,
+          "day": 12,
+          "sec": 1,
+          "stopGame": false,
+          "gold": 1000
+        }
+      },
+      "lastWrittenKeys": "base",
+      "consoleWarnErrorAtStep": 0,
+      "httpFailAtStep": 1
+    },
+    {
+      "step": "04-paused",
+      "date": "1-1-13",
+      "screenshot": "step-04-paused.png",
+      "xxsj_base": {
+        "keyCount": 43,
+        "base": {
+          "year": 1,
+          "month": 1,
+          "day": 13,
+          "sec": 1,
+          "stopGame": true,
+          "gold": 1000
+        }
+      },
+      "lastWrittenKeys": "base",
+      "consoleWarnErrorAtStep": 0,
+      "httpFailAtStep": 1
+    },
+    {
+      "step": "05-manual-one-day",
+      "date": "1-1-14",
+      "screenshot": "step-05-manual-one-day.png",
+      "xxsj_base": {
+        "keyCount": 43,
+        "base": {
+          "year": 1,
+          "month": 1,
+          "day": 14,
+          "sec": 1,
+          "stopGame": true,
+          "gold": 1000
+        }
+      },
+      "lastWrittenKeys": "base",
+      "consoleWarnErrorAtStep": 0,
+      "httpFailAtStep": 1
+    },
+    {
+      "step": "06-after-reload",
+      "date": "1-1-14",
+      "screenshot": "step-06-after-reload.png",
+      "xxsj_base": {
+        "keyCount": 43,
+        "base": {
+          "year": 1,
+          "month": 1,
+          "day": 14,
+          "sec": 1,
+          "stopGame": true,
+          "gold": 1000
+        }
+      },
+      "lastWrittenKeys": "sysId, config, base, youjian, epcmEven, maJianli, yjIds, yindao, shijiaInfo, baowuInfo, femaleRole, bloodFamily, embryonicRole, daiBelong, huodong, lilianInfo, zudiInfo, kfInfo, jzttInfo, roleInfo1, r",
+      "consoleWarnErrorAtStep": 0,
+      "httpFailAtStep": 1
+    },
+    {
+      "step": "07-after-clear",
+      "date": "1-1-1",
+      "screenshot": "step-07-after-clear.png",
+      "xxsj_base": {
+        "keyCount": 43,
+        "base": {
+          "year": 1,
+          "month": 1,
+          "day": 1,
+          "sec": 1,
+          "stopGame": true,
+          "gold": 1000
+        }
+      },
+      "lastWrittenKeys": "sysId, config, base, youjian, epcmEven, maJianli, yjIds, yindao, shijiaInfo, baowuInfo, femaleRole, bloodFamily, embryonicRole, daiBelong, huodong, lilianInfo, zudiInfo, kfInfo, jzttInfo, roleInfo1, r",
+      "consoleWarnErrorAtStep": 0,
+      "httpFailAtStep": 1
+    }
+  ],
+  "appConsoleWarnErrorTotal": 0,
+  "appConsoleEntries": [],
+  "resource404": [
+    "error:Failed to load resource: the server responded with a status of 404 (Not Found) @http://127.0.0.1:5175/favicon.ico"
+  ]
+}

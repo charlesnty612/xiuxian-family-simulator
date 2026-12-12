@@ -1,0 +1,25 @@
+{
+  "table": "lz_po_relation",
+  "sourceModule": "APK分析中间产物/modules/lz_po_relation.ts",
+  "conversionVersion": "1.0.0",
+  "fields": [
+    "id",
+    "sex",
+    "name",
+    "po_name"
+  ],
+  "rows": [
+    {
+      "id": 1,
+      "sex": 1,
+      "name": "相公",
+      "po_name": "娘子"
+    },
+    {
+      "id": 2,
+      "sex": 2,
+      "name": "娘子",
+      "po_name": "相公"
+    }
+  ]
+}

@@ -1,0 +1,617 @@
+{
+  "table": "lz_prop",
+  "sourceModule": "APK分析中间产物/modules/lz_prop.ts",
+  "conversionVersion": "1.0.0",
+  "fields": [
+    "id",
+    "type",
+    "name",
+    "grade",
+    "img",
+    "use_award",
+    "guard_exp",
+    "award"
+  ],
+  "rows": [
+    {
+      "id": 4101,
+      "type": 1,
+      "name": "雷石",
+      "grade": 1,
+      "img": 0,
+      "use_award": "3|15",
+      "guard_exp": 1,
+      "award": "2|1"
+    },
+    {
+      "id": 4102,
+      "type": 1,
+      "name": "寒露",
+      "grade": 1,
+      "img": 0,
+      "use_award": "3|15",
+      "guard_exp": 1,
+      "award": "2|1"
+    },
+    {
+      "id": 4103,
+      "type": 1,
+      "name": "火铜",
+      "grade": 1,
+      "img": 0,
+      "use_award": "3|15",
+      "guard_exp": 1,
+      "award": "2|1"
+    },
+    {
+      "id": 4104,
+      "type": 1,
+      "name": "紫玉",
+      "grade": 2,
+      "img": 0,
+      "use_award": "3|25",
+      "guard_exp": 3,
+      "award": "2|2"
+    },
+    {
+      "id": 4105,
+      "type": 1,
+      "name": "雪银",
+      "grade": 2,
+      "img": 0,
+      "use_award": "3|25",
+      "guard_exp": 3,
+      "award": "2|2"
+    },
+    {
+      "id": 4106,
+      "type": 1,
+      "name": "冰髓",
+      "grade": 2,
+      "img": 0,
+      "use_award": "3|25",
+      "guard_exp": 3,
+      "award": "2|2"
+    },
+    {
+      "id": 4107,
+      "type": 1,
+      "name": "阳铁",
+      "grade": 3,
+      "img": 0,
+      "use_award": "3|50",
+      "guard_exp": 6,
+      "award": "2|3"
+    },
+    {
+      "id": 4108,
+      "type": 1,
+      "name": "黄泉土",
+      "grade": 3,
+      "img": 0,
+      "use_award": "3|50",
+      "guard_exp": 6,
+      "award": "2|3"
+    },
+    {
+      "id": 4109,
+      "type": 1,
+      "name": "陨金",
+      "grade": 3,
+      "img": 0,
+      "use_award": "3|50",
+      "guard_exp": 6,
+      "award": "2|3"
+    },
+    {
+      "id": 4110,
+      "type": 1,
+      "name": "蚀魂沙",
+      "grade": 4,
+      "img": 0,
+      "use_award": "3|70",
+      "guard_exp": 10,
+      "award": "2|4"
+    },
+    {
+      "id": 4111,
+      "type": 1,
+      "name": "玄魄",
+      "grade": 4,
+      "img": 0,
+      "use_award": "3|70",
+      "guard_exp": 10,
+      "award": "2|4"
+    },
+    {
+      "id": 4112,
+      "type": 1,
+      "name": "血魔石",
+      "grade": 4,
+      "img": 0,
+      "use_award": "3|70",
+      "guard_exp": 10,
+      "award": "2|4"
+    },
+    {
+      "id": 4113,
+      "type": 1,
+      "name": "阴阳木",
+      "grade": 5,
+      "img": 0,
+      "use_award": "3|95",
+      "guard_exp": 15,
+      "award": "2|5"
+    },
+    {
+      "id": 4114,
+      "type": 1,
+      "name": "帝陵金",
+      "grade": 5,
+      "img": 0,
+      "use_award": "3|95",
+      "guard_exp": 15,
+      "award": "2|5"
+    },
+    {
+      "id": 4115,
+      "type": 1,
+      "name": "地心乳",
+      "grade": 5,
+      "img": 0,
+      "use_award": "3|95",
+      "guard_exp": 15,
+      "award": "2|5"
+    },
+    {
+      "id": 4116,
+      "type": 1,
+      "name": "天璇石",
+      "grade": 5,
+      "img": 0,
+      "use_award": "3|95",
+      "guard_exp": 15,
+      "award": "2|5"
+    },
+    {
+      "id": 4117,
+      "type": 1,
+      "name": "赤精母",
+      "grade": 5,
+      "img": 0,
+      "use_award": "3|95",
+      "guard_exp": 15,
+      "award": "2|5"
+    },
+    {
+      "id": 4118,
+      "type": 1,
+      "name": "星辰晶",
+      "grade": 5,
+      "img": 0,
+      "use_award": "3|95",
+      "guard_exp": 15,
+      "award": "2|5"
+    },
+    {
+      "id": 4119,
+      "type": 1,
+      "name": "九彩玉璃",
+      "grade": 6,
+      "img": 0,
+      "use_award": "3|120",
+      "guard_exp": 25,
+      "award": "2|6"
+    },
+    {
+      "id": 4120,
+      "type": 1,
+      "name": "如意神铁",
+      "grade": 6,
+      "img": 0,
+      "use_award": "3|120",
+      "guard_exp": 25,
+      "award": "2|6"
+    },
+    {
+      "id": 4121,
+      "type": 1,
+      "name": "青冥神石",
+      "grade": 6,
+      "img": 0,
+      "use_award": "3|120",
+      "guard_exp": 25,
+      "award": "2|6"
+    },
+    {
+      "id": 4122,
+      "type": 1,
+      "name": "龙黄宝气",
+      "grade": 6,
+      "img": 0,
+      "use_award": "3|120",
+      "guard_exp": 25,
+      "award": "2|6"
+    },
+    {
+      "id": 4123,
+      "type": 1,
+      "name": "虚空晶魄",
+      "grade": 6,
+      "img": 0,
+      "use_award": "3|120",
+      "guard_exp": 25,
+      "award": "2|6"
+    },
+    {
+      "id": 4124,
+      "type": 1,
+      "name": "混沌仙木",
+      "grade": 6,
+      "img": 0,
+      "use_award": "3|120",
+      "guard_exp": 25,
+      "award": "2|6"
+    },
+    {
+      "id": 4201,
+      "type": 2,
+      "name": "凶·青狼[尸]",
+      "grade": 1,
+      "img": "4201aa",
+      "use_award": "4|5",
+      "guard_exp": 5,
+      "award": "2|5"
+    },
+    {
+      "id": 4202,
+      "type": 2,
+      "name": "凶·盘角羊[尸]",
+      "grade": 1,
+      "img": "4202aa",
+      "use_award": "4|5",
+      "guard_exp": 5,
+      "award": "2|5"
+    },
+    {
+      "id": 4203,
+      "type": 2,
+      "name": "凶·紫金雀[尸]",
+      "grade": 1,
+      "img": "4203aa",
+      "use_award": "4|5",
+      "guard_exp": 5,
+      "award": "2|5"
+    },
+    {
+      "id": 4204,
+      "type": 2,
+      "name": "凶·乌蹄牛[尸]",
+      "grade": 1,
+      "img": "4204aa",
+      "use_award": "4|5",
+      "guard_exp": 5,
+      "award": "2|5"
+    },
+    {
+      "id": 4205,
+      "type": 2,
+      "name": "凶·银甲犀[尸]",
+      "grade": 1,
+      "img": "4205aa",
+      "use_award": "4|5",
+      "guard_exp": 5,
+      "award": "2|5"
+    },
+    {
+      "id": 4206,
+      "type": 2,
+      "name": "凶·蝎尾狮[尸]",
+      "grade": 1,
+      "img": "4206aa",
+      "use_award": "4|5",
+      "guard_exp": 5,
+      "award": "2|5"
+    },
+    {
+      "id": 4207,
+      "type": 2,
+      "name": "凶·赤金熊[尸]",
+      "grade": 2,
+      "img": "4207aa",
+      "use_award": "4|10",
+      "guard_exp": 15,
+      "award": "2|10"
+    },
+    {
+      "id": 4208,
+      "type": 2,
+      "name": "凶·鬼火青牦[尸]",
+      "grade": 2,
+      "img": "4208aa",
+      "use_award": "4|10",
+      "guard_exp": 15,
+      "award": "2|10"
+    },
+    {
+      "id": 4209,
+      "type": 2,
+      "name": "凶·赤獠猩[尸]",
+      "grade": 2,
+      "img": "4209aa",
+      "use_award": "4|10",
+      "guard_exp": 15,
+      "award": "2|10"
+    },
+    {
+      "id": 4210,
+      "type": 2,
+      "name": "凶·雷角银蜥[尸]",
+      "grade": 2,
+      "img": "4210aa",
+      "use_award": "4|10",
+      "guard_exp": 15,
+      "award": "2|10"
+    },
+    {
+      "id": 4211,
+      "type": 2,
+      "name": "凶·角龙[尸]",
+      "grade": 2,
+      "img": "4211aa",
+      "use_award": "4|10",
+      "guard_exp": 15,
+      "award": "2|10"
+    },
+    {
+      "id": 4212,
+      "type": 2,
+      "name": "凶·冰甲石蟒[尸]",
+      "grade": 2,
+      "img": "4212aa",
+      "use_award": "4|10",
+      "guard_exp": 15,
+      "award": "2|10"
+    },
+    {
+      "id": 4213,
+      "type": 2,
+      "name": "凶·雷鸣兽[尸]",
+      "grade": 3,
+      "img": "4213aa",
+      "use_award": "4|15",
+      "guard_exp": 30,
+      "award": "2|15"
+    },
+    {
+      "id": 4214,
+      "type": 2,
+      "name": "凶·金翅鹰[尸]",
+      "grade": 3,
+      "img": "4214aa",
+      "use_award": "4|15",
+      "guard_exp": 30,
+      "award": "2|15"
+    },
+    {
+      "id": 4215,
+      "type": 2,
+      "name": "凶·飞角猊[尸]",
+      "grade": 3,
+      "img": "4215aa",
+      "use_award": "4|15",
+      "guard_exp": 30,
+      "award": "2|15"
+    },
+    {
+      "id": 4216,
+      "type": 2,
+      "name": "凶·流沙岩蟒[尸]",
+      "grade": 3,
+      "img": "4216aa",
+      "use_award": "4|15",
+      "guard_exp": 30,
+      "award": "2|15"
+    },
+    {
+      "id": 4217,
+      "type": 2,
+      "name": "凶·青魔貂[尸]",
+      "grade": 3,
+      "img": "4217aa",
+      "use_award": "4|15",
+      "guard_exp": 30,
+      "award": "2|15"
+    },
+    {
+      "id": 4218,
+      "type": 2,
+      "name": "凶·石核大龟[尸]",
+      "grade": 3,
+      "img": "4218aa",
+      "use_award": "4|15",
+      "guard_exp": 30,
+      "award": "2|15"
+    },
+    {
+      "id": 4219,
+      "type": 2,
+      "name": "凶·黑犼[尸]",
+      "grade": 4,
+      "img": "4219aa",
+      "use_award": "4|20",
+      "guard_exp": 50,
+      "award": "2|20"
+    },
+    {
+      "id": 4220,
+      "type": 2,
+      "name": "凶·金刚猿[尸]",
+      "grade": 4,
+      "img": "4220aa",
+      "use_award": "4|20",
+      "guard_exp": 50,
+      "award": "2|20"
+    },
+    {
+      "id": 4221,
+      "type": 2,
+      "name": "凶·七彩角蝰[尸]",
+      "grade": 4,
+      "img": "4221aa",
+      "use_award": "4|20",
+      "guard_exp": 50,
+      "award": "2|20"
+    },
+    {
+      "id": 4222,
+      "type": 2,
+      "name": "凶·地铜金兽[尸]",
+      "grade": 4,
+      "img": "4222aa",
+      "use_award": "4|20",
+      "guard_exp": 50,
+      "award": "2|20"
+    },
+    {
+      "id": 4223,
+      "type": 2,
+      "name": "凶·金蹄驼[尸]",
+      "grade": 4,
+      "img": "4223aa",
+      "use_award": "4|20",
+      "guard_exp": 50,
+      "award": "2|20"
+    },
+    {
+      "id": 4224,
+      "type": 2,
+      "name": "凶·鬼面魔蛛[尸]",
+      "grade": 4,
+      "img": "4224aa",
+      "use_award": "4|20",
+      "guard_exp": 50,
+      "award": "2|20"
+    },
+    {
+      "id": 4225,
+      "type": 2,
+      "name": "凶·龙角狮[尸]",
+      "grade": 5,
+      "img": "4225aa",
+      "use_award": "4|30",
+      "guard_exp": 75,
+      "award": "2|25"
+    },
+    {
+      "id": 4226,
+      "type": 2,
+      "name": "凶·黑沼魔蛇[尸]",
+      "grade": 5,
+      "img": "4226aa",
+      "use_award": "4|30",
+      "guard_exp": 75,
+      "award": "2|25"
+    },
+    {
+      "id": 4227,
+      "type": 2,
+      "name": "凶·青天雀[尸]",
+      "grade": 5,
+      "img": "4227aa",
+      "use_award": "4|30",
+      "guard_exp": 75,
+      "award": "2|25"
+    },
+    {
+      "id": 4228,
+      "type": 2,
+      "name": "凶·噩梦兽[尸]",
+      "grade": 5,
+      "img": "4228aa",
+      "use_award": "4|30",
+      "guard_exp": 75,
+      "award": "2|25"
+    },
+    {
+      "id": 4229,
+      "type": 2,
+      "name": "凶·银月龙蛟[尸]",
+      "grade": 5,
+      "img": "4229aa",
+      "use_award": "4|30",
+      "guard_exp": 75,
+      "award": "2|25"
+    },
+    {
+      "id": 4230,
+      "type": 2,
+      "name": "凶·赤甲地龙[尸]",
+      "grade": 5,
+      "img": "4230aa",
+      "use_award": "4|30",
+      "guard_exp": 75,
+      "award": "2|25"
+    },
+    {
+      "id": 4231,
+      "type": 2,
+      "name": "凶·龙星兽[尸]",
+      "grade": 6,
+      "img": "4231aa",
+      "use_award": "4|40",
+      "guard_exp": 125,
+      "award": "2|30"
+    },
+    {
+      "id": 4232,
+      "type": 2,
+      "name": "凶·六翼金鹏[尸]",
+      "grade": 6,
+      "img": "4232aa",
+      "use_award": "4|40",
+      "guard_exp": 125,
+      "award": "2|30"
+    },
+    {
+      "id": 4233,
+      "type": 2,
+      "name": "凶·荒古暴猿[尸]",
+      "grade": 6,
+      "img": "4233aa",
+      "use_award": "4|40",
+      "guard_exp": 125,
+      "award": "2|30"
+    },
+    {
+      "id": 4234,
+      "type": 2,
+      "name": "凶·极寒冰凰[尸]",
+      "grade": 6,
+      "img": "4234aa",
+      "use_award": "4|40",
+      "guard_exp": 125,
+      "award": "2|30"
+    },
+    {
+      "id": 4235,
+      "type": 2,
+      "name": "凶·五彩荒神蜂[尸]",
+      "grade": 6,
+      "img": "4235aa",
+      "use_award": "4|40",
+      "guard_exp": 125,
+      "award": "2|30"
+    },
+    {
+      "id": 4236,
+      "type": 2,
+      "name": "凶·紫金神龙[尸]",
+      "grade": 6,
+      "img": "4236aa",
+      "use_award": "4|40",
+      "guard_exp": 125,
+      "award": "2|30"
+    }
+  ]
+}

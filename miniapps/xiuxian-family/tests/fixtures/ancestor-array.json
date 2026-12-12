@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "suite": "ancestor-array",
+  "description": "祖地门槛人数每日重置产玉区间与大阵四型定价索引",
+  "source_report": "APK功能与实现分析.md",
+  "cases": [
+    {
+      "id": "ANCE-001",
+      "domain": "ancestor-array",
+      "title": "祖地门槛>=34与超30随机抽30",
+      "given": "合格29与35两场景",
+      "when": "findSuitArr(1/2)",
+      "expect": "{29全收, 35抽30不重复, 探针t=2首合格即停}",
+      "not_expect": "不得>=39; 门槛以minId34互证",
+      "evidence": {
+        "module": "XXSJUnclelFun.ts + WZudi1.ts",
+        "function": "findSuitArr",
+        "report_section": "7.8",
+        "evidence_grade": "证实",
+        "note": "jinjie>=34已核切片"
+      }
+    },
+    {
+      "id": "ANCE-002",
+      "domain": "ancestor-array",
+      "title": "祖地产玉闭区间[3n,5n]累加",
+      "given": "n30",
+      "when": "祖地结算",
+      "expect": "{增量整数90..150且num+=增量}",
+      "not_expect": "只断言区间不断言单点随机值; 无消耗失败惩罚",
+      "evidence": {
+        "module": "WZudi2(报告引) + lz_smzd_award",
+        "function": "祖地结算",
+        "report_section": "7.8",
+        "evidence_grade": "证实",
+        "note": "报告7.8已录"
+      }
+    },
+    {
+      "id": "ANCE-003",
+      "domain": "ancestor-array",
+      "title": "祖地每日一次自然日重置",
+      "given": "同日已领二开与跨日各一",
+      "when": "开窗/eveDayCz",
+      "expect": "{同日state1不可领; 跨日state0arr[]可领}",
+      "not_expect": "解锁总月1801; 重置走eveDayCz非月刷新",
+      "evidence": {
+        "module": "WZudi1.ts + XXSJTimefhF.ts",
+        "function": "eveDayCz清零/state分支",
+        "report_section": "7.1, 7.8",
+        "evidence_grade": "证实",
+        "note": "state0arr[]已核"
+      }
+    },
+    {
+      "id": "ANCE-004",
+      "domain": "ancestor-array",
+      "title": "大阵四型独立升级与满级",
+      "given": "lvArr各0与某型50",
+      "when": "WDazhen逐型升级",
+      "expect": "{各型objs[type][lv]独立, 耗[5,need] lvArr++ addArr=新add, 满级无下行}",
+      "not_expect": "四型共池为错",
+      "evidence": {
+        "module": "WDazhen.ts + lz_dz.ts",
+        "function": "initPage索引",
+        "report_section": "7.6",
+        "evidence_grade": "证实",
+        "note": "e+1分组索引已核"
+      }
+    }
+  ]
+}

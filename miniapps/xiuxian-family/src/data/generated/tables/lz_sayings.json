@@ -1,0 +1,644 @@
+{
+  "table": "lz_sayings",
+  "sourceModule": "APK分析中间产物/modules/lz_sayings.ts",
+  "conversionVersion": "1.0.0",
+  "fields": [
+    "id",
+    "content",
+    "grade",
+    "value1",
+    "value2"
+  ],
+  "rows": [
+    {
+      "id": 1,
+      "content": "吾辈修士，何惧一战",
+      "grade": 1,
+      "value1": 1,
+      "value2": 2
+    },
+    {
+      "id": 2,
+      "content": "心有猛虎，细嗅蔷薇",
+      "grade": 1,
+      "value1": 1,
+      "value2": 2
+    },
+    {
+      "id": 3,
+      "content": "宁为鸡头，不为凤尾",
+      "grade": 1,
+      "value1": 1,
+      "value2": 2
+    },
+    {
+      "id": 4,
+      "content": "人生苦短，所以，一刹那的快乐，也是快乐",
+      "grade": 1,
+      "value1": 1,
+      "value2": 2
+    },
+    {
+      "id": 5,
+      "content": "莫道桑榆晚，微霞尚满天",
+      "grade": 1,
+      "value1": 1,
+      "value2": 2
+    },
+    {
+      "id": 6,
+      "content": "别对我用美人计，否则我定会将计就计",
+      "grade": 1,
+      "value1": 1,
+      "value2": 2
+    },
+    {
+      "id": 7,
+      "content": "我秃了，也变强了",
+      "grade": 1,
+      "value1": 1,
+      "value2": 2
+    },
+    {
+      "id": 8,
+      "content": "过错是暂时的遗憾，而错过是永恒的遗憾",
+      "grade": 1,
+      "value1": 1,
+      "value2": 2
+    },
+    {
+      "id": 9,
+      "content": "王不可辱！",
+      "grade": 1,
+      "value1": 1,
+      "value2": 2
+    },
+    {
+      "id": 10,
+      "content": "我凶起来，连我自己都怕",
+      "grade": 1,
+      "value1": 1,
+      "value2": 2
+    },
+    {
+      "id": 11,
+      "content": "不受天磨非好汉，不遭人妒是庸才",
+      "grade": 1,
+      "value1": 1,
+      "value2": 2
+    },
+    {
+      "id": 12,
+      "content": "有些人的一生，就是让你成为他的背景",
+      "grade": 1,
+      "value1": 1,
+      "value2": 2
+    },
+    {
+      "id": 13,
+      "content": "每天告诉自己一次，我自己，真的很不错",
+      "grade": 1,
+      "value1": 1,
+      "value2": 2
+    },
+    {
+      "id": 14,
+      "content": "纵是年少风流可入画，却也自成风骨难笔拓",
+      "grade": 1,
+      "value1": 1,
+      "value2": 2
+    },
+    {
+      "id": 15,
+      "content": "人生，来如风雨，去如微尘",
+      "grade": 1,
+      "value1": 1,
+      "value2": 2
+    },
+    {
+      "id": 16,
+      "content": "既已执手，此生不负",
+      "grade": 2,
+      "value1": 3,
+      "value2": 5
+    },
+    {
+      "id": 17,
+      "content": "只要活得比人久，最后赢的终是你",
+      "grade": 2,
+      "value1": 3,
+      "value2": 5
+    },
+    {
+      "id": 18,
+      "content": "人的成长，是一个失去幸福的过程，而非相反",
+      "grade": 2,
+      "value1": 3,
+      "value2": 5
+    },
+    {
+      "id": 19,
+      "content": "既然你狂，那我就比你更狂",
+      "grade": 2,
+      "value1": 3,
+      "value2": 5
+    },
+    {
+      "id": 20,
+      "content": "果然啊，这世道，谁当真谁就输了",
+      "grade": 2,
+      "value1": 3,
+      "value2": 5
+    },
+    {
+      "id": 21,
+      "content": "持剑问天，何惧风云变幻",
+      "grade": 2,
+      "value1": 3,
+      "value2": 5
+    },
+    {
+      "id": 22,
+      "content": "仗义每多屠狗辈，负心多为读书人",
+      "grade": 2,
+      "value1": 3,
+      "value2": 5
+    },
+    {
+      "id": 23,
+      "content": "别说我高傲，我只是拒绝与禽兽打交道",
+      "grade": 2,
+      "value1": 3,
+      "value2": 5
+    },
+    {
+      "id": 24,
+      "content": "道友之间，需有真诚的情分",
+      "grade": 2,
+      "value1": 3,
+      "value2": 5
+    },
+    {
+      "id": 25,
+      "content": "峰高路远，我自踏歌而来",
+      "grade": 2,
+      "value1": 3,
+      "value2": 5
+    },
+    {
+      "id": 26,
+      "content": "树叶的一生，只是为了归根吗",
+      "grade": 2,
+      "value1": 3,
+      "value2": 5
+    },
+    {
+      "id": 27,
+      "content": "我不好相处的原因，是我没兴趣认识你",
+      "grade": 2,
+      "value1": 3,
+      "value2": 5
+    },
+    {
+      "id": 28,
+      "content": "爱我所爱，恨我所恨，人生那么短，好酒要喝完",
+      "grade": 2,
+      "value1": 3,
+      "value2": 5
+    },
+    {
+      "id": 29,
+      "content": "这种级别的东西，我早就玩腻了",
+      "grade": 2,
+      "value1": 3,
+      "value2": 5
+    },
+    {
+      "id": 30,
+      "content": "万般皆是命，半点不由人",
+      "grade": 2,
+      "value1": 3,
+      "value2": 5
+    },
+    {
+      "id": 31,
+      "content": "窃钩者诛，窃国者侯",
+      "grade": 3,
+      "value1": 6,
+      "value2": 12
+    },
+    {
+      "id": 32,
+      "content": "他这辈子只演好过一场戏，就是假装不爱那个人",
+      "grade": 3,
+      "value1": 6,
+      "value2": 12
+    },
+    {
+      "id": 33,
+      "content": "烈火燎原，志气焚天，我们的征途，是星辰大海",
+      "grade": 3,
+      "value1": 6,
+      "value2": 12
+    },
+    {
+      "id": 34,
+      "content": "聪明人，无畏争意气",
+      "grade": 3,
+      "value1": 6,
+      "value2": 12
+    },
+    {
+      "id": 35,
+      "content": "英雄豪杰层出不穷，帝王将相不知几许",
+      "grade": 3,
+      "value1": 6,
+      "value2": 12
+    },
+    {
+      "id": 36,
+      "content": "虎豹之子，虽未成文，已有食牛之气",
+      "grade": 3,
+      "value1": 6,
+      "value2": 12
+    },
+    {
+      "id": 37,
+      "content": "江湖也没什么好的，也就酒还好",
+      "grade": 3,
+      "value1": 6,
+      "value2": 12
+    },
+    {
+      "id": 38,
+      "content": "有些面具戴得久了，就摘不下来了",
+      "grade": 3,
+      "value1": 6,
+      "value2": 12
+    },
+    {
+      "id": 39,
+      "content": "世间万物，皆需臣服",
+      "grade": 3,
+      "value1": 6,
+      "value2": 12
+    },
+    {
+      "id": 40,
+      "content": "世间万物，皆可为师，一草一木，皆含道韵，修行者当细心体悟",
+      "grade": 3,
+      "value1": 6,
+      "value2": 12
+    },
+    {
+      "id": 41,
+      "content": "一身正气混无惧，此心可对九重天",
+      "grade": 3,
+      "value1": 6,
+      "value2": 12
+    },
+    {
+      "id": 42,
+      "content": "仰首江山万里苍穹无尽，低头繁华轮回黄土一抔",
+      "grade": 3,
+      "value1": 6,
+      "value2": 12
+    },
+    {
+      "id": 43,
+      "content": "我想成为更好的人",
+      "grade": 3,
+      "value1": 6,
+      "value2": 12
+    },
+    {
+      "id": 44,
+      "content": "世间万象，皆不如你眉间的一点朱砂",
+      "grade": 3,
+      "value1": 6,
+      "value2": 12
+    },
+    {
+      "id": 45,
+      "content": "风高云急隐韶华，只身孤旅闯天涯，他日云端如相见，请君江南扫落花",
+      "grade": 3,
+      "value1": 6,
+      "value2": 12
+    },
+    {
+      "id": 46,
+      "content": "一缕剑气破云霄，横扫千军如卷席",
+      "grade": 4,
+      "value1": 12,
+      "value2": 20
+    },
+    {
+      "id": 47,
+      "content": "人生路难走，交友别交狗",
+      "grade": 4,
+      "value1": 12,
+      "value2": 20
+    },
+    {
+      "id": 48,
+      "content": "修仙之路虽千难万险，但凡心存至诚者，必能成仙",
+      "grade": 4,
+      "value1": 12,
+      "value2": 20
+    },
+    {
+      "id": 49,
+      "content": "凡王之血，必以剑终",
+      "grade": 4,
+      "value1": 12,
+      "value2": 20
+    },
+    {
+      "id": 50,
+      "content": "无需他人庇佑，我自带风雨来袭",
+      "grade": 4,
+      "value1": 12,
+      "value2": 20
+    },
+    {
+      "id": 51,
+      "content": "什么天下第一，还不是扶墙而出！",
+      "grade": 4,
+      "value1": 12,
+      "value2": 20
+    },
+    {
+      "id": 52,
+      "content": "比诡异更可怕的，是人心",
+      "grade": 4,
+      "value1": 12,
+      "value2": 20
+    },
+    {
+      "id": 53,
+      "content": "世间万物，皆有因果",
+      "grade": 4,
+      "value1": 12,
+      "value2": 20
+    },
+    {
+      "id": 54,
+      "content": "她，曾见过那样璀璨的人",
+      "grade": 4,
+      "value1": 12,
+      "value2": 20
+    },
+    {
+      "id": 55,
+      "content": "一步踏虚度，问道长生路",
+      "grade": 4,
+      "value1": 12,
+      "value2": 20
+    },
+    {
+      "id": 56,
+      "content": "我要干翻的，是这苍穹",
+      "grade": 4,
+      "value1": 12,
+      "value2": 20
+    },
+    {
+      "id": 57,
+      "content": "无理取闹，必有所图",
+      "grade": 4,
+      "value1": 12,
+      "value2": 20
+    },
+    {
+      "id": 58,
+      "content": "生而为人，大家都是第一次，没必要惯着谁",
+      "grade": 4,
+      "value1": 12,
+      "value2": 20
+    },
+    {
+      "id": 59,
+      "content": "双脚踢翻尘世浪，一肩担尽古今愁",
+      "grade": 4,
+      "value1": 12,
+      "value2": 20
+    },
+    {
+      "id": 60,
+      "content": "终有一日权在手，杀尽天下负我人",
+      "grade": 4,
+      "value1": 12,
+      "value2": 20
+    },
+    {
+      "id": 61,
+      "content": "这雨，出生于天，死于大地，中间的过程，便是人生",
+      "grade": 5,
+      "value1": 12,
+      "value2": 20
+    },
+    {
+      "id": 62,
+      "content": "心气如剑，锋芒不散",
+      "grade": 5,
+      "value1": 12,
+      "value2": 20
+    },
+    {
+      "id": 63,
+      "content": "风雷激动，仙道无疆",
+      "grade": 5,
+      "value1": 12,
+      "value2": 20
+    },
+    {
+      "id": 64,
+      "content": "青天犹可补，何必待来生",
+      "grade": 5,
+      "value1": 12,
+      "value2": 20
+    },
+    {
+      "id": 65,
+      "content": "心无尘垢，意无腥臭，方可洗尽铅华，达至纯净",
+      "grade": 5,
+      "value1": 12,
+      "value2": 20
+    },
+    {
+      "id": 66,
+      "content": "在这个世界上，只有我自己，才能主宰自己的命运",
+      "grade": 5,
+      "value1": 12,
+      "value2": 20
+    },
+    {
+      "id": 67,
+      "content": "仗剑千里君莫问，生死相随到九霄",
+      "grade": 5,
+      "value1": 12,
+      "value2": 20
+    },
+    {
+      "id": 68,
+      "content": "此等丑陋，我无法忍受",
+      "grade": 5,
+      "value1": 12,
+      "value2": 20
+    },
+    {
+      "id": 69,
+      "content": "没有人永远十七岁，但永远有人十七岁",
+      "grade": 5,
+      "value1": 12,
+      "value2": 20
+    },
+    {
+      "id": 70,
+      "content": "冷静的告诉我，你想怎么死？",
+      "grade": 5,
+      "value1": 12,
+      "value2": 20
+    },
+    {
+      "id": 71,
+      "content": "今生为君舞，生生为君舞，千折心不变，万死犹不苦",
+      "grade": 5,
+      "value1": 12,
+      "value2": 20
+    },
+    {
+      "id": 72,
+      "content": "乾坤万法，本无一物",
+      "grade": 5,
+      "value1": 12,
+      "value2": 20
+    },
+    {
+      "id": 73,
+      "content": "人生所有事，从来没有什么是真正大不了的",
+      "grade": 5,
+      "value1": 12,
+      "value2": 20
+    },
+    {
+      "id": 74,
+      "content": "我一向以德服人，不服的，是死人",
+      "grade": 5,
+      "value1": 12,
+      "value2": 20
+    },
+    {
+      "id": 75,
+      "content": "我为天帝，当镇压世间一切敌",
+      "grade": 5,
+      "value1": 12,
+      "value2": 20
+    },
+    {
+      "id": 76,
+      "content": "人生如棋，我愿为卒，虽行慢，谁何曾见我退过一步",
+      "grade": 6,
+      "value1": 21,
+      "value2": 30
+    },
+    {
+      "id": 77,
+      "content": "念念不忘，必有回响",
+      "grade": 6,
+      "value1": 21,
+      "value2": 30
+    },
+    {
+      "id": 78,
+      "content": "你命由我不由天，灭你只在挥手间",
+      "grade": 6,
+      "value1": 21,
+      "value2": 30
+    },
+    {
+      "id": 79,
+      "content": "修真无岁月，一梦千年",
+      "grade": 6,
+      "value1": 21,
+      "value2": 30
+    },
+    {
+      "id": 80,
+      "content": "天地为炉，造化为工，阴阳为炭，万物为铜",
+      "grade": 6,
+      "value1": 21,
+      "value2": 30
+    },
+    {
+      "id": 81,
+      "content": "一剑破万法，一法破万剑",
+      "grade": 6,
+      "value1": 21,
+      "value2": 30
+    },
+    {
+      "id": 82,
+      "content": "一点寒光万丈芒，屠尽天下又何妨？",
+      "grade": 6,
+      "value1": 21,
+      "value2": 30
+    },
+    {
+      "id": 83,
+      "content": "逆天，尚有生机，逆吾，绝无生机",
+      "grade": 6,
+      "value1": 21,
+      "value2": 30
+    },
+    {
+      "id": 84,
+      "content": "一花一世界，一叶一追寻",
+      "grade": 6,
+      "value1": 21,
+      "value2": 30
+    },
+    {
+      "id": 85,
+      "content": "乾坤可逆",
+      "grade": 6,
+      "value1": 21,
+      "value2": 30
+    },
+    {
+      "id": 86,
+      "content": "一剑在手，试问天下谁敌手？",
+      "grade": 6,
+      "value1": 21,
+      "value2": 30
+    },
+    {
+      "id": 87,
+      "content": "逆天而行，方能成就无上大道",
+      "grade": 6,
+      "value1": 21,
+      "value2": 30
+    },
+    {
+      "id": 88,
+      "content": "我命由我不由天，天欲灭我我灭天",
+      "grade": 6,
+      "value1": 21,
+      "value2": 30
+    },
+    {
+      "id": 89,
+      "content": "我等生来自由身，谁敢高高在上",
+      "grade": 6,
+      "value1": 21,
+      "value2": 30
+    },
+    {
+      "id": 90,
+      "content": "唯有从容二字，千古不易",
+      "grade": 6,
+      "value1": 21,
+      "value2": 30
+    }
+  ]
+}

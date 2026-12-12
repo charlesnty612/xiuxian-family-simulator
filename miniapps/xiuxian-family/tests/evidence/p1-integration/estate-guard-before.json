@@ -1,0 +1,10 @@
+{
+  "scenario": "count=0（未获得产业场所）时，产业窗空位渲染「冯桓 入岗」按钮；点击前存档状态",
+  "source": "截图浏览器 localStorage xxsj_chanyInfo + xxsj_base 回读（点击灵田岗1「冯桓 入岗」之前）",
+  "note": "点击前基线由注入的 dump-main.json 决定：七业尚未建行（chanyInfo.objs={}，保存时不存在 → rows=[]），打开产业窗经 listEstates 补建行后 count=0。点击后七业行均在、count=0、lock=[0,0,-1,-1,-1,-1]、add=0、rolelock=[]、goldAdd=0，无一变化。",
+  "state": {
+    "rolelock": [],
+    "goldAdd": 0,
+    "rows": []
+  }
+}

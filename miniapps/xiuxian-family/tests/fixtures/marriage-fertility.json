@@ -1,0 +1,136 @@
+{
+  "schema_version": 1,
+  "suite": "marriage-fertility",
+  "description": "缘分、婚礼三档、子嗣预算、生育排除链、孕育区间、胚胎周期、驻颜、无自然死亡",
+  "source_report": "APK功能与实现分析.md",
+  "cases": [
+    {
+      "id": "MARR-001",
+      "domain": "marriage-fertility",
+      "title": "缘分候选五条件合取",
+      "given": "六人各缺一: age17/jinjie0/stamp0/已婚/death1/全满足",
+      "when": "findYuanfenRen()",
+      "expect": "{仅全满足入候选}",
+      "not_expect": "17岁不得入; jinjie&&stamp同真",
+      "evidence": {
+        "module": "XXSJUnclelFun.ts (XXSJDog)",
+        "function": "findYuanfenRen",
+        "report_section": "7.7",
+        "evidence_grade": "证实",
+        "note": "原文 death||age<18||jinjie&&stamp&&peiou 短路已核"
+      }
+    },
+    {
+      "id": "MARR-002",
+      "domain": "marriage-fertility",
+      "title": "婚礼三档费用公式与声势",
+      "given": "境界和10与和4两组",
+      "when": "三档选择结算",
+      "expect": "{普通和10:灵石1000 impetus10; 不办:0/0; 盛大和4:仙晶10 impetus30}",
+      "not_expect": "盛大下限10; 引导强制盛大免单为流程分支",
+      "evidence": {
+        "module": "lz_nuptial.ts",
+        "function": "k1/k2/k3",
+        "report_section": "7.7",
+        "evidence_grade": "证实",
+        "note": "ratio10/0/1 impetus10/0/30已核"
+      }
+    },
+    {
+      "id": "MARR-003",
+      "domain": "marriage-fertility",
+      "title": "子嗣预算分段严格大于",
+      "given": "tab1; tab2掷5001/5000/1501/1500固定源",
+      "when": "getAfrerNum()",
+      "expect": "{tab1:3; >5000:3, =5000:2, =1501:2, =1500:1}",
+      "not_expect": "边界严格大于; hou婚礼窗赋女方新生儿0",
+      "evidence": {
+        "module": "XXSJUnclelFun.ts (XXSJDog)",
+        "function": "getAfrerNum",
+        "report_section": "7.7",
+        "evidence_grade": "证实",
+        "note": "原文 t>5e3/(t>1500)已核"
+      }
+    },
+    {
+      "id": "MARR-004",
+      "domain": "marriage-fertility",
+      "title": "生育排除链七项与唯一首胎十倍窗",
+      "given": "七对各命中一排除+一对全合; 唯一夫妇首胎场景",
+      "when": "inoculationMan()",
+      "expect": "{仅全合入选; 唯一且首胎有效率222*10; 果断言用固定掷点222/223边界参考}",
+      "not_expect": "下代>=10/tab>=20/年龄和>300/末胎胚胎/任死/child>=hou/child>=3不得入",
+      "evidence": {
+        "module": "SJHomeTufa.ts",
+        "function": "inoculationMan",
+        "report_section": "7.7",
+        "evidence_grade": "证实",
+        "note": "排除链已核切片; rate509=222见7.9"
+      }
+    },
+    {
+      "id": "MARR-005",
+      "domain": "marriage-fertility",
+      "title": "孕育区间查表(刷新公式待窗原文整化方式另立pending)",
+      "given": "父母天资和100, 灵根等级和2",
+      "when": "区间查表(刷新前)",
+      "expect": "{天资区间[40,55](type1 k10 all91-100), 灵根区间[1,2](type2 k521)}",
+      "not_expect": "刷新后区间不断言数值只断言上移且钳界(见pending PD-004)",
+      "evidence": {
+        "module": "lz_child.ts",
+        "function": "k10(type1); k521(type2)",
+        "report_section": "7.7",
+        "evidence_grade": "证实",
+        "note": "两行已核原文; 区间字段all1/all2->num1/num2"
+      }
+    },
+    {
+      "id": "MARR-006",
+      "domain": "marriage-fertility",
+      "title": "胚胎300天周期与命名/出生窗无输入",
+      "given": "字辈第3代明 sex1 区间可控",
+      "when": "建胚胎->300次dayRefresh->1109",
+      "expect": "{day300起递减归零出世, 名含字辈+name3否则name1+name2, 开WTufashijian7}",
+      "not_expect": "出生窗无取名输入; 名在建胚胎dealBaby抽",
+      "evidence": {
+        "module": "XXSJTimefhF.ts + SJHomehMap.ts(报告)",
+        "function": "dayRefresh/openBirthBaby",
+        "report_section": "7.7",
+        "evidence_grade": "证实",
+        "note": "embryonic默认day300见Motherm"
+      }
+    },
+    {
+      "id": "MARR-007",
+      "domain": "marriage-fertility",
+      "title": "驻颜无费用选否不回队",
+      "given": "zyArr含一名成员, 分选否/选是两场景",
+      "when": "WZuyan结算",
+      "expect": "{选否不再入队; 选是zhuyan1 stage4无扣费}",
+      "not_expect": "不得收费; 队列空毕才恢复推进",
+      "evidence": {
+        "module": "WZuyan(报告引)",
+        "function": "WZuyan结算",
+        "report_section": "7.7",
+        "evidence_grade": "证实",
+        "note": "全窗无费用校验见报告"
+      }
+    },
+    {
+      "id": "MARR-008",
+      "domain": "marriage-fertility",
+      "title": "族内无自然死亡负向回归",
+      "given": "成员age71/150/250+",
+      "when": "年结数次+日常查询",
+      "expect": "{death恒0仅生育被年龄和排除}",
+      "not_expect": "不得自创老死; 敌方刺杀置死不属族内",
+      "evidence": {
+        "module": "(全库检索)",
+        "function": "death= 族内赋值检索",
+        "report_section": "7.7",
+        "evidence_grade": "证实(查无赋值)",
+        "note": "报告7.7"
+      }
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+{
+  "scenario": "真实点击灵田岗1「冯桓 入岗」之后存档状态（结果：未派进，未写盘）",
+  "action": "chrome-devtools click uid=灵田岗1「冯桓 入岗」按钮（真实鼠标点击，非 evaluate）",
+  "expectedByGuard": "estate.assignEstateRole 在 count<=0 时返回 { ok:false, reason:'尚未获得该产业场所' }（src/core/estate.ts），窗口丢弃返回值故无提示文案",
+  "note": "点击前基线由注入的 dump-main.json 决定：七业尚未建行（chanyInfo.objs={}，保存时不存在 → rows=[]），打开产业窗经 listEstates 补建行后 count=0。点击后七业行均在、count=0、lock=[0,0,-1,-1,-1,-1]、add=0、rolelock=[]、goldAdd=0，无一变化。",
+  "state": {
+    "rolelock": [],
+    "goldAdd": 0,
+    "rows": [
+      {
+        "id": 101,
+        "count": 0,
+        "add": 0,
+        "lock": [
+          0,
+          0,
+          -1,
+          -1,
+          -1,
+          -1
+        ]
+      },
+      {
+        "id": 102,
+        "count": 0,
+        "add": 0,
+        "lock": [
+          0,
+          0,
+          -1,
+          -1,
+          -1,
+          -1
+        ]
+      },
+      {
+        "id": 103,
+        "count": 0,
+        "add": 0,
+        "lock": [
+          0,
+          0,
+          -1,
+          -1,
+          -1,
+          -1
+        ]
+      },
+      {
+        "id": 104,
+        "count": 0,
+        "add": 0,
+        "lock": [
+          0,
+          0,
+          -1,
+          -1,
+          -1,
+          -1
+        ]
+      },
+      {
+        "id": 105,
+        "count": 0,
+        "add": 0,
+        "lock": [
+          0,
+          0,
+          -1,
+          -1,
+          -1,
+          -1
+        ]
+      },
+      {
+        "id": 106,
+        "count": 0,
+        "add": 0,
+        "lock": [
+          0,
+          0,
+          -1,
+          -1,
+          -1,
+          -1
+        ]
+      },
+      {
+        "id": 107,
+        "count": 0,
+        "add": 0,
+        "lock": [
+          0,
+          0,
+          -1,
+          -1,
+          -1,
+          -1
+        ]
+      }
+    ]
+  },
+  "changed": "七业行由空变有（listEstates 补建行）但 count/lock/add/rolelock/goldAdd 全部不变；无成员入岗"
+}

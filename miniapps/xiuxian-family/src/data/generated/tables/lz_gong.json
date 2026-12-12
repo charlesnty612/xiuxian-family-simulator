@@ -1,0 +1,1204 @@
+{
+  "table": "lz_gong",
+  "sourceModule": "APK分析中间产物/modules/lz_gong.ts",
+  "conversionVersion": "1.0.0",
+  "fields": [
+    "id",
+    "kind",
+    "guard_id",
+    "type",
+    "lv"
+  ],
+  "rows": [
+    {
+      "id": 1101,
+      "kind": 1,
+      "guard_id": 201,
+      "type": 1,
+      "lv": 0
+    },
+    {
+      "id": 1102,
+      "kind": 1,
+      "guard_id": 201,
+      "type": 1,
+      "lv": 6
+    },
+    {
+      "id": 1103,
+      "kind": 1,
+      "guard_id": 201,
+      "type": 2,
+      "lv": 3
+    },
+    {
+      "id": 1104,
+      "kind": 1,
+      "guard_id": 201,
+      "type": 2,
+      "lv": 8
+    },
+    {
+      "id": 1105,
+      "kind": 1,
+      "guard_id": 201,
+      "type": 3,
+      "lv": 2
+    },
+    {
+      "id": 1106,
+      "kind": 1,
+      "guard_id": 201,
+      "type": 3,
+      "lv": 7
+    },
+    {
+      "id": 1107,
+      "kind": 1,
+      "guard_id": 201,
+      "type": 4,
+      "lv": 4
+    },
+    {
+      "id": 1108,
+      "kind": 1,
+      "guard_id": 201,
+      "type": 5,
+      "lv": 5
+    },
+    {
+      "id": 1109,
+      "kind": 1,
+      "guard_id": 201,
+      "type": 1,
+      "lv": 11
+    },
+    {
+      "id": 1110,
+      "kind": 1,
+      "guard_id": 201,
+      "type": 1,
+      "lv": 16
+    },
+    {
+      "id": 1111,
+      "kind": 1,
+      "guard_id": 201,
+      "type": 2,
+      "lv": 13
+    },
+    {
+      "id": 1112,
+      "kind": 1,
+      "guard_id": 201,
+      "type": 2,
+      "lv": 18
+    },
+    {
+      "id": 1113,
+      "kind": 1,
+      "guard_id": 201,
+      "type": 3,
+      "lv": 12
+    },
+    {
+      "id": 1114,
+      "kind": 1,
+      "guard_id": 201,
+      "type": 3,
+      "lv": 17
+    },
+    {
+      "id": 1115,
+      "kind": 1,
+      "guard_id": 201,
+      "type": 4,
+      "lv": 14
+    },
+    {
+      "id": 1116,
+      "kind": 1,
+      "guard_id": 201,
+      "type": 5,
+      "lv": 15
+    },
+    {
+      "id": 1117,
+      "kind": 1,
+      "guard_id": 201,
+      "type": 1,
+      "lv": 21
+    },
+    {
+      "id": 1118,
+      "kind": 1,
+      "guard_id": 201,
+      "type": 1,
+      "lv": 26
+    },
+    {
+      "id": 1119,
+      "kind": 1,
+      "guard_id": 201,
+      "type": 2,
+      "lv": 23
+    },
+    {
+      "id": 1120,
+      "kind": 1,
+      "guard_id": 201,
+      "type": 2,
+      "lv": 28
+    },
+    {
+      "id": 1121,
+      "kind": 1,
+      "guard_id": 201,
+      "type": 3,
+      "lv": 22
+    },
+    {
+      "id": 1122,
+      "kind": 1,
+      "guard_id": 201,
+      "type": 3,
+      "lv": 27
+    },
+    {
+      "id": 1123,
+      "kind": 1,
+      "guard_id": 201,
+      "type": 4,
+      "lv": 24
+    },
+    {
+      "id": 1124,
+      "kind": 1,
+      "guard_id": 201,
+      "type": 5,
+      "lv": 25
+    },
+    {
+      "id": 1125,
+      "kind": 1,
+      "guard_id": 201,
+      "type": 4,
+      "lv": 9
+    },
+    {
+      "id": 1126,
+      "kind": 1,
+      "guard_id": 201,
+      "type": 5,
+      "lv": 10
+    },
+    {
+      "id": 1127,
+      "kind": 1,
+      "guard_id": 201,
+      "type": 4,
+      "lv": 19
+    },
+    {
+      "id": 1128,
+      "kind": 1,
+      "guard_id": 201,
+      "type": 5,
+      "lv": 20
+    },
+    {
+      "id": 1129,
+      "kind": 1,
+      "guard_id": 201,
+      "type": 4,
+      "lv": 29
+    },
+    {
+      "id": 1130,
+      "kind": 1,
+      "guard_id": 201,
+      "type": 5,
+      "lv": 30
+    },
+    {
+      "id": 1131,
+      "kind": 1,
+      "guard_id": 201,
+      "type": 1,
+      "lv": 32
+    },
+    {
+      "id": 1132,
+      "kind": 1,
+      "guard_id": 201,
+      "type": 3,
+      "lv": 34
+    },
+    {
+      "id": 1133,
+      "kind": 1,
+      "guard_id": 201,
+      "type": 2,
+      "lv": 36
+    },
+    {
+      "id": 1134,
+      "kind": 1,
+      "guard_id": 201,
+      "type": 4,
+      "lv": 38
+    },
+    {
+      "id": 1135,
+      "kind": 1,
+      "guard_id": 201,
+      "type": 5,
+      "lv": 40
+    },
+    {
+      "id": 1136,
+      "kind": 1,
+      "guard_id": 201,
+      "type": 1,
+      "lv": 42
+    },
+    {
+      "id": 1137,
+      "kind": 1,
+      "guard_id": 201,
+      "type": 3,
+      "lv": 44
+    },
+    {
+      "id": 1138,
+      "kind": 1,
+      "guard_id": 201,
+      "type": 2,
+      "lv": 46
+    },
+    {
+      "id": 1139,
+      "kind": 1,
+      "guard_id": 201,
+      "type": 4,
+      "lv": 48
+    },
+    {
+      "id": 1140,
+      "kind": 1,
+      "guard_id": 201,
+      "type": 5,
+      "lv": 50
+    },
+    {
+      "id": 1201,
+      "kind": 1,
+      "guard_id": 202,
+      "type": 1,
+      "lv": 0
+    },
+    {
+      "id": 1202,
+      "kind": 1,
+      "guard_id": 202,
+      "type": 1,
+      "lv": 6
+    },
+    {
+      "id": 1203,
+      "kind": 1,
+      "guard_id": 202,
+      "type": 2,
+      "lv": 3
+    },
+    {
+      "id": 1204,
+      "kind": 1,
+      "guard_id": 202,
+      "type": 2,
+      "lv": 8
+    },
+    {
+      "id": 1205,
+      "kind": 1,
+      "guard_id": 202,
+      "type": 3,
+      "lv": 2
+    },
+    {
+      "id": 1206,
+      "kind": 1,
+      "guard_id": 202,
+      "type": 3,
+      "lv": 7
+    },
+    {
+      "id": 1207,
+      "kind": 1,
+      "guard_id": 202,
+      "type": 4,
+      "lv": 4
+    },
+    {
+      "id": 1208,
+      "kind": 1,
+      "guard_id": 202,
+      "type": 5,
+      "lv": 5
+    },
+    {
+      "id": 1209,
+      "kind": 1,
+      "guard_id": 202,
+      "type": 1,
+      "lv": 11
+    },
+    {
+      "id": 1210,
+      "kind": 1,
+      "guard_id": 202,
+      "type": 1,
+      "lv": 16
+    },
+    {
+      "id": 1211,
+      "kind": 1,
+      "guard_id": 202,
+      "type": 2,
+      "lv": 13
+    },
+    {
+      "id": 1212,
+      "kind": 1,
+      "guard_id": 202,
+      "type": 2,
+      "lv": 18
+    },
+    {
+      "id": 1213,
+      "kind": 1,
+      "guard_id": 202,
+      "type": 3,
+      "lv": 12
+    },
+    {
+      "id": 1214,
+      "kind": 1,
+      "guard_id": 202,
+      "type": 3,
+      "lv": 17
+    },
+    {
+      "id": 1215,
+      "kind": 1,
+      "guard_id": 202,
+      "type": 4,
+      "lv": 14
+    },
+    {
+      "id": 1216,
+      "kind": 1,
+      "guard_id": 202,
+      "type": 5,
+      "lv": 15
+    },
+    {
+      "id": 1217,
+      "kind": 1,
+      "guard_id": 202,
+      "type": 1,
+      "lv": 21
+    },
+    {
+      "id": 1218,
+      "kind": 1,
+      "guard_id": 202,
+      "type": 1,
+      "lv": 26
+    },
+    {
+      "id": 1219,
+      "kind": 1,
+      "guard_id": 202,
+      "type": 2,
+      "lv": 23
+    },
+    {
+      "id": 1220,
+      "kind": 1,
+      "guard_id": 202,
+      "type": 2,
+      "lv": 28
+    },
+    {
+      "id": 1221,
+      "kind": 1,
+      "guard_id": 202,
+      "type": 3,
+      "lv": 22
+    },
+    {
+      "id": 1222,
+      "kind": 1,
+      "guard_id": 202,
+      "type": 3,
+      "lv": 27
+    },
+    {
+      "id": 1223,
+      "kind": 1,
+      "guard_id": 202,
+      "type": 4,
+      "lv": 24
+    },
+    {
+      "id": 1224,
+      "kind": 1,
+      "guard_id": 202,
+      "type": 5,
+      "lv": 25
+    },
+    {
+      "id": 1225,
+      "kind": 1,
+      "guard_id": 202,
+      "type": 4,
+      "lv": 9
+    },
+    {
+      "id": 1226,
+      "kind": 1,
+      "guard_id": 202,
+      "type": 5,
+      "lv": 10
+    },
+    {
+      "id": 1227,
+      "kind": 1,
+      "guard_id": 202,
+      "type": 4,
+      "lv": 19
+    },
+    {
+      "id": 1228,
+      "kind": 1,
+      "guard_id": 202,
+      "type": 5,
+      "lv": 20
+    },
+    {
+      "id": 1229,
+      "kind": 1,
+      "guard_id": 202,
+      "type": 4,
+      "lv": 29
+    },
+    {
+      "id": 1230,
+      "kind": 1,
+      "guard_id": 202,
+      "type": 5,
+      "lv": 30
+    },
+    {
+      "id": 1231,
+      "kind": 1,
+      "guard_id": 202,
+      "type": 1,
+      "lv": 32
+    },
+    {
+      "id": 1232,
+      "kind": 1,
+      "guard_id": 202,
+      "type": 3,
+      "lv": 34
+    },
+    {
+      "id": 1233,
+      "kind": 1,
+      "guard_id": 202,
+      "type": 2,
+      "lv": 36
+    },
+    {
+      "id": 1234,
+      "kind": 1,
+      "guard_id": 202,
+      "type": 4,
+      "lv": 38
+    },
+    {
+      "id": 1235,
+      "kind": 1,
+      "guard_id": 202,
+      "type": 5,
+      "lv": 40
+    },
+    {
+      "id": 1236,
+      "kind": 1,
+      "guard_id": 202,
+      "type": 1,
+      "lv": 42
+    },
+    {
+      "id": 1237,
+      "kind": 1,
+      "guard_id": 202,
+      "type": 3,
+      "lv": 44
+    },
+    {
+      "id": 1238,
+      "kind": 1,
+      "guard_id": 202,
+      "type": 2,
+      "lv": 46
+    },
+    {
+      "id": 1239,
+      "kind": 1,
+      "guard_id": 202,
+      "type": 4,
+      "lv": 48
+    },
+    {
+      "id": 1240,
+      "kind": 1,
+      "guard_id": 202,
+      "type": 5,
+      "lv": 50
+    },
+    {
+      "id": 1301,
+      "kind": 1,
+      "guard_id": 203,
+      "type": 1,
+      "lv": 0
+    },
+    {
+      "id": 1302,
+      "kind": 1,
+      "guard_id": 203,
+      "type": 1,
+      "lv": 6
+    },
+    {
+      "id": 1303,
+      "kind": 1,
+      "guard_id": 203,
+      "type": 2,
+      "lv": 3
+    },
+    {
+      "id": 1304,
+      "kind": 1,
+      "guard_id": 203,
+      "type": 2,
+      "lv": 8
+    },
+    {
+      "id": 1305,
+      "kind": 1,
+      "guard_id": 203,
+      "type": 3,
+      "lv": 2
+    },
+    {
+      "id": 1306,
+      "kind": 1,
+      "guard_id": 203,
+      "type": 3,
+      "lv": 7
+    },
+    {
+      "id": 1307,
+      "kind": 1,
+      "guard_id": 203,
+      "type": 4,
+      "lv": 4
+    },
+    {
+      "id": 1308,
+      "kind": 1,
+      "guard_id": 203,
+      "type": 5,
+      "lv": 5
+    },
+    {
+      "id": 1309,
+      "kind": 1,
+      "guard_id": 203,
+      "type": 1,
+      "lv": 11
+    },
+    {
+      "id": 1310,
+      "kind": 1,
+      "guard_id": 203,
+      "type": 1,
+      "lv": 16
+    },
+    {
+      "id": 1311,
+      "kind": 1,
+      "guard_id": 203,
+      "type": 2,
+      "lv": 13
+    },
+    {
+      "id": 1312,
+      "kind": 1,
+      "guard_id": 203,
+      "type": 2,
+      "lv": 18
+    },
+    {
+      "id": 1313,
+      "kind": 1,
+      "guard_id": 203,
+      "type": 3,
+      "lv": 12
+    },
+    {
+      "id": 1314,
+      "kind": 1,
+      "guard_id": 203,
+      "type": 3,
+      "lv": 17
+    },
+    {
+      "id": 1315,
+      "kind": 1,
+      "guard_id": 203,
+      "type": 4,
+      "lv": 14
+    },
+    {
+      "id": 1316,
+      "kind": 1,
+      "guard_id": 203,
+      "type": 5,
+      "lv": 15
+    },
+    {
+      "id": 1317,
+      "kind": 1,
+      "guard_id": 203,
+      "type": 1,
+      "lv": 21
+    },
+    {
+      "id": 1318,
+      "kind": 1,
+      "guard_id": 203,
+      "type": 1,
+      "lv": 26
+    },
+    {
+      "id": 1319,
+      "kind": 1,
+      "guard_id": 203,
+      "type": 2,
+      "lv": 23
+    },
+    {
+      "id": 1320,
+      "kind": 1,
+      "guard_id": 203,
+      "type": 2,
+      "lv": 28
+    },
+    {
+      "id": 1321,
+      "kind": 1,
+      "guard_id": 203,
+      "type": 3,
+      "lv": 22
+    },
+    {
+      "id": 1322,
+      "kind": 1,
+      "guard_id": 203,
+      "type": 3,
+      "lv": 27
+    },
+    {
+      "id": 1323,
+      "kind": 1,
+      "guard_id": 203,
+      "type": 4,
+      "lv": 24
+    },
+    {
+      "id": 1324,
+      "kind": 1,
+      "guard_id": 203,
+      "type": 5,
+      "lv": 25
+    },
+    {
+      "id": 1325,
+      "kind": 1,
+      "guard_id": 203,
+      "type": 4,
+      "lv": 9
+    },
+    {
+      "id": 1326,
+      "kind": 1,
+      "guard_id": 203,
+      "type": 5,
+      "lv": 10
+    },
+    {
+      "id": 1327,
+      "kind": 1,
+      "guard_id": 203,
+      "type": 4,
+      "lv": 19
+    },
+    {
+      "id": 1328,
+      "kind": 1,
+      "guard_id": 203,
+      "type": 5,
+      "lv": 20
+    },
+    {
+      "id": 1329,
+      "kind": 1,
+      "guard_id": 203,
+      "type": 4,
+      "lv": 29
+    },
+    {
+      "id": 1330,
+      "kind": 1,
+      "guard_id": 203,
+      "type": 5,
+      "lv": 30
+    },
+    {
+      "id": 1331,
+      "kind": 1,
+      "guard_id": 203,
+      "type": 1,
+      "lv": 32
+    },
+    {
+      "id": 1332,
+      "kind": 1,
+      "guard_id": 203,
+      "type": 3,
+      "lv": 34
+    },
+    {
+      "id": 1333,
+      "kind": 1,
+      "guard_id": 203,
+      "type": 2,
+      "lv": 36
+    },
+    {
+      "id": 1334,
+      "kind": 1,
+      "guard_id": 203,
+      "type": 4,
+      "lv": 38
+    },
+    {
+      "id": 1335,
+      "kind": 1,
+      "guard_id": 203,
+      "type": 5,
+      "lv": 40
+    },
+    {
+      "id": 1336,
+      "kind": 1,
+      "guard_id": 203,
+      "type": 1,
+      "lv": 42
+    },
+    {
+      "id": 1337,
+      "kind": 1,
+      "guard_id": 203,
+      "type": 3,
+      "lv": 44
+    },
+    {
+      "id": 1338,
+      "kind": 1,
+      "guard_id": 203,
+      "type": 2,
+      "lv": 46
+    },
+    {
+      "id": 1339,
+      "kind": 1,
+      "guard_id": 203,
+      "type": 4,
+      "lv": 48
+    },
+    {
+      "id": 1340,
+      "kind": 1,
+      "guard_id": 203,
+      "type": 5,
+      "lv": 50
+    },
+    {
+      "id": 4001,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 1,
+      "lv": 5
+    },
+    {
+      "id": 4002,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 2,
+      "lv": 5
+    },
+    {
+      "id": 4003,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 3,
+      "lv": 5
+    },
+    {
+      "id": 4004,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 4,
+      "lv": 5
+    },
+    {
+      "id": 4005,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 5,
+      "lv": 5
+    },
+    {
+      "id": 4006,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 1,
+      "lv": 10
+    },
+    {
+      "id": 4007,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 2,
+      "lv": 10
+    },
+    {
+      "id": 4008,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 3,
+      "lv": 10
+    },
+    {
+      "id": 4009,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 4,
+      "lv": 10
+    },
+    {
+      "id": 4010,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 5,
+      "lv": 10
+    },
+    {
+      "id": 4011,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 1,
+      "lv": 15
+    },
+    {
+      "id": 4012,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 2,
+      "lv": 15
+    },
+    {
+      "id": 4013,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 3,
+      "lv": 15
+    },
+    {
+      "id": 4014,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 4,
+      "lv": 15
+    },
+    {
+      "id": 4015,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 5,
+      "lv": 15
+    },
+    {
+      "id": 4016,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 1,
+      "lv": 20
+    },
+    {
+      "id": 4017,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 2,
+      "lv": 20
+    },
+    {
+      "id": 4018,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 3,
+      "lv": 20
+    },
+    {
+      "id": 4019,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 4,
+      "lv": 20
+    },
+    {
+      "id": 4020,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 5,
+      "lv": 20
+    },
+    {
+      "id": 4021,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 1,
+      "lv": 25
+    },
+    {
+      "id": 4022,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 2,
+      "lv": 25
+    },
+    {
+      "id": 4023,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 3,
+      "lv": 25
+    },
+    {
+      "id": 4024,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 4,
+      "lv": 25
+    },
+    {
+      "id": 4025,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 5,
+      "lv": 25
+    },
+    {
+      "id": 4026,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 1,
+      "lv": 30
+    },
+    {
+      "id": 4027,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 2,
+      "lv": 30
+    },
+    {
+      "id": 4028,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 3,
+      "lv": 30
+    },
+    {
+      "id": 4029,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 4,
+      "lv": 30
+    },
+    {
+      "id": 4030,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 5,
+      "lv": 30
+    },
+    {
+      "id": 4031,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 1,
+      "lv": 35
+    },
+    {
+      "id": 4032,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 2,
+      "lv": 35
+    },
+    {
+      "id": 4033,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 3,
+      "lv": 35
+    },
+    {
+      "id": 4034,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 4,
+      "lv": 35
+    },
+    {
+      "id": 4035,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 5,
+      "lv": 35
+    },
+    {
+      "id": 4036,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 1,
+      "lv": 40
+    },
+    {
+      "id": 4037,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 2,
+      "lv": 40
+    },
+    {
+      "id": 4038,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 3,
+      "lv": 40
+    },
+    {
+      "id": 4039,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 4,
+      "lv": 40
+    },
+    {
+      "id": 4040,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 5,
+      "lv": 40
+    },
+    {
+      "id": 4041,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 1,
+      "lv": 45
+    },
+    {
+      "id": 4042,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 2,
+      "lv": 45
+    },
+    {
+      "id": 4043,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 3,
+      "lv": 45
+    },
+    {
+      "id": 4044,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 4,
+      "lv": 45
+    },
+    {
+      "id": 4045,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 5,
+      "lv": 45
+    },
+    {
+      "id": 4046,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 1,
+      "lv": 50
+    },
+    {
+      "id": 4047,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 2,
+      "lv": 50
+    },
+    {
+      "id": 4048,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 3,
+      "lv": 50
+    },
+    {
+      "id": 4049,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 4,
+      "lv": 50
+    },
+    {
+      "id": 4050,
+      "kind": 2,
+      "guard_id": 0,
+      "type": 5,
+      "lv": 50
+    }
+  ]
+}

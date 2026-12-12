@@ -1,0 +1,232 @@
+{
+  "schema_version": 1,
+  "suite": "resources",
+  "description": "功法对称、月末灌装顺序、天降月结、仙峰、产业月账lsUse降序、图腾、评价、大阵与称号映射",
+  "source_report": "APK功能与实现分析.md",
+  "cases": [
+    {
+      "id": "RES-001",
+      "domain": "resources",
+      "title": "功法装卸对称钳0与换位中间双计",
+      "given": "110101行 exp12四维0, 成员A gongfaAdd全0",
+      "when": "setGongfaStap 装->卸; 再换位B",
+      "expect": "{装A exp12, 卸A exp0钳0, gongfa数组同步; 换位流程先装后卸(见note)}",
+      "not_expect": "重复卸不得负; 换位先装新再卸旧为原作流程",
+      "evidence": {
+        "module": "WGongfa.ts",
+        "function": "setGongfaStap/_func/afterLvUp",
+        "report_section": "7.3",
+        "evidence_grade": "证实",
+        "note": "pageType逐项+/-且<=0置0; k110101已核"
+      }
+    },
+    {
+      "id": "RES-002",
+      "domain": "resources",
+      "title": "月末先灌四维后发修为顺序",
+      "given": "A gongfaAdd att50等, roleInfo2旧att, isXl1 expDay>0",
+      "when": "monthRefresh()",
+      "expect": "{setRoleInfoPage覆盖四维后addExp发修}",
+      "not_expect": "先发后灌为错; 全体roleInfo3执行灌装不限isXl",
+      "evidence": {
+        "module": "XXSJTimefhF.ts",
+        "function": "monthRefresh",
+        "report_section": "7.1, 7.3",
+        "evidence_grade": "证实",
+        "note": "原文循环先set后addExp"
+      }
+    },
+    {
+      "id": "RES-003",
+      "domain": "resources",
+      "title": "天降倍率定额注入月结",
+      "given": "s=[1]20 [2]30, expDay100 isXl1 jinjie>0",
+      "when": "monthRefresh内addExp",
+      "expect": "{所得floor(100*1.2)+30=150}",
+      "not_expect": "定额在floor后; [3]不入月结",
+      "evidence": {
+        "module": "XXSJTimefhF.ts",
+        "function": "monthRefresh + addExp",
+        "report_section": "7.6天降段, 7.1",
+        "evidence_grade": "证实",
+        "note": "原文e=1+s/100"
+      }
+    },
+    {
+      "id": "RES-004",
+      "domain": "resources",
+      "title": "天降领取即时三类与次年清零",
+      "given": "type1 number5 type2 number10 type3 number1, expDay200",
+      "when": "领取结算(仙晶本地模拟, 6级need0视频单机决策除外)",
+      "expect": "{type1即时+10且[1]倍率累加, type2即时+10且[2]定额累加, type3随机3-5人tianz+1且[3]累加; 次年1月1日三聚合清零}",
+      "not_expect": "type3的[3]月结未引用不得臆造; 抽选grade构成不重复",
+      "evidence": {
+        "module": "lz_shenwu.ts + XXSJTimefhF.ts",
+        "function": "k10001/k10007/k10013; dealTufa6",
+        "report_section": "7.6, 7.9",
+        "evidence_grade": "证实",
+        "note": "18行已核number/need"
+      }
+    },
+    {
+      "id": "RES-005",
+      "domain": "resources",
+      "title": "仙峰容量与加成入修为",
+      "given": "peak30101 lv1 add100 num3; need_lv30102=2",
+      "when": "占用+changeRoleExpGet",
+      "expect": "{加成率贡献1.0, num上限3第4人不得入}",
+      "not_expect": "容量以当前lv行num为准",
+      "evidence": {
+        "module": "lz_peak.ts",
+        "function": "k30101/k30102",
+        "report_section": "7.4",
+        "evidence_grade": "证实",
+        "note": "add100/need_lv2已核"
+      }
+    },
+    {
+      "id": "RES-006",
+      "domain": "resources",
+      "title": "产业月收入逐业floor求和",
+      "given": "灵田101 out5 count2 add10; 药园102 out10 count1 add0; duishouAdd7",
+      "when": "initGoldAdd()",
+      "expect": "{goldAdd=floor(11)+floor(10)+7=28}",
+      "not_expect": "逐业floor; count0跳过",
+      "evidence": {
+        "module": "XXSJUnclelFun.ts (XXSJDog)",
+        "function": "initGoldAdd",
+        "report_section": "7.5",
+        "evidence_grade": "证实",
+        "note": "原文逐业floor; output已核"
+      }
+    },
+    {
+      "id": "RES-007",
+      "domain": "resources",
+      "title": "月账lsUse降序发放够付维持不够停修不踢人",
+      "given": "goldAdd100 gold0; A lsUse60 isXl1, B50 isXl0, C10 isXl1",
+      "when": "monthRefresh扣费段",
+      "expect": "{序A60余a40维持1, B50置0, C10维持1余30; lsCZc70; addConst([1,30])}",
+      "not_expect": "不得按id序; 停修次月可恢复; isXl=-1排除(isXl>=0守卫)",
+      "evidence": {
+        "module": "XXSJTimefhF.ts",
+        "function": "monthRefresh扣费段",
+        "report_section": "7.1, 7.5",
+        "evidence_grade": "证实",
+        "note": "原文降序sort+isXl>=0分支已核"
+      }
+    },
+    {
+      "id": "RES-008",
+      "domain": "resources",
+      "title": "月账净额落账与季度账记账",
+      "given": "goldAdd80 gold50; 两人60/40均付起",
+      "when": "monthRefresh尾段",
+      "expect": "{a80->20->-20, lsCZc100, useConst([1,20]) gold=30, lsZc+=100 lsAdd+=80}",
+      "not_expect": "可用额a+t>=lsUse; lsCAdd快照goldAdd",
+      "evidence": {
+        "module": "XXSJTimefhF.ts",
+        "function": "monthRefresh尾段",
+        "report_section": "7.1, 7.5",
+        "evidence_grade": "证实",
+        "note": "原文a>=0?add:use已核"
+      }
+    },
+    {
+      "id": "RES-009",
+      "domain": "resources",
+      "title": "一键功法候选过滤与容量填槽",
+      "given": "候选含胚胎/无印记; 行num3合格三人主增量降序",
+      "when": "gongfafenpei()",
+      "expect": "{先全撤再填最强三人, gongfaPos落槽}",
+      "not_expect": "无印记/胚胎不得分; 上限仅行num",
+      "evidence": {
+        "module": "WGongfa.ts",
+        "function": "gongfafenpei/onekeyCancel",
+        "report_section": "7.3",
+        "evidence_grade": "证实",
+        "note": "候选stamp守卫已核"
+      }
+    },
+    {
+      "id": "RES-010",
+      "domain": "resources",
+      "title": "图腾增量阈值连升扣减",
+      "given": "lv1 exp25新增25合计50; 201阈值0/10/30/70",
+      "when": "祭经验累加后升级循环",
+      "expect": "{lv3 exp10(扣10扣30停)}",
+      "not_expect": "增量门槛非累计",
+      "evidence": {
+        "module": "lz_guard_lv.ts",
+        "function": "k1-k4(201)",
+        "report_section": "7.6",
+        "evidence_grade": "证实",
+        "note": "guard_exp已核"
+      }
+    },
+    {
+      "id": "RES-011",
+      "domain": "resources",
+      "title": "奇/牲祭自动勾选与冷却置位清零通道",
+      "given": "titId2 qw0 sw0; 库房奇物尸体多件",
+      "when": "开祭窗/结算后推进月/年",
+      "expect": "{自动勾前5件(titId+3)按id降序; 奇祭qw=30月清产type3推演+图腾经验; 牲祭sw=12年清产type4神源+经验}",
+      "not_expect": "冷却期不得祭; 牲祭不按天递减仅年清",
+      "evidence": {
+        "module": "XXSJTimefhF.ts; WJiazututen(报告)",
+        "function": "month/yearRefresh清冷却",
+        "report_section": "7.6",
+        "evidence_grade": "证实",
+        "note": "num1=lv num2=2lv已核; 区间窗20/35见报告"
+      }
+    },
+    {
+      "id": "RES-012",
+      "domain": "resources",
+      "title": "评价升阶不扣声势与首阶奖",
+      "given": "titId1 impetus60; k2门槛50奖2|50|3|50",
+      "when": "评价检查/领奖",
+      "expect": "{titId->2 impetus仍60, 奖仙晶50本地+推演50}",
+      "not_expect": "视频3x广告分支单机模拟除外",
+      "evidence": {
+        "module": "lz_clan_title.ts + XXSJRedShan.ts",
+        "function": "k1/k2; pingjiaRed1",
+        "report_section": "7.6",
+        "evidence_grade": "证实",
+        "note": "已核原文"
+      }
+    },
+    {
+      "id": "RES-013",
+      "domain": "resources",
+      "title": "大阵与称号同索引显示映射",
+      "given": "lvArr[10,5,0,50]->add[20,10,0,100]; role2 att100 hp200 def50 speed80; wbch1四维+1",
+      "when": "getShowRoleAttInfo()",
+      "expect": "{att111 hp242 def50 speed160}",
+      "not_expect": "四维串位为错; 消耗[5,need]满级不可升",
+      "evidence": {
+        "module": "XXSJUnclelFun.ts (XXSJDog) + WDazhen.ts + lz_dz.ts",
+        "function": "getShowRoleAttInfo; WDazhen升级",
+        "report_section": "7.6",
+        "evidence_grade": "证实",
+        "note": "lz_dz need==lv add==2lv已核"
+      }
+    },
+    {
+      "id": "RES-014",
+      "domain": "resources",
+      "title": "武比称号落段双加成",
+      "given": "wbjf30 -> k2(26-50 attadd3 expadd30)",
+      "when": "赋档+修为/显示计算",
+      "expect": "{wbch2 修为+30% 显示各+3%档}",
+      "not_expect": "wbch0/无行两项0; 胜负积分增量须另以窗原文为准本例不断言",
+      "evidence": {
+        "module": "lz_wbch.ts",
+        "function": "k1/k2行",
+        "report_section": "7.6",
+        "evidence_grade": "证实",
+        "note": "points/expadd已核"
+      }
+    }
+  ]
+}

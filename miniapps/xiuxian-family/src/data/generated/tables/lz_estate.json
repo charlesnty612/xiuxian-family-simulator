@@ -1,0 +1,71 @@
+{
+  "table": "lz_estate",
+  "sourceModule": "APK分析中间产物/modules/lz_estate.ts",
+  "conversionVersion": "1.0.0",
+  "fields": [
+    "id",
+    "name",
+    "unit",
+    "grade",
+    "output",
+    "img"
+  ],
+  "rows": [
+    {
+      "id": 101,
+      "name": "灵田",
+      "unit": "块",
+      "grade": 1,
+      "output": 5,
+      "img": "101aa"
+    },
+    {
+      "id": 102,
+      "name": "药园",
+      "unit": "座",
+      "grade": 2,
+      "output": 10,
+      "img": "102aa"
+    },
+    {
+      "id": 103,
+      "name": "矿脉",
+      "unit": "座",
+      "grade": 3,
+      "output": 20,
+      "img": "103aa"
+    },
+    {
+      "id": 104,
+      "name": "宝楼",
+      "unit": "座",
+      "grade": 4,
+      "output": 40,
+      "img": "104aa"
+    },
+    {
+      "id": 105,
+      "name": "灵市",
+      "unit": "座",
+      "grade": 5,
+      "output": 80,
+      "img": "105aa"
+    },
+    {
+      "id": 106,
+      "name": "仙坊",
+      "unit": "座",
+      "grade": 6,
+      "output": 160,
+      "img": "106aa"
+    },
+    {
+      "id": 107,
+      "name": "神宝阁",
+      "unit": "座",
+      "grade": 6,
+      "output": 320,
+      "img": "107aa"
+    }
+  ]
+}

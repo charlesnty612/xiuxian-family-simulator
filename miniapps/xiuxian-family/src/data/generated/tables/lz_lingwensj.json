@@ -1,0 +1,27 @@
+{
+  "table": "lz_lingwensj",
+  "sourceModule": "APK分析中间产物/modules/lz_lingwensj.ts",
+  "conversionVersion": "1.0.0",
+  "fields": [
+    "id",
+    "count",
+    "rate"
+  ],
+  "rows": [
+    {
+      "id": 1,
+      "count": 1,
+      "rate": 70
+    },
+    {
+      "id": 2,
+      "count": 3,
+      "rate": 20
+    },
+    {
+      "id": 3,
+      "count": 10,
+      "rate": 10
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "table": "lz_gonggao",
+  "sourceModule": "APK分析中间产物/modules/lz_gonggao.ts",
+  "conversionVersion": "1.0.0",
+  "fields": [
+    "id",
+    "title",
+    "content",
+    "timeStart",
+    "timeEnd"
+  ],
+  "rows": [
+    {
+      "id": 1,
+      "title": "微信公众号关注邀请",
+      "content": "尊敬的用户，感谢您对游戏的支持和体验，现诚邀您在微信中搜索并关注我们的官方微信公众号“SKY小肝”，后续有任何问题和建议也可以在公众号进行留言反馈。关注公众号后，在消息输入框发送“修仙世家礼包码”，会获得我们为您准备的惊喜礼包！最后也祝您游戏愉快，生活美满！",
+      "timeStart": 0,
+      "timeEnd": 0
+    }
+  ]
+}

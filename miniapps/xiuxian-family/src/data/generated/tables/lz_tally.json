@@ -1,0 +1,257 @@
+{
+  "table": "lz_tally",
+  "sourceModule": "APK分析中间产物/modules/lz_tally.ts",
+  "conversionVersion": "1.0.0",
+  "fields": [
+    "id",
+    "type",
+    "name",
+    "grade",
+    "need_fuli",
+    "add",
+    "des",
+    "order"
+  ],
+  "rows": [
+    {
+      "id": 1,
+      "type": 1,
+      "name": "强击符",
+      "grade": 1,
+      "need_fuli": 5,
+      "add": 1,
+      "des": "战斗中对手生命-1%",
+      "order": 1
+    },
+    {
+      "id": 2,
+      "type": 1,
+      "name": "噬魂符",
+      "grade": 2,
+      "need_fuli": 15,
+      "add": 2,
+      "des": "战斗中对手生命-2%",
+      "order": 5
+    },
+    {
+      "id": 3,
+      "type": 1,
+      "name": "血祭符",
+      "grade": 3,
+      "need_fuli": 40,
+      "add": 4,
+      "des": "战斗中对手生命-4%",
+      "order": 9
+    },
+    {
+      "id": 4,
+      "type": 1,
+      "name": "雷击符",
+      "grade": 4,
+      "need_fuli": 100,
+      "add": 6,
+      "des": "战斗中对手生命-6%",
+      "order": 13
+    },
+    {
+      "id": 5,
+      "type": 1,
+      "name": "万钧符",
+      "grade": 5,
+      "need_fuli": 200,
+      "add": 12,
+      "des": "战斗中对手生命-12%",
+      "order": 17
+    },
+    {
+      "id": 6,
+      "type": 1,
+      "name": "毁灭神符",
+      "grade": 6,
+      "need_fuli": 400,
+      "add": 20,
+      "des": "战斗中对手生命-20%",
+      "order": 21
+    },
+    {
+      "id": 7,
+      "type": 2,
+      "name": "弱化符",
+      "grade": 1,
+      "need_fuli": 5,
+      "add": 1,
+      "des": "战斗中对手攻击-1%",
+      "order": 2
+    },
+    {
+      "id": 8,
+      "type": 2,
+      "name": "散功符",
+      "grade": 2,
+      "need_fuli": 15,
+      "add": 2,
+      "des": "战斗中对手攻击-2%",
+      "order": 6
+    },
+    {
+      "id": 9,
+      "type": 2,
+      "name": "蚀骨符",
+      "grade": 3,
+      "need_fuli": 40,
+      "add": 4,
+      "des": "战斗中对手攻击-4%",
+      "order": 10
+    },
+    {
+      "id": 10,
+      "type": 2,
+      "name": "破元符",
+      "grade": 4,
+      "need_fuli": 100,
+      "add": 6,
+      "des": "战斗中对手攻击-6%",
+      "order": 14
+    },
+    {
+      "id": 11,
+      "type": 2,
+      "name": "封神符",
+      "grade": 5,
+      "need_fuli": 200,
+      "add": 12,
+      "des": "战斗中对手攻击-12%",
+      "order": 18
+    },
+    {
+      "id": 12,
+      "type": 2,
+      "name": "禁武仙符",
+      "grade": 6,
+      "need_fuli": 400,
+      "add": 20,
+      "des": "战斗中对手攻击-20%",
+      "order": 22
+    },
+    {
+      "id": 13,
+      "type": 3,
+      "name": "碎甲符",
+      "grade": 1,
+      "need_fuli": 5,
+      "add": 1,
+      "des": "战斗中对手防御-1%",
+      "order": 3
+    },
+    {
+      "id": 14,
+      "type": 3,
+      "name": "裂盾符",
+      "grade": 2,
+      "need_fuli": 15,
+      "add": 2,
+      "des": "战斗中对手防御-2%",
+      "order": 7
+    },
+    {
+      "id": 15,
+      "type": 3,
+      "name": "破壁符",
+      "grade": 3,
+      "need_fuli": 40,
+      "add": 4,
+      "des": "战斗中对手防御-4%",
+      "order": 11
+    },
+    {
+      "id": 16,
+      "type": 3,
+      "name": "恶障符",
+      "grade": 4,
+      "need_fuli": 100,
+      "add": 6,
+      "des": "战斗中对手防御-6%",
+      "order": 15
+    },
+    {
+      "id": 17,
+      "type": 3,
+      "name": "魔蚀符",
+      "grade": 5,
+      "need_fuli": 200,
+      "add": 12,
+      "des": "战斗中对手防御-12%",
+      "order": 19
+    },
+    {
+      "id": 18,
+      "type": 3,
+      "name": "诅咒神符",
+      "grade": 6,
+      "need_fuli": 400,
+      "add": 20,
+      "des": "战斗中对手防御-20%",
+      "order": 23
+    },
+    {
+      "id": 19,
+      "type": 4,
+      "name": "迟缓符",
+      "grade": 1,
+      "need_fuli": 5,
+      "add": 1,
+      "des": "战斗中对手速度-1%",
+      "order": 4
+    },
+    {
+      "id": 20,
+      "type": 4,
+      "name": "凝滞符",
+      "grade": 2,
+      "need_fuli": 15,
+      "add": 2,
+      "des": "战斗中对手速度-2%",
+      "order": 8
+    },
+    {
+      "id": 21,
+      "type": 4,
+      "name": "坠空符",
+      "grade": 3,
+      "need_fuli": 40,
+      "add": 4,
+      "des": "战斗中对手速度-4%",
+      "order": 12
+    },
+    {
+      "id": 22,
+      "type": 4,
+      "name": "禁锢符",
+      "grade": 4,
+      "need_fuli": 100,
+      "add": 6,
+      "des": "战斗中对手速度-6%",
+      "order": 16
+    },
+    {
+      "id": 23,
+      "type": 4,
+      "name": "困仙符",
+      "grade": 5,
+      "need_fuli": 200,
+      "add": 12,
+      "des": "战斗中对手速度-12%",
+      "order": 20
+    },
+    {
+      "id": 24,
+      "type": 4,
+      "name": "冰霜神符",
+      "grade": 6,
+      "need_fuli": 400,
+      "add": 20,
+      "des": "战斗中对手速度-20%",
+      "order": 24
+    }
+  ]
+}

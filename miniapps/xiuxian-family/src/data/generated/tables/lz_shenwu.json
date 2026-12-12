@@ -1,0 +1,159 @@
+{
+  "table": "lz_shenwu",
+  "sourceModule": "APK分析中间产物/modules/lz_shenwu.ts",
+  "conversionVersion": "1.0.0",
+  "fields": [
+    "id",
+    "name",
+    "type",
+    "grade",
+    "number",
+    "need"
+  ],
+  "rows": [
+    {
+      "id": 10001,
+      "name": "混沌青莲",
+      "type": 1,
+      "grade": 1,
+      "number": 5,
+      "need": 10
+    },
+    {
+      "id": 10002,
+      "name": "夜明珠",
+      "type": 1,
+      "grade": 2,
+      "number": 10,
+      "need": 20
+    },
+    {
+      "id": 10003,
+      "name": "盘古幡",
+      "type": 1,
+      "grade": 3,
+      "number": 15,
+      "need": 30
+    },
+    {
+      "id": 10004,
+      "name": "乾坤葫芦",
+      "type": 1,
+      "grade": 4,
+      "number": 20,
+      "need": 40
+    },
+    {
+      "id": 10005,
+      "name": "七色琉璃塔",
+      "type": 1,
+      "grade": 5,
+      "number": 25,
+      "need": 50
+    },
+    {
+      "id": 10006,
+      "name": "昆仑神玉",
+      "type": 1,
+      "grade": 6,
+      "number": 30,
+      "need": 0
+    },
+    {
+      "id": 10007,
+      "name": "昊天镜",
+      "type": 2,
+      "grade": 1,
+      "number": 10,
+      "need": 10
+    },
+    {
+      "id": 10008,
+      "name": "崆峒印",
+      "type": 2,
+      "grade": 2,
+      "number": 30,
+      "need": 20
+    },
+    {
+      "id": 10009,
+      "name": "天雷鼓",
+      "type": 2,
+      "grade": 3,
+      "number": 50,
+      "need": 30
+    },
+    {
+      "id": 10010,
+      "name": "乾坤鼎",
+      "type": 2,
+      "grade": 4,
+      "number": 70,
+      "need": 40
+    },
+    {
+      "id": 10011,
+      "name": "雷击木",
+      "type": 2,
+      "grade": 5,
+      "number": 90,
+      "need": 50
+    },
+    {
+      "id": 10012,
+      "name": "百灵幡",
+      "type": 2,
+      "grade": 6,
+      "number": 120,
+      "need": 0
+    },
+    {
+      "id": 10013,
+      "name": "九幽冥土",
+      "type": 3,
+      "grade": 1,
+      "number": 1,
+      "need": 10
+    },
+    {
+      "id": 10014,
+      "name": "万灵珠",
+      "type": 3,
+      "grade": 2,
+      "number": 2,
+      "need": 20
+    },
+    {
+      "id": 10015,
+      "name": "天衍罗盘",
+      "type": 3,
+      "grade": 3,
+      "number": 6,
+      "need": 30
+    },
+    {
+      "id": 10016,
+      "name": "龙吟笛",
+      "type": 3,
+      "grade": 4,
+      "number": 8,
+      "need": 40
+    },
+    {
+      "id": 10017,
+      "name": "雷音琴",
+      "type": 3,
+      "grade": 5,
+      "number": 10,
+      "need": 50
+    },
+    {
+      "id": 10018,
+      "name": "女娲石",
+      "type": 3,
+      "grade": 6,
+      "number": 12,
+      "need": 0
+    }
+  ]
+}

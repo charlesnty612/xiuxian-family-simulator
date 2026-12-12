@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "suite": "pending",
+  "description": "静态证据不可证项与新实现决定建议兜底; 本文件不是回归期望, 不得被引擎当作原作预期",
+  "source_report": "APK功能与实现分析.md",
+  "items": [
+    {
+      "id": "PD-001",
+      "domain": "battle",
+      "topic": "同速出手排序(tie-break)",
+      "unknown": "WZhandou initAllData 仅 e.speed-t.speed 降序, 同速时 JS sort 稳定性与入列顺序决定先后, 静态未给出业务定义; 报告7.8/9.3列为残余未知",
+      "suggested_fallback": "新实现决定(非原作事实): 同速按敌方在前或按 id 升序固定一种, 并在实现文档标明为自定兜底供真机标定后替换",
+      "blocks": [
+        "BATT-002"
+      ]
+    },
+    {
+      "id": "PD-002",
+      "domain": "battle",
+      "topic": "0敌/0我与空队列终局",
+      "unknown": "checkisOver 在 enemy.length=0 时 e>=0 立即判胜的数值路径可推演但无上游防呆证据; 0我同理; 报告9.3列残余未知",
+      "suggested_fallback": "新实现决定: 入口断言双方非空, 空队直接判调用方错误不进入战斗窗",
+      "blocks": [
+        "BATT-009"
+      ]
+    },
+    {
+      "id": "PD-003",
+      "domain": "battle",
+      "topic": "访敌事件上游敌方生成与关窗放弃恢复",
+      "unknown": "WZhandou 关窗(pohuiPage)后上层胜负回调是否触发超时/算负, 静态未闭环; 报告7.8残余未知含访敌生成与放弃恢复",
+      "suggested_fallback": "新实现决定: 玩家关窗等价放弃判负并回调 fun(false), 须在单机规格显式登记",
+      "blocks": [
+        "BATT-009"
+      ]
+    },
+    {
+      "id": "PD-004",
+      "domain": "marriage-fertility",
+      "topic": "孕育刷新区间整化(×1.05 与 +2 的取整方式)",
+      "unknown": "报告7.7证实比例与钳界, 但乘1.05后整数化(floor/round/ceil)须回 WTufashijian6 原文逐行复核; 本轮 fixtures MARR-005 只断言刷新前查表与方向单调",
+      "suggested_fallback": "后续只读切片 WTufashijian6 后把 MARR-005 刷新后期望改为精确值; 在此之前引擎不得从本 pending 推断取整",
+      "blocks": [
+        "MARR-005"
+      ]
+    },
+    {
+      "id": "PD-005",
+      "domain": "gongfa/peak",
+      "topic": "一键仙峰分配前是否清全员peak残留",
+      "unknown": "报告7.4: 分配未见显式先清全员, 容量外残留占用仅【线索】级",
+      "suggested_fallback": "新实现决定(报告建议): 显式清空重算; 若保留原作残留须单独立项取证不可在 fixtures 中当事实",
+      "blocks": [
+        "RES-005",
+        "RES-009对位参考"
+      ]
+    },
+    {
+      "id": "PD-006",
+      "domain": "save",
+      "topic": "族人死亡若存在非本地置位路径",
+      "unknown": "全库族内无death=赋值已证, 但若原版靠其它模块置死静态未覆盖; 报告7.7自标此处",
+      "suggested_fallback": "按无老死实现(MARR-008); 未来若取得反证须先改本 pending 再改期望, 不得直接改代码",
+      "blocks": [
+        "MARR-008"
+      ]
+    },
+    {
+      "id": "PD-007",
+      "domain": "time",
+      "topic": "离线窗口utter防重复与广告2倍口径",
+      "unknown": "广告倍增 lixianshouygg 属单机必须本地模拟项, 原作必现性不可证; 且 lxGetAward 的单次防重(o标志与回调时序)对切前后台频切的精确效果未实测",
+      "suggested_fallback": "新实现决定: 单机离线窗只发一次普通1x, 广告倍增断言不进回归基线",
+      "blocks": [
+        "TIME-017"
+      ]
+    },
+    {
+      "id": "PD-008",
+      "domain": "data-tables",
+      "topic": "lz_cs_nature 字段语义",
+      "unknown": "全库零引用已证, 字段语义【未知】报告8/9.3",
+      "suggested_fallback": "不实现; 不得编造含义",
+      "blocks": []
+    },
+    {
+      "id": "PD-009",
+      "domain": "resources",
+      "topic": "武比积分增量(+5/-1)与配对细节逐窗原文",
+      "unknown": "报告7.6引 WWubi1.endEven 胜+5负+1 与 6/12月1日配对检查(checkWubiInfoAdd) — 配对算法细节未在本机切片内逐行核",
+      "suggested_fallback": "RES-014 只断言落段与双加成; 积分增量另立切片后补 case",
+      "blocks": [
+        "RES-014"
+      ]
+    },
+    {
+      "id": "PD-010",
+      "domain": "cultivation",
+      "topic": "境界子线必得档的均匀抽取范围与计数表映射",
+      "unknown": "凝元/洞天必得为均匀全表、计数表(lz_gather_num/lz_dongtian_num)映射为次数->value 已证门槛, 但手动升级与计数推进的窗内细节未逐行核",
+      "suggested_fallback": "CULT-008 只断言自动授予门槛; 手动升级链另切片",
+      "blocks": [
+        "CULT-008"
+      ]
+    },
+    {
+      "id": "PD-011",
+      "domain": "combat-display",
+      "topic": "XXSJPaixuhun power 排序键与排名'战力'展示分叉",
+      "unknown": "power 无赋值已证; 排名页战力用含大阵四维和精度口径报告7.6称 floor 逐维加总(RES-013已覆盖显示件), 排序键 power 的历史残留不可复刻为业务量",
+      "suggested_fallback": "不实现 power 业务量; 排序用四维+特性链见报告7.3",
+      "blocks": []
+    }
+  ]
+}

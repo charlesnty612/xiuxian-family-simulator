@@ -1,0 +1,197 @@
+{
+  "table": "lz_promote",
+  "sourceModule": "APK分析中间产物/modules/lz_promote.ts",
+  "conversionVersion": "1.0.0",
+  "fields": [
+    "id",
+    "guard_lv_least",
+    "name",
+    "grade",
+    "rate1",
+    "rate2",
+    "num1",
+    "num2"
+  ],
+  "rows": [
+    {
+      "id": 1,
+      "guard_lv_least": 0,
+      "name": "背靠背修炼",
+      "grade": 1,
+      "rate1": 9001,
+      "rate2": 10000,
+      "num1": 1,
+      "num2": 2
+    },
+    {
+      "id": 2,
+      "guard_lv_least": 0,
+      "name": "分享彼此的修炼心得",
+      "grade": 1,
+      "rate1": 8001,
+      "rate2": 9000,
+      "num1": 1,
+      "num2": 2
+    },
+    {
+      "id": 3,
+      "guard_lv_least": 0,
+      "name": "手牵手种下小树苗",
+      "grade": 1,
+      "rate1": 7001,
+      "rate2": 8000,
+      "num1": 1,
+      "num2": 2
+    },
+    {
+      "id": 4,
+      "guard_lv_least": 0,
+      "name": "同游溪水畔",
+      "grade": 2,
+      "rate1": 6001,
+      "rate2": 7000,
+      "num1": 3,
+      "num2": 4
+    },
+    {
+      "id": 5,
+      "guard_lv_least": 0,
+      "name": "共赏月华如水",
+      "grade": 2,
+      "rate1": 5001,
+      "rate2": 6000,
+      "num1": 3,
+      "num2": 4
+    },
+    {
+      "id": 6,
+      "guard_lv_least": 0,
+      "name": "互说你侬我侬的情话",
+      "grade": 2,
+      "rate1": 4501,
+      "rate2": 5000,
+      "num1": 3,
+      "num2": 4
+    },
+    {
+      "id": 7,
+      "guard_lv_least": 0,
+      "name": "并肩观云卷云舒",
+      "grade": 3,
+      "rate1": 4001,
+      "rate2": 4500,
+      "num1": 5,
+      "num2": 6
+    },
+    {
+      "id": 8,
+      "guard_lv_least": 0,
+      "name": "相拥于花海之中",
+      "grade": 3,
+      "rate1": 3501,
+      "rate2": 4000,
+      "num1": 5,
+      "num2": 6
+    },
+    {
+      "id": 9,
+      "guard_lv_least": 0,
+      "name": "品茗",
+      "grade": 3,
+      "rate1": 3001,
+      "rate2": 3500,
+      "num1": 5,
+      "num2": 6
+    },
+    {
+      "id": 10,
+      "guard_lv_least": 0,
+      "name": "深情凝视",
+      "grade": 4,
+      "rate1": 2501,
+      "rate2": 3000,
+      "num1": 7,
+      "num2": 10
+    },
+    {
+      "id": 11,
+      "guard_lv_least": 0,
+      "name": "山巅观日",
+      "grade": 4,
+      "rate1": 2001,
+      "rate2": 2500,
+      "num1": 7,
+      "num2": 10
+    },
+    {
+      "id": 12,
+      "guard_lv_least": 0,
+      "name": "围炉煮雪",
+      "grade": 4,
+      "rate1": 1501,
+      "rate2": 2000,
+      "num1": 7,
+      "num2": 10
+    },
+    {
+      "id": 13,
+      "guard_lv_least": 0,
+      "name": "共绘星河画卷",
+      "grade": 5,
+      "rate1": 1251,
+      "rate2": 1500,
+      "num1": 11,
+      "num2": 15
+    },
+    {
+      "id": 14,
+      "guard_lv_least": 0,
+      "name": "深入的心灵对话",
+      "grade": 5,
+      "rate1": 1001,
+      "rate2": 1250,
+      "num1": 11,
+      "num2": 15
+    },
+    {
+      "id": 15,
+      "guard_lv_least": 0,
+      "name": "剑舞共鸣",
+      "grade": 5,
+      "rate1": 751,
+      "rate2": 1000,
+      "num1": 11,
+      "num2": 15
+    },
+    {
+      "id": 16,
+      "guard_lv_least": 5,
+      "name": "同赏雪落无声",
+      "grade": 6,
+      "rate1": 501,
+      "rate2": 750,
+      "num1": 16,
+      "num2": 20
+    },
+    {
+      "id": 17,
+      "guard_lv_least": 5,
+      "name": "灵泉共浴",
+      "grade": 6,
+      "rate1": 251,
+      "rate2": 500,
+      "num1": 16,
+      "num2": 20
+    },
+    {
+      "id": 18,
+      "guard_lv_least": 5,
+      "name": "同赏璀璨星河",
+      "grade": 6,
+      "rate1": 1,
+      "rate2": 250,
+      "num1": 16,
+      "num2": 20
+    }
+  ]
+}

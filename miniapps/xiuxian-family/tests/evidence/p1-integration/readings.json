@@ -1,0 +1,65 @@
+{
+  "generatedAt": "2026-12-12（返工修订）",
+  "url": "http://127.0.0.1:5173/",
+  "note": "两类实例口径：A=内置浏览器(MCode Browser)完整玩家流；B=chrome-devtools MCP 截图浏览器（注入同一存档导出的 dump-main/offline/newfeature/fresh 等场景存档，由真实核心函数 gen-dump.mts 生成）。事件读数严格按实例分开，不混链。",
+  "title": "修仙家族模拟器",
+  "automation": {
+    "typecheck": "npm run typecheck 0 错",
+    "vitest": "7 文件 248 用例全过",
+    "build": "npm run build 成功（142 模块；仅 chunk 体积提示，非错误）"
+  },
+  "longrun": {
+    "script": "tests/evidence/p1-integration/longrun.mts",
+    "report": "tests/evidence/p1-integration/longrun-report.json",
+    "readings": "8 年 2880 天零异常；事件链经 GameSession.onDay 真实命中 26 包（类型 9/10/24/27/23）；选择型结算 3 次（药浴 bath:1，天资 +11/+13/+18，仙晶每次 -5）；产业解锁派人、仙峰派人+升至 30302、功法装备、图腾奇物祭 gained=[3,30]、评价晋升 tit→6 gained=[[2,60],[3,60]]、库房 2 种道具；存档 43 键 JSON 合计 9557 字节（最大单键 roleInfo1 2077B）；NaN/Infinity/undefined 扫描 clean；config 已登记 50 表"
+  },
+  "browser": {
+    "wizard": "实例A：开局三页走完（老祖冯桓→字辈→选定神柳图腾），localStorage 写入 43 键，步长 sec 回写为 15（1 人档），控制台零 warn/error。图证：17-wizard.png（实例B 注入全新默认存档 guideId=0 载入，向导第1/3页老祖页真实渲染）",
+    "windowsOpened": [
+      "cultivation.gongfa",
+      "cultivation.peak",
+      "economy.estate",
+      "economy.totem",
+      "economy.prestige",
+      "economy.kufang",
+      "roster.memberDetail(点家谱节点)",
+      "roster.rename(无 payload 兜底)",
+      "shell.settings",
+      "shell.help"
+    ],
+    "featureBarCount": "10（按 00-main.png 图面数：功法/仙峰/产业/图腾/评价/库房/成员/改名/设置/帮助；早期记录的 15 是含分组容器在内的 DOM 计数口径，已废弃）",
+    "featureBarGroups": "4 组：修炼(功法/仙峰) 经营(产业/图腾/评价/库房) 成员(成员/改名) 系统(设置/帮助)；装备组在 lz_open 中无对应条目时不显示（FeatureBar 按有条目的组渲染）",
+    "featureBarOrder": "组内 order 已统一 10 起编：修炼 功法10/仙峰11，经营 产业10/图腾11/评价12/库房13，成员 成员10/改名11，系统 设置10/帮助11",
+    "eventsAuto": "实例A首轮：类型9 体能训练（第1年10月11日，hp+140/att+26/def+49/speed+186）、27 古籍语录×2 真实到达弹窗。实例A续测（有图）：9 于第6年11月21日（18-event-auto9.png，同数值区间）、27 于第7年12月11日（19-event-auto27.png，hp+343/att+386/def+457/speed+460）",
+    "eventChoiceA": "实例A（无截图，DOM 文本读数）：第4年8月1日 类型24 炼化灵石，选项「炼化灵石（消耗金币22）」→「灵石炼化完成：冯桓 +308」，灵石 914→892（扣22），经 payload.onApply 注入的会话结算器",
+    "eventChoiceB": "实例B = 11/12 截图链（有图）：第6年2月11日 类型24 炼化灵石，冯桓×5次(10金币)→「灵石炼化完成：冯桓 +140」，图面灵石 856→846（扣10）；与 eventChoiceA 是两次不同实例、不同日期，不混记",
+    "reloadRecovery": "实例A：刷新后读档 成员1/日期/灵石888/修为1568/sec15 一致，向导不再弹",
+    "offline": "实例A：刷新读回触发离线窗 神源2/仙晶4，领取后 仙晶100→104、神源0→2（仙晶口径）。图证：15-offline.png（实例B 注入回拨9分钟 outTime 的存档，载入即弹离线窗：神源2/仙晶5）",
+    "zhuyan": "第6年1月1日老祖满30岁，驻颜询问窗真实弹出（队列1人），点「驻颜」后队列出队、时间恢复。图证：10-zhuyan.png",
+    "newFeature": "总月数达5时「成就」新功能窗弹出并暂停时间（100001），关闭后恢复。图证：16-newfeature.png（实例B 注入 1年4月28日、openIcon 空的存档，真实推进到 5月1日触发）",
+    "estateGuard": "真实行为 = ① 被业务守卫拦下。count=0（未获得场所）时窗口确实渲染了「冯桓 入岗」钮（13-estate-before.png 可见灵田岗1/岗2、药园岗1/岗2 共 4 个；窗口只给「扩建」钮加了 count 守卫，入岗钮未加），真实鼠标点击灵田岗1「冯桓 入岗」后：核心 estate.assignEstateRole 在 count<=0 时返回 { ok:false, reason:'尚未获得该产业场所' }，不写盘、不派工；页面因窗口丢弃返回值而不显示该 reason 文案，按钮仍在、无「在岗/撤下」态。存档回读：七业 count=0、add=0、lock=[0,0,-1,-1,-1,-1]、rolelock=[]、goldAdd(月收入)=0，点击前后一致。证据文件：estate-guard-before.json / estate-guard-after.json（点击前后存档快照），13-estate-before.png / 14-estate-after-click.png（点击前/后图面）。守卫本身无漏洞（属功能正常、仅缺用户可见提示，提示缺失记为遗留问题，不改各线窗口实现）；count>0 的真实成功路径由长跑覆盖（解锁 slot2 扣仙晶20、派人 lock[2]=1、add=5）。"
+  },
+  "screenshots": [
+    "00-main.png — 干净主界面（无弹窗）：顶栏资源 灵石1,000/仙晶100/推演0/神源0/黑曜0、图腾神柳Lv.1·不入流家族、日期第1年1月1日、步长sec15、家谱节点冯桓25岁、底部功能栏 10 钮 4 组（修炼/经营/成员/系统）",
+    "01-member-detail.png — 成员详情：冯桓29岁/淬体二层/天资73/兽王印记/四维952·1304·975·1274/功法槽全空/生平暂无记录",
+    "02-gongfa.png — 功法窗：图腾1级、五系页签、回春功等锁定提示(需2级)、槽位与升级区(推演点不足)",
+    "03-peak.png — 仙峰窗：玄灵峰1级容量3人、空槽与分配入口",
+    "04-estate.png — 产业窗：七处场所、月收入0（未获得场所态；守卫点击验证见 13/14）",
+    "05-totem.png — 图腾奇物祭窗：神柳1级经验0/10、预勾选区（无库存时为空，属业务态非占位）",
+    "06-prestige.png — 家族评价窗：不入流家族阶1星1、声势0/下一阶50、升阶奖励仙晶50+推演50",
+    "07-kufang.png — 库房窗：库存0行（奇物/尸体分区空态文案）",
+    "08-settings.png — 设置窗：音乐/音效/表情音效开关与版本号",
+    "09-help.png — 帮助窗：时间/家谱/功能栏/资源/图腾评价/离线结算(神源与仙晶)/开局驻颜七节",
+    "10-zhuyan.png — 驻颜询问窗：冯桓30岁、队列剩余1人、驻颜/不驻颜/稍后再议三钮",
+    "11-event-choice.png — 实例B 选择型事件弹窗(炼化灵石)：准入门槛与冯桓×5次(10金币)、两选项+关闭（第6年2月11日）",
+    "12-event-settled.png — 实例B 结算后弹窗：结果「灵石炼化完成：冯桓 +140」，顶栏灵石856→846",
+    "13-estate-before.png — 产业窗守卫验证·点击前：七业皆未获得(count×0)，灵田岗1/岗2 与药园岗1/岗2 共 4 个「冯桓 入岗」钮可见，扩建钮禁用；月收入 0 灵石/月",
+    "14-estate-after-click.png — 真实点击灵田岗1「冯桓 入岗」后：图面与点击前一致（无在岗/撤下态、无提示），存档回读七业 count/add/lock/rolelock/月收入全部不变（见 estate-guard-after.json）",
+    "15-offline.png — 离线结算窗：离开约11分钟、神源2/仙晶5、稍后再看/领取奖励（仙晶口径）",
+    "16-newfeature.png — 新功能开放窗：「成就」总月数达5、功能编号100001、知道了（弹出时日期第1年5月1日）",
+    "17-wizard.png — 开局向导第1/3页老祖：冯桓25岁/天资73/淬体二层/兽王印记/玄灵峰、确认老祖按钮",
+    "18-event-auto9.png — 自动型事件类型9体能训练（第6年11月21日）：hp+140/att+26/def+49/speed+186 与区间明细",
+    "19-event-auto27.png — 自动型事件类型27古籍语录（第7年12月11日）：hp+343/att+386/def+457/speed+460 与箴言文案"
+  ],
+  "screenshotsNote": "00–09、13–17 由 chrome-devtools MCP take_screenshot 落盘（相对路径落其工作目录后移入本目录）；10–12、18–19 为内置浏览器(A)程序截图原图拷入；场景存档由真实核心函数生成并注入（非伪造 DOM），成图均为真实窗口渲染。dump-*.json 为注入中间件，截图完成后已删除。 13/14 已于返工第二轮重拍（真实点击入岗钮，非一键安排）。"
+}

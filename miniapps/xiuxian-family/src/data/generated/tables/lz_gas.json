@@ -1,0 +1,677 @@
+{
+  "table": "lz_gas",
+  "sourceModule": "APK分析中间产物/modules/lz_gas.ts",
+  "conversionVersion": "1.0.0",
+  "fields": [
+    "id",
+    "name",
+    "grade",
+    "add",
+    "need",
+    "impetus",
+    "rate1",
+    "rate2"
+  ],
+  "rows": [
+    {
+      "id": 1,
+      "name": "杂气",
+      "grade": 1,
+      "add": 10,
+      "need": "1|100",
+      "impetus": 1,
+      "rate1": 1,
+      "rate2": 2000
+    },
+    {
+      "id": 2,
+      "name": "雨后气",
+      "grade": 2,
+      "add": 20,
+      "need": "1|500",
+      "impetus": 2,
+      "rate1": 2001,
+      "rate2": 2400
+    },
+    {
+      "id": 3,
+      "name": "草木生气",
+      "grade": 2,
+      "add": 20,
+      "need": "1|500",
+      "impetus": 2,
+      "rate1": 2401,
+      "rate2": 2800
+    },
+    {
+      "id": 4,
+      "name": "露中气",
+      "grade": 2,
+      "add": 20,
+      "need": "1|500",
+      "impetus": 2,
+      "rate1": 2801,
+      "rate2": 3200
+    },
+    {
+      "id": 5,
+      "name": "石隙气",
+      "grade": 2,
+      "add": 20,
+      "need": "1|500",
+      "impetus": 2,
+      "rate1": 3201,
+      "rate2": 3600
+    },
+    {
+      "id": 6,
+      "name": "烟火气",
+      "grade": 2,
+      "add": 20,
+      "need": "1|500",
+      "impetus": 2,
+      "rate1": 3601,
+      "rate2": 4000
+    },
+    {
+      "id": 7,
+      "name": "霜寒气",
+      "grade": 3,
+      "add": 40,
+      "need": "1|2500",
+      "impetus": 3,
+      "rate1": 4001,
+      "rate2": 4100
+    },
+    {
+      "id": 8,
+      "name": "地谷气",
+      "grade": 3,
+      "add": 40,
+      "need": "1|2500",
+      "impetus": 3,
+      "rate1": 4101,
+      "rate2": 4200
+    },
+    {
+      "id": 9,
+      "name": "川流气",
+      "grade": 3,
+      "add": 40,
+      "need": "1|2500",
+      "impetus": 3,
+      "rate1": 4201,
+      "rate2": 4300
+    },
+    {
+      "id": 10,
+      "name": "江河气",
+      "grade": 3,
+      "add": 40,
+      "need": "1|2500",
+      "impetus": 3,
+      "rate1": 4301,
+      "rate2": 4400
+    },
+    {
+      "id": 11,
+      "name": "山岳气",
+      "grade": 3,
+      "add": 40,
+      "need": "1|2500",
+      "impetus": 3,
+      "rate1": 4401,
+      "rate2": 4500
+    },
+    {
+      "id": 12,
+      "name": "金石气",
+      "grade": 4,
+      "add": 80,
+      "need": "1|10000",
+      "impetus": 4,
+      "rate1": 4501,
+      "rate2": 4600
+    },
+    {
+      "id": 13,
+      "name": "风灵气",
+      "grade": 4,
+      "add": 80,
+      "need": "1|10000",
+      "impetus": 4,
+      "rate1": 4601,
+      "rate2": 4700
+    },
+    {
+      "id": 14,
+      "name": "雾灵气",
+      "grade": 4,
+      "add": 80,
+      "need": "1|10000",
+      "impetus": 4,
+      "rate1": 4701,
+      "rate2": 4800
+    },
+    {
+      "id": 15,
+      "name": "雷暴气",
+      "grade": 4,
+      "add": 80,
+      "need": "1|10000",
+      "impetus": 4,
+      "rate1": 4801,
+      "rate2": 4900
+    },
+    {
+      "id": 16,
+      "name": "丹炉气",
+      "grade": 4,
+      "add": 80,
+      "need": "1|10000",
+      "impetus": 4,
+      "rate1": 4901,
+      "rate2": 5000
+    },
+    {
+      "id": 17,
+      "name": "灵渊气",
+      "grade": 5,
+      "add": 160,
+      "need": "1|40000",
+      "impetus": 5,
+      "rate1": 5001,
+      "rate2": 5100
+    },
+    {
+      "id": 18,
+      "name": "冰魄寒气",
+      "grade": 5,
+      "add": 160,
+      "need": "1|40000",
+      "impetus": 5,
+      "rate1": 5101,
+      "rate2": 5200
+    },
+    {
+      "id": 19,
+      "name": "日出紫气",
+      "grade": 5,
+      "add": 160,
+      "need": "1|40000",
+      "impetus": 5,
+      "rate1": 5201,
+      "rate2": 5300
+    },
+    {
+      "id": 20,
+      "name": "仙霞气",
+      "grade": 5,
+      "add": 160,
+      "need": "1|40000",
+      "impetus": 5,
+      "rate1": 5301,
+      "rate2": 5400
+    },
+    {
+      "id": 21,
+      "name": "昼明气",
+      "grade": 5,
+      "add": 160,
+      "need": "1|40000",
+      "impetus": 5,
+      "rate1": 5401,
+      "rate2": 5500
+    },
+    {
+      "id": 22,
+      "name": "岁轮气",
+      "grade": 6,
+      "add": 320,
+      "need": "1|100000",
+      "impetus": 6,
+      "rate1": 5501,
+      "rate2": 5600
+    },
+    {
+      "id": 23,
+      "name": "星辰精气",
+      "grade": 6,
+      "add": 320,
+      "need": "1|100000",
+      "impetus": 6,
+      "rate1": 5601,
+      "rate2": 5700
+    },
+    {
+      "id": 24,
+      "name": "天地灵气",
+      "grade": 6,
+      "add": 320,
+      "need": "1|100000",
+      "impetus": 6,
+      "rate1": 5701,
+      "rate2": 5800
+    },
+    {
+      "id": 25,
+      "name": "先天气",
+      "grade": 6,
+      "add": 320,
+      "need": "1|100000",
+      "impetus": 6,
+      "rate1": 5801,
+      "rate2": 5900
+    },
+    {
+      "id": 26,
+      "name": "混元炁",
+      "grade": 6,
+      "add": 320,
+      "need": "1|100000",
+      "impetus": 6,
+      "rate1": 5901,
+      "rate2": 6000
+    },
+    {
+      "id": 27,
+      "name": "极·霜寒气",
+      "grade": 3,
+      "add": 60,
+      "need": "2|5",
+      "impetus": 4,
+      "rate1": 6001,
+      "rate2": 6100
+    },
+    {
+      "id": 28,
+      "name": "极·地谷气",
+      "grade": 3,
+      "add": 60,
+      "need": "2|5",
+      "impetus": 4,
+      "rate1": 6101,
+      "rate2": 6200
+    },
+    {
+      "id": 29,
+      "name": "极·川流气",
+      "grade": 3,
+      "add": 60,
+      "need": "2|5",
+      "impetus": 4,
+      "rate1": 6201,
+      "rate2": 6300
+    },
+    {
+      "id": 30,
+      "name": "极·江河气",
+      "grade": 3,
+      "add": 60,
+      "need": "2|5",
+      "impetus": 4,
+      "rate1": 6301,
+      "rate2": 6400
+    },
+    {
+      "id": 31,
+      "name": "极·山岳气",
+      "grade": 3,
+      "add": 60,
+      "need": "2|5",
+      "impetus": 4,
+      "rate1": 6401,
+      "rate2": 6500
+    },
+    {
+      "id": 32,
+      "name": "极·金石气",
+      "grade": 4,
+      "add": 120,
+      "need": "2|10",
+      "impetus": 6,
+      "rate1": 6501,
+      "rate2": 6600
+    },
+    {
+      "id": 33,
+      "name": "极·风灵气",
+      "grade": 4,
+      "add": 120,
+      "need": "2|10",
+      "impetus": 6,
+      "rate1": 6601,
+      "rate2": 6700
+    },
+    {
+      "id": 34,
+      "name": "极·雾灵气",
+      "grade": 4,
+      "add": 120,
+      "need": "2|10",
+      "impetus": 6,
+      "rate1": 6701,
+      "rate2": 6800
+    },
+    {
+      "id": 35,
+      "name": "极·雷暴气",
+      "grade": 4,
+      "add": 120,
+      "need": "2|10",
+      "impetus": 6,
+      "rate1": 6801,
+      "rate2": 6900
+    },
+    {
+      "id": 36,
+      "name": "极·丹炉气",
+      "grade": 4,
+      "add": 120,
+      "need": "2|10",
+      "impetus": 6,
+      "rate1": 6901,
+      "rate2": 7000
+    },
+    {
+      "id": 37,
+      "name": "极·灵渊气",
+      "grade": 5,
+      "add": 240,
+      "need": "2|20",
+      "impetus": 7,
+      "rate1": 7001,
+      "rate2": 7100
+    },
+    {
+      "id": 38,
+      "name": "极·冰魄寒气",
+      "grade": 5,
+      "add": 240,
+      "need": "2|20",
+      "impetus": 7,
+      "rate1": 7101,
+      "rate2": 7200
+    },
+    {
+      "id": 39,
+      "name": "极·日出紫气",
+      "grade": 5,
+      "add": 240,
+      "need": "2|20",
+      "impetus": 7,
+      "rate1": 7201,
+      "rate2": 7300
+    },
+    {
+      "id": 40,
+      "name": "极·仙霞气",
+      "grade": 5,
+      "add": 240,
+      "need": "2|20",
+      "impetus": 7,
+      "rate1": 7301,
+      "rate2": 7400
+    },
+    {
+      "id": 41,
+      "name": "极·昼明气",
+      "grade": 5,
+      "add": 240,
+      "need": "2|20",
+      "impetus": 7,
+      "rate1": 7401,
+      "rate2": 7500
+    },
+    {
+      "id": 42,
+      "name": "极·岁轮气",
+      "grade": 6,
+      "add": 480,
+      "need": "2|40",
+      "impetus": 9,
+      "rate1": 7501,
+      "rate2": 7600
+    },
+    {
+      "id": 43,
+      "name": "极·星辰精气",
+      "grade": 6,
+      "add": 480,
+      "need": "2|40",
+      "impetus": 9,
+      "rate1": 7601,
+      "rate2": 7700
+    },
+    {
+      "id": 44,
+      "name": "极·天地灵气",
+      "grade": 6,
+      "add": 480,
+      "need": "2|40",
+      "impetus": 9,
+      "rate1": 7701,
+      "rate2": 7800
+    },
+    {
+      "id": 45,
+      "name": "极·先天气",
+      "grade": 6,
+      "add": 480,
+      "need": "2|40",
+      "impetus": 9,
+      "rate1": 7801,
+      "rate2": 7900
+    },
+    {
+      "id": 46,
+      "name": "极·混元炁",
+      "grade": 6,
+      "add": 480,
+      "need": "2|40",
+      "impetus": 9,
+      "rate1": 7901,
+      "rate2": 8000
+    },
+    {
+      "id": 47,
+      "name": "极·霜寒气",
+      "grade": 3,
+      "add": 60,
+      "need": "4|3",
+      "impetus": 4,
+      "rate1": 8001,
+      "rate2": 8100
+    },
+    {
+      "id": 48,
+      "name": "极·地谷气",
+      "grade": 3,
+      "add": 60,
+      "need": "4|3",
+      "impetus": 4,
+      "rate1": 8101,
+      "rate2": 8200
+    },
+    {
+      "id": 49,
+      "name": "极·川流气",
+      "grade": 3,
+      "add": 60,
+      "need": "4|3",
+      "impetus": 4,
+      "rate1": 8201,
+      "rate2": 8300
+    },
+    {
+      "id": 50,
+      "name": "极·江河气",
+      "grade": 3,
+      "add": 60,
+      "need": "4|3",
+      "impetus": 4,
+      "rate1": 8301,
+      "rate2": 8400
+    },
+    {
+      "id": 51,
+      "name": "极·山岳气",
+      "grade": 3,
+      "add": 60,
+      "need": "4|3",
+      "impetus": 4,
+      "rate1": 8401,
+      "rate2": 8500
+    },
+    {
+      "id": 52,
+      "name": "极·金石气",
+      "grade": 4,
+      "add": 120,
+      "need": "4|6",
+      "impetus": 6,
+      "rate1": 8501,
+      "rate2": 8600
+    },
+    {
+      "id": 53,
+      "name": "极·风灵气",
+      "grade": 4,
+      "add": 120,
+      "need": "4|6",
+      "impetus": 6,
+      "rate1": 8601,
+      "rate2": 8700
+    },
+    {
+      "id": 54,
+      "name": "极·雾灵气",
+      "grade": 4,
+      "add": 120,
+      "need": "4|6",
+      "impetus": 6,
+      "rate1": 8701,
+      "rate2": 8800
+    },
+    {
+      "id": 55,
+      "name": "极·雷暴气",
+      "grade": 4,
+      "add": 120,
+      "need": "4|6",
+      "impetus": 6,
+      "rate1": 8801,
+      "rate2": 8900
+    },
+    {
+      "id": 56,
+      "name": "极·丹炉气",
+      "grade": 4,
+      "add": 120,
+      "need": "4|6",
+      "impetus": 6,
+      "rate1": 8901,
+      "rate2": 9000
+    },
+    {
+      "id": 57,
+      "name": "极·灵渊气",
+      "grade": 5,
+      "add": 240,
+      "need": "4|12",
+      "impetus": 7,
+      "rate1": 9001,
+      "rate2": 9100
+    },
+    {
+      "id": 58,
+      "name": "极·冰魄寒气",
+      "grade": 5,
+      "add": 240,
+      "need": "4|12",
+      "impetus": 7,
+      "rate1": 9101,
+      "rate2": 9200
+    },
+    {
+      "id": 59,
+      "name": "极·日出紫气",
+      "grade": 5,
+      "add": 240,
+      "need": "4|12",
+      "impetus": 7,
+      "rate1": 9201,
+      "rate2": 9300
+    },
+    {
+      "id": 60,
+      "name": "极·仙霞气",
+      "grade": 5,
+      "add": 240,
+      "need": "4|12",
+      "impetus": 7,
+      "rate1": 9301,
+      "rate2": 9400
+    },
+    {
+      "id": 61,
+      "name": "极·昼明气",
+      "grade": 5,
+      "add": 240,
+      "need": "4|12",
+      "impetus": 7,
+      "rate1": 9401,
+      "rate2": 9500
+    },
+    {
+      "id": 62,
+      "name": "极·岁轮气",
+      "grade": 6,
+      "add": 480,
+      "need": "4|24",
+      "impetus": 9,
+      "rate1": 9501,
+      "rate2": 9600
+    },
+    {
+      "id": 63,
+      "name": "极·星辰精气",
+      "grade": 6,
+      "add": 480,
+      "need": "4|24",
+      "impetus": 9,
+      "rate1": 9601,
+      "rate2": 9700
+    },
+    {
+      "id": 64,
+      "name": "极·天地灵气",
+      "grade": 6,
+      "add": 480,
+      "need": "4|24",
+      "impetus": 9,
+      "rate1": 9701,
+      "rate2": 9800
+    },
+    {
+      "id": 65,
+      "name": "极·先天气",
+      "grade": 6,
+      "add": 480,
+      "need": "4|24",
+      "impetus": 9,
+      "rate1": 9801,
+      "rate2": 9900
+    },
+    {
+      "id": 66,
+      "name": "极·混元炁",
+      "grade": 6,
+      "add": 480,
+      "need": "4|24",
+      "impetus": 9,
+      "rate1": 9901,
+      "rate2": 10000
+    }
+  ]
+}

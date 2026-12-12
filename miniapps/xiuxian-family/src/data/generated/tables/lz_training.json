@@ -1,0 +1,257 @@
+{
+  "table": "lz_training",
+  "sourceModule": "APK分析中间产物/modules/lz_training.ts",
+  "conversionVersion": "1.0.0",
+  "fields": [
+    "id",
+    "type",
+    "name",
+    "grade",
+    "value1",
+    "value2",
+    "rate1",
+    "rate2"
+  ],
+  "rows": [
+    {
+      "id": 1,
+      "type": 1,
+      "name": "岩壁倒挂",
+      "grade": 1,
+      "value1": 1,
+      "value2": 2,
+      "rate1": 7501,
+      "rate2": 10000
+    },
+    {
+      "id": 2,
+      "type": 1,
+      "name": "石锁举重",
+      "grade": 2,
+      "value1": 3,
+      "value2": 6,
+      "rate1": 5001,
+      "rate2": 7500
+    },
+    {
+      "id": 3,
+      "type": 1,
+      "name": "灵田耕作",
+      "grade": 3,
+      "value1": 7,
+      "value2": 12,
+      "rate1": 3001,
+      "rate2": 5000
+    },
+    {
+      "id": 4,
+      "type": 1,
+      "name": "灵力负重跑",
+      "grade": 4,
+      "value1": 13,
+      "value2": 20,
+      "rate1": 1001,
+      "rate2": 3000
+    },
+    {
+      "id": 5,
+      "type": 1,
+      "name": "寒潭浴炼",
+      "grade": 5,
+      "value1": 21,
+      "value2": 30,
+      "rate1": 501,
+      "rate2": 1000
+    },
+    {
+      "id": 6,
+      "type": 1,
+      "name": "引雷击体",
+      "grade": 6,
+      "value1": 31,
+      "value2": 40,
+      "rate1": 1,
+      "rate2": 500
+    },
+    {
+      "id": 7,
+      "type": 2,
+      "name": "木桩击打",
+      "grade": 1,
+      "value1": 1,
+      "value2": 2,
+      "rate1": 7501,
+      "rate2": 10000
+    },
+    {
+      "id": 8,
+      "type": 2,
+      "name": "招式拆解",
+      "grade": 2,
+      "value1": 3,
+      "value2": 6,
+      "rate1": 5001,
+      "rate2": 7500
+    },
+    {
+      "id": 9,
+      "type": 2,
+      "name": "硬功击打",
+      "grade": 3,
+      "value1": 7,
+      "value2": 12,
+      "rate1": 3001,
+      "rate2": 5000
+    },
+    {
+      "id": 10,
+      "type": 2,
+      "name": "灵力投掷",
+      "grade": 4,
+      "value1": 13,
+      "value2": 20,
+      "rate1": 1001,
+      "rate2": 3000
+    },
+    {
+      "id": 11,
+      "type": 2,
+      "name": "专攻下三路",
+      "grade": 5,
+      "value1": 21,
+      "value2": 30,
+      "rate1": 501,
+      "rate2": 1000
+    },
+    {
+      "id": 12,
+      "type": 2,
+      "name": "灵力极限压榨",
+      "grade": 6,
+      "value1": 31,
+      "value2": 40,
+      "rate1": 1,
+      "rate2": 500
+    },
+    {
+      "id": 13,
+      "type": 3,
+      "name": "原地转圈",
+      "grade": 1,
+      "value1": 1,
+      "value2": 2,
+      "rate1": 7501,
+      "rate2": 10000
+    },
+    {
+      "id": 14,
+      "type": 3,
+      "name": "泥潭翻滚",
+      "grade": 2,
+      "value1": 3,
+      "value2": 6,
+      "rate1": 5001,
+      "rate2": 7500
+    },
+    {
+      "id": 15,
+      "type": 3,
+      "name": "抗瀑布冲刷",
+      "grade": 3,
+      "value1": 7,
+      "value2": 12,
+      "rate1": 3001,
+      "rate2": 5000
+    },
+    {
+      "id": 16,
+      "type": 3,
+      "name": "灵气回旋",
+      "grade": 4,
+      "value1": 13,
+      "value2": 20,
+      "rate1": 1001,
+      "rate2": 3000
+    },
+    {
+      "id": 17,
+      "type": 3,
+      "name": "与灵兽角力",
+      "grade": 5,
+      "value1": 21,
+      "value2": 30,
+      "rate1": 501,
+      "rate2": 1000
+    },
+    {
+      "id": 18,
+      "type": 3,
+      "name": "直视正午的太阳",
+      "grade": 6,
+      "value1": 31,
+      "value2": 40,
+      "rate1": 1,
+      "rate2": 500
+    },
+    {
+      "id": 19,
+      "type": 4,
+      "name": "踩影子",
+      "grade": 1,
+      "value1": 1,
+      "value2": 2,
+      "rate1": 7501,
+      "rate2": 10000
+    },
+    {
+      "id": 20,
+      "type": 4,
+      "name": "水中走位",
+      "grade": 2,
+      "value1": 3,
+      "value2": 6,
+      "rate1": 5001,
+      "rate2": 7500
+    },
+    {
+      "id": 21,
+      "type": 4,
+      "name": "热沙行走",
+      "grade": 3,
+      "value1": 7,
+      "value2": 12,
+      "rate1": 3001,
+      "rate2": 5000
+    },
+    {
+      "id": 22,
+      "type": 4,
+      "name": "冰面滑步",
+      "grade": 4,
+      "value1": 13,
+      "value2": 20,
+      "rate1": 1001,
+      "rate2": 3000
+    },
+    {
+      "id": 23,
+      "type": 4,
+      "name": "露出疾脚",
+      "grade": 5,
+      "value1": 21,
+      "value2": 30,
+      "rate1": 501,
+      "rate2": 1000
+    },
+    {
+      "id": 24,
+      "type": 4,
+      "name": "左脚踩右脚上天",
+      "grade": 6,
+      "value1": 31,
+      "value2": 40,
+      "rate1": 1,
+      "rate2": 500
+    }
+  ]
+}

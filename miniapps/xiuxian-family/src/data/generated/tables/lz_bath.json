@@ -1,0 +1,56 @@
+{
+  "table": "lz_bath",
+  "sourceModule": "APK分析中间产物/modules/lz_bath.ts",
+  "conversionVersion": "1.0.0",
+  "fields": [
+    "id",
+    "name",
+    "grade",
+    "need",
+    "value"
+  ],
+  "rows": [
+    {
+      "id": 1,
+      "name": "浸泡法",
+      "grade": 1,
+      "need": "2|5",
+      "value": 5
+    },
+    {
+      "id": 2,
+      "name": "敷贴法",
+      "grade": 2,
+      "need": "2|10",
+      "value": 10
+    },
+    {
+      "id": 3,
+      "name": "寒热交替法",
+      "grade": 3,
+      "need": "2|20",
+      "value": 15
+    },
+    {
+      "id": 4,
+      "name": "五行调和法",
+      "grade": 4,
+      "need": "2|30",
+      "value": 20
+    },
+    {
+      "id": 5,
+      "name": "灵阵辅助法",
+      "grade": 5,
+      "need": "2|40",
+      "value": 30
+    },
+    {
+      "id": 6,
+      "name": "宝鼎蒸煮法",
+      "grade": 6,
+      "need": "2|60",
+      "value": 40
+    }
+  ]
+}

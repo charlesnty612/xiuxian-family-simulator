@@ -1,0 +1,55 @@
+import type { ReactElement } from "react";
+import type { SaveData } from "../../core/index.js";
+
+/**
+ * 窗口层共享类型（契约 P1-接口与边界.md §3 的形状在主界面侧的抄写）。
+ * 各业务线按契约在自己文件里照抄同一形状，不从本文件导入；结构一致即可互通。
+ */
+
+export type WindowGroup = "修炼" | "经营" | "装备" | "成员" | "系统";
+
+export interface WindowEntry {
+  group: WindowGroup;
+  label: string;
+  order: number;
+  /** lz_open.id，按总月数解锁；不填＝始终可见。 */
+  openId?: number;
+}
+
+export interface WindowContext {
+  data: SaveData;
+  mutate: (fn: () => void) => void;
+  close: () => void;
+  open: (id: string, payload?: unknown) => void;
+  payload: unknown;
+  refresh: () => void;
+  /**
+   * 本线扩展（可选）：由主界面实现的重置入口回调。
+   * 契约 §3 的形状里没有“清档”能力，设置窗的重置需要它；
+   * 业务线照抄契约形状时可忽略该字段，原样接收不会受影响。
+   */
+  requestReset?: () => void;
+}
+
+export interface WindowDescriptor {
+  id: string;
+  title: string;
+  render: (ctx: WindowContext) => ReactElement;
+  layer?: "window" | "popup";
+  modal?: boolean;
+  entry?: WindowEntry;
+}
+
+/** 事件契约 §5（主界面侧抄写一份，不与事件线互相导入）。 */
+export interface EventPacket {
+  type: number;
+  kind?: number;
+  roleIds?: number[];
+  payload?: unknown;
+}
+
+export interface WindowInstance {
+  instanceId: number;
+  descriptorId: string;
+  payload: unknown;
+}

@@ -1,0 +1,31 @@
+{
+  "table": "lz_huodong",
+  "sourceModule": "APK分析中间产物/modules/lz_huodong.ts",
+  "conversionVersion": "1.0.0",
+  "fields": [
+    "id",
+    "qudao",
+    "timeStart",
+    "timeEnd"
+  ],
+  "rows": [
+    {
+      "id": 1,
+      "qudao": 1,
+      "timeStart": 20250111,
+      "timeEnd": 20250220
+    },
+    {
+      "id": 2,
+      "qudao": 99,
+      "timeStart": 20250111,
+      "timeEnd": 20250220
+    },
+    {
+      "id": 3,
+      "qudao": 364,
+      "timeStart": 20250111,
+      "timeEnd": 20250220
+    }
+  ]
+}

@@ -1,0 +1,286 @@
+{
+  "table": "lz_clan_title",
+  "sourceModule": "APK分析中间产物/modules/lz_clan_title.ts",
+  "conversionVersion": "1.0.0",
+  "fields": [
+    "id",
+    "lv",
+    "title",
+    "star",
+    "grade",
+    "impetus",
+    "award"
+  ],
+  "rows": [
+    {
+      "id": 1,
+      "lv": 1,
+      "title": "不入流家族",
+      "star": 1,
+      "grade": 1,
+      "impetus": 0,
+      "award": "2|50|3|50"
+    },
+    {
+      "id": 2,
+      "lv": 2,
+      "title": "不入流家族",
+      "star": 2,
+      "grade": 1,
+      "impetus": 50,
+      "award": "2|50|3|50"
+    },
+    {
+      "id": 3,
+      "lv": 3,
+      "title": "不入流家族",
+      "star": 3,
+      "grade": 1,
+      "impetus": 100,
+      "award": "2|50|3|50"
+    },
+    {
+      "id": 4,
+      "lv": 4,
+      "title": "不入流家族",
+      "star": 4,
+      "grade": 1,
+      "impetus": 150,
+      "award": "2|50|3|50"
+    },
+    {
+      "id": 5,
+      "lv": 5,
+      "title": "不入流家族",
+      "star": 5,
+      "grade": 1,
+      "impetus": 200,
+      "award": "2|50|3|50"
+    },
+    {
+      "id": 6,
+      "lv": 6,
+      "title": "小家族",
+      "star": 1,
+      "grade": 2,
+      "impetus": 300,
+      "award": "2|60|3|60"
+    },
+    {
+      "id": 7,
+      "lv": 7,
+      "title": "小家族",
+      "star": 2,
+      "grade": 2,
+      "impetus": 400,
+      "award": "2|60|3|60"
+    },
+    {
+      "id": 8,
+      "lv": 8,
+      "title": "小家族",
+      "star": 3,
+      "grade": 2,
+      "impetus": 500,
+      "award": "2|60|3|60"
+    },
+    {
+      "id": 9,
+      "lv": 9,
+      "title": "小家族",
+      "star": 4,
+      "grade": 2,
+      "impetus": 600,
+      "award": "2|60|3|60"
+    },
+    {
+      "id": 10,
+      "lv": 10,
+      "title": "小家族",
+      "star": 5,
+      "grade": 2,
+      "impetus": 700,
+      "award": "2|60|3|60"
+    },
+    {
+      "id": 11,
+      "lv": 11,
+      "title": "中等家族",
+      "star": 1,
+      "grade": 3,
+      "impetus": 850,
+      "award": "2|70|3|70"
+    },
+    {
+      "id": 12,
+      "lv": 12,
+      "title": "中等家族",
+      "star": 2,
+      "grade": 3,
+      "impetus": 1000,
+      "award": "2|70|3|70"
+    },
+    {
+      "id": 13,
+      "lv": 13,
+      "title": "中等家族",
+      "star": 3,
+      "grade": 3,
+      "impetus": 1150,
+      "award": "2|70|3|70"
+    },
+    {
+      "id": 14,
+      "lv": 14,
+      "title": "中等家族",
+      "star": 4,
+      "grade": 3,
+      "impetus": 1300,
+      "award": "2|70|3|70"
+    },
+    {
+      "id": 15,
+      "lv": 15,
+      "title": "中等家族",
+      "star": 5,
+      "grade": 3,
+      "impetus": 1450,
+      "award": "2|70|3|70"
+    },
+    {
+      "id": 16,
+      "lv": 16,
+      "title": "上等家族",
+      "star": 1,
+      "grade": 4,
+      "impetus": 1650,
+      "award": "2|80|3|80"
+    },
+    {
+      "id": 17,
+      "lv": 17,
+      "title": "上等家族",
+      "star": 2,
+      "grade": 4,
+      "impetus": 1850,
+      "award": "2|80|3|80"
+    },
+    {
+      "id": 18,
+      "lv": 18,
+      "title": "上等家族",
+      "star": 3,
+      "grade": 4,
+      "impetus": 2050,
+      "award": "2|80|3|80"
+    },
+    {
+      "id": 19,
+      "lv": 19,
+      "title": "上等家族",
+      "star": 4,
+      "grade": 4,
+      "impetus": 2250,
+      "award": "2|80|3|80"
+    },
+    {
+      "id": 20,
+      "lv": 20,
+      "title": "上等家族",
+      "star": 5,
+      "grade": 4,
+      "impetus": 2450,
+      "award": "2|80|3|80"
+    },
+    {
+      "id": 21,
+      "lv": 21,
+      "title": "顶尖家族",
+      "star": 1,
+      "grade": 5,
+      "impetus": 2700,
+      "award": "2|90|3|90"
+    },
+    {
+      "id": 22,
+      "lv": 22,
+      "title": "顶尖家族",
+      "star": 2,
+      "grade": 5,
+      "impetus": 2950,
+      "award": "2|90|3|90"
+    },
+    {
+      "id": 23,
+      "lv": 23,
+      "title": "顶尖家族",
+      "star": 3,
+      "grade": 5,
+      "impetus": 3200,
+      "award": "2|90|3|90"
+    },
+    {
+      "id": 24,
+      "lv": 24,
+      "title": "顶尖家族",
+      "star": 4,
+      "grade": 5,
+      "impetus": 3450,
+      "award": "2|90|3|90"
+    },
+    {
+      "id": 25,
+      "lv": 25,
+      "title": "顶尖家族",
+      "star": 5,
+      "grade": 5,
+      "impetus": 3700,
+      "award": "2|90|3|90"
+    },
+    {
+      "id": 26,
+      "lv": 26,
+      "title": "世家",
+      "star": 1,
+      "grade": 6,
+      "impetus": 4000,
+      "award": "2|100|3|100"
+    },
+    {
+      "id": 27,
+      "lv": 27,
+      "title": "世家",
+      "star": 2,
+      "grade": 6,
+      "impetus": 4300,
+      "award": "2|100|3|100"
+    },
+    {
+      "id": 28,
+      "lv": 28,
+      "title": "世家",
+      "star": 3,
+      "grade": 6,
+      "impetus": 4600,
+      "award": "2|100|3|100"
+    },
+    {
+      "id": 29,
+      "lv": 29,
+      "title": "世家",
+      "star": 4,
+      "grade": 6,
+      "impetus": 4900,
+      "award": "2|100|3|100"
+    },
+    {
+      "id": 30,
+      "lv": 30,
+      "title": "世家",
+      "star": 5,
+      "grade": 6,
+      "impetus": 5200,
+      "award": "2|100|3|100"
+    }
+  ]
+}

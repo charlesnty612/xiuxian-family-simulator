@@ -1,0 +1,265 @@
+{
+  "table": "lz_estate_unlock",
+  "sourceModule": "APK分析中间产物/modules/lz_estate_unlock.ts",
+  "conversionVersion": "1.0.0",
+  "fields": [
+    "id",
+    "estate_id",
+    "num",
+    "need"
+  ],
+  "rows": [
+    {
+      "id": 1,
+      "estate_id": 101,
+      "num": 1,
+      "need": 0
+    },
+    {
+      "id": 2,
+      "estate_id": 101,
+      "num": 2,
+      "need": 0
+    },
+    {
+      "id": 3,
+      "estate_id": 101,
+      "num": 3,
+      "need": "2|20"
+    },
+    {
+      "id": 4,
+      "estate_id": 101,
+      "num": 4,
+      "need": "2|40"
+    },
+    {
+      "id": 5,
+      "estate_id": 101,
+      "num": 5,
+      "need": "2|60"
+    },
+    {
+      "id": 6,
+      "estate_id": 101,
+      "num": 6,
+      "need": "2|80"
+    },
+    {
+      "id": 7,
+      "estate_id": 102,
+      "num": 1,
+      "need": 0
+    },
+    {
+      "id": 8,
+      "estate_id": 102,
+      "num": 2,
+      "need": 0
+    },
+    {
+      "id": 9,
+      "estate_id": 102,
+      "num": 3,
+      "need": "2|20"
+    },
+    {
+      "id": 10,
+      "estate_id": 102,
+      "num": 4,
+      "need": "2|40"
+    },
+    {
+      "id": 11,
+      "estate_id": 102,
+      "num": 5,
+      "need": "2|60"
+    },
+    {
+      "id": 12,
+      "estate_id": 102,
+      "num": 6,
+      "need": "2|80"
+    },
+    {
+      "id": 13,
+      "estate_id": 103,
+      "num": 1,
+      "need": 0
+    },
+    {
+      "id": 14,
+      "estate_id": 103,
+      "num": 2,
+      "need": 0
+    },
+    {
+      "id": 15,
+      "estate_id": 103,
+      "num": 3,
+      "need": "2|20"
+    },
+    {
+      "id": 16,
+      "estate_id": 103,
+      "num": 4,
+      "need": "2|40"
+    },
+    {
+      "id": 17,
+      "estate_id": 103,
+      "num": 5,
+      "need": "2|60"
+    },
+    {
+      "id": 18,
+      "estate_id": 103,
+      "num": 6,
+      "need": "2|80"
+    },
+    {
+      "id": 19,
+      "estate_id": 104,
+      "num": 1,
+      "need": 0
+    },
+    {
+      "id": 20,
+      "estate_id": 104,
+      "num": 2,
+      "need": 0
+    },
+    {
+      "id": 21,
+      "estate_id": 104,
+      "num": 3,
+      "need": "2|20"
+    },
+    {
+      "id": 22,
+      "estate_id": 104,
+      "num": 4,
+      "need": "2|40"
+    },
+    {
+      "id": 23,
+      "estate_id": 104,
+      "num": 5,
+      "need": "2|60"
+    },
+    {
+      "id": 24,
+      "estate_id": 104,
+      "num": 6,
+      "need": "2|80"
+    },
+    {
+      "id": 25,
+      "estate_id": 105,
+      "num": 1,
+      "need": 0
+    },
+    {
+      "id": 26,
+      "estate_id": 105,
+      "num": 2,
+      "need": 0
+    },
+    {
+      "id": 27,
+      "estate_id": 105,
+      "num": 3,
+      "need": "2|20"
+    },
+    {
+      "id": 28,
+      "estate_id": 105,
+      "num": 4,
+      "need": "2|40"
+    },
+    {
+      "id": 29,
+      "estate_id": 105,
+      "num": 5,
+      "need": "2|60"
+    },
+    {
+      "id": 30,
+      "estate_id": 105,
+      "num": 6,
+      "need": "2|80"
+    },
+    {
+      "id": 31,
+      "estate_id": 106,
+      "num": 1,
+      "need": 0
+    },
+    {
+      "id": 32,
+      "estate_id": 106,
+      "num": 2,
+      "need": 0
+    },
+    {
+      "id": 33,
+      "estate_id": 106,
+      "num": 3,
+      "need": "2|20"
+    },
+    {
+      "id": 34,
+      "estate_id": 106,
+      "num": 4,
+      "need": "2|40"
+    },
+    {
+      "id": 35,
+      "estate_id": 106,
+      "num": 5,
+      "need": "2|60"
+    },
+    {
+      "id": 36,
+      "estate_id": 106,
+      "num": 6,
+      "need": "2|80"
+    },
+    {
+      "id": 37,
+      "estate_id": 107,
+      "num": 1,
+      "need": 0
+    },
+    {
+      "id": 38,
+      "estate_id": 107,
+      "num": 2,
+      "need": 0
+    },
+    {
+      "id": 39,
+      "estate_id": 107,
+      "num": 3,
+      "need": "2|20"
+    },
+    {
+      "id": 40,
+      "estate_id": 107,
+      "num": 4,
+      "need": "2|40"
+    },
+    {
+      "id": 41,
+      "estate_id": 107,
+      "num": 5,
+      "need": "2|60"
+    },
+    {
+      "id": 42,
+      "estate_id": 107,
+      "num": 6,
+      "need": "2|80"
+    }
+  ]
+}

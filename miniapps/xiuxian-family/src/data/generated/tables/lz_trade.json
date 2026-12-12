@@ -1,0 +1,975 @@
+{
+  "table": "lz_trade",
+  "sourceModule": "APK分析中间产物/modules/lz_trade.ts",
+  "conversionVersion": "1.0.0",
+  "fields": [
+    "id",
+    "guard_lv_least",
+    "prop_id",
+    "num1",
+    "num2",
+    "need"
+  ],
+  "rows": [
+    {
+      "id": 1,
+      "guard_lv_least": 0,
+      "prop_id": 4101,
+      "num1": 1,
+      "num2": 6,
+      "need": "2|1"
+    },
+    {
+      "id": 2,
+      "guard_lv_least": 0,
+      "prop_id": 4102,
+      "num1": 1,
+      "num2": 6,
+      "need": "2|1"
+    },
+    {
+      "id": 3,
+      "guard_lv_least": 0,
+      "prop_id": 4103,
+      "num1": 1,
+      "num2": 6,
+      "need": "2|1"
+    },
+    {
+      "id": 4,
+      "guard_lv_least": 1,
+      "prop_id": 4104,
+      "num1": 1,
+      "num2": 6,
+      "need": "2|3"
+    },
+    {
+      "id": 5,
+      "guard_lv_least": 2,
+      "prop_id": 4105,
+      "num1": 1,
+      "num2": 6,
+      "need": "2|3"
+    },
+    {
+      "id": 6,
+      "guard_lv_least": 4,
+      "prop_id": 4106,
+      "num1": 1,
+      "num2": 6,
+      "need": "2|3"
+    },
+    {
+      "id": 7,
+      "guard_lv_least": 6,
+      "prop_id": 4107,
+      "num1": 1,
+      "num2": 6,
+      "need": "2|4"
+    },
+    {
+      "id": 8,
+      "guard_lv_least": 8,
+      "prop_id": 4108,
+      "num1": 1,
+      "num2": 6,
+      "need": "2|4"
+    },
+    {
+      "id": 9,
+      "guard_lv_least": 10,
+      "prop_id": 4109,
+      "num1": 1,
+      "num2": 6,
+      "need": "2|4"
+    },
+    {
+      "id": 10,
+      "guard_lv_least": 12,
+      "prop_id": 4110,
+      "num1": 1,
+      "num2": 6,
+      "need": "2|6"
+    },
+    {
+      "id": 11,
+      "guard_lv_least": 14,
+      "prop_id": 4111,
+      "num1": 1,
+      "num2": 6,
+      "need": "2|6"
+    },
+    {
+      "id": 12,
+      "guard_lv_least": 16,
+      "prop_id": 4112,
+      "num1": 1,
+      "num2": 6,
+      "need": "2|6"
+    },
+    {
+      "id": 13,
+      "guard_lv_least": 18,
+      "prop_id": 4113,
+      "num1": 1,
+      "num2": 6,
+      "need": "2|7"
+    },
+    {
+      "id": 14,
+      "guard_lv_least": 20,
+      "prop_id": 4114,
+      "num1": 1,
+      "num2": 6,
+      "need": "2|7"
+    },
+    {
+      "id": 15,
+      "guard_lv_least": 22,
+      "prop_id": 4115,
+      "num1": 1,
+      "num2": 6,
+      "need": "2|7"
+    },
+    {
+      "id": 16,
+      "guard_lv_least": 24,
+      "prop_id": 4116,
+      "num1": 1,
+      "num2": 6,
+      "need": "2|7"
+    },
+    {
+      "id": 17,
+      "guard_lv_least": 26,
+      "prop_id": 4117,
+      "num1": 1,
+      "num2": 6,
+      "need": "2|7"
+    },
+    {
+      "id": 18,
+      "guard_lv_least": 28,
+      "prop_id": 4118,
+      "num1": 1,
+      "num2": 6,
+      "need": "2|7"
+    },
+    {
+      "id": 19,
+      "guard_lv_least": 30,
+      "prop_id": 4119,
+      "num1": 1,
+      "num2": 6,
+      "need": "2|9"
+    },
+    {
+      "id": 20,
+      "guard_lv_least": 32,
+      "prop_id": 4120,
+      "num1": 1,
+      "num2": 6,
+      "need": "2|9"
+    },
+    {
+      "id": 21,
+      "guard_lv_least": 34,
+      "prop_id": 4121,
+      "num1": 1,
+      "num2": 6,
+      "need": "2|9"
+    },
+    {
+      "id": 22,
+      "guard_lv_least": 36,
+      "prop_id": 4122,
+      "num1": 1,
+      "num2": 6,
+      "need": "2|9"
+    },
+    {
+      "id": 23,
+      "guard_lv_least": 38,
+      "prop_id": 4123,
+      "num1": 1,
+      "num2": 6,
+      "need": "2|9"
+    },
+    {
+      "id": 24,
+      "guard_lv_least": 40,
+      "prop_id": 4124,
+      "num1": 1,
+      "num2": 6,
+      "need": "2|9"
+    },
+    {
+      "id": 25,
+      "guard_lv_least": 0,
+      "prop_id": 4101,
+      "num1": 1,
+      "num2": 6,
+      "need": "1|10"
+    },
+    {
+      "id": 26,
+      "guard_lv_least": 0,
+      "prop_id": 4102,
+      "num1": 1,
+      "num2": 6,
+      "need": "1|10"
+    },
+    {
+      "id": 27,
+      "guard_lv_least": 0,
+      "prop_id": 4103,
+      "num1": 1,
+      "num2": 6,
+      "need": "1|10"
+    },
+    {
+      "id": 28,
+      "guard_lv_least": 1,
+      "prop_id": 4104,
+      "num1": 1,
+      "num2": 6,
+      "need": "1|50"
+    },
+    {
+      "id": 29,
+      "guard_lv_least": 2,
+      "prop_id": 4105,
+      "num1": 1,
+      "num2": 6,
+      "need": "1|50"
+    },
+    {
+      "id": 30,
+      "guard_lv_least": 4,
+      "prop_id": 4106,
+      "num1": 1,
+      "num2": 6,
+      "need": "1|50"
+    },
+    {
+      "id": 31,
+      "guard_lv_least": 6,
+      "prop_id": 4107,
+      "num1": 1,
+      "num2": 6,
+      "need": "1|200"
+    },
+    {
+      "id": 32,
+      "guard_lv_least": 8,
+      "prop_id": 4108,
+      "num1": 1,
+      "num2": 6,
+      "need": "1|200"
+    },
+    {
+      "id": 33,
+      "guard_lv_least": 10,
+      "prop_id": 4109,
+      "num1": 1,
+      "num2": 6,
+      "need": "1|200"
+    },
+    {
+      "id": 34,
+      "guard_lv_least": 12,
+      "prop_id": 4110,
+      "num1": 1,
+      "num2": 6,
+      "need": "1|800"
+    },
+    {
+      "id": 35,
+      "guard_lv_least": 14,
+      "prop_id": 4111,
+      "num1": 1,
+      "num2": 6,
+      "need": "1|800"
+    },
+    {
+      "id": 36,
+      "guard_lv_least": 16,
+      "prop_id": 4112,
+      "num1": 1,
+      "num2": 6,
+      "need": "1|800"
+    },
+    {
+      "id": 37,
+      "guard_lv_least": 18,
+      "prop_id": 4113,
+      "num1": 1,
+      "num2": 6,
+      "need": "1|3000"
+    },
+    {
+      "id": 38,
+      "guard_lv_least": 20,
+      "prop_id": 4114,
+      "num1": 1,
+      "num2": 6,
+      "need": "1|3000"
+    },
+    {
+      "id": 39,
+      "guard_lv_least": 22,
+      "prop_id": 4115,
+      "num1": 1,
+      "num2": 6,
+      "need": "1|3000"
+    },
+    {
+      "id": 40,
+      "guard_lv_least": 24,
+      "prop_id": 4116,
+      "num1": 1,
+      "num2": 6,
+      "need": "1|3000"
+    },
+    {
+      "id": 41,
+      "guard_lv_least": 26,
+      "prop_id": 4117,
+      "num1": 1,
+      "num2": 6,
+      "need": "1|3000"
+    },
+    {
+      "id": 42,
+      "guard_lv_least": 28,
+      "prop_id": 4118,
+      "num1": 1,
+      "num2": 6,
+      "need": "1|3000"
+    },
+    {
+      "id": 43,
+      "guard_lv_least": 30,
+      "prop_id": 4119,
+      "num1": 1,
+      "num2": 6,
+      "need": "1|9000"
+    },
+    {
+      "id": 44,
+      "guard_lv_least": 32,
+      "prop_id": 4120,
+      "num1": 1,
+      "num2": 6,
+      "need": "1|9000"
+    },
+    {
+      "id": 45,
+      "guard_lv_least": 34,
+      "prop_id": 4121,
+      "num1": 1,
+      "num2": 6,
+      "need": "1|9000"
+    },
+    {
+      "id": 46,
+      "guard_lv_least": 36,
+      "prop_id": 4122,
+      "num1": 1,
+      "num2": 6,
+      "need": "1|9000"
+    },
+    {
+      "id": 47,
+      "guard_lv_least": 38,
+      "prop_id": 4123,
+      "num1": 1,
+      "num2": 6,
+      "need": "1|9000"
+    },
+    {
+      "id": 48,
+      "guard_lv_least": 40,
+      "prop_id": 4124,
+      "num1": 1,
+      "num2": 6,
+      "need": "1|9000"
+    },
+    {
+      "id": 49,
+      "guard_lv_least": 0,
+      "prop_id": 4201,
+      "num1": 1,
+      "num2": 1,
+      "need": "2|6"
+    },
+    {
+      "id": 50,
+      "guard_lv_least": 0,
+      "prop_id": 4202,
+      "num1": 1,
+      "num2": 1,
+      "need": "2|6"
+    },
+    {
+      "id": 51,
+      "guard_lv_least": 0,
+      "prop_id": 4203,
+      "num1": 1,
+      "num2": 1,
+      "need": "2|6"
+    },
+    {
+      "id": 52,
+      "guard_lv_least": 0,
+      "prop_id": 4204,
+      "num1": 1,
+      "num2": 1,
+      "need": "2|6"
+    },
+    {
+      "id": 53,
+      "guard_lv_least": 0,
+      "prop_id": 4205,
+      "num1": 1,
+      "num2": 1,
+      "need": "2|6"
+    },
+    {
+      "id": 54,
+      "guard_lv_least": 0,
+      "prop_id": 4206,
+      "num1": 1,
+      "num2": 1,
+      "need": "2|6"
+    },
+    {
+      "id": 55,
+      "guard_lv_least": 1,
+      "prop_id": 4207,
+      "num1": 1,
+      "num2": 1,
+      "need": "2|12"
+    },
+    {
+      "id": 56,
+      "guard_lv_least": 2,
+      "prop_id": 4208,
+      "num1": 1,
+      "num2": 1,
+      "need": "2|12"
+    },
+    {
+      "id": 57,
+      "guard_lv_least": 3,
+      "prop_id": 4209,
+      "num1": 1,
+      "num2": 1,
+      "need": "2|12"
+    },
+    {
+      "id": 58,
+      "guard_lv_least": 4,
+      "prop_id": 4210,
+      "num1": 1,
+      "num2": 1,
+      "need": "2|12"
+    },
+    {
+      "id": 59,
+      "guard_lv_least": 5,
+      "prop_id": 4211,
+      "num1": 1,
+      "num2": 1,
+      "need": "2|12"
+    },
+    {
+      "id": 60,
+      "guard_lv_least": 6,
+      "prop_id": 4212,
+      "num1": 1,
+      "num2": 1,
+      "need": "2|12"
+    },
+    {
+      "id": 61,
+      "guard_lv_least": 7,
+      "prop_id": 4213,
+      "num1": 1,
+      "num2": 1,
+      "need": "2|18"
+    },
+    {
+      "id": 62,
+      "guard_lv_least": 8,
+      "prop_id": 4214,
+      "num1": 1,
+      "num2": 1,
+      "need": "2|18"
+    },
+    {
+      "id": 63,
+      "guard_lv_least": 9,
+      "prop_id": 4215,
+      "num1": 1,
+      "num2": 1,
+      "need": "2|18"
+    },
+    {
+      "id": 64,
+      "guard_lv_least": 10,
+      "prop_id": 4216,
+      "num1": 1,
+      "num2": 1,
+      "need": "2|18"
+    },
+    {
+      "id": 65,
+      "guard_lv_least": 11,
+      "prop_id": 4217,
+      "num1": 1,
+      "num2": 1,
+      "need": "2|18"
+    },
+    {
+      "id": 66,
+      "guard_lv_least": 12,
+      "prop_id": 4218,
+      "num1": 1,
+      "num2": 1,
+      "need": "2|18"
+    },
+    {
+      "id": 67,
+      "guard_lv_least": 13,
+      "prop_id": 4219,
+      "num1": 1,
+      "num2": 1,
+      "need": "2|24"
+    },
+    {
+      "id": 68,
+      "guard_lv_least": 14,
+      "prop_id": 4220,
+      "num1": 1,
+      "num2": 1,
+      "need": "2|24"
+    },
+    {
+      "id": 69,
+      "guard_lv_least": 15,
+      "prop_id": 4221,
+      "num1": 1,
+      "num2": 1,
+      "need": "2|24"
+    },
+    {
+      "id": 70,
+      "guard_lv_least": 16,
+      "prop_id": 4222,
+      "num1": 1,
+      "num2": 1,
+      "need": "2|24"
+    },
+    {
+      "id": 71,
+      "guard_lv_least": 17,
+      "prop_id": 4223,
+      "num1": 1,
+      "num2": 1,
+      "need": "2|24"
+    },
+    {
+      "id": 72,
+      "guard_lv_least": 18,
+      "prop_id": 4224,
+      "num1": 1,
+      "num2": 1,
+      "need": "2|24"
+    },
+    {
+      "id": 73,
+      "guard_lv_least": 19,
+      "prop_id": 4225,
+      "num1": 1,
+      "num2": 1,
+      "need": "2|30"
+    },
+    {
+      "id": 74,
+      "guard_lv_least": 20,
+      "prop_id": 4226,
+      "num1": 1,
+      "num2": 1,
+      "need": "2|30"
+    },
+    {
+      "id": 75,
+      "guard_lv_least": 22,
+      "prop_id": 4227,
+      "num1": 1,
+      "num2": 1,
+      "need": "2|30"
+    },
+    {
+      "id": 76,
+      "guard_lv_least": 24,
+      "prop_id": 4228,
+      "num1": 1,
+      "num2": 1,
+      "need": "2|30"
+    },
+    {
+      "id": 77,
+      "guard_lv_least": 26,
+      "prop_id": 4229,
+      "num1": 1,
+      "num2": 1,
+      "need": "2|30"
+    },
+    {
+      "id": 78,
+      "guard_lv_least": 28,
+      "prop_id": 4230,
+      "num1": 1,
+      "num2": 1,
+      "need": "2|30"
+    },
+    {
+      "id": 79,
+      "guard_lv_least": 30,
+      "prop_id": 4231,
+      "num1": 1,
+      "num2": 1,
+      "need": "2|36"
+    },
+    {
+      "id": 80,
+      "guard_lv_least": 32,
+      "prop_id": 4232,
+      "num1": 1,
+      "num2": 1,
+      "need": "2|36"
+    },
+    {
+      "id": 81,
+      "guard_lv_least": 34,
+      "prop_id": 4233,
+      "num1": 1,
+      "num2": 1,
+      "need": "2|36"
+    },
+    {
+      "id": 82,
+      "guard_lv_least": 36,
+      "prop_id": 4234,
+      "num1": 1,
+      "num2": 1,
+      "need": "2|36"
+    },
+    {
+      "id": 83,
+      "guard_lv_least": 38,
+      "prop_id": 4235,
+      "num1": 1,
+      "num2": 1,
+      "need": "2|36"
+    },
+    {
+      "id": 84,
+      "guard_lv_least": 40,
+      "prop_id": 4236,
+      "num1": 1,
+      "num2": 1,
+      "need": "2|36"
+    },
+    {
+      "id": 85,
+      "guard_lv_least": 0,
+      "prop_id": 4201,
+      "num1": 1,
+      "num2": 1,
+      "need": "1|50"
+    },
+    {
+      "id": 86,
+      "guard_lv_least": 0,
+      "prop_id": 4202,
+      "num1": 1,
+      "num2": 1,
+      "need": "1|50"
+    },
+    {
+      "id": 87,
+      "guard_lv_least": 0,
+      "prop_id": 4203,
+      "num1": 1,
+      "num2": 1,
+      "need": "1|50"
+    },
+    {
+      "id": 88,
+      "guard_lv_least": 0,
+      "prop_id": 4204,
+      "num1": 1,
+      "num2": 1,
+      "need": "1|50"
+    },
+    {
+      "id": 89,
+      "guard_lv_least": 0,
+      "prop_id": 4205,
+      "num1": 1,
+      "num2": 1,
+      "need": "1|50"
+    },
+    {
+      "id": 90,
+      "guard_lv_least": 0,
+      "prop_id": 4206,
+      "num1": 1,
+      "num2": 1,
+      "need": "1|50"
+    },
+    {
+      "id": 91,
+      "guard_lv_least": 1,
+      "prop_id": 4207,
+      "num1": 1,
+      "num2": 1,
+      "need": "1|250"
+    },
+    {
+      "id": 92,
+      "guard_lv_least": 2,
+      "prop_id": 4208,
+      "num1": 1,
+      "num2": 1,
+      "need": "1|250"
+    },
+    {
+      "id": 93,
+      "guard_lv_least": 3,
+      "prop_id": 4209,
+      "num1": 1,
+      "num2": 1,
+      "need": "1|250"
+    },
+    {
+      "id": 94,
+      "guard_lv_least": 4,
+      "prop_id": 4210,
+      "num1": 1,
+      "num2": 1,
+      "need": "1|250"
+    },
+    {
+      "id": 95,
+      "guard_lv_least": 5,
+      "prop_id": 4211,
+      "num1": 1,
+      "num2": 1,
+      "need": "1|250"
+    },
+    {
+      "id": 96,
+      "guard_lv_least": 6,
+      "prop_id": 4212,
+      "num1": 1,
+      "num2": 1,
+      "need": "1|250"
+    },
+    {
+      "id": 97,
+      "guard_lv_least": 7,
+      "prop_id": 4213,
+      "num1": 1,
+      "num2": 1,
+      "need": "1|1000"
+    },
+    {
+      "id": 98,
+      "guard_lv_least": 8,
+      "prop_id": 4214,
+      "num1": 1,
+      "num2": 1,
+      "need": "1|1000"
+    },
+    {
+      "id": 99,
+      "guard_lv_least": 9,
+      "prop_id": 4215,
+      "num1": 1,
+      "num2": 1,
+      "need": "1|1000"
+    },
+    {
+      "id": 100,
+      "guard_lv_least": 10,
+      "prop_id": 4216,
+      "num1": 1,
+      "num2": 1,
+      "need": "1|1000"
+    },
+    {
+      "id": 101,
+      "guard_lv_least": 11,
+      "prop_id": 4217,
+      "num1": 1,
+      "num2": 1,
+      "need": "1|1000"
+    },
+    {
+      "id": 102,
+      "guard_lv_least": 12,
+      "prop_id": 4218,
+      "num1": 1,
+      "num2": 1,
+      "need": "1|1000"
+    },
+    {
+      "id": 103,
+      "guard_lv_least": 13,
+      "prop_id": 4219,
+      "num1": 1,
+      "num2": 1,
+      "need": "1|4000"
+    },
+    {
+      "id": 104,
+      "guard_lv_least": 14,
+      "prop_id": 4220,
+      "num1": 1,
+      "num2": 1,
+      "need": "1|4000"
+    },
+    {
+      "id": 105,
+      "guard_lv_least": 15,
+      "prop_id": 4221,
+      "num1": 1,
+      "num2": 1,
+      "need": "1|4000"
+    },
+    {
+      "id": 106,
+      "guard_lv_least": 16,
+      "prop_id": 4222,
+      "num1": 1,
+      "num2": 1,
+      "need": "1|4000"
+    },
+    {
+      "id": 107,
+      "guard_lv_least": 17,
+      "prop_id": 4223,
+      "num1": 1,
+      "num2": 1,
+      "need": "1|4000"
+    },
+    {
+      "id": 108,
+      "guard_lv_least": 18,
+      "prop_id": 4224,
+      "num1": 1,
+      "num2": 1,
+      "need": "1|4000"
+    },
+    {
+      "id": 109,
+      "guard_lv_least": 19,
+      "prop_id": 4225,
+      "num1": 1,
+      "num2": 1,
+      "need": "1|15000"
+    },
+    {
+      "id": 110,
+      "guard_lv_least": 20,
+      "prop_id": 4226,
+      "num1": 1,
+      "num2": 1,
+      "need": "1|15000"
+    },
+    {
+      "id": 111,
+      "guard_lv_least": 22,
+      "prop_id": 4227,
+      "num1": 1,
+      "num2": 1,
+      "need": "1|15000"
+    },
+    {
+      "id": 112,
+      "guard_lv_least": 24,
+      "prop_id": 4228,
+      "num1": 1,
+      "num2": 1,
+      "need": "1|15000"
+    },
+    {
+      "id": 113,
+      "guard_lv_least": 26,
+      "prop_id": 4229,
+      "num1": 1,
+      "num2": 1,
+      "need": "1|15000"
+    },
+    {
+      "id": 114,
+      "guard_lv_least": 28,
+      "prop_id": 4230,
+      "num1": 1,
+      "num2": 1,
+      "need": "1|15000"
+    },
+    {
+      "id": 115,
+      "guard_lv_least": 30,
+      "prop_id": 4231,
+      "num1": 1,
+      "num2": 1,
+      "need": "1|45000"
+    },
+    {
+      "id": 116,
+      "guard_lv_least": 32,
+      "prop_id": 4232,
+      "num1": 1,
+      "num2": 1,
+      "need": "1|45000"
+    },
+    {
+      "id": 117,
+      "guard_lv_least": 34,
+      "prop_id": 4233,
+      "num1": 1,
+      "num2": 1,
+      "need": "1|45000"
+    },
+    {
+      "id": 118,
+      "guard_lv_least": 36,
+      "prop_id": 4234,
+      "num1": 1,
+      "num2": 1,
+      "need": "1|45000"
+    },
+    {
+      "id": 119,
+      "guard_lv_least": 38,
+      "prop_id": 4235,
+      "num1": 1,
+      "num2": 1,
+      "need": "1|45000"
+    },
+    {
+      "id": 120,
+      "guard_lv_least": 40,
+      "prop_id": 4236,
+      "num1": 1,
+      "num2": 1,
+      "need": "1|45000"
+    }
+  ]
+}

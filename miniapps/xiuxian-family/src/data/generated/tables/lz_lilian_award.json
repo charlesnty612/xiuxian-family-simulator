@@ -1,0 +1,399 @@
+{
+  "table": "lz_lilian_award",
+  "sourceModule": "APK分析中间产物/modules/lz_lilian_award.ts",
+  "conversionVersion": "1.0.0",
+  "fields": [
+    "id",
+    "lilian_id",
+    "bao_step",
+    "bao_pin",
+    "rate1",
+    "rate2"
+  ],
+  "rows": [
+    {
+      "id": 1,
+      "lilian_id": 20001,
+      "bao_step": 1,
+      "bao_pin": 1,
+      "rate1": 1,
+      "rate2": 7500
+    },
+    {
+      "id": 2,
+      "lilian_id": 20001,
+      "bao_step": 1,
+      "bao_pin": 4,
+      "rate1": 7501,
+      "rate2": 10000
+    },
+    {
+      "id": 3,
+      "lilian_id": 20002,
+      "bao_step": 1,
+      "bao_pin": 1,
+      "rate1": 1,
+      "rate2": 7500
+    },
+    {
+      "id": 4,
+      "lilian_id": 20002,
+      "bao_step": 1,
+      "bao_pin": 4,
+      "rate1": 7501,
+      "rate2": 10000
+    },
+    {
+      "id": 5,
+      "lilian_id": 20003,
+      "bao_step": 1,
+      "bao_pin": 1,
+      "rate1": 1,
+      "rate2": 7500
+    },
+    {
+      "id": 6,
+      "lilian_id": 20003,
+      "bao_step": 1,
+      "bao_pin": 4,
+      "rate1": 7501,
+      "rate2": 10000
+    },
+    {
+      "id": 7,
+      "lilian_id": 20004,
+      "bao_step": 1,
+      "bao_pin": 1,
+      "rate1": 1,
+      "rate2": 7500
+    },
+    {
+      "id": 8,
+      "lilian_id": 20004,
+      "bao_step": 1,
+      "bao_pin": 4,
+      "rate1": 7501,
+      "rate2": 10000
+    },
+    {
+      "id": 9,
+      "lilian_id": 20005,
+      "bao_step": 2,
+      "bao_pin": 1,
+      "rate1": 1,
+      "rate2": 7500
+    },
+    {
+      "id": 10,
+      "lilian_id": 20005,
+      "bao_step": 2,
+      "bao_pin": 4,
+      "rate1": 7501,
+      "rate2": 10000
+    },
+    {
+      "id": 11,
+      "lilian_id": 20006,
+      "bao_step": 2,
+      "bao_pin": 1,
+      "rate1": 1,
+      "rate2": 7500
+    },
+    {
+      "id": 12,
+      "lilian_id": 20006,
+      "bao_step": 2,
+      "bao_pin": 4,
+      "rate1": 7501,
+      "rate2": 10000
+    },
+    {
+      "id": 13,
+      "lilian_id": 20007,
+      "bao_step": 2,
+      "bao_pin": 1,
+      "rate1": 1,
+      "rate2": 7500
+    },
+    {
+      "id": 14,
+      "lilian_id": 20007,
+      "bao_step": 2,
+      "bao_pin": 4,
+      "rate1": 7501,
+      "rate2": 10000
+    },
+    {
+      "id": 15,
+      "lilian_id": 20008,
+      "bao_step": 2,
+      "bao_pin": 1,
+      "rate1": 1,
+      "rate2": 7500
+    },
+    {
+      "id": 16,
+      "lilian_id": 20008,
+      "bao_step": 2,
+      "bao_pin": 4,
+      "rate1": 7501,
+      "rate2": 10000
+    },
+    {
+      "id": 17,
+      "lilian_id": 20009,
+      "bao_step": 3,
+      "bao_pin": 1,
+      "rate1": 1,
+      "rate2": 7500
+    },
+    {
+      "id": 18,
+      "lilian_id": 20009,
+      "bao_step": 3,
+      "bao_pin": 4,
+      "rate1": 7501,
+      "rate2": 10000
+    },
+    {
+      "id": 19,
+      "lilian_id": 20010,
+      "bao_step": 3,
+      "bao_pin": 1,
+      "rate1": 1,
+      "rate2": 7500
+    },
+    {
+      "id": 20,
+      "lilian_id": 20010,
+      "bao_step": 3,
+      "bao_pin": 4,
+      "rate1": 7501,
+      "rate2": 10000
+    },
+    {
+      "id": 21,
+      "lilian_id": 20011,
+      "bao_step": 3,
+      "bao_pin": 1,
+      "rate1": 1,
+      "rate2": 7500
+    },
+    {
+      "id": 22,
+      "lilian_id": 20011,
+      "bao_step": 3,
+      "bao_pin": 4,
+      "rate1": 7501,
+      "rate2": 10000
+    },
+    {
+      "id": 23,
+      "lilian_id": 20012,
+      "bao_step": 3,
+      "bao_pin": 1,
+      "rate1": 1,
+      "rate2": 7500
+    },
+    {
+      "id": 24,
+      "lilian_id": 20012,
+      "bao_step": 3,
+      "bao_pin": 4,
+      "rate1": 7501,
+      "rate2": 10000
+    },
+    {
+      "id": 25,
+      "lilian_id": 20013,
+      "bao_step": 4,
+      "bao_pin": 1,
+      "rate1": 1,
+      "rate2": 7500
+    },
+    {
+      "id": 26,
+      "lilian_id": 20013,
+      "bao_step": 4,
+      "bao_pin": 4,
+      "rate1": 7501,
+      "rate2": 10000
+    },
+    {
+      "id": 27,
+      "lilian_id": 20014,
+      "bao_step": 4,
+      "bao_pin": 1,
+      "rate1": 1,
+      "rate2": 7500
+    },
+    {
+      "id": 28,
+      "lilian_id": 20014,
+      "bao_step": 4,
+      "bao_pin": 4,
+      "rate1": 7501,
+      "rate2": 10000
+    },
+    {
+      "id": 29,
+      "lilian_id": 20015,
+      "bao_step": 4,
+      "bao_pin": 1,
+      "rate1": 1,
+      "rate2": 7500
+    },
+    {
+      "id": 30,
+      "lilian_id": 20015,
+      "bao_step": 4,
+      "bao_pin": 4,
+      "rate1": 7501,
+      "rate2": 10000
+    },
+    {
+      "id": 31,
+      "lilian_id": 20016,
+      "bao_step": 4,
+      "bao_pin": 1,
+      "rate1": 1,
+      "rate2": 7500
+    },
+    {
+      "id": 32,
+      "lilian_id": 20016,
+      "bao_step": 4,
+      "bao_pin": 4,
+      "rate1": 7501,
+      "rate2": 10000
+    },
+    {
+      "id": 33,
+      "lilian_id": 20017,
+      "bao_step": 5,
+      "bao_pin": 1,
+      "rate1": 1,
+      "rate2": 7500
+    },
+    {
+      "id": 34,
+      "lilian_id": 20017,
+      "bao_step": 5,
+      "bao_pin": 4,
+      "rate1": 7501,
+      "rate2": 10000
+    },
+    {
+      "id": 35,
+      "lilian_id": 20018,
+      "bao_step": 5,
+      "bao_pin": 1,
+      "rate1": 1,
+      "rate2": 7500
+    },
+    {
+      "id": 36,
+      "lilian_id": 20018,
+      "bao_step": 5,
+      "bao_pin": 4,
+      "rate1": 7501,
+      "rate2": 10000
+    },
+    {
+      "id": 37,
+      "lilian_id": 20019,
+      "bao_step": 5,
+      "bao_pin": 1,
+      "rate1": 1,
+      "rate2": 7500
+    },
+    {
+      "id": 38,
+      "lilian_id": 20019,
+      "bao_step": 5,
+      "bao_pin": 4,
+      "rate1": 7501,
+      "rate2": 10000
+    },
+    {
+      "id": 39,
+      "lilian_id": 20020,
+      "bao_step": 5,
+      "bao_pin": 1,
+      "rate1": 1,
+      "rate2": 7500
+    },
+    {
+      "id": 40,
+      "lilian_id": 20020,
+      "bao_step": 5,
+      "bao_pin": 4,
+      "rate1": 7501,
+      "rate2": 10000
+    },
+    {
+      "id": 41,
+      "lilian_id": 20021,
+      "bao_step": 6,
+      "bao_pin": 1,
+      "rate1": 1,
+      "rate2": 7500
+    },
+    {
+      "id": 42,
+      "lilian_id": 20021,
+      "bao_step": 6,
+      "bao_pin": 4,
+      "rate1": 7501,
+      "rate2": 10000
+    },
+    {
+      "id": 43,
+      "lilian_id": 20022,
+      "bao_step": 6,
+      "bao_pin": 1,
+      "rate1": 1,
+      "rate2": 7500
+    },
+    {
+      "id": 44,
+      "lilian_id": 20022,
+      "bao_step": 6,
+      "bao_pin": 4,
+      "rate1": 7501,
+      "rate2": 10000
+    },
+    {
+      "id": 45,
+      "lilian_id": 20023,
+      "bao_step": 6,
+      "bao_pin": 1,
+      "rate1": 1,
+      "rate2": 7500
+    },
+    {
+      "id": 46,
+      "lilian_id": 20023,
+      "bao_step": 6,
+      "bao_pin": 4,
+      "rate1": 7501,
+      "rate2": 10000
+    },
+    {
+      "id": 47,
+      "lilian_id": 20024,
+      "bao_step": 6,
+      "bao_pin": 1,
+      "rate1": 1,
+      "rate2": 7500
+    },
+    {
+      "id": 48,
+      "lilian_id": 20024,
+      "bao_step": 6,
+      "bao_pin": 4,
+      "rate1": 7501,
+      "rate2": 10000
+    }
+  ]
+}

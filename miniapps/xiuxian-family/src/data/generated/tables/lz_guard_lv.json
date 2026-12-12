@@ -1,0 +1,1215 @@
+{
+  "table": "lz_guard_lv",
+  "sourceModule": "APK分析中间产物/modules/lz_guard_lv.ts",
+  "conversionVersion": "1.0.0",
+  "fields": [
+    "id",
+    "guard_id",
+    "lv",
+    "guard_exp",
+    "num1",
+    "num2"
+  ],
+  "rows": [
+    {
+      "id": 1,
+      "guard_id": 201,
+      "lv": 1,
+      "guard_exp": 0,
+      "num1": 1,
+      "num2": 2
+    },
+    {
+      "id": 2,
+      "guard_id": 201,
+      "lv": 2,
+      "guard_exp": 10,
+      "num1": 2,
+      "num2": 4
+    },
+    {
+      "id": 3,
+      "guard_id": 201,
+      "lv": 3,
+      "guard_exp": 30,
+      "num1": 3,
+      "num2": 6
+    },
+    {
+      "id": 4,
+      "guard_id": 201,
+      "lv": 4,
+      "guard_exp": 70,
+      "num1": 4,
+      "num2": 8
+    },
+    {
+      "id": 5,
+      "guard_id": 201,
+      "lv": 5,
+      "guard_exp": 100,
+      "num1": 5,
+      "num2": 10
+    },
+    {
+      "id": 6,
+      "guard_id": 201,
+      "lv": 6,
+      "guard_exp": 200,
+      "num1": 6,
+      "num2": 12
+    },
+    {
+      "id": 7,
+      "guard_id": 201,
+      "lv": 7,
+      "guard_exp": 300,
+      "num1": 7,
+      "num2": 14
+    },
+    {
+      "id": 8,
+      "guard_id": 201,
+      "lv": 8,
+      "guard_exp": 400,
+      "num1": 8,
+      "num2": 16
+    },
+    {
+      "id": 9,
+      "guard_id": 201,
+      "lv": 9,
+      "guard_exp": 500,
+      "num1": 9,
+      "num2": 18
+    },
+    {
+      "id": 10,
+      "guard_id": 201,
+      "lv": 10,
+      "guard_exp": 700,
+      "num1": 10,
+      "num2": 20
+    },
+    {
+      "id": 11,
+      "guard_id": 201,
+      "lv": 11,
+      "guard_exp": 900,
+      "num1": 11,
+      "num2": 22
+    },
+    {
+      "id": 12,
+      "guard_id": 201,
+      "lv": 12,
+      "guard_exp": 1100,
+      "num1": 12,
+      "num2": 24
+    },
+    {
+      "id": 13,
+      "guard_id": 201,
+      "lv": 13,
+      "guard_exp": 1300,
+      "num1": 13,
+      "num2": 26
+    },
+    {
+      "id": 14,
+      "guard_id": 201,
+      "lv": 14,
+      "guard_exp": 1500,
+      "num1": 14,
+      "num2": 28
+    },
+    {
+      "id": 15,
+      "guard_id": 201,
+      "lv": 15,
+      "guard_exp": 1800,
+      "num1": 15,
+      "num2": 30
+    },
+    {
+      "id": 16,
+      "guard_id": 201,
+      "lv": 16,
+      "guard_exp": 2100,
+      "num1": 16,
+      "num2": 32
+    },
+    {
+      "id": 17,
+      "guard_id": 201,
+      "lv": 17,
+      "guard_exp": 2400,
+      "num1": 17,
+      "num2": 34
+    },
+    {
+      "id": 18,
+      "guard_id": 201,
+      "lv": 18,
+      "guard_exp": 2700,
+      "num1": 18,
+      "num2": 36
+    },
+    {
+      "id": 19,
+      "guard_id": 201,
+      "lv": 19,
+      "guard_exp": 3000,
+      "num1": 19,
+      "num2": 38
+    },
+    {
+      "id": 20,
+      "guard_id": 201,
+      "lv": 20,
+      "guard_exp": 3400,
+      "num1": 20,
+      "num2": 40
+    },
+    {
+      "id": 21,
+      "guard_id": 201,
+      "lv": 21,
+      "guard_exp": 3800,
+      "num1": 21,
+      "num2": 42
+    },
+    {
+      "id": 22,
+      "guard_id": 201,
+      "lv": 22,
+      "guard_exp": 4200,
+      "num1": 22,
+      "num2": 44
+    },
+    {
+      "id": 23,
+      "guard_id": 201,
+      "lv": 23,
+      "guard_exp": 4600,
+      "num1": 23,
+      "num2": 46
+    },
+    {
+      "id": 24,
+      "guard_id": 201,
+      "lv": 24,
+      "guard_exp": 5000,
+      "num1": 24,
+      "num2": 48
+    },
+    {
+      "id": 25,
+      "guard_id": 201,
+      "lv": 25,
+      "guard_exp": 5500,
+      "num1": 25,
+      "num2": 50
+    },
+    {
+      "id": 26,
+      "guard_id": 201,
+      "lv": 26,
+      "guard_exp": 6000,
+      "num1": 26,
+      "num2": 52
+    },
+    {
+      "id": 27,
+      "guard_id": 201,
+      "lv": 27,
+      "guard_exp": 6500,
+      "num1": 27,
+      "num2": 54
+    },
+    {
+      "id": 28,
+      "guard_id": 201,
+      "lv": 28,
+      "guard_exp": 7000,
+      "num1": 28,
+      "num2": 56
+    },
+    {
+      "id": 29,
+      "guard_id": 201,
+      "lv": 29,
+      "guard_exp": 7500,
+      "num1": 29,
+      "num2": 58
+    },
+    {
+      "id": 30,
+      "guard_id": 201,
+      "lv": 30,
+      "guard_exp": 8100,
+      "num1": 30,
+      "num2": 60
+    },
+    {
+      "id": 31,
+      "guard_id": 201,
+      "lv": 31,
+      "guard_exp": 8700,
+      "num1": 31,
+      "num2": 62
+    },
+    {
+      "id": 32,
+      "guard_id": 201,
+      "lv": 32,
+      "guard_exp": 9300,
+      "num1": 32,
+      "num2": 64
+    },
+    {
+      "id": 33,
+      "guard_id": 201,
+      "lv": 33,
+      "guard_exp": 9900,
+      "num1": 33,
+      "num2": 66
+    },
+    {
+      "id": 34,
+      "guard_id": 201,
+      "lv": 34,
+      "guard_exp": 10500,
+      "num1": 34,
+      "num2": 68
+    },
+    {
+      "id": 35,
+      "guard_id": 201,
+      "lv": 35,
+      "guard_exp": 11200,
+      "num1": 35,
+      "num2": 70
+    },
+    {
+      "id": 36,
+      "guard_id": 201,
+      "lv": 36,
+      "guard_exp": 11900,
+      "num1": 36,
+      "num2": 72
+    },
+    {
+      "id": 37,
+      "guard_id": 201,
+      "lv": 37,
+      "guard_exp": 12600,
+      "num1": 37,
+      "num2": 74
+    },
+    {
+      "id": 38,
+      "guard_id": 201,
+      "lv": 38,
+      "guard_exp": 13300,
+      "num1": 38,
+      "num2": 76
+    },
+    {
+      "id": 39,
+      "guard_id": 201,
+      "lv": 39,
+      "guard_exp": 14000,
+      "num1": 39,
+      "num2": 78
+    },
+    {
+      "id": 40,
+      "guard_id": 201,
+      "lv": 40,
+      "guard_exp": 14800,
+      "num1": 40,
+      "num2": 80
+    },
+    {
+      "id": 41,
+      "guard_id": 201,
+      "lv": 41,
+      "guard_exp": 15600,
+      "num1": 41,
+      "num2": 82
+    },
+    {
+      "id": 42,
+      "guard_id": 201,
+      "lv": 42,
+      "guard_exp": 16400,
+      "num1": 42,
+      "num2": 84
+    },
+    {
+      "id": 43,
+      "guard_id": 201,
+      "lv": 43,
+      "guard_exp": 17200,
+      "num1": 43,
+      "num2": 86
+    },
+    {
+      "id": 44,
+      "guard_id": 201,
+      "lv": 44,
+      "guard_exp": 18000,
+      "num1": 44,
+      "num2": 88
+    },
+    {
+      "id": 45,
+      "guard_id": 201,
+      "lv": 45,
+      "guard_exp": 18900,
+      "num1": 45,
+      "num2": 90
+    },
+    {
+      "id": 46,
+      "guard_id": 201,
+      "lv": 46,
+      "guard_exp": 19800,
+      "num1": 46,
+      "num2": 92
+    },
+    {
+      "id": 47,
+      "guard_id": 201,
+      "lv": 47,
+      "guard_exp": 20700,
+      "num1": 47,
+      "num2": 94
+    },
+    {
+      "id": 48,
+      "guard_id": 201,
+      "lv": 48,
+      "guard_exp": 21600,
+      "num1": 48,
+      "num2": 96
+    },
+    {
+      "id": 49,
+      "guard_id": 201,
+      "lv": 49,
+      "guard_exp": 22500,
+      "num1": 49,
+      "num2": 98
+    },
+    {
+      "id": 50,
+      "guard_id": 201,
+      "lv": 50,
+      "guard_exp": 23500,
+      "num1": 50,
+      "num2": 100
+    },
+    {
+      "id": 51,
+      "guard_id": 202,
+      "lv": 1,
+      "guard_exp": 0,
+      "num1": 1,
+      "num2": 2
+    },
+    {
+      "id": 52,
+      "guard_id": 202,
+      "lv": 2,
+      "guard_exp": 10,
+      "num1": 2,
+      "num2": 4
+    },
+    {
+      "id": 53,
+      "guard_id": 202,
+      "lv": 3,
+      "guard_exp": 30,
+      "num1": 3,
+      "num2": 6
+    },
+    {
+      "id": 54,
+      "guard_id": 202,
+      "lv": 4,
+      "guard_exp": 70,
+      "num1": 4,
+      "num2": 8
+    },
+    {
+      "id": 55,
+      "guard_id": 202,
+      "lv": 5,
+      "guard_exp": 100,
+      "num1": 5,
+      "num2": 10
+    },
+    {
+      "id": 56,
+      "guard_id": 202,
+      "lv": 6,
+      "guard_exp": 200,
+      "num1": 6,
+      "num2": 12
+    },
+    {
+      "id": 57,
+      "guard_id": 202,
+      "lv": 7,
+      "guard_exp": 300,
+      "num1": 7,
+      "num2": 14
+    },
+    {
+      "id": 58,
+      "guard_id": 202,
+      "lv": 8,
+      "guard_exp": 400,
+      "num1": 8,
+      "num2": 16
+    },
+    {
+      "id": 59,
+      "guard_id": 202,
+      "lv": 9,
+      "guard_exp": 500,
+      "num1": 9,
+      "num2": 18
+    },
+    {
+      "id": 60,
+      "guard_id": 202,
+      "lv": 10,
+      "guard_exp": 700,
+      "num1": 10,
+      "num2": 20
+    },
+    {
+      "id": 61,
+      "guard_id": 202,
+      "lv": 11,
+      "guard_exp": 900,
+      "num1": 11,
+      "num2": 22
+    },
+    {
+      "id": 62,
+      "guard_id": 202,
+      "lv": 12,
+      "guard_exp": 1100,
+      "num1": 12,
+      "num2": 24
+    },
+    {
+      "id": 63,
+      "guard_id": 202,
+      "lv": 13,
+      "guard_exp": 1300,
+      "num1": 13,
+      "num2": 26
+    },
+    {
+      "id": 64,
+      "guard_id": 202,
+      "lv": 14,
+      "guard_exp": 1500,
+      "num1": 14,
+      "num2": 28
+    },
+    {
+      "id": 65,
+      "guard_id": 202,
+      "lv": 15,
+      "guard_exp": 1800,
+      "num1": 15,
+      "num2": 30
+    },
+    {
+      "id": 66,
+      "guard_id": 202,
+      "lv": 16,
+      "guard_exp": 2100,
+      "num1": 16,
+      "num2": 32
+    },
+    {
+      "id": 67,
+      "guard_id": 202,
+      "lv": 17,
+      "guard_exp": 2400,
+      "num1": 17,
+      "num2": 34
+    },
+    {
+      "id": 68,
+      "guard_id": 202,
+      "lv": 18,
+      "guard_exp": 2700,
+      "num1": 18,
+      "num2": 36
+    },
+    {
+      "id": 69,
+      "guard_id": 202,
+      "lv": 19,
+      "guard_exp": 3000,
+      "num1": 19,
+      "num2": 38
+    },
+    {
+      "id": 70,
+      "guard_id": 202,
+      "lv": 20,
+      "guard_exp": 3400,
+      "num1": 20,
+      "num2": 40
+    },
+    {
+      "id": 71,
+      "guard_id": 202,
+      "lv": 21,
+      "guard_exp": 3800,
+      "num1": 21,
+      "num2": 42
+    },
+    {
+      "id": 72,
+      "guard_id": 202,
+      "lv": 22,
+      "guard_exp": 4200,
+      "num1": 22,
+      "num2": 44
+    },
+    {
+      "id": 73,
+      "guard_id": 202,
+      "lv": 23,
+      "guard_exp": 4600,
+      "num1": 23,
+      "num2": 46
+    },
+    {
+      "id": 74,
+      "guard_id": 202,
+      "lv": 24,
+      "guard_exp": 5000,
+      "num1": 24,
+      "num2": 48
+    },
+    {
+      "id": 75,
+      "guard_id": 202,
+      "lv": 25,
+      "guard_exp": 5500,
+      "num1": 25,
+      "num2": 50
+    },
+    {
+      "id": 76,
+      "guard_id": 202,
+      "lv": 26,
+      "guard_exp": 6000,
+      "num1": 26,
+      "num2": 52
+    },
+    {
+      "id": 77,
+      "guard_id": 202,
+      "lv": 27,
+      "guard_exp": 6500,
+      "num1": 27,
+      "num2": 54
+    },
+    {
+      "id": 78,
+      "guard_id": 202,
+      "lv": 28,
+      "guard_exp": 7000,
+      "num1": 28,
+      "num2": 56
+    },
+    {
+      "id": 79,
+      "guard_id": 202,
+      "lv": 29,
+      "guard_exp": 7500,
+      "num1": 29,
+      "num2": 58
+    },
+    {
+      "id": 80,
+      "guard_id": 202,
+      "lv": 30,
+      "guard_exp": 8100,
+      "num1": 30,
+      "num2": 60
+    },
+    {
+      "id": 81,
+      "guard_id": 202,
+      "lv": 31,
+      "guard_exp": 8700,
+      "num1": 31,
+      "num2": 62
+    },
+    {
+      "id": 82,
+      "guard_id": 202,
+      "lv": 32,
+      "guard_exp": 9300,
+      "num1": 32,
+      "num2": 64
+    },
+    {
+      "id": 83,
+      "guard_id": 202,
+      "lv": 33,
+      "guard_exp": 9900,
+      "num1": 33,
+      "num2": 66
+    },
+    {
+      "id": 84,
+      "guard_id": 202,
+      "lv": 34,
+      "guard_exp": 10500,
+      "num1": 34,
+      "num2": 68
+    },
+    {
+      "id": 85,
+      "guard_id": 202,
+      "lv": 35,
+      "guard_exp": 11200,
+      "num1": 35,
+      "num2": 70
+    },
+    {
+      "id": 86,
+      "guard_id": 202,
+      "lv": 36,
+      "guard_exp": 11900,
+      "num1": 36,
+      "num2": 72
+    },
+    {
+      "id": 87,
+      "guard_id": 202,
+      "lv": 37,
+      "guard_exp": 12600,
+      "num1": 37,
+      "num2": 74
+    },
+    {
+      "id": 88,
+      "guard_id": 202,
+      "lv": 38,
+      "guard_exp": 13300,
+      "num1": 38,
+      "num2": 76
+    },
+    {
+      "id": 89,
+      "guard_id": 202,
+      "lv": 39,
+      "guard_exp": 14000,
+      "num1": 39,
+      "num2": 78
+    },
+    {
+      "id": 90,
+      "guard_id": 202,
+      "lv": 40,
+      "guard_exp": 14800,
+      "num1": 40,
+      "num2": 80
+    },
+    {
+      "id": 91,
+      "guard_id": 202,
+      "lv": 41,
+      "guard_exp": 15600,
+      "num1": 41,
+      "num2": 82
+    },
+    {
+      "id": 92,
+      "guard_id": 202,
+      "lv": 42,
+      "guard_exp": 16400,
+      "num1": 42,
+      "num2": 84
+    },
+    {
+      "id": 93,
+      "guard_id": 202,
+      "lv": 43,
+      "guard_exp": 17200,
+      "num1": 43,
+      "num2": 86
+    },
+    {
+      "id": 94,
+      "guard_id": 202,
+      "lv": 44,
+      "guard_exp": 18000,
+      "num1": 44,
+      "num2": 88
+    },
+    {
+      "id": 95,
+      "guard_id": 202,
+      "lv": 45,
+      "guard_exp": 18900,
+      "num1": 45,
+      "num2": 90
+    },
+    {
+      "id": 96,
+      "guard_id": 202,
+      "lv": 46,
+      "guard_exp": 19800,
+      "num1": 46,
+      "num2": 92
+    },
+    {
+      "id": 97,
+      "guard_id": 202,
+      "lv": 47,
+      "guard_exp": 20700,
+      "num1": 47,
+      "num2": 94
+    },
+    {
+      "id": 98,
+      "guard_id": 202,
+      "lv": 48,
+      "guard_exp": 21600,
+      "num1": 48,
+      "num2": 96
+    },
+    {
+      "id": 99,
+      "guard_id": 202,
+      "lv": 49,
+      "guard_exp": 22500,
+      "num1": 49,
+      "num2": 98
+    },
+    {
+      "id": 100,
+      "guard_id": 202,
+      "lv": 50,
+      "guard_exp": 23500,
+      "num1": 50,
+      "num2": 100
+    },
+    {
+      "id": 101,
+      "guard_id": 203,
+      "lv": 1,
+      "guard_exp": 0,
+      "num1": 1,
+      "num2": 2
+    },
+    {
+      "id": 102,
+      "guard_id": 203,
+      "lv": 2,
+      "guard_exp": 10,
+      "num1": 2,
+      "num2": 4
+    },
+    {
+      "id": 103,
+      "guard_id": 203,
+      "lv": 3,
+      "guard_exp": 30,
+      "num1": 3,
+      "num2": 6
+    },
+    {
+      "id": 104,
+      "guard_id": 203,
+      "lv": 4,
+      "guard_exp": 70,
+      "num1": 4,
+      "num2": 8
+    },
+    {
+      "id": 105,
+      "guard_id": 203,
+      "lv": 5,
+      "guard_exp": 100,
+      "num1": 5,
+      "num2": 10
+    },
+    {
+      "id": 106,
+      "guard_id": 203,
+      "lv": 6,
+      "guard_exp": 200,
+      "num1": 6,
+      "num2": 12
+    },
+    {
+      "id": 107,
+      "guard_id": 203,
+      "lv": 7,
+      "guard_exp": 300,
+      "num1": 7,
+      "num2": 14
+    },
+    {
+      "id": 108,
+      "guard_id": 203,
+      "lv": 8,
+      "guard_exp": 400,
+      "num1": 8,
+      "num2": 16
+    },
+    {
+      "id": 109,
+      "guard_id": 203,
+      "lv": 9,
+      "guard_exp": 500,
+      "num1": 9,
+      "num2": 18
+    },
+    {
+      "id": 110,
+      "guard_id": 203,
+      "lv": 10,
+      "guard_exp": 700,
+      "num1": 10,
+      "num2": 20
+    },
+    {
+      "id": 111,
+      "guard_id": 203,
+      "lv": 11,
+      "guard_exp": 900,
+      "num1": 11,
+      "num2": 22
+    },
+    {
+      "id": 112,
+      "guard_id": 203,
+      "lv": 12,
+      "guard_exp": 1100,
+      "num1": 12,
+      "num2": 24
+    },
+    {
+      "id": 113,
+      "guard_id": 203,
+      "lv": 13,
+      "guard_exp": 1300,
+      "num1": 13,
+      "num2": 26
+    },
+    {
+      "id": 114,
+      "guard_id": 203,
+      "lv": 14,
+      "guard_exp": 1500,
+      "num1": 14,
+      "num2": 28
+    },
+    {
+      "id": 115,
+      "guard_id": 203,
+      "lv": 15,
+      "guard_exp": 1800,
+      "num1": 15,
+      "num2": 30
+    },
+    {
+      "id": 116,
+      "guard_id": 203,
+      "lv": 16,
+      "guard_exp": 2100,
+      "num1": 16,
+      "num2": 32
+    },
+    {
+      "id": 117,
+      "guard_id": 203,
+      "lv": 17,
+      "guard_exp": 2400,
+      "num1": 17,
+      "num2": 34
+    },
+    {
+      "id": 118,
+      "guard_id": 203,
+      "lv": 18,
+      "guard_exp": 2700,
+      "num1": 18,
+      "num2": 36
+    },
+    {
+      "id": 119,
+      "guard_id": 203,
+      "lv": 19,
+      "guard_exp": 3000,
+      "num1": 19,
+      "num2": 38
+    },
+    {
+      "id": 120,
+      "guard_id": 203,
+      "lv": 20,
+      "guard_exp": 3400,
+      "num1": 20,
+      "num2": 40
+    },
+    {
+      "id": 121,
+      "guard_id": 203,
+      "lv": 21,
+      "guard_exp": 3800,
+      "num1": 21,
+      "num2": 42
+    },
+    {
+      "id": 122,
+      "guard_id": 203,
+      "lv": 22,
+      "guard_exp": 4200,
+      "num1": 22,
+      "num2": 44
+    },
+    {
+      "id": 123,
+      "guard_id": 203,
+      "lv": 23,
+      "guard_exp": 4600,
+      "num1": 23,
+      "num2": 46
+    },
+    {
+      "id": 124,
+      "guard_id": 203,
+      "lv": 24,
+      "guard_exp": 5000,
+      "num1": 24,
+      "num2": 48
+    },
+    {
+      "id": 125,
+      "guard_id": 203,
+      "lv": 25,
+      "guard_exp": 5500,
+      "num1": 25,
+      "num2": 50
+    },
+    {
+      "id": 126,
+      "guard_id": 203,
+      "lv": 26,
+      "guard_exp": 6000,
+      "num1": 26,
+      "num2": 52
+    },
+    {
+      "id": 127,
+      "guard_id": 203,
+      "lv": 27,
+      "guard_exp": 6500,
+      "num1": 27,
+      "num2": 54
+    },
+    {
+      "id": 128,
+      "guard_id": 203,
+      "lv": 28,
+      "guard_exp": 7000,
+      "num1": 28,
+      "num2": 56
+    },
+    {
+      "id": 129,
+      "guard_id": 203,
+      "lv": 29,
+      "guard_exp": 7500,
+      "num1": 29,
+      "num2": 58
+    },
+    {
+      "id": 130,
+      "guard_id": 203,
+      "lv": 30,
+      "guard_exp": 8100,
+      "num1": 30,
+      "num2": 60
+    },
+    {
+      "id": 131,
+      "guard_id": 203,
+      "lv": 31,
+      "guard_exp": 8700,
+      "num1": 31,
+      "num2": 62
+    },
+    {
+      "id": 132,
+      "guard_id": 203,
+      "lv": 32,
+      "guard_exp": 9300,
+      "num1": 32,
+      "num2": 64
+    },
+    {
+      "id": 133,
+      "guard_id": 203,
+      "lv": 33,
+      "guard_exp": 9900,
+      "num1": 33,
+      "num2": 66
+    },
+    {
+      "id": 134,
+      "guard_id": 203,
+      "lv": 34,
+      "guard_exp": 10500,
+      "num1": 34,
+      "num2": 68
+    },
+    {
+      "id": 135,
+      "guard_id": 203,
+      "lv": 35,
+      "guard_exp": 11200,
+      "num1": 35,
+      "num2": 70
+    },
+    {
+      "id": 136,
+      "guard_id": 203,
+      "lv": 36,
+      "guard_exp": 11900,
+      "num1": 36,
+      "num2": 72
+    },
+    {
+      "id": 137,
+      "guard_id": 203,
+      "lv": 37,
+      "guard_exp": 12600,
+      "num1": 37,
+      "num2": 74
+    },
+    {
+      "id": 138,
+      "guard_id": 203,
+      "lv": 38,
+      "guard_exp": 13300,
+      "num1": 38,
+      "num2": 76
+    },
+    {
+      "id": 139,
+      "guard_id": 203,
+      "lv": 39,
+      "guard_exp": 14000,
+      "num1": 39,
+      "num2": 78
+    },
+    {
+      "id": 140,
+      "guard_id": 203,
+      "lv": 40,
+      "guard_exp": 14800,
+      "num1": 40,
+      "num2": 80
+    },
+    {
+      "id": 141,
+      "guard_id": 203,
+      "lv": 41,
+      "guard_exp": 15600,
+      "num1": 41,
+      "num2": 82
+    },
+    {
+      "id": 142,
+      "guard_id": 203,
+      "lv": 42,
+      "guard_exp": 16400,
+      "num1": 42,
+      "num2": 84
+    },
+    {
+      "id": 143,
+      "guard_id": 203,
+      "lv": 43,
+      "guard_exp": 17200,
+      "num1": 43,
+      "num2": 86
+    },
+    {
+      "id": 144,
+      "guard_id": 203,
+      "lv": 44,
+      "guard_exp": 18000,
+      "num1": 44,
+      "num2": 88
+    },
+    {
+      "id": 145,
+      "guard_id": 203,
+      "lv": 45,
+      "guard_exp": 18900,
+      "num1": 45,
+      "num2": 90
+    },
+    {
+      "id": 146,
+      "guard_id": 203,
+      "lv": 46,
+      "guard_exp": 19800,
+      "num1": 46,
+      "num2": 92
+    },
+    {
+      "id": 147,
+      "guard_id": 203,
+      "lv": 47,
+      "guard_exp": 20700,
+      "num1": 47,
+      "num2": 94
+    },
+    {
+      "id": 148,
+      "guard_id": 203,
+      "lv": 48,
+      "guard_exp": 21600,
+      "num1": 48,
+      "num2": 96
+    },
+    {
+      "id": 149,
+      "guard_id": 203,
+      "lv": 49,
+      "guard_exp": 22500,
+      "num1": 49,
+      "num2": 98
+    },
+    {
+      "id": 150,
+      "guard_id": 203,
+      "lv": 50,
+      "guard_exp": 23500,
+      "num1": 50,
+      "num2": 100
+    }
+  ]
+}

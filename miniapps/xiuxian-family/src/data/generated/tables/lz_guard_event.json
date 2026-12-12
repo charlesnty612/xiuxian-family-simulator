@@ -1,0 +1,567 @@
+{
+  "table": "lz_guard_event",
+  "sourceModule": "APK分析中间产物/modules/lz_guard_event.ts",
+  "conversionVersion": "1.0.0",
+  "fields": [
+    "id",
+    "type",
+    "last_age",
+    "last_realm",
+    "sof",
+    "title",
+    "event",
+    "emote"
+  ],
+  "rows": [
+    {
+      "id": 1,
+      "type": 1,
+      "last_age": 4,
+      "last_realm": 1,
+      "sof": 1,
+      "title": "参悟壁画",
+      "event": "xxx成功参悟一座残破古庙中的壁画，天资大幅增加。",
+      "emote": 308
+    },
+    {
+      "id": 2,
+      "type": 1,
+      "last_age": 4,
+      "last_realm": 11,
+      "sof": 1,
+      "title": "千年灵果",
+      "event": "xxx意外吞食了一颗千年灵果，天资大幅增加。",
+      "emote": 308
+    },
+    {
+      "id": 3,
+      "type": 1,
+      "last_age": 4,
+      "last_realm": 21,
+      "sof": 1,
+      "title": "仙人抚顶",
+      "event": "xxx意外得到仙人抚顶，天资大幅增加。",
+      "emote": 308
+    },
+    {
+      "id": 4,
+      "type": 1,
+      "last_age": 4,
+      "last_realm": 31,
+      "sof": 1,
+      "title": "参破棋局",
+      "event": "xxx意外参破一位强者摆下的的棋局，领悟到修真奥秘，天资大幅增加。",
+      "emote": 308
+    },
+    {
+      "id": 5,
+      "type": 1,
+      "last_age": 4,
+      "last_realm": 41,
+      "sof": 1,
+      "title": "拍卖会捡漏",
+      "event": "xxx参加拍卖会时，捡漏到一枚神秘灵丹，服用后天资大幅增加。",
+      "emote": 308
+    },
+    {
+      "id": 6,
+      "type": 1,
+      "last_age": 4,
+      "last_realm": 51,
+      "sof": 1,
+      "title": "陨石碎片",
+      "event": "xxx捡到一块陨石碎片，碎片中蕴含星辰之力，其吸收后，天资大幅增加。",
+      "emote": 308
+    },
+    {
+      "id": 7,
+      "type": 1,
+      "last_age": 4,
+      "last_realm": 61,
+      "sof": 1,
+      "title": "天地灵果",
+      "event": "xxx寻得一枚天地灵果，服下后灵气四溢，天资大幅增加。",
+      "emote": 308
+    },
+    {
+      "id": 8,
+      "type": 1,
+      "last_age": 4,
+      "last_realm": 71,
+      "sof": 1,
+      "title": "突破极限",
+      "event": "xxx在生死关头突破自我极限，领悟修真奥秘，天资因此大幅提升。",
+      "emote": 308
+    },
+    {
+      "id": 9,
+      "type": 1,
+      "last_age": 4,
+      "last_realm": 81,
+      "sof": 1,
+      "title": "传说灵丹",
+      "event": "xxx意外得到一枚品级不详的传说灵丹，吞服后，天资大幅增加。",
+      "emote": 308
+    },
+    {
+      "id": 10,
+      "type": 1,
+      "last_age": 4,
+      "last_realm": 1,
+      "sof": 2,
+      "title": "稀有灵草",
+      "event": "xxx意外发现一株稀有灵草，服用后，天资略有增加。",
+      "emote": 303
+    },
+    {
+      "id": 11,
+      "type": 1,
+      "last_age": 4,
+      "last_realm": 1,
+      "sof": 2,
+      "title": "和隐士闲聊",
+      "event": "在和一位隐士闲聊了几句后，xxx有所明悟，天资小幅增加。",
+      "emote": 303
+    },
+    {
+      "id": 12,
+      "type": 1,
+      "last_age": 4,
+      "last_realm": 11,
+      "sof": 2,
+      "title": "梦中指点",
+      "event": "xxx在梦中得到高人指点，醒来后依稀有些记忆，天资微增。",
+      "emote": 303
+    },
+    {
+      "id": 13,
+      "type": 1,
+      "last_age": 4,
+      "last_realm": 21,
+      "sof": 2,
+      "title": "残破陶罐",
+      "event": "xxx在坊市买到的一个残破陶罐，内中竟藏有一枚灵丹。而此灵丹，服用后，能略微增加天资。",
+      "emote": 303
+    },
+    {
+      "id": 14,
+      "type": 1,
+      "last_age": 4,
+      "last_realm": 31,
+      "sof": 2,
+      "title": "小兽报恩",
+      "event": "xxx救下一只小兽后，小兽为报恩，帮其找到一颗七彩果实，此七彩果实，吞服后，能略微增加天资。",
+      "emote": 303
+    },
+    {
+      "id": 15,
+      "type": 1,
+      "last_age": 4,
+      "last_realm": 41,
+      "sof": 2,
+      "title": "天雷击",
+      "event": "xxx被天雷击中后，获得修真感悟，天资略有增加。",
+      "emote": 303
+    },
+    {
+      "id": 16,
+      "type": 1,
+      "last_age": 4,
+      "last_realm": 51,
+      "sof": 2,
+      "title": "呼吸法",
+      "event": "xxx结识一位老者后，老者传授了一门简单的呼吸法，此呼吸法，练成后，天资略有增加。",
+      "emote": 303
+    },
+    {
+      "id": 17,
+      "type": 1,
+      "last_age": 4,
+      "last_realm": 61,
+      "sof": 2,
+      "title": "绿色灵液",
+      "event": "xxx意外得到一瓶绿色灵液，吞服后，天资略有增加。",
+      "emote": 303
+    },
+    {
+      "id": 18,
+      "type": 1,
+      "last_age": 4,
+      "last_realm": 71,
+      "sof": 2,
+      "title": "古老石碑",
+      "event": "xxx偶然触摸到一块蕴含修真感悟的古老石碑，天资略有增加。",
+      "emote": 303
+    },
+    {
+      "id": 19,
+      "type": 1,
+      "last_age": 4,
+      "last_realm": 81,
+      "sof": 2,
+      "title": "神秘光球",
+      "event": "xxx在秘境中找到一颗藏有上古强者记忆的神秘光球，炼化后，天资略有增加。",
+      "emote": 303
+    },
+    {
+      "id": 20,
+      "type": 2,
+      "last_age": 4,
+      "last_realm": 1,
+      "sof": 1,
+      "title": "炼化残魂",
+      "event": "xxx偶然抓到几只残魂，炼化后，修为有所增长。",
+      "emote": 308
+    },
+    {
+      "id": 21,
+      "type": 2,
+      "last_age": 4,
+      "last_realm": 11,
+      "sof": 1,
+      "title": "高人指点",
+      "event": "xxx得到一位高人指点，修为迅猛增长。",
+      "emote": 308
+    },
+    {
+      "id": 22,
+      "type": 2,
+      "last_age": 4,
+      "last_realm": 21,
+      "sof": 1,
+      "title": "生死边缘",
+      "event": "xxx经历一次生死边缘的战斗后，有所顿悟，修为猛增。",
+      "emote": 308
+    },
+    {
+      "id": 23,
+      "type": 2,
+      "last_age": 4,
+      "last_realm": 31,
+      "sof": 1,
+      "title": "古老阵法",
+      "event": "xxx在秘境中闯荡时，意外触动一座古老阵法的禁制，随即，阵法的残余力量为其洗髓伐骨，修为暴涨。",
+      "emote": 308
+    },
+    {
+      "id": 24,
+      "type": 2,
+      "last_age": 4,
+      "last_realm": 41,
+      "sof": 1,
+      "title": "禁地考验",
+      "event": "xxx通过一处禁地中的所有考验，获得珍贵的修炼资源，修为大增。",
+      "emote": 308
+    },
+    {
+      "id": 25,
+      "type": 2,
+      "last_age": 4,
+      "last_realm": 51,
+      "sof": 1,
+      "title": "星河神石",
+      "event": "xxx意外得到一枚蕴含无尽灵气的星河神石，炼化后，修为暴涨。",
+      "emote": 308
+    },
+    {
+      "id": 26,
+      "type": 2,
+      "last_age": 4,
+      "last_realm": 61,
+      "sof": 1,
+      "title": "仙人遗骸",
+      "event": "xxx在一座隐秘的山洞中，发现了几具仙人遗骸，炼化后修为增加。",
+      "emote": 308
+    },
+    {
+      "id": 27,
+      "type": 2,
+      "last_age": 4,
+      "last_realm": 71,
+      "sof": 1,
+      "title": "宗门遗址",
+      "event": "xxx发现一处上古宗门遗址，并领悟到独特的修炼法门，修为暴涨。",
+      "emote": 308
+    },
+    {
+      "id": 28,
+      "type": 2,
+      "last_age": 4,
+      "last_realm": 81,
+      "sof": 1,
+      "title": "上古传承",
+      "event": "xxx无意间，将一滴鲜血滴在一件废弃法器上，之后，竟得到上古传承，修为暴涨。",
+      "emote": 308
+    },
+    {
+      "id": 29,
+      "type": 2,
+      "last_age": 4,
+      "last_realm": 1,
+      "sof": 2,
+      "title": "破旧功法",
+      "event": "xxx在垃圾堆中捡到一本破旧功法，抱着怀疑的态度修炼后，修为竟有所增长。",
+      "emote": 303
+    },
+    {
+      "id": 30,
+      "type": 2,
+      "last_age": 4,
+      "last_realm": 11,
+      "sof": 2,
+      "title": "神秘果子",
+      "event": "xxx被困一座法阵中时，被一只灵猴投喂了几枚神秘果子，而这些神秘果子，服用后，能增加修为。",
+      "emote": 303
+    },
+    {
+      "id": 31,
+      "type": 2,
+      "last_age": 4,
+      "last_realm": 21,
+      "sof": 2,
+      "title": "残缺法门",
+      "event": "xxx在坊市中淘到一本残缺修炼法门，虽是残缺，但修炼后，修为亦有不错的增长。",
+      "emote": 303
+    },
+    {
+      "id": 32,
+      "type": 2,
+      "last_age": 4,
+      "last_realm": 31,
+      "sof": 2,
+      "title": "前人笔记",
+      "event": "xxx意外捡到一本前人的修炼笔记，从中悟到一些修炼心得，修为有所增长。",
+      "emote": 303
+    },
+    {
+      "id": 33,
+      "type": 2,
+      "last_age": 4,
+      "last_realm": 41,
+      "sof": 2,
+      "title": "古籍夹缝",
+      "event": "xxx翻阅古籍时，意外发现，有一页夹缝中，藏有未曾见过的修炼口诀，后进行修炼，修为有所增长。",
+      "emote": 303
+    },
+    {
+      "id": 34,
+      "type": 2,
+      "last_age": 4,
+      "last_realm": 51,
+      "sof": 2,
+      "title": "黑色符文",
+      "event": "xxx意外获得一枚黑色符文，炼化后，修为有所增长。",
+      "emote": 303
+    },
+    {
+      "id": 35,
+      "type": 2,
+      "last_age": 4,
+      "last_realm": 61,
+      "sof": 2,
+      "title": "仙灵花海",
+      "event": "xxx误入一片仙灵花海，体内真元得到升华，修为有所增长。",
+      "emote": 303
+    },
+    {
+      "id": 36,
+      "type": 2,
+      "last_age": 4,
+      "last_realm": 71,
+      "sof": 2,
+      "title": "冰封洞窟",
+      "event": "xxx掉进一处被冰封的洞窟，发现一些珍贵的修炼资源，吸收后，修为有所增长。",
+      "emote": 303
+    },
+    {
+      "id": 37,
+      "type": 2,
+      "last_age": 4,
+      "last_realm": 81,
+      "sof": 2,
+      "title": "逸散能量",
+      "event": "xxx意外发现一处空间裂缝，之后，吸收从裂缝中逸散出来的能量，修为有所增长。",
+      "emote": 303
+    },
+    {
+      "id": 38,
+      "type": 3,
+      "last_age": 4,
+      "last_realm": 1,
+      "sof": 1,
+      "title": "灵泉",
+      "event": "xxx意外发现一座灵气浓郁的灵泉，连续多日沐浴后，实力大有长进。",
+      "emote": 308
+    },
+    {
+      "id": 39,
+      "type": 3,
+      "last_age": 4,
+      "last_realm": 11,
+      "sof": 1,
+      "title": "修炼名额",
+      "event": "xxx意外得到修炼名额——可在某座瀑布下方，承受巨大落差水流冲击，快速提升实力。",
+      "emote": 308
+    },
+    {
+      "id": 40,
+      "type": 3,
+      "last_age": 4,
+      "last_realm": 21,
+      "sof": 1,
+      "title": "残留灵力",
+      "event": "xxx在坊市中淘到一块灵玉，此灵玉中，蕴含上古修士残留灵力，经炼化后，xxx实力大增。",
+      "emote": 308
+    },
+    {
+      "id": 41,
+      "type": 3,
+      "last_age": 4,
+      "last_realm": 31,
+      "sof": 1,
+      "title": "神秘莲子",
+      "event": "xxx误入一片沼泽地，却意外发现一颗神秘莲子，服用后，实力大幅精进。",
+      "emote": 308
+    },
+    {
+      "id": 42,
+      "type": 3,
+      "last_age": 4,
+      "last_realm": 41,
+      "sof": 1,
+      "title": "神兽精血",
+      "event": "xxx意外获得一滴上古神兽的精血，炼化后，实力飙升。",
+      "emote": 308
+    },
+    {
+      "id": 43,
+      "type": 3,
+      "last_age": 4,
+      "last_realm": 51,
+      "sof": 1,
+      "title": "古老玉佩",
+      "event": "xxx从一名赌徒手中赢来一枚古老玉佩，此玉佩中蕴含强大能量，xxx炼化后，实力大幅增加。",
+      "emote": 308
+    },
+    {
+      "id": 44,
+      "type": 3,
+      "last_age": 4,
+      "last_realm": 61,
+      "sof": 1,
+      "title": "幻境大战",
+      "event": "xxx被意外卷入某个上古战场的幻境之中，而后，因在幻境中历经几番生死大战，实力暴涨。",
+      "emote": 308
+    },
+    {
+      "id": 45,
+      "type": 3,
+      "last_age": 4,
+      "last_realm": 71,
+      "sof": 1,
+      "title": "古老灵珠",
+      "event": "xxx意外触摸到一颗古老灵珠，而后，那古老灵珠竟融入其体内，使其实力大增。",
+      "emote": 308
+    },
+    {
+      "id": 46,
+      "type": 3,
+      "last_age": 4,
+      "last_realm": 81,
+      "sof": 1,
+      "title": "神秘空间",
+      "event": "xxx误入一处神秘空间，因此空间内，时间流速与外界不同，xxx修炼一番后，实力大增。",
+      "emote": 308
+    },
+    {
+      "id": 47,
+      "type": 3,
+      "last_age": 4,
+      "last_realm": 1,
+      "sof": 2,
+      "title": "观摩阵纹",
+      "event": "xxx观摩一座上古阵法的阵纹后，有所感悟，实力增加。",
+      "emote": 303
+    },
+    {
+      "id": 48,
+      "type": 3,
+      "last_age": 4,
+      "last_realm": 11,
+      "sof": 2,
+      "title": "异象能量",
+      "event": "有绝世天骄突破境界时引发天地异象，xxx有幸吸收到一些残留的异象能量，实力有所增加。",
+      "emote": 303
+    },
+    {
+      "id": 49,
+      "type": 3,
+      "last_age": 4,
+      "last_realm": 21,
+      "sof": 2,
+      "title": "炼化玉符",
+      "event": "xxx从一位陨落的强者身上得到一枚玉符，此玉符中，储存有特别的能量，xxx炼化后，实力有所增加。",
+      "emote": 303
+    },
+    {
+      "id": 50,
+      "type": 3,
+      "last_age": 4,
+      "last_realm": 31,
+      "sof": 2,
+      "title": "失忆老者",
+      "event": "xxx结识一位失去记忆的老者，在老者的指导下，实力有所进步。",
+      "emote": 303
+    },
+    {
+      "id": 51,
+      "type": 3,
+      "last_age": 4,
+      "last_realm": 41,
+      "sof": 2,
+      "title": "品尝灵酒",
+      "event": "xxx拜访某个顶尖家族时，有幸品尝到一杯灵酒，实力有所增加。",
+      "emote": 303
+    },
+    {
+      "id": 52,
+      "type": 3,
+      "last_age": 4,
+      "last_realm": 51,
+      "sof": 2,
+      "title": "烤食兽卵",
+      "event": "xxx意外得到一枚蕴含神兽血脉的兽卵，后烤食，实力有所增加。",
+      "emote": 303
+    },
+    {
+      "id": 53,
+      "type": 3,
+      "last_age": 4,
+      "last_realm": 61,
+      "sof": 2,
+      "title": "古修洞府",
+      "event": "xxx意外跌入一座古修洞府之中，而后发现一些蓝色灵乳，服用后，实力有所进步。",
+      "emote": 303
+    },
+    {
+      "id": 54,
+      "type": 3,
+      "last_age": 4,
+      "last_realm": 71,
+      "sof": 2,
+      "title": "异界修士",
+      "event": "xxx遇到一位来自异界的修士，与其切磋后，实力有所进步。",
+      "emote": 303
+    },
+    {
+      "id": 55,
+      "type": 3,
+      "last_age": 4,
+      "last_realm": 81,
+      "sof": 2,
+      "title": "废弃圣地",
+      "event": "xxx使用传送符时，被意外传送至一处废弃圣地，废弃圣地中残留一些修炼资源，xxx使用后，实力有所增长。",
+      "emote": 303
+    }
+  ]
+}

@@ -1,0 +1,227 @@
+{
+  "generatedAt": "2026-12-12T12:45:55.761Z",
+  "seed": 20261212,
+  "problems": [],
+  "notes": [
+    "PASS 开局:老祖落盘 :: 王玄德",
+    "PASS 开局:guideId=1000 :: guideId=1000",
+    "PASS 开局:字辈四代落盘 :: [\"承\",\"启\",\"云\",\"深\"]",
+    "PASS 开局:lz_generation 抽字辈可用 :: len=20",
+    "PASS 建族:老祖+配偶+三子共5人 :: count=5",
+    "PASS 产业:解锁并派人 :: unlock={\"ok\":true,\"cost\":[2,20]} assign={\"ok\":true} lock=[0,0,1,-1,-1,-1] add=5",
+    "PASS 仙峰:派人入峰 :: assign=ok cap=3",
+    "INFO 仙峰:首次升级 up=title-locked（title-locked 为评价阶门槛）",
+    "PASS 仙峰:达评价门槛后升级成功(lz_peak 行-id 进位) :: up2=ok",
+    "PASS 功法:装备首本可用功法 :: equip=ok gongId=1101 pool=40",
+    "PASS 事件:payload.onApply 已绑定会话结算器 :: type=10",
+    "PASS 事件:选项结算成功 :: type=10 opt=bath:1 text=王启正 药浴完成，天资 +11（区间 10~20）。",
+    "INFO 事件结算变化: 老祖行未变 | 结算后资源 gold=5001021 diamond=50055 tuiyan=5000 shenyuan=500（药浴类改目标成员天资，非老祖行）",
+    "PASS 事件:payload.onApply 已绑定会话结算器 :: type=10",
+    "PASS 事件:选项结算成功 :: type=10 opt=bath:1 text=王启正 药浴完成，天资 +13（区间 10~20）。",
+    "INFO 事件结算变化: 老祖行未变 | 结算后资源 gold=5001021 diamond=50050 tuiyan=5000 shenyuan=500（药浴类改目标成员天资，非老祖行）",
+    "PASS 事件:payload.onApply 已绑定会话结算器 :: type=10",
+    "PASS 事件:选项结算成功 :: type=10 opt=bath:1 text=王启正 药浴完成，天资 +18（区间 10~20）。",
+    "INFO 事件结算变化: 老祖行未变 | 结算后资源 gold=5001021 diamond=50045 tuiyan=5000 shenyuan=500（药浴类改目标成员天资，非老祖行）",
+    "PASS 图腾:奇物祭结算 :: gained=[3,30] expGain=2",
+    "PASS 评价:家族评价晋升 :: tit 5->6 result={\"upped\":true,\"gained\":[[2,60],[3,60]],\"awardText\":\"2|60|3|60\"}",
+    "PASS 库房:道具清单非空 :: kinds=2 first=4101x4",
+    "PASS 长跑:2880天零异常",
+    "PASS 事件链:真实事件包到达(经 GameSession.onDay 挂载) :: packets=26 types=9,10,24,27,23",
+    "PASS 事件:至少完成一次真实选项结算 :: count=3",
+    "PASS 图腾:冷却复位后可再祭 :: gained=[3,15] expGain=1",
+    "PASS 存档体检:无 NaN/Infinity/undefined 泄漏 :: clean",
+    "PASS 存档体检:四资源均为有限数 :: gold=5001218 diamond=50105 tuiyan=5105 shenyuan=500",
+    "PASS 存档体检:老祖天资/修为有限 :: tianz=73 exp=10368 jinjie=2 age=33",
+    "PASS configRuntime:22 张新表已登记 :: registered=50",
+    "INFO 产业行: 101x1,102x0,103x0,104x0,105x0,106x0,107x0",
+    "INFO 驻颜队列 zyArr: [1]（年龄满30入队后由主界面打开询问；长跑内老祖自 19-25 岁起，未必满 30，属覆盖边界）"
+  ],
+  "readings": {
+    "date": {
+      "year": 9,
+      "month": 1,
+      "day": 1
+    },
+    "members": 5,
+    "ancestor": {
+      "id": 1,
+      "name": "王玄德",
+      "age": 33,
+      "tianz": 73,
+      "exp": 10368,
+      "jinjie": 2,
+      "peak": 30302,
+      "stamp": 8
+    },
+    "resources": {
+      "gold": 5001218,
+      "diamond": 50105,
+      "tuiyan": 5105,
+      "shenyuan": 500,
+      "dazhenNum": 200
+    },
+    "events": {
+      "packets": 26,
+      "types": [
+        9,
+        10,
+        24,
+        27,
+        23
+      ],
+      "choiceSettled": [
+        {
+          "type": 10,
+          "picked": "bath:1",
+          "ok": true,
+          "text": "王启正 药浴完成，天资 +11（区间 10~20）。"
+        },
+        {
+          "type": 10,
+          "picked": "bath:1",
+          "ok": true,
+          "text": "王启正 药浴完成，天资 +13（区间 10~20）。"
+        },
+        {
+          "type": 10,
+          "picked": "bath:1",
+          "ok": true,
+          "text": "王启正 药浴完成，天资 +18（区间 10~20）。"
+        }
+      ]
+    },
+    "save": {
+      "totalBytes": 9557,
+      "keys": 43,
+      "storageEntries": 44,
+      "topKeys": [
+        [
+          "roleInfo1",
+          2077
+        ],
+        [
+          "gfInfo",
+          1471
+        ],
+        [
+          "roleInfo2",
+          1420
+        ],
+        [
+          "roleInfo3",
+          1196
+        ],
+        [
+          "config",
+          325
+        ],
+        [
+          "base",
+          279
+        ],
+        [
+          "sortType",
+          257
+        ],
+        [
+          "daiBelong",
+          176
+        ]
+      ]
+    },
+    "title": null,
+    "totem": {
+      "id": 201,
+      "lv": 1,
+      "exp": 3,
+      "qwTime": 30
+    },
+    "estateAssigned": [
+      {
+        "id": 101,
+        "lock": [
+          0,
+          0,
+          1,
+          -1,
+          -1,
+          -1
+        ],
+        "count": 1
+      },
+      {
+        "id": 102,
+        "lock": [
+          0,
+          0,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "count": 0
+      },
+      {
+        "id": 103,
+        "lock": [
+          0,
+          0,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "count": 0
+      },
+      {
+        "id": 104,
+        "lock": [
+          0,
+          0,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "count": 0
+      },
+      {
+        "id": 105,
+        "lock": [
+          0,
+          0,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "count": 0
+      },
+      {
+        "id": 106,
+        "lock": [
+          0,
+          0,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "count": 0
+      },
+      {
+        "id": 107,
+        "lock": [
+          0,
+          0,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "count": 0
+      }
+    ],
+    "configTables": 50
+  }
+}

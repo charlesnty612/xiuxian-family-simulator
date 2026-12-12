@@ -1,0 +1,124 @@
+{
+  "table": "lz_dongtian",
+  "sourceModule": "APK分析中间产物/modules/lz_dongtian.ts",
+  "conversionVersion": "1.0.0",
+  "fields": [
+    "id",
+    "name",
+    "grade",
+    "add",
+    "rate1",
+    "rate2",
+    "impetus"
+  ],
+  "rows": [
+    {
+      "id": 1,
+      "name": "一洞天",
+      "grade": 1,
+      "add": 10,
+      "rate1": 6501,
+      "rate2": 10000,
+      "impetus": 1
+    },
+    {
+      "id": 2,
+      "name": "二洞天",
+      "grade": 1,
+      "add": 15,
+      "rate1": 4001,
+      "rate2": 6500,
+      "impetus": 2
+    },
+    {
+      "id": 3,
+      "name": "三洞天",
+      "grade": 2,
+      "add": 20,
+      "rate1": 2501,
+      "rate2": 4000,
+      "impetus": 3
+    },
+    {
+      "id": 4,
+      "name": "四洞天",
+      "grade": 2,
+      "add": 30,
+      "rate1": 1501,
+      "rate2": 2500,
+      "impetus": 4
+    },
+    {
+      "id": 5,
+      "name": "五洞天",
+      "grade": 3,
+      "add": 40,
+      "rate1": 901,
+      "rate2": 1500,
+      "impetus": 5
+    },
+    {
+      "id": 6,
+      "name": "六洞天",
+      "grade": 3,
+      "add": 60,
+      "rate1": 601,
+      "rate2": 900,
+      "impetus": 6
+    },
+    {
+      "id": 7,
+      "name": "七洞天",
+      "grade": 4,
+      "add": 80,
+      "rate1": 401,
+      "rate2": 600,
+      "impetus": 7
+    },
+    {
+      "id": 8,
+      "name": "八洞天",
+      "grade": 4,
+      "add": 120,
+      "rate1": 281,
+      "rate2": 400,
+      "impetus": 8
+    },
+    {
+      "id": 9,
+      "name": "九洞天",
+      "grade": 5,
+      "add": 160,
+      "rate1": 181,
+      "rate2": 280,
+      "impetus": 9
+    },
+    {
+      "id": 10,
+      "name": "十洞天",
+      "grade": 5,
+      "add": 240,
+      "rate1": 101,
+      "rate2": 180,
+      "impetus": 10
+    },
+    {
+      "id": 11,
+      "name": "十一洞天",
+      "grade": 6,
+      "add": 320,
+      "rate1": 41,
+      "rate2": 100,
+      "impetus": 11
+    },
+    {
+      "id": 12,
+      "name": "十二洞天",
+      "grade": 6,
+      "add": 480,
+      "rate1": 1,
+      "rate2": 40,
+      "impetus": 12
+    }
+  ]
+}

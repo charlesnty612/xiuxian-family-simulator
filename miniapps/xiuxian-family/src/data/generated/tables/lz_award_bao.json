@@ -1,0 +1,895 @@
+{
+  "table": "lz_award_bao",
+  "sourceModule": "APK分析中间产物/modules/lz_award_bao.ts",
+  "conversionVersion": "1.0.0",
+  "fields": [
+    "id",
+    "lv",
+    "bao_step",
+    "bao_pin",
+    "rate1",
+    "rate2"
+  ],
+  "rows": [
+    {
+      "id": 1,
+      "lv": 1,
+      "bao_step": 1,
+      "bao_pin": 1,
+      "rate1": 1,
+      "rate2": 7500
+    },
+    {
+      "id": 2,
+      "lv": 1,
+      "bao_step": 1,
+      "bao_pin": 4,
+      "rate1": 7501,
+      "rate2": 10000
+    },
+    {
+      "id": 3,
+      "lv": 2,
+      "bao_step": 1,
+      "bao_pin": 1,
+      "rate1": 1,
+      "rate2": 7500
+    },
+    {
+      "id": 4,
+      "lv": 2,
+      "bao_step": 1,
+      "bao_pin": 4,
+      "rate1": 7501,
+      "rate2": 10000
+    },
+    {
+      "id": 5,
+      "lv": 3,
+      "bao_step": 1,
+      "bao_pin": 1,
+      "rate1": 1,
+      "rate2": 6000
+    },
+    {
+      "id": 6,
+      "lv": 3,
+      "bao_step": 1,
+      "bao_pin": 4,
+      "rate1": 6001,
+      "rate2": 8000
+    },
+    {
+      "id": 7,
+      "lv": 3,
+      "bao_step": 2,
+      "bao_pin": 1,
+      "rate1": 8001,
+      "rate2": 10000
+    },
+    {
+      "id": 8,
+      "lv": 4,
+      "bao_step": 1,
+      "bao_pin": 1,
+      "rate1": 1,
+      "rate2": 6000
+    },
+    {
+      "id": 9,
+      "lv": 4,
+      "bao_step": 1,
+      "bao_pin": 4,
+      "rate1": 6001,
+      "rate2": 8000
+    },
+    {
+      "id": 10,
+      "lv": 4,
+      "bao_step": 2,
+      "bao_pin": 1,
+      "rate1": 8001,
+      "rate2": 10000
+    },
+    {
+      "id": 11,
+      "lv": 5,
+      "bao_step": 1,
+      "bao_pin": 1,
+      "rate1": 1,
+      "rate2": 6000
+    },
+    {
+      "id": 12,
+      "lv": 5,
+      "bao_step": 1,
+      "bao_pin": 4,
+      "rate1": 6001,
+      "rate2": 8000
+    },
+    {
+      "id": 13,
+      "lv": 5,
+      "bao_step": 2,
+      "bao_pin": 1,
+      "rate1": 8001,
+      "rate2": 10000
+    },
+    {
+      "id": 14,
+      "lv": 6,
+      "bao_step": 1,
+      "bao_pin": 1,
+      "rate1": 1,
+      "rate2": 3750
+    },
+    {
+      "id": 15,
+      "lv": 6,
+      "bao_step": 1,
+      "bao_pin": 4,
+      "rate1": 3751,
+      "rate2": 7500
+    },
+    {
+      "id": 16,
+      "lv": 6,
+      "bao_step": 2,
+      "bao_pin": 1,
+      "rate1": 7501,
+      "rate2": 8750
+    },
+    {
+      "id": 17,
+      "lv": 6,
+      "bao_step": 2,
+      "bao_pin": 4,
+      "rate1": 8751,
+      "rate2": 10000
+    },
+    {
+      "id": 18,
+      "lv": 7,
+      "bao_step": 1,
+      "bao_pin": 1,
+      "rate1": 1,
+      "rate2": 3750
+    },
+    {
+      "id": 19,
+      "lv": 7,
+      "bao_step": 1,
+      "bao_pin": 4,
+      "rate1": 3751,
+      "rate2": 7500
+    },
+    {
+      "id": 20,
+      "lv": 7,
+      "bao_step": 2,
+      "bao_pin": 1,
+      "rate1": 7501,
+      "rate2": 8750
+    },
+    {
+      "id": 21,
+      "lv": 7,
+      "bao_step": 2,
+      "bao_pin": 4,
+      "rate1": 8751,
+      "rate2": 10000
+    },
+    {
+      "id": 22,
+      "lv": 8,
+      "bao_step": 1,
+      "bao_pin": 4,
+      "rate1": 1,
+      "rate2": 3750
+    },
+    {
+      "id": 23,
+      "lv": 8,
+      "bao_step": 2,
+      "bao_pin": 1,
+      "rate1": 3751,
+      "rate2": 7500
+    },
+    {
+      "id": 24,
+      "lv": 8,
+      "bao_step": 2,
+      "bao_pin": 4,
+      "rate1": 7501,
+      "rate2": 8750
+    },
+    {
+      "id": 25,
+      "lv": 8,
+      "bao_step": 3,
+      "bao_pin": 1,
+      "rate1": 8751,
+      "rate2": 10000
+    },
+    {
+      "id": 26,
+      "lv": 9,
+      "bao_step": 1,
+      "bao_pin": 4,
+      "rate1": 1,
+      "rate2": 3750
+    },
+    {
+      "id": 27,
+      "lv": 9,
+      "bao_step": 2,
+      "bao_pin": 1,
+      "rate1": 3751,
+      "rate2": 7500
+    },
+    {
+      "id": 28,
+      "lv": 9,
+      "bao_step": 2,
+      "bao_pin": 4,
+      "rate1": 7501,
+      "rate2": 8750
+    },
+    {
+      "id": 29,
+      "lv": 9,
+      "bao_step": 3,
+      "bao_pin": 1,
+      "rate1": 8751,
+      "rate2": 10000
+    },
+    {
+      "id": 30,
+      "lv": 10,
+      "bao_step": 1,
+      "bao_pin": 4,
+      "rate1": 1,
+      "rate2": 3750
+    },
+    {
+      "id": 31,
+      "lv": 10,
+      "bao_step": 2,
+      "bao_pin": 1,
+      "rate1": 3751,
+      "rate2": 7500
+    },
+    {
+      "id": 32,
+      "lv": 10,
+      "bao_step": 2,
+      "bao_pin": 4,
+      "rate1": 7501,
+      "rate2": 8750
+    },
+    {
+      "id": 33,
+      "lv": 10,
+      "bao_step": 3,
+      "bao_pin": 1,
+      "rate1": 8751,
+      "rate2": 10000
+    },
+    {
+      "id": 34,
+      "lv": 11,
+      "bao_step": 2,
+      "bao_pin": 1,
+      "rate1": 1,
+      "rate2": 3750
+    },
+    {
+      "id": 35,
+      "lv": 11,
+      "bao_step": 2,
+      "bao_pin": 4,
+      "rate1": 3751,
+      "rate2": 7500
+    },
+    {
+      "id": 36,
+      "lv": 11,
+      "bao_step": 3,
+      "bao_pin": 1,
+      "rate1": 7501,
+      "rate2": 8750
+    },
+    {
+      "id": 37,
+      "lv": 11,
+      "bao_step": 3,
+      "bao_pin": 4,
+      "rate1": 8751,
+      "rate2": 10000
+    },
+    {
+      "id": 38,
+      "lv": 12,
+      "bao_step": 2,
+      "bao_pin": 1,
+      "rate1": 1,
+      "rate2": 3750
+    },
+    {
+      "id": 39,
+      "lv": 12,
+      "bao_step": 2,
+      "bao_pin": 4,
+      "rate1": 3751,
+      "rate2": 7500
+    },
+    {
+      "id": 40,
+      "lv": 12,
+      "bao_step": 3,
+      "bao_pin": 1,
+      "rate1": 7501,
+      "rate2": 8750
+    },
+    {
+      "id": 41,
+      "lv": 12,
+      "bao_step": 3,
+      "bao_pin": 4,
+      "rate1": 8751,
+      "rate2": 10000
+    },
+    {
+      "id": 42,
+      "lv": 13,
+      "bao_step": 2,
+      "bao_pin": 4,
+      "rate1": 1,
+      "rate2": 4000
+    },
+    {
+      "id": 43,
+      "lv": 13,
+      "bao_step": 3,
+      "bao_pin": 1,
+      "rate1": 4001,
+      "rate2": 8000
+    },
+    {
+      "id": 44,
+      "lv": 13,
+      "bao_step": 3,
+      "bao_pin": 4,
+      "rate1": 8001,
+      "rate2": 9000
+    },
+    {
+      "id": 45,
+      "lv": 13,
+      "bao_step": 4,
+      "bao_pin": 1,
+      "rate1": 9001,
+      "rate2": 10000
+    },
+    {
+      "id": 46,
+      "lv": 14,
+      "bao_step": 2,
+      "bao_pin": 4,
+      "rate1": 1,
+      "rate2": 4000
+    },
+    {
+      "id": 47,
+      "lv": 14,
+      "bao_step": 3,
+      "bao_pin": 1,
+      "rate1": 4001,
+      "rate2": 8000
+    },
+    {
+      "id": 48,
+      "lv": 14,
+      "bao_step": 3,
+      "bao_pin": 4,
+      "rate1": 8001,
+      "rate2": 9000
+    },
+    {
+      "id": 49,
+      "lv": 14,
+      "bao_step": 4,
+      "bao_pin": 1,
+      "rate1": 9001,
+      "rate2": 10000
+    },
+    {
+      "id": 50,
+      "lv": 15,
+      "bao_step": 2,
+      "bao_pin": 4,
+      "rate1": 1,
+      "rate2": 4000
+    },
+    {
+      "id": 51,
+      "lv": 15,
+      "bao_step": 3,
+      "bao_pin": 1,
+      "rate1": 4001,
+      "rate2": 8000
+    },
+    {
+      "id": 52,
+      "lv": 15,
+      "bao_step": 3,
+      "bao_pin": 4,
+      "rate1": 8001,
+      "rate2": 9000
+    },
+    {
+      "id": 53,
+      "lv": 15,
+      "bao_step": 4,
+      "bao_pin": 1,
+      "rate1": 9001,
+      "rate2": 10000
+    },
+    {
+      "id": 54,
+      "lv": 16,
+      "bao_step": 3,
+      "bao_pin": 1,
+      "rate1": 1,
+      "rate2": 4000
+    },
+    {
+      "id": 55,
+      "lv": 16,
+      "bao_step": 3,
+      "bao_pin": 4,
+      "rate1": 4001,
+      "rate2": 8000
+    },
+    {
+      "id": 56,
+      "lv": 16,
+      "bao_step": 4,
+      "bao_pin": 1,
+      "rate1": 8001,
+      "rate2": 9000
+    },
+    {
+      "id": 57,
+      "lv": 16,
+      "bao_step": 4,
+      "bao_pin": 4,
+      "rate1": 9001,
+      "rate2": 10000
+    },
+    {
+      "id": 58,
+      "lv": 17,
+      "bao_step": 3,
+      "bao_pin": 1,
+      "rate1": 1,
+      "rate2": 4000
+    },
+    {
+      "id": 59,
+      "lv": 17,
+      "bao_step": 3,
+      "bao_pin": 4,
+      "rate1": 4001,
+      "rate2": 8000
+    },
+    {
+      "id": 60,
+      "lv": 17,
+      "bao_step": 4,
+      "bao_pin": 1,
+      "rate1": 8001,
+      "rate2": 9000
+    },
+    {
+      "id": 61,
+      "lv": 17,
+      "bao_step": 4,
+      "bao_pin": 4,
+      "rate1": 9001,
+      "rate2": 10000
+    },
+    {
+      "id": 62,
+      "lv": 18,
+      "bao_step": 3,
+      "bao_pin": 4,
+      "rate1": 1,
+      "rate2": 4000
+    },
+    {
+      "id": 63,
+      "lv": 18,
+      "bao_step": 4,
+      "bao_pin": 1,
+      "rate1": 4001,
+      "rate2": 8000
+    },
+    {
+      "id": 64,
+      "lv": 18,
+      "bao_step": 4,
+      "bao_pin": 4,
+      "rate1": 8001,
+      "rate2": 9000
+    },
+    {
+      "id": 65,
+      "lv": 18,
+      "bao_step": 5,
+      "bao_pin": 1,
+      "rate1": 9001,
+      "rate2": 10000
+    },
+    {
+      "id": 66,
+      "lv": 19,
+      "bao_step": 3,
+      "bao_pin": 4,
+      "rate1": 1,
+      "rate2": 4200
+    },
+    {
+      "id": 67,
+      "lv": 19,
+      "bao_step": 4,
+      "bao_pin": 1,
+      "rate1": 4201,
+      "rate2": 8400
+    },
+    {
+      "id": 68,
+      "lv": 19,
+      "bao_step": 4,
+      "bao_pin": 4,
+      "rate1": 8401,
+      "rate2": 9200
+    },
+    {
+      "id": 69,
+      "lv": 19,
+      "bao_step": 5,
+      "bao_pin": 1,
+      "rate1": 9201,
+      "rate2": 10000
+    },
+    {
+      "id": 70,
+      "lv": 20,
+      "bao_step": 3,
+      "bao_pin": 4,
+      "rate1": 1,
+      "rate2": 4200
+    },
+    {
+      "id": 71,
+      "lv": 20,
+      "bao_step": 4,
+      "bao_pin": 1,
+      "rate1": 4201,
+      "rate2": 8400
+    },
+    {
+      "id": 72,
+      "lv": 20,
+      "bao_step": 4,
+      "bao_pin": 4,
+      "rate1": 8401,
+      "rate2": 9200
+    },
+    {
+      "id": 73,
+      "lv": 20,
+      "bao_step": 5,
+      "bao_pin": 1,
+      "rate1": 9201,
+      "rate2": 10000
+    },
+    {
+      "id": 74,
+      "lv": 21,
+      "bao_step": 4,
+      "bao_pin": 1,
+      "rate1": 1,
+      "rate2": 4200
+    },
+    {
+      "id": 75,
+      "lv": 21,
+      "bao_step": 4,
+      "bao_pin": 4,
+      "rate1": 4201,
+      "rate2": 8400
+    },
+    {
+      "id": 76,
+      "lv": 21,
+      "bao_step": 5,
+      "bao_pin": 1,
+      "rate1": 8401,
+      "rate2": 9200
+    },
+    {
+      "id": 77,
+      "lv": 21,
+      "bao_step": 5,
+      "bao_pin": 4,
+      "rate1": 9201,
+      "rate2": 10000
+    },
+    {
+      "id": 78,
+      "lv": 22,
+      "bao_step": 4,
+      "bao_pin": 1,
+      "rate1": 1,
+      "rate2": 4200
+    },
+    {
+      "id": 79,
+      "lv": 22,
+      "bao_step": 4,
+      "bao_pin": 4,
+      "rate1": 4201,
+      "rate2": 8400
+    },
+    {
+      "id": 80,
+      "lv": 22,
+      "bao_step": 5,
+      "bao_pin": 1,
+      "rate1": 8401,
+      "rate2": 9200
+    },
+    {
+      "id": 81,
+      "lv": 22,
+      "bao_step": 5,
+      "bao_pin": 4,
+      "rate1": 9201,
+      "rate2": 10000
+    },
+    {
+      "id": 82,
+      "lv": 23,
+      "bao_step": 4,
+      "bao_pin": 4,
+      "rate1": 1,
+      "rate2": 4200
+    },
+    {
+      "id": 83,
+      "lv": 23,
+      "bao_step": 5,
+      "bao_pin": 1,
+      "rate1": 4201,
+      "rate2": 8400
+    },
+    {
+      "id": 84,
+      "lv": 23,
+      "bao_step": 5,
+      "bao_pin": 4,
+      "rate1": 8401,
+      "rate2": 9200
+    },
+    {
+      "id": 85,
+      "lv": 23,
+      "bao_step": 6,
+      "bao_pin": 1,
+      "rate1": 9201,
+      "rate2": 10000
+    },
+    {
+      "id": 86,
+      "lv": 24,
+      "bao_step": 4,
+      "bao_pin": 4,
+      "rate1": 1,
+      "rate2": 4200
+    },
+    {
+      "id": 87,
+      "lv": 24,
+      "bao_step": 5,
+      "bao_pin": 1,
+      "rate1": 4201,
+      "rate2": 8400
+    },
+    {
+      "id": 88,
+      "lv": 24,
+      "bao_step": 5,
+      "bao_pin": 4,
+      "rate1": 8401,
+      "rate2": 9200
+    },
+    {
+      "id": 89,
+      "lv": 24,
+      "bao_step": 6,
+      "bao_pin": 1,
+      "rate1": 9201,
+      "rate2": 10000
+    },
+    {
+      "id": 90,
+      "lv": 25,
+      "bao_step": 4,
+      "bao_pin": 4,
+      "rate1": 1,
+      "rate2": 4500
+    },
+    {
+      "id": 91,
+      "lv": 25,
+      "bao_step": 5,
+      "bao_pin": 1,
+      "rate1": 4501,
+      "rate2": 9000
+    },
+    {
+      "id": 92,
+      "lv": 25,
+      "bao_step": 5,
+      "bao_pin": 4,
+      "rate1": 9001,
+      "rate2": 9500
+    },
+    {
+      "id": 93,
+      "lv": 25,
+      "bao_step": 6,
+      "bao_pin": 1,
+      "rate1": 9501,
+      "rate2": 10000
+    },
+    {
+      "id": 94,
+      "lv": 26,
+      "bao_step": 5,
+      "bao_pin": 1,
+      "rate1": 1,
+      "rate2": 4500
+    },
+    {
+      "id": 95,
+      "lv": 26,
+      "bao_step": 5,
+      "bao_pin": 4,
+      "rate1": 4501,
+      "rate2": 9000
+    },
+    {
+      "id": 96,
+      "lv": 26,
+      "bao_step": 6,
+      "bao_pin": 1,
+      "rate1": 9001,
+      "rate2": 9500
+    },
+    {
+      "id": 97,
+      "lv": 26,
+      "bao_step": 6,
+      "bao_pin": 4,
+      "rate1": 9501,
+      "rate2": 10000
+    },
+    {
+      "id": 98,
+      "lv": 27,
+      "bao_step": 5,
+      "bao_pin": 1,
+      "rate1": 1,
+      "rate2": 4500
+    },
+    {
+      "id": 99,
+      "lv": 27,
+      "bao_step": 5,
+      "bao_pin": 4,
+      "rate1": 4501,
+      "rate2": 9000
+    },
+    {
+      "id": 100,
+      "lv": 27,
+      "bao_step": 6,
+      "bao_pin": 1,
+      "rate1": 9001,
+      "rate2": 9500
+    },
+    {
+      "id": 101,
+      "lv": 27,
+      "bao_step": 6,
+      "bao_pin": 4,
+      "rate1": 9501,
+      "rate2": 10000
+    },
+    {
+      "id": 102,
+      "lv": 28,
+      "bao_step": 5,
+      "bao_pin": 4,
+      "rate1": 1,
+      "rate2": 4500
+    },
+    {
+      "id": 103,
+      "lv": 28,
+      "bao_step": 6,
+      "bao_pin": 1,
+      "rate1": 4501,
+      "rate2": 9000
+    },
+    {
+      "id": 104,
+      "lv": 28,
+      "bao_step": 6,
+      "bao_pin": 4,
+      "rate1": 9001,
+      "rate2": 10000
+    },
+    {
+      "id": 105,
+      "lv": 29,
+      "bao_step": 5,
+      "bao_pin": 4,
+      "rate1": 1,
+      "rate2": 4500
+    },
+    {
+      "id": 106,
+      "lv": 29,
+      "bao_step": 6,
+      "bao_pin": 1,
+      "rate1": 4501,
+      "rate2": 9000
+    },
+    {
+      "id": 107,
+      "lv": 29,
+      "bao_step": 6,
+      "bao_pin": 4,
+      "rate1": 9001,
+      "rate2": 10000
+    },
+    {
+      "id": 108,
+      "lv": 30,
+      "bao_step": 5,
+      "bao_pin": 4,
+      "rate1": 1,
+      "rate2": 4500
+    },
+    {
+      "id": 109,
+      "lv": 30,
+      "bao_step": 6,
+      "bao_pin": 1,
+      "rate1": 4501,
+      "rate2": 9000
+    },
+    {
+      "id": 110,
+      "lv": 30,
+      "bao_step": 6,
+      "bao_pin": 4,
+      "rate1": 9001,
+      "rate2": 10000
+    }
+  ]
+}

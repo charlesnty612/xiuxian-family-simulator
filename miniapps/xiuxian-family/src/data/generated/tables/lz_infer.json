@@ -1,0 +1,84 @@
+{
+  "table": "lz_infer",
+  "sourceModule": "APK分析中间产物/modules/lz_infer.ts",
+  "conversionVersion": "1.0.0",
+  "fields": [
+    "id",
+    "name",
+    "img",
+    "rate1",
+    "rate2",
+    "value",
+    "value1",
+    "value2",
+    "emote_id"
+  ],
+  "rows": [
+    {
+      "id": 200001,
+      "name": "凶",
+      "img": "200001aa",
+      "rate1": 1,
+      "rate2": 1000,
+      "value": -1,
+      "value1": -2,
+      "value2": -1,
+      "emote_id": 304
+    },
+    {
+      "id": 200002,
+      "name": "平",
+      "img": "200002aa",
+      "rate1": 1001,
+      "rate2": 3000,
+      "value": 2,
+      "value1": 2,
+      "value2": 4,
+      "emote_id": 307
+    },
+    {
+      "id": 200003,
+      "name": "小吉",
+      "img": "200003aa",
+      "rate1": 3001,
+      "rate2": 6000,
+      "value": 3,
+      "value1": 4,
+      "value2": 8,
+      "emote_id": 307
+    },
+    {
+      "id": 200004,
+      "name": "中吉",
+      "img": "200004aa",
+      "rate1": 6001,
+      "rate2": 11000,
+      "value": 6,
+      "value1": 6,
+      "value2": 12,
+      "emote_id": 301
+    },
+    {
+      "id": 200005,
+      "name": "大吉",
+      "img": "200005aa",
+      "rate1": 11001,
+      "rate2": 19000,
+      "value": 10,
+      "value1": 8,
+      "value2": 16,
+      "emote_id": 303
+    },
+    {
+      "id": 200006,
+      "name": "超吉",
+      "img": "200006aa",
+      "rate1": 19001,
+      "rate2": 29000,
+      "value": 20,
+      "value1": 10,
+      "value2": 20,
+      "emote_id": 308
+    }
+  ]
+}

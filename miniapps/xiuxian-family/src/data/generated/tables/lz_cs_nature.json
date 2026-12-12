@@ -1,0 +1,259 @@
+{
+  "table": "lz_cs_nature",
+  "sourceModule": "APK分析中间产物/modules/lz_cs_nature.ts",
+  "conversionVersion": "1.0.0",
+  "fields": [
+    "id",
+    "target",
+    "hd_relation",
+    "later_sex",
+    "type",
+    "value1",
+    "value2"
+  ],
+  "rows": [
+    {
+      "id": 1,
+      "target": 1,
+      "hd_relation": 0,
+      "later_sex": 0,
+      "type": 1,
+      "value1": 40,
+      "value2": 70
+    },
+    {
+      "id": 2,
+      "target": 1,
+      "hd_relation": 0,
+      "later_sex": 0,
+      "type": 2,
+      "value1": 60,
+      "value2": 75
+    },
+    {
+      "id": 3,
+      "target": 1,
+      "hd_relation": 0,
+      "later_sex": 0,
+      "type": 3,
+      "value1": 30,
+      "value2": 80
+    },
+    {
+      "id": 4,
+      "target": 1,
+      "hd_relation": 0,
+      "later_sex": 0,
+      "type": 4,
+      "value1": 45,
+      "value2": 65
+    },
+    {
+      "id": 5,
+      "target": 1,
+      "hd_relation": 0,
+      "later_sex": 0,
+      "type": 5,
+      "value1": 40,
+      "value2": 70
+    },
+    {
+      "id": 6,
+      "target": 1,
+      "hd_relation": 0,
+      "later_sex": 0,
+      "type": 6,
+      "value1": 32,
+      "value2": 38
+    },
+    {
+      "id": 7,
+      "target": 1,
+      "hd_relation": 0,
+      "later_sex": 0,
+      "type": 7,
+      "value1": 2,
+      "value2": 4
+    },
+    {
+      "id": 8,
+      "target": 1,
+      "hd_relation": 0,
+      "later_sex": 0,
+      "type": 8,
+      "value1": 1,
+      "value2": 3
+    },
+    {
+      "id": 9,
+      "target": 1,
+      "hd_relation": 0,
+      "later_sex": 0,
+      "type": 9,
+      "value1": 1100,
+      "value2": 2000
+    },
+    {
+      "id": 10,
+      "target": 2,
+      "hd_relation": 0,
+      "later_sex": 0,
+      "type": 1,
+      "value1": 40,
+      "value2": 70
+    },
+    {
+      "id": 11,
+      "target": 2,
+      "hd_relation": 0,
+      "later_sex": 0,
+      "type": 2,
+      "value1": 60,
+      "value2": 75
+    },
+    {
+      "id": 12,
+      "target": 2,
+      "hd_relation": 0,
+      "later_sex": 0,
+      "type": 3,
+      "value1": 30,
+      "value2": 80
+    },
+    {
+      "id": 13,
+      "target": 2,
+      "hd_relation": 0,
+      "later_sex": 0,
+      "type": 4,
+      "value1": 45,
+      "value2": 65
+    },
+    {
+      "id": 14,
+      "target": 2,
+      "hd_relation": 0,
+      "later_sex": 0,
+      "type": 5,
+      "value1": 40,
+      "value2": 70
+    },
+    {
+      "id": 15,
+      "target": 2,
+      "hd_relation": 0,
+      "later_sex": 0,
+      "type": 6,
+      "value1": 32,
+      "value2": 38
+    },
+    {
+      "id": 16,
+      "target": 3,
+      "hd_relation": 1001,
+      "later_sex": 1,
+      "type": 1,
+      "value1": 30,
+      "value2": 70
+    },
+    {
+      "id": 17,
+      "target": 3,
+      "hd_relation": 1001,
+      "later_sex": 1,
+      "type": 2,
+      "value1": 60,
+      "value2": 65
+    },
+    {
+      "id": 18,
+      "target": 3,
+      "hd_relation": 1001,
+      "later_sex": 1,
+      "type": 3,
+      "value1": 25,
+      "value2": 75
+    },
+    {
+      "id": 19,
+      "target": 3,
+      "hd_relation": 1001,
+      "later_sex": 1,
+      "type": 4,
+      "value1": 30,
+      "value2": 70
+    },
+    {
+      "id": 20,
+      "target": 3,
+      "hd_relation": 1001,
+      "later_sex": 1,
+      "type": 5,
+      "value1": 20,
+      "value2": 80
+    },
+    {
+      "id": 21,
+      "target": 3,
+      "hd_relation": 1001,
+      "later_sex": 1,
+      "type": 6,
+      "value1": 12,
+      "value2": 13
+    },
+    {
+      "id": 22,
+      "target": 4,
+      "hd_relation": 1002,
+      "later_sex": 2,
+      "type": 1,
+      "value1": 30,
+      "value2": 60
+    },
+    {
+      "id": 23,
+      "target": 4,
+      "hd_relation": 1002,
+      "later_sex": 2,
+      "type": 2,
+      "value1": 45,
+      "value2": 70
+    },
+    {
+      "id": 24,
+      "target": 4,
+      "hd_relation": 1002,
+      "later_sex": 2,
+      "type": 3,
+      "value1": 25,
+      "value2": 65
+    },
+    {
+      "id": 25,
+      "target": 4,
+      "hd_relation": 1002,
+      "later_sex": 2,
+      "type": 4,
+      "value1": 30,
+      "value2": 60
+    },
+    {
+      "id": 26,
+      "target": 4,
+      "hd_relation": 1002,
+      "later_sex": 2,
+      "type": 5,
+      "value1": 15,
+      "value2": 75
+    },
+    {
+      "id": 27,
+      "target": 4,
+      "hd_relation": 1002,
+      "later_sex": 2,
+      "type": 6,
+      "value1": 9,
+      "value2": 10
+    }
+  ]
+}

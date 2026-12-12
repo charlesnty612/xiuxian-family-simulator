@@ -1,0 +1,152 @@
+{
+  "schema_version": 1,
+  "suite": "cultivation",
+  "description": "月修为全加成、升境扣费、满级停修、天资档查档、子线门槛、灵纹钳制",
+  "source_report": "APK功能与实现分析.md",
+  "cases": [
+    {
+      "id": "CULT-001",
+      "domain": "cultivation",
+      "title": "月修为全加成公式 floor(基础*(1+加成率))",
+      "given": "flair exp33(id33), gongfaAdd.exp12; 加成百分比 peak30101lv1=100 body(id2)=20 stamp0 liandan.xlAdd20 gas(id1)=10 gather0 dougie0 danX0 danW0 danG0 dongtian0 vein(id2)=10 lingwen(id2)=4 wbch(k1).expadd10",
+      "when": "changeRoleExpGet()",
+      "expect": "{基础45, 加成率1.74, expDay=floor(45*2.74)=123}",
+      "not_expect": "逐项先floor或漏项均为错; 缺行按0",
+      "evidence": {
+        "module": "XXSJUnclelFun.ts (XXSJDog)",
+        "function": "changeRoleExpGet",
+        "report_section": "7.2",
+        "evidence_grade": "证实",
+        "note": "原文逐项 add/100 累加一次floor; lz_peak30101 add100; lz_wbch k1 expadd10; 【2026-12-12更正】原基线 body10/vein200 在生成表无对应行(body add仅0/20/40等, vein无200), 已改用真实行 body id2=20、vein id2=10, 率1.74可达, 见 CORRECTIONS-2026-12-12.md"
+      }
+    },
+    {
+      "id": "CULT-002",
+      "domain": "cultivation",
+      "title": "零加成基线与floor截断",
+      "given": "gongfaAdd.exp0, flair exp1, 全加成0",
+      "when": "changeRoleExpGet()",
+      "expect": "{expDay=1}",
+      "not_expect": "不得四舍五入; flair以表行为准不用公式推算",
+      "evidence": {
+        "module": "XXSJUnclelFun.ts (XXSJDog)",
+        "function": "changeRoleExpGet + findlz_flairBytianzi",
+        "report_section": "7.2",
+        "evidence_grade": "证实",
+        "note": "lz_flair k1 flair1=0 flair2=5 exp=1"
+      }
+    },
+    {
+      "id": "CULT-003",
+      "domain": "cultivation",
+      "title": "天资档闭区间边界查档",
+      "given": "tianz=60 与61与5",
+      "when": "findlz_flairBytianzi()",
+      "expect": "{60->k12(flair1=51,flair2=60,exp12), 61->k13 exp13, 5->k1 exp1}",
+      "not_expect": "按flair2误判为错; 取flair1<=tianz最大档",
+      "evidence": {
+        "module": "lz_flair.ts",
+        "function": "k12/k13/k1 行 + findlz_flairBytianzi",
+        "report_section": "7.2",
+        "evidence_grade": "证实",
+        "note": "k12已核原文"
+      }
+    },
+    {
+      "id": "CULT-004",
+      "domain": "cultivation",
+      "title": "升境扣修为循环连升与试算无副作用",
+      "given": "jinjie1 exp2000; k2 exp1440 use2, k3 exp10800",
+      "when": "upJingjie(真实) 与 upJingjie(false副本试算)",
+      "expect": "{真实: jinjie2 exp560 lsUse2 四维基线增量+100 jjInfo去重含id sp1一次; 试算: 返回同结构但真档不变}",
+      "not_expect": "exp1439不升; 连升不得只升一级停; 试算传o.exp+=n副本",
+      "evidence": {
+        "module": "XXSJUnclelFun.ts (XXSJDog)",
+        "function": "upJingjie",
+        "report_section": "7.2",
+        "evidence_grade": "证实",
+        "note": "k2已核原文 use2 exp1440 四维200"
+      }
+    },
+    {
+      "id": "CULT-005",
+      "domain": "cultivation",
+      "title": "满级88停修口径: 升至88不置isXl=-1(values含k0共89行)",
+      "given": "jinjie87 exp足升88(k88 exp563400000 use825)",
+      "when": "upJingjie()",
+      "expect": "{jinjie88, isXl保持原值不置-1, 再次upJingjie upNum=0不升89级}",
+      "not_expect": "不得升89; 不得误置isXl=-1(a.id==values.length=89时88≠89永假, 无下一行循环退出)",
+      "evidence": {
+        "module": "XXSJUnclelFun.ts (XXSJDog)",
+        "function": "upJingjie",
+        "report_section": "7.2",
+        "evidence_grade": "证实",
+        "note": "【2026-12-12更正】lz_realm含k0-k88共89行(values含k0), upJingjie判定a.id==values.length于88永假故不置isXl=-1; 见 CORRECTIONS-2026-12-12.md"
+      }
+    },
+    {
+      "id": "CULT-006",
+      "domain": "cultivation",
+      "title": "月耗lsUse取当前境界use",
+      "given": "jinjie5(k5 use11)/jinjie1/jinjie2",
+      "when": "lingshiCostRole()",
+      "expect": "{5->11, 1->1, 2->2}",
+      "not_expect": "不得用下一境use",
+      "evidence": {
+        "module": "XXSJUnclelFun.ts (XXSJDog)",
+        "function": "lingshiCostRole",
+        "report_section": "7.2",
+        "evidence_grade": "证实",
+        "note": "k5 use11已核"
+      }
+    },
+    {
+      "id": "CULT-007",
+      "domain": "cultivation",
+      "title": "addExp发修 floor后加定额且jinjie>0守卫",
+      "given": "expDay204倍率1定额0; 另一人jinjie0",
+      "when": "addExp(id,1,true,1,0)",
+      "expect": "{在修+204返回204, 未入品返回0}",
+      "not_expect": "倍率先乘floor再加定额(天降见RES-003)",
+      "evidence": {
+        "module": "XXSJUnclelFun.ts (XXSJDog)",
+        "function": "addExp",
+        "report_section": "7.1, 7.2",
+        "evidence_grade": "证实",
+        "note": "原文 floor(expDay*o*e)+i 且 jinjie>0"
+      }
+    },
+    {
+      "id": "CULT-008",
+      "domain": "cultivation",
+      "title": "子线自动授予五门槛与必得档",
+      "given": "jinjie逐档11/12/16/17/22/23/27/28/33/34/38/39/44/45/49/50/55/56/60/61 固定随机源",
+      "when": "checkRoleXian()",
+      "expect": "{化气>=12掷50% >=17必得; 凝元>=23 >=28必得均匀; 道基>=34 >=39必得; 结丹>=45一次50% >=50必得三子项; 洞天>=56 >=61必得均匀}",
+      "not_expect": "门槛前不得授予; 无随机源只断言门槛不断言具体抽取项",
+      "evidence": {
+        "module": "XXSJUnclelFun.ts (XXSJDog)",
+        "function": "checkRoleXian",
+        "report_section": "7.6",
+        "evidence_grade": "证实",
+        "note": "原文五组门槛已核切片"
+      }
+    },
+    {
+      "id": "CULT-009",
+      "domain": "cultivation",
+      "title": "灵纹超表钳末行",
+      "given": "lwid=9999超表; lwid=0者",
+      "when": "changeRoleExpGet()",
+      "expect": "{超表者加成+=末行add/100, lwid0者该项0}",
+      "not_expect": "不得查表抛错; 钳制守卫 lwid>0",
+      "evidence": {
+        "module": "XXSJUnclelFun.ts (XXSJDog)",
+        "function": "changeRoleExpGet 灵纹分支",
+        "report_section": "7.2, 7.6",
+        "evidence_grade": "证实",
+        "note": "原文 _:a+=_.add/100 : lwid>0&&末行"
+      }
+    }
+  ]
+}

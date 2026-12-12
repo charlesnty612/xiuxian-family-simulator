@@ -1,0 +1,49 @@
+{
+  "table": "lz_dati",
+  "sourceModule": "APK分析中间产物/modules/lz_dati.ts",
+  "conversionVersion": "1.0.0",
+  "fields": [
+    "id",
+    "problem",
+    "respond1",
+    "respond2",
+    "right"
+  ],
+  "rows": [
+    {
+      "id": 1,
+      "problem": "在游戏中，如何繁衍后代？",
+      "respond1": "路边捡",
+      "respond2": "灵胎孕育",
+      "right": 2
+    },
+    {
+      "id": 2,
+      "problem": "在游戏中，如何提高境界？",
+      "respond1": "增加攻击",
+      "respond2": "增加修为",
+      "right": 2
+    },
+    {
+      "id": 3,
+      "problem": "在游戏中，如何获得功法？",
+      "respond1": "提升图腾等级",
+      "respond2": "抢夺",
+      "right": 1
+    },
+    {
+      "id": 4,
+      "problem": "在游戏中，如何提升家族成员属性？",
+      "respond1": "修炼功法",
+      "respond2": "提升家族评价",
+      "right": 1
+    },
+    {
+      "id": 5,
+      "problem": "在游戏中，是否存在神兵？",
+      "respond1": "存在",
+      "respond2": "不存在",
+      "right": 1
+    }
+  ]
+}

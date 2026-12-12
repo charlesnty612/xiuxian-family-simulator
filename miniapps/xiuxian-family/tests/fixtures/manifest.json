@@ -1,0 +1,167 @@
+{
+  "schema_version": 1,
+  "suite": "manifest",
+  "name": "cultivation-settlement-regression-fixtures",
+  "source_report": "APK功能与实现分析.md",
+  "source_modules": "APK分析中间产物/modules (316 TS modules)",
+  "generated": "2026-12-12",
+  "framework_agnostic": true,
+  "json_files": [
+    {
+      "file": "ancestor-array.json",
+      "json_valid": true
+    },
+    {
+      "file": "battle.json",
+      "json_valid": true
+    },
+    {
+      "file": "cultivation.json",
+      "json_valid": true
+    },
+    {
+      "file": "marriage-fertility.json",
+      "json_valid": true
+    },
+    {
+      "file": "pending.json",
+      "json_valid": true
+    },
+    {
+      "file": "resources.json",
+      "json_valid": true
+    },
+    {
+      "file": "save.json",
+      "json_valid": true
+    },
+    {
+      "file": "time.json",
+      "json_valid": true
+    }
+  ],
+  "coverage": {
+    "time": {
+      "file": "time.json",
+      "count": 18,
+      "topics": [
+        "day boundary day>30",
+        "month/year进位与调用顺序",
+        "暂停三标志",
+        "人数步长与加速",
+        "胚胎递减/历练无涉",
+        "每月10日升境扫描",
+        "季末跑马灯",
+        "每月20日升境播报",
+        "自然日四项重置",
+        "年结快照顺序",
+        "驻颜入队",
+        "年龄段分界",
+        "离线封顶(第二阶段纠正)",
+        "签到轮回"
+      ]
+    },
+    "cultivation": {
+      "file": "cultivation.json",
+      "count": 9,
+      "topics": [
+        "月修为全加成公式",
+        "天资档闭区间",
+        "升境扣费与试算",
+        "满级88停修",
+        "月耗lsUse",
+        "子线五门槛",
+        "灵纹钳制"
+      ]
+    },
+    "resources": {
+      "file": "resources.json",
+      "count": 14,
+      "topics": [
+        "功法对称装卸",
+        "月末灌装顺序",
+        "天降月结三类",
+        "仙峰容量加成",
+        "产业月收入公式",
+        "lsUse降序扣费(第二阶段纠正)",
+        "图腾增量升级",
+        "奇牲祭冷却",
+        "评价不扣声势",
+        "大阵称号显示映射"
+      ]
+    },
+    "marriage-fertility": {
+      "file": "marriage-fertility.json",
+      "count": 8,
+      "topics": [
+        "缘分五条件",
+        "婚礼三档公式",
+        "子嗣预算分段",
+        "生育排除链七项",
+        "孕育区间查表",
+        "300天胚胎周期",
+        "驻颜无费用",
+        "无自然死亡"
+      ]
+    },
+    "battle": {
+      "file": "battle.json",
+      "count": 10,
+      "topics": [
+        "丹符修正与下限",
+        "速度降序合并",
+        "速度不对称(纠正)",
+        "固定选敌表",
+        "241判负(纠正)",
+        "破防>暴击>吸血短路",
+        "吸血回血",
+        "免疫不封顶/反弹互斥",
+        "终局回调",
+        "色标映射"
+      ]
+    },
+    "ancestor-array": {
+      "file": "ancestor-array.json",
+      "count": 4,
+      "topics": [
+        "祖地>=34与30钳制",
+        "产玉[3n,5n]",
+        "每日重置",
+        "大阵四型定价"
+      ]
+    },
+    "save": {
+      "file": "save.json",
+      "count": 7,
+      "topics": [
+        "43键与默认新档",
+        "脏检增量",
+        "清档空串",
+        "兼容补丁",
+        "全局ID",
+        "历练结算",
+        "地脉升级"
+      ]
+    },
+    "pending": {
+      "file": "pending.json",
+      "count": 11,
+      "topics": [
+        "静态未知与新实现决定建议兜底, 不作原作预期"
+      ]
+    }
+  },
+  "validation": {
+    "checked_at": "2026-12-12",
+    "node": "v24.22.0",
+    "json_parse": "all pass (see final report)",
+    "id_unique": true,
+    "total_cases": 70,
+    "pending_items": 11
+  },
+  "rules": [
+    "每个case含稳定id/given/when/expect/evidence(module+function+report_section+evidence_grade)",
+    "pending项不得被引擎当作原作预期, 含建议兜底者已标新实现决定",
+    "后续引擎不得修改期望值迁就实现; 期望变更须先回模块原文并更新evidence"
+  ]
+}

@@ -1,0 +1,377 @@
+{
+  "table": "lz_stamp",
+  "sourceModule": "APK分析中间产物/modules/lz_stamp.ts",
+  "conversionVersion": "1.0.0",
+  "fields": [
+    "id",
+    "name",
+    "grade",
+    "add",
+    "rate1",
+    "rate2",
+    "f_rate1",
+    "f_rate2"
+  ],
+  "rows": [
+    {
+      "id": 1,
+      "name": "金石印记",
+      "grade": 1,
+      "add": 25,
+      "rate1": 1,
+      "rate2": 600,
+      "f_rate1": 0,
+      "f_rate2": 0
+    },
+    {
+      "id": 2,
+      "name": "风行印记",
+      "grade": 1,
+      "add": 25,
+      "rate1": 601,
+      "rate2": 1200,
+      "f_rate1": 0,
+      "f_rate2": 0
+    },
+    {
+      "id": 3,
+      "name": "火云印记",
+      "grade": 1,
+      "add": 25,
+      "rate1": 1201,
+      "rate2": 1800,
+      "f_rate1": 0,
+      "f_rate2": 0
+    },
+    {
+      "id": 4,
+      "name": "霜华印记",
+      "grade": 1,
+      "add": 25,
+      "rate1": 1801,
+      "rate2": 2400,
+      "f_rate1": 0,
+      "f_rate2": 0
+    },
+    {
+      "id": 5,
+      "name": "洪流印记",
+      "grade": 1,
+      "add": 25,
+      "rate1": 2401,
+      "rate2": 3000,
+      "f_rate1": 0,
+      "f_rate2": 0
+    },
+    {
+      "id": 6,
+      "name": "巨岩印记",
+      "grade": 1,
+      "add": 25,
+      "rate1": 3001,
+      "rate2": 3600,
+      "f_rate1": 0,
+      "f_rate2": 0
+    },
+    {
+      "id": 7,
+      "name": "赤星印记",
+      "grade": 2,
+      "add": 50,
+      "rate1": 3601,
+      "rate2": 4100,
+      "f_rate1": 0,
+      "f_rate2": 0
+    },
+    {
+      "id": 8,
+      "name": "兽王印记",
+      "grade": 2,
+      "add": 50,
+      "rate1": 4101,
+      "rate2": 4500,
+      "f_rate1": 0,
+      "f_rate2": 0
+    },
+    {
+      "id": 9,
+      "name": "锻金印记",
+      "grade": 2,
+      "add": 50,
+      "rate1": 4501,
+      "rate2": 4900,
+      "f_rate1": 0,
+      "f_rate2": 0
+    },
+    {
+      "id": 10,
+      "name": "火璃印记",
+      "grade": 2,
+      "add": 50,
+      "rate1": 4901,
+      "rate2": 5300,
+      "f_rate1": 0,
+      "f_rate2": 0
+    },
+    {
+      "id": 11,
+      "name": "地藏印记",
+      "grade": 2,
+      "add": 50,
+      "rate1": 5301,
+      "rate2": 5700,
+      "f_rate1": 0,
+      "f_rate2": 0
+    },
+    {
+      "id": 12,
+      "name": "灵犀印记",
+      "grade": 2,
+      "add": 50,
+      "rate1": 5701,
+      "rate2": 6100,
+      "f_rate1": 0,
+      "f_rate2": 0
+    },
+    {
+      "id": 13,
+      "name": "玄胎印记",
+      "grade": 3,
+      "add": 100,
+      "rate1": 6101,
+      "rate2": 6400,
+      "f_rate1": 1,
+      "f_rate2": 900
+    },
+    {
+      "id": 14,
+      "name": "灵宝印记",
+      "grade": 3,
+      "add": 100,
+      "rate1": 6401,
+      "rate2": 6700,
+      "f_rate1": 901,
+      "f_rate2": 1700
+    },
+    {
+      "id": 15,
+      "name": "凤血印记",
+      "grade": 3,
+      "add": 100,
+      "rate1": 6701,
+      "rate2": 7000,
+      "f_rate1": 1701,
+      "f_rate2": 2500
+    },
+    {
+      "id": 16,
+      "name": "大日印记",
+      "grade": 3,
+      "add": 100,
+      "rate1": 7001,
+      "rate2": 7300,
+      "f_rate1": 2501,
+      "f_rate2": 3300
+    },
+    {
+      "id": 17,
+      "name": "地母印记",
+      "grade": 3,
+      "add": 100,
+      "rate1": 7301,
+      "rate2": 7600,
+      "f_rate1": 3301,
+      "f_rate2": 4100
+    },
+    {
+      "id": 18,
+      "name": "星辰印记",
+      "grade": 3,
+      "add": 100,
+      "rate1": 7601,
+      "rate2": 7900,
+      "f_rate1": 4101,
+      "f_rate2": 4900
+    },
+    {
+      "id": 19,
+      "name": "万法印记",
+      "grade": 4,
+      "add": 200,
+      "rate1": 7901,
+      "rate2": 8100,
+      "f_rate1": 4901,
+      "f_rate2": 5400
+    },
+    {
+      "id": 20,
+      "name": "纯阳印记",
+      "grade": 4,
+      "add": 200,
+      "rate1": 8101,
+      "rate2": 8300,
+      "f_rate1": 5401,
+      "f_rate2": 5900
+    },
+    {
+      "id": 21,
+      "name": "仙甲印记",
+      "grade": 4,
+      "add": 200,
+      "rate1": 8301,
+      "rate2": 8500,
+      "f_rate1": 5901,
+      "f_rate2": 6400
+    },
+    {
+      "id": 22,
+      "name": "元磁印记",
+      "grade": 4,
+      "add": 200,
+      "rate1": 8501,
+      "rate2": 8700,
+      "f_rate1": 6401,
+      "f_rate2": 6900
+    },
+    {
+      "id": 23,
+      "name": "长生印记",
+      "grade": 4,
+      "add": 200,
+      "rate1": 8701,
+      "rate2": 8900,
+      "f_rate1": 6901,
+      "f_rate2": 7400
+    },
+    {
+      "id": 24,
+      "name": "九煞印记",
+      "grade": 4,
+      "add": 200,
+      "rate1": 8901,
+      "rate2": 9100,
+      "f_rate1": 7401,
+      "f_rate2": 7900
+    },
+    {
+      "id": 25,
+      "name": "神土印记",
+      "grade": 5,
+      "add": 400,
+      "rate1": 9101,
+      "rate2": 9200,
+      "f_rate1": 7901,
+      "f_rate2": 8150
+    },
+    {
+      "id": 26,
+      "name": "道火印记",
+      "grade": 5,
+      "add": 400,
+      "rate1": 9201,
+      "rate2": 9300,
+      "f_rate1": 8151,
+      "f_rate2": 8400
+    },
+    {
+      "id": 27,
+      "name": "龙王印记",
+      "grade": 5,
+      "add": 400,
+      "rate1": 9301,
+      "rate2": 9400,
+      "f_rate1": 8401,
+      "f_rate2": 8650
+    },
+    {
+      "id": 28,
+      "name": "梵天印记",
+      "grade": 5,
+      "add": 400,
+      "rate1": 9401,
+      "rate2": 9500,
+      "f_rate1": 8651,
+      "f_rate2": 8900
+    },
+    {
+      "id": 29,
+      "name": "禁忌印记",
+      "grade": 5,
+      "add": 400,
+      "rate1": 9501,
+      "rate2": 9600,
+      "f_rate1": 8901,
+      "f_rate2": 9150
+    },
+    {
+      "id": 30,
+      "name": "神纹印记",
+      "grade": 5,
+      "add": 400,
+      "rate1": 9601,
+      "rate2": 9700,
+      "f_rate1": 9151,
+      "f_rate2": 9400
+    },
+    {
+      "id": 31,
+      "name": "太虚印记",
+      "grade": 6,
+      "add": 800,
+      "rate1": 9701,
+      "rate2": 9750,
+      "f_rate1": 9401,
+      "f_rate2": 9500
+    },
+    {
+      "id": 32,
+      "name": "天荒印记",
+      "grade": 6,
+      "add": 800,
+      "rate1": 9751,
+      "rate2": 9800,
+      "f_rate1": 9501,
+      "f_rate2": 9600
+    },
+    {
+      "id": 33,
+      "name": "仙古印记",
+      "grade": 6,
+      "add": 800,
+      "rate1": 9801,
+      "rate2": 9850,
+      "f_rate1": 9601,
+      "f_rate2": 9700
+    },
+    {
+      "id": 34,
+      "name": "青莲印记",
+      "grade": 6,
+      "add": 800,
+      "rate1": 9851,
+      "rate2": 9900,
+      "f_rate1": 9701,
+      "f_rate2": 9800
+    },
+    {
+      "id": 35,
+      "name": "星河印记",
+      "grade": 6,
+      "add": 800,
+      "rate1": 9901,
+      "rate2": 9950,
+      "f_rate1": 9801,
+      "f_rate2": 9900
+    },
+    {
+      "id": 36,
+      "name": "无垢印记",
+      "grade": 6,
+      "add": 800,
+      "rate1": 9951,
+      "rate2": 10000,
+      "f_rate1": 9901,
+      "f_rate2": 10000
+    }
+  ]
+}

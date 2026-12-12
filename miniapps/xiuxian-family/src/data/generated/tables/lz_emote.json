@@ -1,0 +1,62 @@
+{
+  "table": "lz_emote",
+  "sourceModule": "APK分析中间产物/modules/lz_emote.ts",
+  "conversionVersion": "1.0.0",
+  "fields": [
+    "id",
+    "name",
+    "img"
+  ],
+  "rows": [
+    {
+      "id": 301,
+      "name": "幸福",
+      "img": "301aa"
+    },
+    {
+      "id": 302,
+      "name": "笑哭",
+      "img": "302aa"
+    },
+    {
+      "id": 303,
+      "name": "高兴",
+      "img": "303aa"
+    },
+    {
+      "id": 304,
+      "name": "黑脸",
+      "img": "304aa"
+    },
+    {
+      "id": 305,
+      "name": "啼哭",
+      "img": "305aa"
+    },
+    {
+      "id": 306,
+      "name": "痛快",
+      "img": "306aa"
+    },
+    {
+      "id": 307,
+      "name": "微笑",
+      "img": "307aa"
+    },
+    {
+      "id": 308,
+      "name": "酷",
+      "img": "308aa"
+    },
+    {
+      "id": 309,
+      "name": "惊恐",
+      "img": "309aa"
+    },
+    {
+      "id": 310,
+      "name": "衰",
+      "img": "310aa"
+    }
+  ]
+}

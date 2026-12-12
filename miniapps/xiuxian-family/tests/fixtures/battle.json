@@ -1,0 +1,168 @@
+{
+  "schema_version": 1,
+  "suite": "battle",
+  "description": "战前修正、固定选敌、速度不对称排序、241判负、破防暴击吸血免疫反弹互斥链与色标",
+  "source_report": "APK功能与实现分析.md",
+  "cases": [
+    {
+      "id": "BATT-001",
+      "domain": "battle",
+      "title": "丹符战修正与符箓下限1",
+      "given": "丹hp10att20def0sp5; 符hpDes10attDes20defDes50spDes200; 双方四维100",
+      "when": "WZhandou.init/initAllData战修正",
+      "expect": "{我hp110att120def100sp105; 敌hp90att80def50sp1下限}",
+      "not_expect": "武比type3敌吃丹药非符箓",
+      "evidence": {
+        "module": "WZhandou.ts",
+        "function": "init/initAllData",
+        "report_section": "7.8",
+        "evidence_grade": "证实",
+        "note": "原文floor*(1+add/100)与i>0?i:1已核"
+      }
+    },
+    {
+      "id": "BATT-002",
+      "domain": "battle",
+      "title": "合并速度降序出手序",
+      "given": "我原速[90,70]敌修[80,60]",
+      "when": "initAllData排序",
+      "expect": "{序90,80,70,60}",
+      "not_expect": "同速tie另pending",
+      "evidence": {
+        "module": "WZhandou.ts",
+        "function": "initAllData尾sort",
+        "report_section": "7.8",
+        "evidence_grade": "证实",
+        "note": "e.speed-t.speed降序已核"
+      }
+    },
+    {
+      "id": "BATT-003",
+      "domain": "battle",
+      "title": "排序速度不对称(易错核心)",
+      "given": "我role2.speed100但修正150敌原200spDes45修正110",
+      "when": "initAllData",
+      "expect": "{键我100敌110敌先手}",
+      "not_expect": "误用我修正150则我先为错实现; 敌键用修正值",
+      "evidence": {
+        "module": "WZhandou.ts",
+        "function": "initAllData双分支push",
+        "report_section": "7.8",
+        "evidence_grade": "证实",
+        "note": "我方push roleInfo2原行speed原文点"
+      }
+    },
+    {
+      "id": "BATT-004",
+      "domain": "battle",
+      "title": "站位固定序选敌无随机",
+      "given": "我站1序[4,1,5,2,6,3]敌仅站位5存活",
+      "when": "startAtk选敌",
+      "expect": "{目标站位5}",
+      "not_expect": "死者跳过; roleAtk映射转换键",
+      "evidence": {
+        "module": "WZhandou.ts",
+        "function": "constructor atk表/startAtk选敌",
+        "report_section": "7.8",
+        "evidence_grade": "证实",
+        "note": "atk表原文已核"
+      }
+    },
+    {
+      "id": "BATT-005",
+      "domain": "battle",
+      "title": "241次判负门槛",
+      "given": "双方不死构造 curHuihe递增",
+      "when": "startAtk/checkisOver至241",
+      "expect": "{240不判, 241判负t2 fun(false)}",
+      "not_expect": "不得240判平/判负",
+      "evidence": {
+        "module": "WZhandou.ts",
+        "function": "outHuihe240/checkisOver",
+        "report_section": "7.8",
+        "evidence_grade": "证实",
+        "note": "curHuihe>outHuihe已核"
+      }
+    },
+    {
+      "id": "BATT-006",
+      "domain": "battle",
+      "title": "互斥链破防>暴击>吸血>普通短路",
+      "given": "三率皆必中对照三组 att100def30",
+      "when": "startAtk单次固定源",
+      "expect": "{破防组:-100含104标记不掷后两; 仅暴击组:floor(70*(1+bjv/100)); 皆不中:70普通}",
+      "not_expect": "破防数值为-att不走防; 104显示占位",
+      "evidence": {
+        "module": "WZhandou.ts",
+        "function": "startAtk攻击段",
+        "report_section": "7.8",
+        "evidence_grade": "证实",
+        "note": "if-else链已核"
+      }
+    },
+    {
+      "id": "BATT-007",
+      "domain": "battle",
+      "title": "吸血回血floor与钳顶",
+      "given": "base70 xxv50 攻hp90max100",
+      "when": "startAtk吸血结算",
+      "expect": "{目标-70回血35钳至100}",
+      "not_expect": "106段num3/4口径",
+      "evidence": {
+        "module": "WZhandou.ts",
+        "function": "吸血分支+结算钳",
+        "report_section": "7.8",
+        "evidence_grade": "证实",
+        "note": "floor(base*xxv/100)已核"
+      }
+    },
+    {
+      "id": "BATT-008",
+      "domain": "battle",
+      "title": "免疫不封顶显示钳100且与反弹互斥",
+      "given": "伤害70 mmv150必中组; ft必中对照组",
+      "when": "startAtk防御段",
+      "expect": "{免疫:实际0显示102=100; 反弹组仅免疫未中时=floor(70*1.2)=84记103}",
+      "not_expect": "同次双触发为错; 显示钳实际不钳",
+      "evidence": {
+        "module": "WZhandou.ts",
+        "function": "startAtk免疫/反弹else",
+        "report_section": "7.8",
+        "evidence_grade": "证实",
+        "note": "mmv/100无上限显示三元已核"
+      }
+    },
+    {
+      "id": "BATT-009",
+      "domain": "battle",
+      "title": "胜负终局与摘除死者",
+      "given": "敌全灭/我全灭可控伤害",
+      "when": "checkisOver",
+      "expect": "{胜fun(true)负fun(false) dieList摘atkZdList hp钳0}",
+      "not_expect": "0敌0我入pending",
+      "evidence": {
+        "module": "WZhandou.ts",
+        "function": "checkisOver",
+        "report_section": "7.8",
+        "evidence_grade": "证实",
+        "note": ""
+      }
+    },
+    {
+      "id": "BATT-010",
+      "domain": "battle",
+      "title": "伤害色标六码全映射",
+      "given": "常量",
+      "when": "damageColor读取",
+      "expect": "{101:[226,62,30],102:[0,253,152],103:[48,147,255],104:[216,59,255],105:[253,132,0],106:[91,253,0]}",
+      "not_expect": "仅展示映射",
+      "evidence": {
+        "module": "WZhandou.ts",
+        "function": "constructor",
+        "report_section": "7.8",
+        "evidence_grade": "证实",
+        "note": "原文已核"
+      }
+    }
+  ]
+}

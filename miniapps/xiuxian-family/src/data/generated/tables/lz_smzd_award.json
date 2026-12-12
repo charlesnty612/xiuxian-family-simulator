@@ -1,0 +1,193 @@
+{
+  "table": "lz_smzd_award",
+  "sourceModule": "APK分析中间产物/modules/lz_smzd_award.ts",
+  "conversionVersion": "1.0.0",
+  "fields": [
+    "id",
+    "num",
+    "award1",
+    "award2"
+  ],
+  "rows": [
+    {
+      "id": 1,
+      "num": 1,
+      "award1": 3,
+      "award2": 5
+    },
+    {
+      "id": 2,
+      "num": 2,
+      "award1": 6,
+      "award2": 10
+    },
+    {
+      "id": 3,
+      "num": 3,
+      "award1": 9,
+      "award2": 15
+    },
+    {
+      "id": 4,
+      "num": 4,
+      "award1": 12,
+      "award2": 20
+    },
+    {
+      "id": 5,
+      "num": 5,
+      "award1": 15,
+      "award2": 25
+    },
+    {
+      "id": 6,
+      "num": 6,
+      "award1": 18,
+      "award2": 30
+    },
+    {
+      "id": 7,
+      "num": 7,
+      "award1": 21,
+      "award2": 35
+    },
+    {
+      "id": 8,
+      "num": 8,
+      "award1": 24,
+      "award2": 40
+    },
+    {
+      "id": 9,
+      "num": 9,
+      "award1": 27,
+      "award2": 45
+    },
+    {
+      "id": 10,
+      "num": 10,
+      "award1": 30,
+      "award2": 50
+    },
+    {
+      "id": 11,
+      "num": 11,
+      "award1": 33,
+      "award2": 55
+    },
+    {
+      "id": 12,
+      "num": 12,
+      "award1": 36,
+      "award2": 60
+    },
+    {
+      "id": 13,
+      "num": 13,
+      "award1": 39,
+      "award2": 65
+    },
+    {
+      "id": 14,
+      "num": 14,
+      "award1": 42,
+      "award2": 70
+    },
+    {
+      "id": 15,
+      "num": 15,
+      "award1": 45,
+      "award2": 75
+    },
+    {
+      "id": 16,
+      "num": 16,
+      "award1": 48,
+      "award2": 80
+    },
+    {
+      "id": 17,
+      "num": 17,
+      "award1": 51,
+      "award2": 85
+    },
+    {
+      "id": 18,
+      "num": 18,
+      "award1": 54,
+      "award2": 90
+    },
+    {
+      "id": 19,
+      "num": 19,
+      "award1": 57,
+      "award2": 95
+    },
+    {
+      "id": 20,
+      "num": 20,
+      "award1": 60,
+      "award2": 100
+    },
+    {
+      "id": 21,
+      "num": 21,
+      "award1": 63,
+      "award2": 105
+    },
+    {
+      "id": 22,
+      "num": 22,
+      "award1": 66,
+      "award2": 110
+    },
+    {
+      "id": 23,
+      "num": 23,
+      "award1": 69,
+      "award2": 115
+    },
+    {
+      "id": 24,
+      "num": 24,
+      "award1": 72,
+      "award2": 120
+    },
+    {
+      "id": 25,
+      "num": 25,
+      "award1": 75,
+      "award2": 125
+    },
+    {
+      "id": 26,
+      "num": 26,
+      "award1": 78,
+      "award2": 130
+    },
+    {
+      "id": 27,
+      "num": 27,
+      "award1": 81,
+      "award2": 135
+    },
+    {
+      "id": 28,
+      "num": 28,
+      "award1": 84,
+      "award2": 140
+    },
+    {
+      "id": 29,
+      "num": 29,
+      "award1": 87,
+      "award2": 145
+    },
+    {
+      "id": 30,
+      "num": 30,
+      "award1": 90,
+      "award2": 150
+    }
+  ]
+}

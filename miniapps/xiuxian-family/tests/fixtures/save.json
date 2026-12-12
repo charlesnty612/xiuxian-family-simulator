@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "suite": "save",
+  "description": "43分键存档、脏检、清档、兼容、历练、地脉结算",
+  "source_report": "APK功能与实现分析.md",
+  "cases": [
+    {
+      "id": "SAVE-001",
+      "domain": "save",
+      "title": "新档base默认值与43键白名单",
+      "given": "空存储首次load",
+      "when": "XXSJMotherm.load()",
+      "expect": "{base全字段见报告5.2 gold1000 diamond100 year1month1day1 sec1 stopGame true}",
+      "not_expect": "sec1 stopGame true为开局态",
+      "evidence": {
+        "module": "XXSJMotherm.ts",
+        "function": "base默认",
+        "report_section": "5.1, 5.2",
+        "evidence_grade": "证实",
+        "note": "base原文已核"
+      }
+    },
+    {
+      "id": "SAVE-002",
+      "domain": "save",
+      "title": "脏检增量写0.3秒轮询恒false",
+      "given": "仅一键变更",
+      "when": "saveData()",
+      "expect": "{仅该键setItem update+1 返回false}",
+      "not_expect": "全量重写为错",
+      "evidence": {
+        "module": "XXSJMotherm.ts + XXSJFatherf",
+        "function": "saveData/xxpaShowView",
+        "report_section": "5.1",
+        "evidence_grade": "证实",
+        "note": "报告5.1"
+      }
+    },
+    {
+      "id": "SAVE-003",
+      "domain": "save",
+      "title": "清档写空串backs还原",
+      "given": "存档非空",
+      "when": "clsData()",
+      "expect": "{逐键setItem空串内存还原默认}",
+      "not_expect": "不得removeItem",
+      "evidence": {
+        "module": "XXSJMotherm.ts",
+        "function": "clsData",
+        "report_section": "5.1",
+        "evidence_grade": "证实",
+        "note": ""
+      }
+    },
+    {
+      "id": "SAVE-004",
+      "domain": "save",
+      "title": "老档补丁不覆盖已有",
+      "given": "缺gongfaAdd/liesou旧档",
+      "when": "load()",
+      "expect": "{补默认不抛错已有不变}",
+      "not_expect": "整表清空为错",
+      "evidence": {
+        "module": "XXSJMotherm.ts",
+        "function": "load/addNewData",
+        "report_section": "5.1",
+        "evidence_grade": "证实",
+        "note": ""
+      }
+    },
+    {
+      "id": "SAVE-005",
+      "domain": "save",
+      "title": "sysId全局自增与幂等补建",
+      "given": "多表连续建行与同id再建",
+      "when": "createNewObj/createNewObj2",
+      "expect": "{id单调递增且sysId持久, 幂等不重复}",
+      "not_expect": "tabId为世代参非行id",
+      "evidence": {
+        "module": "XXSJMotherm.ts",
+        "function": "createNewObj系",
+        "report_section": "5.1",
+        "evidence_grade": "证实",
+        "note": ""
+      }
+    },
+    {
+      "id": "SAVE-006",
+      "domain": "save",
+      "title": "历练归来天资档重算与宝数0保底",
+      "given": "三人add_flair5 宝掷全0",
+      "when": "WLilian2结算",
+      "expect": "{tianz+5重算flairId/expDay; 0时随机1人得1件}",
+      "not_expect": "总>0不额外保底",
+      "evidence": {
+        "module": "WLilian2(报告引)",
+        "function": "历练结算",
+        "report_section": "7.8",
+        "evidence_grade": "证实",
+        "note": "报告7.8"
+      }
+    },
+    {
+      "id": "SAVE-007",
+      "domain": "save",
+      "title": "地脉升级付下一行进位",
+      "given": "id1灵石足",
+      "when": "地脉升级",
+      "expect": "{付1|10 id2 add10全员生效}",
+      "not_expect": "id1行add0need0; 封顶61行",
+      "evidence": {
+        "module": "lz_vein.ts",
+        "function": "k1/k2/k3",
+        "report_section": "7.6",
+        "evidence_grade": "证实",
+        "note": "见RES相关已核行"
+      }
+    }
+  ]
+}

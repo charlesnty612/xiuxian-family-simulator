@@ -1,0 +1,317 @@
+{
+  "table": "lz_pill",
+  "sourceModule": "APK分析中间产物/modules/lz_pill.ts",
+  "conversionVersion": "1.0.0",
+  "fields": [
+    "id",
+    "type",
+    "name",
+    "grade",
+    "need_danli",
+    "add",
+    "des",
+    "order"
+  ],
+  "rows": [
+    {
+      "id": 1,
+      "type": 9,
+      "name": "聚灵丹",
+      "grade": 1,
+      "need_danli": 5,
+      "add": 20,
+      "des": "修炼效果+20%",
+      "order": 1
+    },
+    {
+      "id": 2,
+      "type": 9,
+      "name": "通络丹",
+      "grade": 2,
+      "need_danli": 15,
+      "add": 40,
+      "des": "修炼效果+40%",
+      "order": 6
+    },
+    {
+      "id": 3,
+      "type": 9,
+      "name": "破障丹",
+      "grade": 3,
+      "need_danli": 40,
+      "add": 80,
+      "des": "修炼效果+80%",
+      "order": 11
+    },
+    {
+      "id": 4,
+      "type": 9,
+      "name": "破壁丹",
+      "grade": 4,
+      "need_danli": 100,
+      "add": 160,
+      "des": "修炼效果+160%",
+      "order": 16
+    },
+    {
+      "id": 5,
+      "type": 9,
+      "name": "小造化丹",
+      "grade": 5,
+      "need_danli": 200,
+      "add": 320,
+      "des": "修炼效果+320%",
+      "order": 21
+    },
+    {
+      "id": 6,
+      "type": 9,
+      "name": "大造化丹",
+      "grade": 6,
+      "need_danli": 400,
+      "add": 640,
+      "des": "修炼效果+640%",
+      "order": 26
+    },
+    {
+      "id": 7,
+      "type": 1,
+      "name": "五气丹",
+      "grade": 1,
+      "need_danli": 5,
+      "add": 1,
+      "des": "战斗中生命+1%",
+      "order": 2
+    },
+    {
+      "id": 8,
+      "type": 1,
+      "name": "元阳丹",
+      "grade": 2,
+      "need_danli": 15,
+      "add": 2,
+      "des": "战斗中生命+2%",
+      "order": 7
+    },
+    {
+      "id": 9,
+      "type": 1,
+      "name": "玄黄丹",
+      "grade": 3,
+      "need_danli": 40,
+      "add": 4,
+      "des": "战斗中生命+4%",
+      "order": 12
+    },
+    {
+      "id": 10,
+      "type": 1,
+      "name": "融合丹",
+      "grade": 4,
+      "need_danli": 100,
+      "add": 6,
+      "des": "战斗中生命+6%",
+      "order": 17
+    },
+    {
+      "id": 11,
+      "type": 1,
+      "name": "涅槃丹",
+      "grade": 5,
+      "need_danli": 200,
+      "add": 12,
+      "des": "战斗中生命+12%",
+      "order": 22
+    },
+    {
+      "id": 12,
+      "type": 1,
+      "name": "龙象神丹",
+      "grade": 6,
+      "need_danli": 400,
+      "add": 20,
+      "des": "战斗中生命+20%",
+      "order": 27
+    },
+    {
+      "id": 13,
+      "type": 2,
+      "name": "大力丹",
+      "grade": 1,
+      "need_danli": 5,
+      "add": 1,
+      "des": "战斗中攻击+1%",
+      "order": 3
+    },
+    {
+      "id": 14,
+      "type": 2,
+      "name": "烈焰丹",
+      "grade": 2,
+      "need_danli": 15,
+      "add": 2,
+      "des": "战斗中攻击+2%",
+      "order": 8
+    },
+    {
+      "id": 15,
+      "type": 2,
+      "name": "兽王丹",
+      "grade": 3,
+      "need_danli": 40,
+      "add": 4,
+      "des": "战斗中攻击+4%",
+      "order": 13
+    },
+    {
+      "id": 16,
+      "type": 2,
+      "name": "魔血丹",
+      "grade": 4,
+      "need_danli": 100,
+      "add": 6,
+      "des": "战斗中攻击+6%",
+      "order": 18
+    },
+    {
+      "id": 17,
+      "type": 2,
+      "name": "玄金丹",
+      "grade": 5,
+      "need_danli": 200,
+      "add": 12,
+      "des": "战斗中攻击+12%",
+      "order": 23
+    },
+    {
+      "id": 18,
+      "type": 2,
+      "name": "武极仙丹",
+      "grade": 6,
+      "need_danli": 400,
+      "add": 20,
+      "des": "战斗中攻击+20%",
+      "order": 28
+    },
+    {
+      "id": 19,
+      "type": 3,
+      "name": "护体丹",
+      "grade": 1,
+      "need_danli": 5,
+      "add": 1,
+      "des": "战斗中防御+1%",
+      "order": 4
+    },
+    {
+      "id": 20,
+      "type": 3,
+      "name": "霸体丹",
+      "grade": 2,
+      "need_danli": 15,
+      "add": 2,
+      "des": "战斗中防御+2%",
+      "order": 9
+    },
+    {
+      "id": 21,
+      "type": 3,
+      "name": "小金刚丹",
+      "grade": 3,
+      "need_danli": 40,
+      "add": 4,
+      "des": "战斗中防御+4%",
+      "order": 14
+    },
+    {
+      "id": 22,
+      "type": 3,
+      "name": "大金刚丹",
+      "grade": 4,
+      "need_danli": 100,
+      "add": 6,
+      "des": "战斗中防御+6%",
+      "order": 19
+    },
+    {
+      "id": 23,
+      "type": 3,
+      "name": "龙骨丹",
+      "grade": 5,
+      "need_danli": 200,
+      "add": 12,
+      "des": "战斗中防御+12%",
+      "order": 24
+    },
+    {
+      "id": 24,
+      "type": 3,
+      "name": "九鼎宝丹",
+      "grade": 6,
+      "need_danli": 400,
+      "add": 20,
+      "des": "战斗中防御+20%",
+      "order": 29
+    },
+    {
+      "id": 25,
+      "type": 4,
+      "name": "裂风丹",
+      "grade": 1,
+      "need_danli": 5,
+      "add": 1,
+      "des": "战斗中速度+1%",
+      "order": 5
+    },
+    {
+      "id": 26,
+      "type": 4,
+      "name": "流光丹",
+      "grade": 2,
+      "need_danli": 15,
+      "add": 2,
+      "des": "战斗中速度+2%",
+      "order": 10
+    },
+    {
+      "id": 27,
+      "type": 4,
+      "name": "降尘丹",
+      "grade": 3,
+      "need_danli": 40,
+      "add": 4,
+      "des": "战斗中速度+4%",
+      "order": 15
+    },
+    {
+      "id": 28,
+      "type": 4,
+      "name": "无踪丹",
+      "grade": 4,
+      "need_danli": 100,
+      "add": 6,
+      "des": "战斗中速度+6%",
+      "order": 20
+    },
+    {
+      "id": 29,
+      "type": 4,
+      "name": "神行丹",
+      "grade": 5,
+      "need_danli": 200,
+      "add": 12,
+      "des": "战斗中速度+12%",
+      "order": 25
+    },
+    {
+      "id": 30,
+      "type": 4,
+      "name": "虚空步丹",
+      "grade": 6,
+      "need_danli": 400,
+      "add": 20,
+      "des": "战斗中速度+20%",
+      "order": 30
+    }
+  ]
+}

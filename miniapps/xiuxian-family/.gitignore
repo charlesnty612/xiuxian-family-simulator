@@ -1,0 +1,4 @@
+node_modules/
+dist/
+miniapp/client/assets/
+miniapp/client/index.html

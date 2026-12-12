@@ -1,0 +1,128 @@
+{
+  "table": "lz_alchemist",
+  "sourceModule": "APK分析中间产物/modules/lz_alchemist.ts",
+  "conversionVersion": "1.0.0",
+  "fields": [
+    "id",
+    "name",
+    "realm_id",
+    "lv",
+    "grade",
+    "danli",
+    "need",
+    "award",
+    "rate"
+  ],
+  "rows": [
+    {
+      "id": 1,
+      "name": "一品炼丹师",
+      "realm_id": 0,
+      "lv": 1,
+      "grade": 1,
+      "danli": 1,
+      "need": "4|4",
+      "award": "2|5",
+      "rate": 100
+    },
+    {
+      "id": 2,
+      "name": "二品炼丹师",
+      "realm_id": 0,
+      "lv": 2,
+      "grade": 2,
+      "danli": 2,
+      "need": "4|8",
+      "award": "2|10",
+      "rate": 95
+    },
+    {
+      "id": 3,
+      "name": "三品炼丹师",
+      "realm_id": 1,
+      "lv": 3,
+      "grade": 3,
+      "danli": 3,
+      "need": "4|12",
+      "award": "2|15",
+      "rate": 90
+    },
+    {
+      "id": 4,
+      "name": "四品炼丹师",
+      "realm_id": 4,
+      "lv": 4,
+      "grade": 3,
+      "danli": 5,
+      "need": "4|16",
+      "award": "2|20",
+      "rate": 85
+    },
+    {
+      "id": 5,
+      "name": "五品炼丹师",
+      "realm_id": 9,
+      "lv": 5,
+      "grade": 4,
+      "danli": 8,
+      "need": "4|20",
+      "award": "2|30",
+      "rate": 80
+    },
+    {
+      "id": 6,
+      "name": "六品炼丹师",
+      "realm_id": 16,
+      "lv": 6,
+      "grade": 4,
+      "danli": 12,
+      "need": "4|24",
+      "award": "2|40",
+      "rate": 75
+    },
+    {
+      "id": 7,
+      "name": "七品炼丹师",
+      "realm_id": 25,
+      "lv": 7,
+      "grade": 5,
+      "danli": 20,
+      "need": "4|28",
+      "award": "2|50",
+      "rate": 70
+    },
+    {
+      "id": 8,
+      "name": "八品炼丹师",
+      "realm_id": 36,
+      "lv": 8,
+      "grade": 5,
+      "danli": 30,
+      "need": "4|32",
+      "award": "2|60",
+      "rate": 65
+    },
+    {
+      "id": 9,
+      "name": "九品炼丹师",
+      "realm_id": 49,
+      "lv": 9,
+      "grade": 6,
+      "danli": 50,
+      "need": 0,
+      "award": "2|70",
+      "rate": 60
+    },
+    {
+      "id": 10,
+      "name": "神品炼丹师",
+      "realm_id": 64,
+      "lv": 10,
+      "grade": 6,
+      "danli": 80,
+      "need": 0,
+      "award": "2|80",
+      "rate": 55
+    }
+  ]
+}

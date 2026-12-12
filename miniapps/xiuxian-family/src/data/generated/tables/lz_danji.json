@@ -1,0 +1,172 @@
+{
+  "table": "lz_danji",
+  "sourceModule": "APK分析中间产物/modules/lz_danji.ts",
+  "conversionVersion": "1.0.0",
+  "fields": [
+    "id",
+    "qudao",
+    "gonggao",
+    "jindutiao",
+    "shezhi",
+    "gongsi",
+    "pingfen",
+    "pinglun",
+    "shijian"
+  ],
+  "rows": [
+    {
+      "id": 0,
+      "qudao": "修仙世家模拟器-默认",
+      "gonggao": 1,
+      "jindutiao": "官方微信公众号：<color=#DD2F2F>SKY小肝</c>",
+      "shezhi": "官方微信公众号：SKY小肝",
+      "gongsi": "广州闪可优网络科技有限公司",
+      "pingfen": 0,
+      "pinglun": 0,
+      "shijian": 0
+    },
+    {
+      "id": 1,
+      "qudao": "修仙世家模拟器-测试",
+      "gonggao": 1,
+      "jindutiao": "官方微信公众号：<color=#DD2F2F>SKY小肝</c>",
+      "shezhi": "官方微信公众号：SKY小肝",
+      "gongsi": "广州闪可优网络科技有限公司",
+      "pingfen": 1,
+      "pinglun": 1,
+      "shijian": 0
+    },
+    {
+      "id": 363,
+      "qudao": "修仙世家模拟器-头条",
+      "gonggao": 1,
+      "jindutiao": "官方微信公众号：<color=#DD2F2F>SKY小肝</c>",
+      "shezhi": "官方微信公众号：SKY小肝",
+      "gongsi": "广州闪可优网络科技有限公司",
+      "pingfen": 0,
+      "pinglun": 0,
+      "shijian": 0
+    },
+    {
+      "id": 364,
+      "qudao": "修仙世家模拟器-tap",
+      "gonggao": 1,
+      "jindutiao": "官方微信公众号：<color=#DD2F2F>SKY小肝</c>",
+      "shezhi": "官方微信公众号：SKY小肝",
+      "gongsi": "广州闪可优网络科技有限公司",
+      "pingfen": 1,
+      "pinglun": 1,
+      "shijian": 0
+    },
+    {
+      "id": 365,
+      "qudao": "修仙世家模拟器-好游",
+      "gonggao": 1,
+      "jindutiao": "官方微信公众号：<color=#DD2F2F>SKY小肝</c>",
+      "shezhi": "官方微信公众号：SKY小肝",
+      "gongsi": "广州闪可优网络科技有限公司",
+      "pingfen": 1,
+      "pinglun": 0,
+      "shijian": 0
+    },
+    {
+      "id": 366,
+      "qudao": "修仙世家模拟器-4399",
+      "gonggao": 1,
+      "jindutiao": "官方微信公众号：<color=#DD2F2F>SKY小肝</c>",
+      "shezhi": "官方微信公众号：SKY小肝",
+      "gongsi": "广州闪可优网络科技有限公司",
+      "pingfen": 1,
+      "pinglun": 0,
+      "shijian": 0
+    },
+    {
+      "id": 367,
+      "qudao": "修仙世家模拟器-平台G",
+      "gonggao": 1,
+      "jindutiao": "官方微信公众号：<color=#DD2F2F>SKY小肝</c>",
+      "shezhi": "官方微信公众号：SKY小肝",
+      "gongsi": "广州闪可优网络科技有限公司",
+      "pingfen": 0,
+      "pinglun": 0,
+      "shijian": 0
+    },
+    {
+      "id": 368,
+      "qudao": "修仙世家模拟器-平台1",
+      "gonggao": 1,
+      "jindutiao": "官方微信公众号：<color=#DD2F2F>SKY小肝</c>",
+      "shezhi": "官方微信公众号：SKY小肝",
+      "gongsi": "广州闪可优网络科技有限公司",
+      "pingfen": 0,
+      "pinglun": 0,
+      "shijian": 0
+    },
+    {
+      "id": 369,
+      "qudao": "修仙世家模拟器-平台12",
+      "gonggao": 1,
+      "jindutiao": "官方微信公众号：<color=#DD2F2F>SKY小肝</c>",
+      "shezhi": "官方微信公众号：SKY小肝",
+      "gongsi": "广州闪可优网络科技有限公司",
+      "pingfen": 0,
+      "pinglun": 0,
+      "shijian": 0
+    },
+    {
+      "id": 370,
+      "qudao": "修仙世家模拟器-平台分发",
+      "gonggao": 1,
+      "jindutiao": "官方微信公众号：<color=#DD2F2F>SKY小肝</c>",
+      "shezhi": "官方微信公众号：SKY小肝",
+      "gongsi": "广州闪可优网络科技有限公司",
+      "pingfen": 0,
+      "pinglun": 0,
+      "shijian": 0
+    },
+    {
+      "id": 371,
+      "qudao": "修仙世家模拟器-买量tt",
+      "gonggao": 1,
+      "jindutiao": "官方微信公众号：<color=#DD2F2F>SKY小肝</c>",
+      "shezhi": "官方微信公众号：SKY小肝",
+      "gongsi": "广州闪可优网络科技有限公司",
+      "pingfen": 0,
+      "pinglun": 0,
+      "shijian": 0
+    },
+    {
+      "id": 372,
+      "qudao": "修仙世家模拟器-备用",
+      "gonggao": 1,
+      "jindutiao": "官方微信公众号：<color=#DD2F2F>SKY小肝</c>",
+      "shezhi": "官方微信公众号：SKY小肝",
+      "gongsi": "广州闪可优网络科技有限公司",
+      "pingfen": 0,
+      "pinglun": 0,
+      "shijian": 0
+    },
+    {
+      "id": 2,
+      "qudao": "修仙世家模拟器-ios",
+      "gonggao": 1,
+      "jindutiao": "官方微信公众号：<color=#DD2F2F>SKY小肝</c>",
+      "shezhi": "官方微信公众号：SKY小肝",
+      "gongsi": "广州闪可优网络科技有限公司",
+      "pingfen": 0,
+      "pinglun": 0,
+      "shijian": 0
+    },
+    {
+      "id": 99,
+      "qudao": "修仙世家模拟器-母包",
+      "gonggao": 1,
+      "jindutiao": "官方微信公众号：<color=#DD2F2F>SKY小肝</c>",
+      "shezhi": "官方微信公众号：SKY小肝",
+      "gongsi": "广州闪可优网络科技有限公司",
+      "pingfen": 1,
+      "pinglun": 1,
+      "shijian": 0
+    }
+  ]
+}

@@ -1,0 +1,151 @@
+{
+  "table": "lz_dhm",
+  "sourceModule": "APK分析中间产物/modules/lz_dhm.ts",
+  "conversionVersion": "1.0.0",
+  "fields": [
+    "id",
+    "type",
+    "zimu",
+    "reward",
+    "pici",
+    "weizhi"
+  ],
+  "rows": [
+    {
+      "id": 1,
+      "type": 1,
+      "zimu": "xxsj0111",
+      "reward": "1|60|2|20",
+      "pici": 0,
+      "weizhi": "2|6|8"
+    },
+    {
+      "id": 2,
+      "type": 1,
+      "zimu": "听君",
+      "reward": "1|9999999999999|2|999999999999",
+      "pici": 0,
+      "weizhi": "2|6|8"
+    },
+    {
+      "id": 3,
+      "type": 2,
+      "zimu": "2|2|g",
+      "reward": "1|60|2|20",
+      "pici": 3,
+      "weizhi": "2|6|8"
+    },
+    {
+      "id": 4,
+      "type": 2,
+      "zimu": "4|6|n",
+      "reward": "1|100",
+      "pici": 4,
+      "weizhi": "2|6|8"
+    },
+    {
+      "id": 5,
+      "type": 2,
+      "zimu": "a|b|c",
+      "reward": "2|50",
+      "pici": 5,
+      "weizhi": "2|6|8"
+    },
+    {
+      "id": 6,
+      "type": 2,
+      "zimu": "a|b|b",
+      "reward": "1|1000",
+      "pici": 6,
+      "weizhi": "2|6|8"
+    },
+    {
+      "id": 7,
+      "type": 2,
+      "zimu": "b|h|d",
+      "reward": "2|100",
+      "pici": 7,
+      "weizhi": "2|6|8"
+    },
+    {
+      "id": 8,
+      "type": 2,
+      "zimu": "c|h|t",
+      "reward": "1|5000",
+      "pici": 8,
+      "weizhi": "2|6|8"
+    },
+    {
+      "id": 9,
+      "type": 2,
+      "zimu": "d|d|r",
+      "reward": "1|5000|2|100",
+      "pici": 9,
+      "weizhi": "2|6|8"
+    },
+    {
+      "id": 10,
+      "type": 2,
+      "zimu": "j|k|q",
+      "reward": "1|5000|2|100",
+      "pici": 10,
+      "weizhi": "2|6|8"
+    },
+    {
+      "id": 11,
+      "type": 2,
+      "zimu": "k|k|8",
+      "reward": "1|5000|2|100",
+      "pici": 11,
+      "weizhi": "2|6|8"
+    },
+    {
+      "id": 12,
+      "type": 2,
+      "zimu": "h|n|z",
+      "reward": "1|5000|2|100",
+      "pici": 12,
+      "weizhi": "2|6|8"
+    },
+    {
+      "id": 13,
+      "type": 2,
+      "zimu": "n|r|t",
+      "reward": "1|5000|2|100",
+      "pici": 13,
+      "weizhi": "2|6|8"
+    },
+    {
+      "id": 14,
+      "type": 2,
+      "zimu": "h|d|s",
+      "reward": "1|5000|2|100",
+      "pici": 14,
+      "weizhi": "2|6|8"
+    },
+    {
+      "id": 15,
+      "type": 2,
+      "zimu": "w|q|e",
+      "reward": "1|5000|2|100",
+      "pici": 15,
+      "weizhi": "2|6|8"
+    },
+    {
+      "id": 16,
+      "type": 2,
+      "zimu": "y|k|p",
+      "reward": "1|5000|2|100",
+      "pici": 16,
+      "weizhi": "2|6|8"
+    },
+    {
+      "id": 17,
+      "type": 2,
+      "zimu": "p|n|a",
+      "reward": "1|5000|2|100",
+      "pici": 17,
+      "weizhi": "2|6|8"
+    }
+  ]
+}

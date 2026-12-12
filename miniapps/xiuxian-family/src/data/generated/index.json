@@ -1,0 +1,1183 @@
+{
+  "conversionVersion": "1.0.0",
+  "generatedFrom": "APK分析中间产物/extracted/assets/assets/main/index.js (lz_* modules)",
+  "totalTables": 81,
+  "totalRows": 17693,
+  "tables": {
+    "lz_alchemist": {
+      "file": "tables/lz_alchemist.json",
+      "rows": 10,
+      "fields": [
+        "id",
+        "name",
+        "realm_id",
+        "lv",
+        "grade",
+        "danli",
+        "need",
+        "award",
+        "rate"
+      ]
+    },
+    "lz_award_bao": {
+      "file": "tables/lz_award_bao.json",
+      "rows": 110,
+      "fields": [
+        "id",
+        "lv",
+        "bao_step",
+        "bao_pin",
+        "rate1",
+        "rate2"
+      ]
+    },
+    "lz_bao": {
+      "file": "tables/lz_bao.json",
+      "rows": 336,
+      "fields": [
+        "id",
+        "type",
+        "name",
+        "step",
+        "pin",
+        "att",
+        "hp",
+        "def",
+        "speed",
+        "bj_rate",
+        "bj_value",
+        "xx_rate",
+        "xx_value",
+        "pf_rate",
+        "ft_rate",
+        "ft_value",
+        "mm_rate",
+        "mm_value",
+        "award"
+      ]
+    },
+    "lz_bao_event": {
+      "file": "tables/lz_bao_event.json",
+      "rows": 50,
+      "fields": [
+        "id",
+        "title",
+        "last_lv",
+        "last_age",
+        "last_realm",
+        "event",
+        "choice1",
+        "choice2",
+        "need1",
+        "need2",
+        "rate1",
+        "rate2",
+        "answer1_s",
+        "answer1_f",
+        "answer2_s",
+        "answer2_f",
+        "award1_s",
+        "award1_f",
+        "award2_s",
+        "award2_f",
+        "emote1_s",
+        "emote1_f",
+        "emote2_s",
+        "emote2_f"
+      ]
+    },
+    "lz_bath": {
+      "file": "tables/lz_bath.json",
+      "rows": 6,
+      "fields": [
+        "id",
+        "name",
+        "grade",
+        "need",
+        "value"
+      ]
+    },
+    "lz_body": {
+      "file": "tables/lz_body.json",
+      "rows": 26,
+      "fields": [
+        "id",
+        "name",
+        "lv",
+        "grade",
+        "add",
+        "des"
+      ]
+    },
+    "lz_child": {
+      "file": "tables/lz_child.json",
+      "rows": 1012,
+      "fields": [
+        "id",
+        "type",
+        "all1",
+        "all2",
+        "num1",
+        "num2"
+      ]
+    },
+    "lz_chita": {
+      "file": "tables/lz_chita.json",
+      "rows": 88,
+      "fields": [
+        "id",
+        "name",
+        "realm_id",
+        "grade",
+        "realm_id1",
+        "realm_id2",
+        "att1",
+        "att2",
+        "hp1",
+        "hp2",
+        "def1",
+        "def2",
+        "speed1",
+        "speed2",
+        "bj_rate",
+        "bj_value",
+        "xx_rate",
+        "xx_value",
+        "pf_rate",
+        "ft_rate",
+        "ft_value",
+        "mm_rate",
+        "mm_value",
+        "award",
+        "max",
+        "img"
+      ]
+    },
+    "lz_clan_title": {
+      "file": "tables/lz_clan_title.json",
+      "rows": 30,
+      "fields": [
+        "id",
+        "lv",
+        "title",
+        "star",
+        "grade",
+        "impetus",
+        "award"
+      ]
+    },
+    "lz_cs_nature": {
+      "file": "tables/lz_cs_nature.json",
+      "rows": 27,
+      "fields": [
+        "id",
+        "target",
+        "hd_relation",
+        "later_sex",
+        "type",
+        "value1",
+        "value2"
+      ]
+    },
+    "lz_dameng": {
+      "file": "tables/lz_dameng.json",
+      "rows": 6,
+      "fields": [
+        "id",
+        "name",
+        "grade",
+        "value",
+        "rate1",
+        "rate2"
+      ]
+    },
+    "lz_danji": {
+      "file": "tables/lz_danji.json",
+      "rows": 14,
+      "fields": [
+        "id",
+        "qudao",
+        "gonggao",
+        "jindutiao",
+        "shezhi",
+        "gongsi",
+        "pingfen",
+        "pinglun",
+        "shijian"
+      ]
+    },
+    "lz_dati": {
+      "file": "tables/lz_dati.json",
+      "rows": 5,
+      "fields": [
+        "id",
+        "problem",
+        "respond1",
+        "respond2",
+        "right"
+      ]
+    },
+    "lz_dhm": {
+      "file": "tables/lz_dhm.json",
+      "rows": 17,
+      "fields": [
+        "id",
+        "type",
+        "zimu",
+        "reward",
+        "pici",
+        "weizhi"
+      ]
+    },
+    "lz_dongtian": {
+      "file": "tables/lz_dongtian.json",
+      "rows": 12,
+      "fields": [
+        "id",
+        "name",
+        "grade",
+        "add",
+        "rate1",
+        "rate2",
+        "impetus"
+      ]
+    },
+    "lz_dongtian_num": {
+      "file": "tables/lz_dongtian_num.json",
+      "rows": 4,
+      "fields": [
+        "id",
+        "num",
+        "value"
+      ]
+    },
+    "lz_dougie": {
+      "file": "tables/lz_dougie.json",
+      "rows": 16,
+      "fields": [
+        "id",
+        "name",
+        "grade",
+        "add",
+        "des",
+        "need",
+        "impetus",
+        "rate1",
+        "rate2"
+      ]
+    },
+    "lz_duel": {
+      "file": "tables/lz_duel.json",
+      "rows": 88,
+      "fields": [
+        "id",
+        "realm_id",
+        "att1",
+        "att2",
+        "hp1",
+        "hp2",
+        "def1",
+        "def2",
+        "speed1",
+        "speed2",
+        "bj_rate",
+        "bj_value",
+        "xx_rate",
+        "xx_value",
+        "pf_rate",
+        "ft_rate",
+        "ft_value",
+        "mm_rate",
+        "mm_value",
+        "max"
+      ]
+    },
+    "lz_dx": {
+      "file": "tables/lz_dx.json",
+      "rows": 60,
+      "fields": [
+        "id",
+        "kind",
+        "age1",
+        "age2",
+        "flair1",
+        "flair2",
+        "realm1",
+        "realm2",
+        "body_lv1",
+        "body_lv2",
+        "stamp_grade1",
+        "stamp_grade2",
+        "rate1",
+        "rate2"
+      ]
+    },
+    "lz_dx_event": {
+      "file": "tables/lz_dx_event.json",
+      "rows": 40,
+      "fields": [
+        "id",
+        "sex",
+        "event",
+        "choice1",
+        "choice2",
+        "choice_ad",
+        "answer1",
+        "answer2",
+        "correct",
+        "emote_f"
+      ]
+    },
+    "lz_dz": {
+      "file": "tables/lz_dz.json",
+      "rows": 204,
+      "fields": [
+        "id",
+        "name",
+        "type",
+        "lv",
+        "add",
+        "need"
+      ]
+    },
+    "lz_eat": {
+      "file": "tables/lz_eat.json",
+      "rows": 28,
+      "fields": [
+        "id",
+        "type",
+        "grade",
+        "name",
+        "value1",
+        "value2",
+        "emote_id"
+      ]
+    },
+    "lz_emote": {
+      "file": "tables/lz_emote.json",
+      "rows": 10,
+      "fields": [
+        "id",
+        "name",
+        "img"
+      ]
+    },
+    "lz_enmity_clan": {
+      "file": "tables/lz_enmity_clan.json",
+      "rows": 96,
+      "fields": [
+        "id",
+        "range",
+        "name",
+        "lv",
+        "guard",
+        "grade",
+        "mode",
+        "peak",
+        "output"
+      ]
+    },
+    "lz_enmity_member": {
+      "file": "tables/lz_enmity_member.json",
+      "rows": 576,
+      "fields": [
+        "id",
+        "clan_id",
+        "name",
+        "sex",
+        "age",
+        "realm_id",
+        "att1",
+        "att2",
+        "hp1",
+        "hp2",
+        "def1",
+        "def2",
+        "speed1",
+        "speed2",
+        "bj_rate",
+        "bj_value",
+        "xx_rate",
+        "xx_value",
+        "pf_rate",
+        "ft_rate",
+        "ft_value",
+        "mm_rate",
+        "mm_value"
+      ]
+    },
+    "lz_estate": {
+      "file": "tables/lz_estate.json",
+      "rows": 7,
+      "fields": [
+        "id",
+        "name",
+        "unit",
+        "grade",
+        "output",
+        "img"
+      ]
+    },
+    "lz_estate_event": {
+      "file": "tables/lz_estate_event.json",
+      "rows": 77,
+      "fields": [
+        "id",
+        "kind",
+        "title",
+        "last_lv",
+        "last_age",
+        "last_realm",
+        "event",
+        "choice1",
+        "choice2",
+        "need1",
+        "need2",
+        "rate1",
+        "rate2",
+        "answer1_s",
+        "answer1_f",
+        "answer2_s",
+        "answer2_f",
+        "award1_s",
+        "award1_f",
+        "award2_s",
+        "award2_f",
+        "emote1_s",
+        "emote1_f",
+        "emote2_s",
+        "emote2_f"
+      ]
+    },
+    "lz_estate_unlock": {
+      "file": "tables/lz_estate_unlock.json",
+      "rows": 42,
+      "fields": [
+        "id",
+        "estate_id",
+        "num",
+        "need"
+      ]
+    },
+    "lz_event_rate": {
+      "file": "tables/lz_event_rate.json",
+      "rows": 39,
+      "fields": [
+        "id",
+        "kind",
+        "name",
+        "rate",
+        "num",
+        "guard_lv",
+        "img",
+        "des",
+        "des1"
+      ]
+    },
+    "lz_evil": {
+      "file": "tables/lz_evil.json",
+      "rows": 528,
+      "fields": [
+        "id",
+        "type",
+        "realm_id",
+        "att1",
+        "att2",
+        "hp1",
+        "hp2",
+        "def1",
+        "def2",
+        "speed1",
+        "speed2",
+        "bj_rate",
+        "bj_value",
+        "xx_rate",
+        "xx_value",
+        "pf_rate",
+        "ft_rate",
+        "ft_value",
+        "mm_rate",
+        "mm_value",
+        "max",
+        "award",
+        "impetus1",
+        "impetus2"
+      ]
+    },
+    "lz_evil_type": {
+      "file": "tables/lz_evil_type.json",
+      "rows": 6,
+      "fields": [
+        "id",
+        "type",
+        "name",
+        "grade",
+        "rate1",
+        "rate2"
+      ]
+    },
+    "lz_flair": {
+      "file": "tables/lz_flair.json",
+      "rows": 6000,
+      "fields": [
+        "id",
+        "flair1",
+        "flair2",
+        "exp",
+        "realm_id1",
+        "realm_id2"
+      ]
+    },
+    "lz_frist": {
+      "file": "tables/lz_frist.json",
+      "rows": 54,
+      "fields": [
+        "id",
+        "body_id",
+        "age1",
+        "age2",
+        "sex",
+        "flair1",
+        "flair2",
+        "peak_id",
+        "form",
+        "realm1",
+        "realm2",
+        "stamp_grade1",
+        "stamp_grade2"
+      ]
+    },
+    "lz_gas": {
+      "file": "tables/lz_gas.json",
+      "rows": 66,
+      "fields": [
+        "id",
+        "name",
+        "grade",
+        "add",
+        "need",
+        "impetus",
+        "rate1",
+        "rate2"
+      ]
+    },
+    "lz_gather": {
+      "file": "tables/lz_gather.json",
+      "rows": 12,
+      "fields": [
+        "id",
+        "name",
+        "grade",
+        "add",
+        "rate1",
+        "rate2",
+        "impetus"
+      ]
+    },
+    "lz_gather_num": {
+      "file": "tables/lz_gather_num.json",
+      "rows": 4,
+      "fields": [
+        "id",
+        "num",
+        "value"
+      ]
+    },
+    "lz_generation": {
+      "file": "tables/lz_generation.json",
+      "rows": 40,
+      "fields": [
+        "id",
+        "generation"
+      ]
+    },
+    "lz_gm": {
+      "file": "tables/lz_gm.json",
+      "rows": 88,
+      "fields": [
+        "id",
+        "realm_id",
+        "att",
+        "hp",
+        "def",
+        "speed",
+        "bj_rate",
+        "bj_value",
+        "xx_rate",
+        "xx_value",
+        "pf_rate",
+        "ft_rate",
+        "ft_value",
+        "mm_rate",
+        "mm_value",
+        "body",
+        "stamp"
+      ]
+    },
+    "lz_gong": {
+      "file": "tables/lz_gong.json",
+      "rows": 170,
+      "fields": [
+        "id",
+        "kind",
+        "guard_id",
+        "type",
+        "lv"
+      ]
+    },
+    "lz_gong_buy": {
+      "file": "tables/lz_gong_buy.json",
+      "rows": 150,
+      "fields": [
+        "id",
+        "gong_id",
+        "rate",
+        "need"
+      ]
+    },
+    "lz_gong_up": {
+      "file": "tables/lz_gong_up.json",
+      "rows": 2720,
+      "fields": [
+        "id",
+        "gong_id",
+        "name",
+        "step",
+        "pin",
+        "grade",
+        "exp",
+        "att",
+        "hp",
+        "def",
+        "speed",
+        "need",
+        "num"
+      ]
+    },
+    "lz_gonggao": {
+      "file": "tables/lz_gonggao.json",
+      "rows": 1,
+      "fields": [
+        "id",
+        "title",
+        "content",
+        "timeStart",
+        "timeEnd"
+      ]
+    },
+    "lz_guard": {
+      "file": "tables/lz_guard.json",
+      "rows": 3,
+      "fields": [
+        "id",
+        "name",
+        "img",
+        "des1",
+        "des2"
+      ]
+    },
+    "lz_guard_event": {
+      "file": "tables/lz_guard_event.json",
+      "rows": 55,
+      "fields": [
+        "id",
+        "type",
+        "last_age",
+        "last_realm",
+        "sof",
+        "title",
+        "event",
+        "emote"
+      ]
+    },
+    "lz_guard_lv": {
+      "file": "tables/lz_guard_lv.json",
+      "rows": 150,
+      "fields": [
+        "id",
+        "guard_id",
+        "lv",
+        "guard_exp",
+        "num1",
+        "num2"
+      ]
+    },
+    "lz_huodong": {
+      "file": "tables/lz_huodong.json",
+      "rows": 3,
+      "fields": [
+        "id",
+        "qudao",
+        "timeStart",
+        "timeEnd"
+      ]
+    },
+    "lz_img": {
+      "file": "tables/lz_img.json",
+      "rows": 700,
+      "fields": [
+        "id",
+        "name",
+        "sex",
+        "order",
+        "stage",
+        "position",
+        "img",
+        "heUi"
+      ]
+    },
+    "lz_infer": {
+      "file": "tables/lz_infer.json",
+      "rows": 6,
+      "fields": [
+        "id",
+        "name",
+        "img",
+        "rate1",
+        "rate2",
+        "value",
+        "value1",
+        "value2",
+        "emote_id"
+      ]
+    },
+    "lz_jiedan": {
+      "file": "tables/lz_jiedan.json",
+      "rows": 48,
+      "fields": [
+        "id",
+        "type",
+        "name",
+        "grade",
+        "add",
+        "impetus",
+        "rate1",
+        "rate2",
+        "up_need"
+      ]
+    },
+    "lz_lilian": {
+      "file": "tables/lz_lilian.json",
+      "rows": 24,
+      "fields": [
+        "id",
+        "name",
+        "number1",
+        "number2",
+        "realm_id",
+        "need_name",
+        "add_flair",
+        "day",
+        "award_bao_num1",
+        "award_bao_num2",
+        "des"
+      ]
+    },
+    "lz_lilian_award": {
+      "file": "tables/lz_lilian_award.json",
+      "rows": 48,
+      "fields": [
+        "id",
+        "lilian_id",
+        "bao_step",
+        "bao_pin",
+        "rate1",
+        "rate2"
+      ]
+    },
+    "lz_lingwen": {
+      "file": "tables/lz_lingwen.json",
+      "rows": 999,
+      "fields": [
+        "id",
+        "count",
+        "add",
+        "need"
+      ]
+    },
+    "lz_lingwensj": {
+      "file": "tables/lz_lingwensj.json",
+      "rows": 3,
+      "fields": [
+        "id",
+        "count",
+        "rate"
+      ]
+    },
+    "lz_marvel": {
+      "file": "tables/lz_marvel.json",
+      "rows": 68,
+      "fields": [
+        "id",
+        "type",
+        "type_name",
+        "name",
+        "des",
+        "num",
+        "award"
+      ]
+    },
+    "lz_name": {
+      "file": "tables/lz_name.json",
+      "rows": 690,
+      "fields": [
+        "id",
+        "sex",
+        "name1",
+        "name2",
+        "name3"
+      ]
+    },
+    "lz_numcd": {
+      "file": "tables/lz_numcd.json",
+      "rows": 20,
+      "fields": [
+        "id",
+        "num1",
+        "num2",
+        "cd"
+      ]
+    },
+    "lz_nuptial": {
+      "file": "tables/lz_nuptial.json",
+      "rows": 3,
+      "fields": [
+        "id",
+        "type",
+        "content",
+        "ratio",
+        "impetus",
+        "award_bao_num1",
+        "award_bao_num2"
+      ]
+    },
+    "lz_open": {
+      "file": "tables/lz_open.json",
+      "rows": 15,
+      "fields": [
+        "id",
+        "type",
+        "name",
+        "num",
+        "img",
+        "des"
+      ]
+    },
+    "lz_peak": {
+      "file": "tables/lz_peak.json",
+      "rows": 156,
+      "fields": [
+        "id",
+        "order",
+        "name",
+        "step",
+        "grade",
+        "need_lv",
+        "need",
+        "num",
+        "add"
+      ]
+    },
+    "lz_pill": {
+      "file": "tables/lz_pill.json",
+      "rows": 30,
+      "fields": [
+        "id",
+        "type",
+        "name",
+        "grade",
+        "need_danli",
+        "add",
+        "des",
+        "order"
+      ]
+    },
+    "lz_po_relation": {
+      "file": "tables/lz_po_relation.json",
+      "rows": 2,
+      "fields": [
+        "id",
+        "sex",
+        "name",
+        "po_name"
+      ]
+    },
+    "lz_prezzie": {
+      "file": "tables/lz_prezzie.json",
+      "rows": 4,
+      "fields": [
+        "id",
+        "name",
+        "grade",
+        "need",
+        "rate1",
+        "rate2",
+        "rate3",
+        "rate4"
+      ]
+    },
+    "lz_promote": {
+      "file": "tables/lz_promote.json",
+      "rows": 18,
+      "fields": [
+        "id",
+        "guard_lv_least",
+        "name",
+        "grade",
+        "rate1",
+        "rate2",
+        "num1",
+        "num2"
+      ]
+    },
+    "lz_prop": {
+      "file": "tables/lz_prop.json",
+      "rows": 60,
+      "fields": [
+        "id",
+        "type",
+        "name",
+        "grade",
+        "img",
+        "use_award",
+        "guard_exp",
+        "award"
+      ]
+    },
+    "lz_prop_get": {
+      "file": "tables/lz_prop_get.json",
+      "rows": 122,
+      "fields": [
+        "id",
+        "last_lv",
+        "last_age",
+        "last_realm",
+        "event",
+        "grade1",
+        "grade2",
+        "num1",
+        "num2"
+      ]
+    },
+    "lz_qian": {
+      "file": "tables/lz_qian.json",
+      "rows": 7,
+      "fields": [
+        "id",
+        "day",
+        "award"
+      ]
+    },
+    "lz_realm": {
+      "file": "tables/lz_realm.json",
+      "rows": 89,
+      "fields": [
+        "id",
+        "step",
+        "layer",
+        "name",
+        "grade",
+        "use",
+        "exp",
+        "att",
+        "hp",
+        "def",
+        "speed",
+        "estate_add",
+        "s_exp",
+        "f_exp",
+        "s_flair",
+        "f_flair",
+        "s_att",
+        "s_hp",
+        "s_def",
+        "s_speed",
+        "f_att",
+        "f_hp",
+        "f_def",
+        "f_speed"
+      ]
+    },
+    "lz_refiner": {
+      "file": "tables/lz_refiner.json",
+      "rows": 10,
+      "fields": [
+        "id",
+        "name",
+        "realm_id",
+        "lv",
+        "grade",
+        "value",
+        "need"
+      ]
+    },
+    "lz_relation": {
+      "file": "tables/lz_relation.json",
+      "rows": 1022,
+      "fields": [
+        "id",
+        "later_sex",
+        "nine_sex",
+        "eight_sex",
+        "seven_sex",
+        "six_sex",
+        "five_sex",
+        "four_sex",
+        "three_sex",
+        "two_sex",
+        "ancestoId",
+        "later_title",
+        "peiou_title",
+        "own_title_man",
+        "own_title_woman"
+      ]
+    },
+    "lz_sayings": {
+      "file": "tables/lz_sayings.json",
+      "rows": 90,
+      "fields": [
+        "id",
+        "content",
+        "grade",
+        "value1",
+        "value2"
+      ]
+    },
+    "lz_shenwu": {
+      "file": "tables/lz_shenwu.json",
+      "rows": 18,
+      "fields": [
+        "id",
+        "name",
+        "type",
+        "grade",
+        "number",
+        "need"
+      ]
+    },
+    "lz_smzd": {
+      "file": "tables/lz_smzd.json",
+      "rows": 10,
+      "fields": [
+        "id",
+        "event"
+      ]
+    },
+    "lz_smzd_award": {
+      "file": "tables/lz_smzd_award.json",
+      "rows": 30,
+      "fields": [
+        "id",
+        "num",
+        "award1",
+        "award2"
+      ]
+    },
+    "lz_stamp": {
+      "file": "tables/lz_stamp.json",
+      "rows": 36,
+      "fields": [
+        "id",
+        "name",
+        "grade",
+        "add",
+        "rate1",
+        "rate2",
+        "f_rate1",
+        "f_rate2"
+      ]
+    },
+    "lz_talisman": {
+      "file": "tables/lz_talisman.json",
+      "rows": 10,
+      "fields": [
+        "id",
+        "name",
+        "realm_id",
+        "lv",
+        "grade",
+        "fuli",
+        "need",
+        "award",
+        "rate"
+      ]
+    },
+    "lz_tally": {
+      "file": "tables/lz_tally.json",
+      "rows": 24,
+      "fields": [
+        "id",
+        "type",
+        "name",
+        "grade",
+        "need_fuli",
+        "add",
+        "des",
+        "order"
+      ]
+    },
+    "lz_trade": {
+      "file": "tables/lz_trade.json",
+      "rows": 120,
+      "fields": [
+        "id",
+        "guard_lv_least",
+        "prop_id",
+        "num1",
+        "num2",
+        "need"
+      ]
+    },
+    "lz_trader": {
+      "file": "tables/lz_trader.json",
+      "rows": 20,
+      "fields": [
+        "id",
+        "des"
+      ]
+    },
+    "lz_training": {
+      "file": "tables/lz_training.json",
+      "rows": 24,
+      "fields": [
+        "id",
+        "type",
+        "name",
+        "grade",
+        "value1",
+        "value2",
+        "rate1",
+        "rate2"
+      ]
+    },
+    "lz_vein": {
+      "file": "tables/lz_vein.json",
+      "rows": 61,
+      "fields": [
+        "id",
+        "type",
+        "grade",
+        "title",
+        "lv",
+        "add",
+        "need"
+      ]
+    },
+    "lz_wbch": {
+      "file": "tables/lz_wbch.json",
+      "rows": 20,
+      "fields": [
+        "id",
+        "name",
+        "grade",
+        "points1",
+        "points2",
+        "attadd",
+        "hpadd",
+        "defadd",
+        "speedadd",
+        "expadd"
+      ]
+    }
+  }
+}

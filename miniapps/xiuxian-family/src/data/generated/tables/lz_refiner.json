@@ -1,0 +1,106 @@
+{
+  "table": "lz_refiner",
+  "sourceModule": "APK分析中间产物/modules/lz_refiner.ts",
+  "conversionVersion": "1.0.0",
+  "fields": [
+    "id",
+    "name",
+    "realm_id",
+    "lv",
+    "grade",
+    "value",
+    "need"
+  ],
+  "rows": [
+    {
+      "id": 1,
+      "name": "一品炼器师",
+      "realm_id": 0,
+      "lv": 1,
+      "grade": 1,
+      "value": 105,
+      "need": "4|4"
+    },
+    {
+      "id": 2,
+      "name": "二品炼器师",
+      "realm_id": 0,
+      "lv": 2,
+      "grade": 2,
+      "value": 110,
+      "need": "4|8"
+    },
+    {
+      "id": 3,
+      "name": "三品炼器师",
+      "realm_id": 1,
+      "lv": 3,
+      "grade": 3,
+      "value": 120,
+      "need": "4|12"
+    },
+    {
+      "id": 4,
+      "name": "四品炼器师",
+      "realm_id": 4,
+      "lv": 4,
+      "grade": 3,
+      "value": 130,
+      "need": "4|16"
+    },
+    {
+      "id": 5,
+      "name": "五品炼器师",
+      "realm_id": 9,
+      "lv": 5,
+      "grade": 4,
+      "value": 145,
+      "need": "4|20"
+    },
+    {
+      "id": 6,
+      "name": "六品炼器师",
+      "realm_id": 16,
+      "lv": 6,
+      "grade": 4,
+      "value": 160,
+      "need": "4|24"
+    },
+    {
+      "id": 7,
+      "name": "七品炼器师",
+      "realm_id": 25,
+      "lv": 7,
+      "grade": 5,
+      "value": 180,
+      "need": "4|28"
+    },
+    {
+      "id": 8,
+      "name": "八品炼器师",
+      "realm_id": 36,
+      "lv": 8,
+      "grade": 5,
+      "value": 200,
+      "need": "4|32"
+    },
+    {
+      "id": 9,
+      "name": "九品炼器师",
+      "realm_id": 49,
+      "lv": 9,
+      "grade": 6,
+      "value": 225,
+      "need": 0
+    },
+    {
+      "id": 10,
+      "name": "神品炼器师",
+      "realm_id": 64,
+      "lv": 10,
+      "grade": 6,
+      "value": 250,
+      "need": 0
+    }
+  ]
+}
