@@ -6,7 +6,11 @@ import type { SaveData } from "../../core/index.js";
  * 各业务线按契约在自己文件里照抄同一形状，不从本文件导入；结构一致即可互通。
  */
 
-export type WindowGroup = "修炼" | "经营" | "装备" | "成员" | "系统";
+/**
+ * 功能栏分组。P2-B 新增「对外」：对手 / 武比 / 历练 / 祖地四个对外系统共用一个分组，
+ * 排在「经营」之后（原作 SJHomeh 的对外入口是独立一排，本仓以分组表达）。
+ */
+export type WindowGroup = "修炼" | "经营" | "对外" | "装备" | "成员" | "系统";
 
 export interface WindowEntry {
   group: WindowGroup;

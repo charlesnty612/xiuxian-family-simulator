@@ -70,6 +70,13 @@ import lzBaoEvent from "../data/generated/tables/lz_bao_event.json";
 import lzPill from "../data/generated/tables/lz_pill.json";
 import lzTally from "../data/generated/tables/lz_tally.json";
 import lzLingwensj from "../data/generated/tables/lz_lingwensj.json";
+// P2-B 集成补登（2026-12-13）：对手家族 / 历练掉落 / 战斗类事件实际依赖、此前未登记的六张表
+import lzEnmityMember from "../data/generated/tables/lz_enmity_member.json";
+import lzLilianAward from "../data/generated/tables/lz_lilian_award.json";
+import lzChita from "../data/generated/tables/lz_chita.json";
+import lzDuel from "../data/generated/tables/lz_duel.json";
+import lzEvil from "../data/generated/tables/lz_evil.json";
+import lzEvilType from "../data/generated/tables/lz_evil_type.json";
 import type { DayStepProvider, DayStepContext } from "./clock.js";
 
 export type ConfigRow = Record<string, unknown> & { id: number };
@@ -149,6 +156,13 @@ const RAW_TABLES: Record<string, RawTable> = {
   lz_pill: asRaw(lzPill),
   lz_tally: asRaw(lzTally),
   lz_lingwensj: asRaw(lzLingwensj),
+  // P2-B 集成补登：对手家族成员池、历练掉落段、猎兽 / 切磋 / 除恶的敌人表
+  lz_enmity_member: asRaw(lzEnmityMember),
+  lz_lilian_award: asRaw(lzLilianAward),
+  lz_chita: asRaw(lzChita),
+  lz_duel: asRaw(lzDuel),
+  lz_evil: asRaw(lzEvil),
+  lz_evil_type: asRaw(lzEvilType),
 };
 
 export interface GameConfig {

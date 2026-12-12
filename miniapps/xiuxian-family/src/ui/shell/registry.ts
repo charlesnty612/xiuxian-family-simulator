@@ -6,7 +6,7 @@ import type { WindowDescriptor, WindowGroup } from "./types.js";
  * 主界面不写死任何业务窗口清单。
  */
 
-const GROUPS: ReadonlySet<string> = new Set(["修炼", "经营", "装备", "成员", "系统"]);
+const GROUPS: ReadonlySet<string> = new Set(["修炼", "经营", "对外", "装备", "成员", "系统"]);
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
@@ -65,4 +65,4 @@ export function findWindowByEntryLabel(descriptors: readonly WindowDescriptor[],
   return descriptors.find((d) => d.entry?.label.includes(needle));
 }
 
-export const WINDOW_GROUPS: readonly WindowGroup[] = ["修炼", "经营", "装备", "成员", "系统"];
+export const WINDOW_GROUPS: readonly WindowGroup[] = ["修炼", "经营", "对外", "装备", "成员", "系统"];

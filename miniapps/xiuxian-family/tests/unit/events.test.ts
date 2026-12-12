@@ -25,13 +25,14 @@ function richMember(data: SaveData, over: Record<string, unknown> = {}, over3: R
 }
 
 describe("链编排", () => {
-  it("33 槽位齐全：28 类已实现（内置 9 + 领域 19），未登记时 hasHandler 只有内置 9", () => {
+  it("33 槽位齐全：32 类已实现（内置 9 + 领域 23），未登记时 hasHandler 只有内置 9", () => {
     const st = slotStatus();
     expect(st).toHaveLength(33);
     // P2-A 追加 9 类（宝物 4、炼器 31/32、炼丹 14/15/25、制符 17/18/26）后共 28 类已实现；
+    // P2-B 追加 4 类（猎兽 6、切磋 16、除恶 22、全员访敌 30）后共 32 类；仅 33 天降神物留 P2-C。
     // 处理器仍由 registerDomainEvents 挂到 registry（槽位表只登记元信息）。
     expect(st.filter((s) => s.implemented).map((s) => s.type)).toEqual([
-      1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28, 29, 31, 32,
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32,
     ]);
     // 未调用 registerDomainEvents 的进程里，registry 只有内置 9 类
     expect(st.filter((s) => s.hasHandler).map((s) => s.type)).toEqual([9, 10, 13, 20, 21, 23, 24, 27, 28]);
@@ -734,10 +735,11 @@ describe("第二批：GameSession 出生公告接线", () => {
 // ===================== 集成（四条领域线登记 / 末步幂等闸） =====================
 
 describe("集成：四条领域线登记进游戏", () => {
-  it("registerAllDomainEvents 一次登记 19 类：槽位已实现、处理器与结算器齐全", () => {
+  it("registerAllDomainEvents 一次登记全部领域线：槽位已实现、处理器与结算器齐全", () => {
     const results = registerAllDomainEvents();
+    // 顺序即 DOMAIN_LINES 的登记顺序：P1 四条 + P2-A 四条 + P2-B 战斗事件线（对手家族线随 30 号事件接入）。
     expect(results.map((r) => r.line)).toEqual([
-      "婚育血脉", "成员线", "经营线", "功法线", "宝物线", "炼器线", "炼丹线", "制符线",
+      "婚育血脉", "成员线", "经营线", "功法线", "宝物线", "炼器线", "炼丹线", "制符线", "战斗事件线", "对手家族",
     ]);
     expect(registeredDomainTypes()).toEqual([...DOMAIN_EVENT_TYPES]);
     for (const type of DOMAIN_EVENT_TYPES) {
@@ -771,9 +773,10 @@ describe("集成：四条领域线登记进游戏", () => {
       },
     };
     expect(applyEventOption(ctx, declinePkt, "decline").text).not.toContain("尚未实现结算");
+    // 未登记类型改用 33 天降神物（P2-C 才接）：6/16/22/30 已在本批登记，不能再当「未实现」样本。
     const p2: EventPacket = {
-      type: 6,
-      payload: { title: "猎兽", body: "…", requiresPlayerChoice: true, options: [{ id: "x", label: "x" }] },
+      type: 33,
+      payload: { title: "天降神物", body: "…", requiresPlayerChoice: true, options: [{ id: "x", label: "x" }] },
     };
     expect(applyEventOption(ctx, p2, "x").text).toContain("尚未实现结算");
   });

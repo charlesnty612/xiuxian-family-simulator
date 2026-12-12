@@ -13,6 +13,8 @@ import { TimeControls } from "./shell/TimeControls.js";
 import { WindowLayer } from "./shell/WindowLayer.js";
 import { countModalWindows, pushWindow, removeWindow } from "./shell/windowStack.js";
 import { detectUnlocks, totalMonths } from "./shell/unlock.js";
+import { createSeededRandom } from "../core/random.js";
+import { checkWubiInfoAdd } from "../core/wubi.js";
 import type { WindowContext, WindowInstance } from "./shell/types.js";
 
 /**
@@ -231,9 +233,16 @@ export default function App() {
     const detection = detectUnlocks(s.data, monthsNow, s.config, REGISTERED_ENTRY_OPEN_IDS);
     if (detection.toRegister.length > 0) {
       mutateData((data) => {
+        let wubiJustUnlocked = false;
         for (const row of detection.toRegister) {
-          if (!data.base.openIcon.includes(row.id)) data.base.openIcon.push(row.id);
+          if (!data.base.openIcon.includes(row.id)) {
+            data.base.openIcon.push(row.id);
+            if (row.id === 100015) wubiJustUnlocked = true;
+          }
         }
+        // 原作 SJHomeh 新功能开放循环：`100015==t.id&&m.checkWubiInfoAdd()` —— 武比功能解锁的
+        // 同一刻立刻补一次配对，否则玩家要等到下一个 6/1 或 12/1 才有对阵（与原文差一个触发点）。
+        if (wubiJustUnlocked) checkWubiInfoAdd(data, { config: s.config, rng: createSeededRandom(100015) });
       });
       for (const row of detection.toPopup) {
         if (!pendingNewFeatureRef.current.some((q) => q.openId === row.id)) {

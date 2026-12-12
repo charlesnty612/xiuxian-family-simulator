@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>P2-B · 事件弹窗实测页</title>
+    <style>
+      body { margin: 0; background: #f3eedd; font-family: system-ui, "Microsoft YaHei", sans-serif; color: #2b2b2b; }
+      #banner { padding: 8px 14px; background: #efe6cc; border-bottom: 1px solid #d9cda8; font-size: 12px; white-space: pre-wrap; }
+      #stage { position: fixed; inset: 48px 0 0 0; }
+      #stage > div { position: absolute; inset: 0; display: flex; align-items: flex-start; justify-content: center; }
+      .panel { width: min(520px, 94vw); margin-top: 24px; background: #fffdf6; border: 1px solid #b8a678; border-radius: 10px; padding: 14px 18px; box-shadow: 0 8px 28px rgba(40,32,18,.22); }
+      .panel button { margin: 4px 6px 4px 0; padding: 6px 10px; border: 1px solid #b7a377; border-radius: 6px; background: #f7f1de; cursor: pointer; font: inherit; }
+    </style>
+  </head>
+  <body>
+    <div id="banner">加载中…</div>
+    <div id="stage"><div><div class="panel" id="root"></div></div></div>
+    <script type="module" src="./events.tsx"></script>
+  </body>
+</html>

@@ -351,6 +351,6 @@ describe("窗口冒烟与注册表", () => {
     expect(buttons).toBe(4);
     expect(html).toContain("disabled");
     expect(html).toContain("黑曜宝玉不足");
-    expect(html).toContain("本批无产出途径");
+    expect(html).toContain("由「对外 · 祖地」每日探索产出");
   });
 });

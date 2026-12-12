@@ -1,6 +1,6 @@
 /**
  * 大阵窗（facility.dazhen）：四型（玄天/…）各自的当前等级 / 下一级 / 加成差 / 黑曜宝玉费用。
- * 黑曜宝玉本批无产出途径（祖地属 P2-B）：宝玉为 0 时按钮明确禁用并给出原因，不隐藏按钮。
+ * 黑曜宝玉由「对外 · 祖地」每日探索产出（P2-B 已接入）：宝玉不足时按钮明确禁用并给出原因，不隐藏按钮。
  */
 import type { CSSProperties, ReactElement } from "react";
 import { dazhenView, formatNumber, upgradeDazhen } from "../../core/facility.js";
@@ -17,7 +17,7 @@ export function DazhenWindow({ ctx, deps }: { ctx: FacilityCtx; deps: FacilityDe
   return (
     <section aria-label="大阵" style={box}>
       <h2>大阵</h2>
-      <p>现有黑曜宝玉：{formatNumber(v.num)}（本批无产出途径，待神秘祖地探索接入）</p>
+      <p>现有黑曜宝玉：{formatNumber(v.num)}（由「对外 · 祖地」每日探索产出）</p>
       {v.types.map((t) => (
         <div key={t.type} style={rowBox}>
           <p>

@@ -11,6 +11,7 @@ import {
   addExp, applyRolePage, getRole1, upJingjie,
   xxGtStage, tufaChainDay, monthLsUseSettle, addLifeRecord,
 } from "./settlement.js";
+import { WUBI_PAIR_DAY, WUBI_PAIR_MONTHS, checkWubiInfoAdd } from "./wubi.js";
 
 export interface SettlementEvents {
   msgs: Array<{ code: number; payload?: unknown }>;
@@ -34,8 +35,13 @@ export interface DayContext {
 
 /** 每日 embryonic 递减/出世、历练天数递减、10日升境扫描、季末跑马灯记账、20日升境播报记账。 */
 export function dayRefresh(data: SaveData, deps: SettlementDeps, date: GameDate, events: SettlementEvents): void {
-  void deps;
   if (date.month === 12 && date.day === 30) data.base.fatimeCount = date.year;
+  // 武比配对（P2-B 集成）：原文 XXSJTimefhF.dayRefresh 首句
+  // `12!=o&&6!=o||1!=e||d.checkWubiInfoAdd()` —— 月份为 6 或 12 且 day==1 时尝试补配对，
+  // 位于胚胎循环之前。函数自带「未解锁 100015 / 已满 3 组 / 候选不足」三处早退，幂等。
+  if (WUBI_PAIR_MONTHS.includes(date.month) && date.day === WUBI_PAIR_DAY) {
+    checkWubiInfoAdd(data, deps);
+  }
   // 胚胎：先递减，%30==0 发 1120，<=0 出世（删行、embryonic=0、sons 待窗面）。
   for (const k of Object.keys(data.embryonicRole.objs)) {
     const row = data.embryonicRole.objs[k];
