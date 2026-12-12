@@ -2,6 +2,12 @@
 *.apk
 APK分析中间产物/
 
+# 外部美术素材工作目录（P3 接入前不入库）
+art-assets/
+
+# 临时切片脚本（只读查看原作打包体用，不入库）
+scripts/_*.cjs
+
 # 依赖
 node_modules/
 

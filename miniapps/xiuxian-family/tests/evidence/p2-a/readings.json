@@ -1,0 +1,3160 @@
+{
+  "generatedAt": "2026-12-12T17:58:28.055Z",
+  "page": "http://127.0.0.1:5205/tests/evidence/p2-a/",
+  "scenarios": [
+    {
+      "name": "baowu",
+      "url": "http://127.0.0.1:5205/tests/evidence/p2-a/app.html?case=baowu",
+      "shots": [
+        {
+          "file": "01-baowu-before.png",
+          "read": {
+            "banner": "",
+            "windowTitle": "宝物",
+            "windowTestId": "window-baowu.baowu",
+            "windowText": "宝物 × 宝物 宝库 4 种、在装 0 件；存活成员 5 人。 神兵（1）与宝甲（2）按成员炼器系数放大四维，灵兽（3）与神火（4）直接加。 分配顺序： 天资从高到低 境界从高到低 年龄从小到大 四维总和从高到低 一键分配 关闭 选择成员 王玄德（1 境 · 天资 70） 李氏（12 境 · 天资 300） 王启明（50 境 · 天资 130） 王启正（40 境 · 天资 150） 王启元（50 境 · 天资 170） 炼器系数 100%（仅神兵/宝甲生效） 宝库 重铁戟 神兵 · 1 阶 1 品 库存 3 件 · 在装 0 · 可分配 3 出售每件得 仙晶×1 对 王玄德：攻击 +600、速度 +600 装备给王玄德 出售 1 件 出售全部（3 件） 荆棘战甲 宝甲 · 1 阶 1 品 库存 3 件 · 在装 0 · 可分配 3 出售每件得 仙晶×1 对 王玄德：气血 +600、防御 +600 装备给王玄德 出售 1 件 出售全部（3 件） 火蟾兽 灵兽 · 1 阶 1 品 库存 3 件 · 在装 0 · 可分配 3 出售每件得 仙晶×1 对 王玄德：攻击 +300、气血 +300、防御 +300、速度 +300 装备给王玄德 出售 1 件 出售全部（3 件） 灵光炎 神火 · 1 阶 1 品 库存 3 件 · 在装 0 · 可分配 3 出售每件得 仙晶×1 对 王玄德：攻击 +600、速度 +600 装备给王玄德 出售 1 件 出售全部（3 件） 已装备（王玄德） 神兵： 空 宝甲： 空 灵兽： 空 神火： 空 该成员尚未装备任何宝物。",
+            "eventType": "",
+            "eventTitle": "",
+            "options": [],
+            "success": "",
+            "failure": "",
+            "result": "",
+            "save": {
+              "resources": {
+                "gold": "灵石9,001,000",
+                "diamond": "仙晶90,100",
+                "tuiyan": "推演点9,000",
+                "shenyuan": "神源9,000",
+                "dazhenNum": "黑曜宝玉500"
+              },
+              "window": {
+                "fuli": "",
+                "danli": "",
+                "baowuInUse": "在装 0 件",
+                "dimaiLevel": ""
+              },
+              "memberStats": "",
+              "note": "visible=图上可见值（资源条 chip 文本与窗口 innerText 提取）"
+            },
+            "state": {
+              "note": "图上不可见：保存快照全量字段，仅供程序核对，不作图面读数",
+              "invisible_gold": 9001000,
+              "invisible_diamond": 90100,
+              "invisible_shenyuan": 9000,
+              "invisible_tuiyan": 9000,
+              "invisible_dazhenNum": 500,
+              "invisible_baowuEquipped": 0,
+              "invisible_baowuRows": 5,
+              "invisible_danli": 60,
+              "invisible_danPos": 2,
+              "invisible_xlAdd": 0,
+              "invisible_fuli": 60,
+              "invisible_fuPos": 2,
+              "invisible_hpDes": 0,
+              "invisible_dimaiId": 3,
+              "invisible_lwid": 10,
+              "invisible_dazhenLv": "2,1,0,0",
+              "invisible_dazhenAdd": "4,2,0,0",
+              "invisible_impetus": 0,
+              "invisible_lianqi": "0,0,0,3,0",
+              "invisible_liandan": "0,2,3,0,0",
+              "invisible_zhifu": "2,0,0,0,3",
+              "invisible_danX": 1,
+              "invisible_expDay": [
+                25,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "file": "02-baowu-equipped.png",
+          "read": {
+            "banner": "",
+            "windowTitle": "宝物",
+            "windowTestId": "window-baowu.baowu",
+            "windowText": "宝物 × 宝物 宝库 4 种、在装 1 件；存活成员 5 人。 神兵（1）与宝甲（2）按成员炼器系数放大四维，灵兽（3）与神火（4）直接加。 「重铁戟」已装备给 王玄德：攻击 +600、速度 +600 分配顺序： 天资从高到低 境界从高到低 年龄从小到大 四维总和从高到低 一键分配 关闭 选择成员 王玄德（1 境 · 天资 70） 李氏（12 境 · 天资 300） 王启明（50 境 · 天资 130） 王启正（40 境 · 天资 150） 王启元（50 境 · 天资 170） 炼器系数 100%（仅神兵/宝甲生效） 宝库 重铁戟 神兵 · 1 阶 1 品 库存 3 件 · 在装 1 · 可分配 2 出售每件得 仙晶×1 对 王玄德：攻击 +600、速度 +600 装备给王玄德 出售 1 件 出售全部（3 件） 该成员的神兵槽已被占用；如要换装请先在下方卸装。 荆棘战甲 宝甲 · 1 阶 1 品 库存 3 件 · 在装 0 · 可分配 3 出售每件得 仙晶×1 对 王玄德：气血 +600、防御 +600 装备给王玄德 出售 1 件 出售全部（3 件） 火蟾兽 灵兽 · 1 阶 1 品 库存 3 件 · 在装 0 · 可分配 3 出售每件得 仙晶×1 对 王玄德：攻击 +300、气血 +300、防御 +300、速度 +300 装备给王玄德 出售 1 件 出售全部（3 件） 灵光炎 神火 · 1 阶 1 品 库存 3 件 · 在装 0 · 可分配 3 出售每件得 仙晶×1 对 王玄德：攻击 +600、速度 +600 装备给王玄德 出售 1 件 出售全部（3 件） 已装备（王玄德） 神兵： 重铁戟 卸装 宝甲： 空 灵兽： 空 神火： 空",
+            "eventType": "",
+            "eventTitle": "",
+            "options": [],
+            "success": "",
+            "failure": "",
+            "result": "",
+            "save": {
+              "resources": {
+                "gold": "灵石9,001,000",
+                "diamond": "仙晶90,100",
+                "tuiyan": "推演点9,000",
+                "shenyuan": "神源9,000",
+                "dazhenNum": "黑曜宝玉500"
+              },
+              "window": {
+                "fuli": "",
+                "danli": "",
+                "baowuInUse": "在装 1 件",
+                "dimaiLevel": ""
+              },
+              "memberStats": "",
+              "note": "visible=图上可见值（资源条 chip 文本与窗口 innerText 提取）"
+            },
+            "state": {
+              "note": "图上不可见：保存快照全量字段，仅供程序核对，不作图面读数",
+              "invisible_gold": 9001000,
+              "invisible_diamond": 90100,
+              "invisible_shenyuan": 9000,
+              "invisible_tuiyan": 9000,
+              "invisible_dazhenNum": 500,
+              "invisible_baowuEquipped": 1,
+              "invisible_baowuRows": 5,
+              "invisible_danli": 60,
+              "invisible_danPos": 2,
+              "invisible_xlAdd": 0,
+              "invisible_fuli": 60,
+              "invisible_fuPos": 2,
+              "invisible_hpDes": 0,
+              "invisible_dimaiId": 3,
+              "invisible_lwid": 10,
+              "invisible_dazhenLv": "2,1,0,0",
+              "invisible_dazhenAdd": "4,2,0,0",
+              "invisible_impetus": 0,
+              "invisible_lianqi": "0,0,0,3,0",
+              "invisible_liandan": "0,2,3,0,0",
+              "invisible_zhifu": "2,0,0,0,3",
+              "invisible_danX": 1,
+              "invisible_expDay": [
+                25,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "file": "02b-baowu-member-before.png",
+          "read": {
+            "banner": "",
+            "windowTitle": "成员详情",
+            "windowTestId": "window-roster.memberDetail",
+            "windowText": "成员详情 × 成员详情 姓名 王玄德 字辈 一 性别 女 年龄 20 岁 辈分 第 1 代 境界 淬体一层 升境进度 0%（0 / 1440） 天资 70 灵根 无灵根 印记 火璃印记 仙峰 未入峰 修为（月增） 25 月耗灵石 1 修炼状态 修炼中 四维 攻 1734 · 命 1144 · 防 1100 · 速 1700 暗疾 0 功法槽 槽1：空槽2：空槽3：空槽4：空槽5：空槽6：空 称谓 无可比血缘 仙路 引气：未知（品阶 0 · 加成 0 · 声望 0） 凝元：未知（品阶 0 · 加成 0 · 声望 0） 道基：未知（品阶 0 · 加成 0 · 声望 0） 结丹·丹元：未知（品阶 0 · 加成 0 · 声望 0） 结丹·丹纹：未知（品阶 0 · 加成 0 · 声望 0） 结丹·丹光：未知（品阶 0 · 加成 0 · 声望 0） 洞天：未知（品阶 0 · 加成 0 · 声望 0） 尚未结丹，暂无可升阶项。 改名 收起生平 关闭 生平 尚无生平记录。",
+            "eventType": "",
+            "eventTitle": "",
+            "options": [],
+            "success": "",
+            "failure": "",
+            "result": "",
+            "save": {
+              "resources": {
+                "gold": "灵石9,001,000",
+                "diamond": "仙晶90,100",
+                "tuiyan": "推演点9,000",
+                "shenyuan": "神源9,000",
+                "dazhenNum": "黑曜宝玉500"
+              },
+              "window": {
+                "fuli": "",
+                "danli": "",
+                "baowuInUse": "",
+                "dimaiLevel": ""
+              },
+              "memberStats": "四维 攻 1734 · 命 1144 · 防 1100 · 速 1700",
+              "note": "visible=图上可见值（资源条 chip 文本与窗口 innerText 提取）"
+            },
+            "state": {
+              "note": "图上不可见：保存快照全量字段，仅供程序核对，不作图面读数",
+              "invisible_gold": 9001000,
+              "invisible_diamond": 90100,
+              "invisible_shenyuan": 9000,
+              "invisible_tuiyan": 9000,
+              "invisible_dazhenNum": 500,
+              "invisible_baowuEquipped": 1,
+              "invisible_baowuRows": 5,
+              "invisible_danli": 60,
+              "invisible_danPos": 2,
+              "invisible_xlAdd": 0,
+              "invisible_fuli": 60,
+              "invisible_fuPos": 2,
+              "invisible_hpDes": 0,
+              "invisible_dimaiId": 3,
+              "invisible_lwid": 10,
+              "invisible_dazhenLv": "2,1,0,0",
+              "invisible_dazhenAdd": "4,2,0,0",
+              "invisible_impetus": 0,
+              "invisible_lianqi": "0,0,0,3,0",
+              "invisible_liandan": "0,2,3,0,0",
+              "invisible_zhifu": "2,0,0,0,3",
+              "invisible_danX": 1,
+              "invisible_expDay": [
+                25,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "file": "03-baowu-auto-assign.png",
+          "read": {
+            "banner": "",
+            "windowTitle": "宝物",
+            "windowTestId": "window-baowu.baowu",
+            "windowText": "宝物 × 宝物 宝库 4 种、在装 12 件；存活成员 5 人。 神兵（1）与宝甲（2）按成员炼器系数放大四维，灵兽（3）与神火（4）直接加。 一键分配完成：共装备 11 件。 分配顺序： 天资从高到低 境界从高到低 年龄从小到大 四维总和从高到低 一键分配 关闭 选择成员 王玄德（1 境 · 天资 70） 李氏（12 境 · 天资 300） 王启明（50 境 · 天资 130） 王启正（40 境 · 天资 150） 王启元（50 境 · 天资 170） 炼器系数 100%（仅神兵/宝甲生效） 宝库 重铁戟 神兵 · 1 阶 1 品 库存 3 件 · 在装 3 · 可分配 0 出售每件得 仙晶×1 对 王玄德：攻击 +600、速度 +600 装备给王玄德 出售 1 件 出售全部（3 件） 该成员的神兵槽已被占用；如要换装请先在下方卸装。 荆棘战甲 宝甲 · 1 阶 1 品 库存 3 件 · 在装 3 · 可分配 0 出售每件得 仙晶×1 对 王玄德：气血 +600、防御 +600 装备给王玄德 出售 1 件 出售全部（3 件） 火蟾兽 灵兽 · 1 阶 1 品 库存 3 件 · 在装 3 · 可分配 0 出售每件得 仙晶×1 对 王玄德：攻击 +300、气血 +300、防御 +300、速度 +300 装备给王玄德 出售 1 件 出售全部（3 件） 灵光炎 神火 · 1 阶 1 品 库存 3 件 · 在装 3 · 可分配 0 出售每件得 仙晶×1 对 王玄德：攻击 +600、速度 +600 装备给王玄德 出售 1 件 出售全部（3 件） 已装备（王玄德） 神兵： 重铁戟 卸装 宝甲： 空 灵兽： 空 神火： 空",
+            "eventType": "",
+            "eventTitle": "",
+            "options": [],
+            "success": "",
+            "failure": "",
+            "result": "",
+            "save": {
+              "resources": {
+                "gold": "灵石9,001,000",
+                "diamond": "仙晶90,100",
+                "tuiyan": "推演点9,000",
+                "shenyuan": "神源9,000",
+                "dazhenNum": "黑曜宝玉500"
+              },
+              "window": {
+                "fuli": "",
+                "danli": "",
+                "baowuInUse": "在装 12 件",
+                "dimaiLevel": ""
+              },
+              "memberStats": "",
+              "note": "visible=图上可见值（资源条 chip 文本与窗口 innerText 提取）"
+            },
+            "state": {
+              "note": "图上不可见：保存快照全量字段，仅供程序核对，不作图面读数",
+              "invisible_gold": 9001000,
+              "invisible_diamond": 90100,
+              "invisible_shenyuan": 9000,
+              "invisible_tuiyan": 9000,
+              "invisible_dazhenNum": 500,
+              "invisible_baowuEquipped": 12,
+              "invisible_baowuRows": 5,
+              "invisible_danli": 60,
+              "invisible_danPos": 2,
+              "invisible_xlAdd": 0,
+              "invisible_fuli": 60,
+              "invisible_fuPos": 2,
+              "invisible_hpDes": 0,
+              "invisible_dimaiId": 3,
+              "invisible_lwid": 10,
+              "invisible_dazhenLv": "2,1,0,0",
+              "invisible_dazhenAdd": "4,2,0,0",
+              "invisible_impetus": 0,
+              "invisible_lianqi": "0,0,0,3,0",
+              "invisible_liandan": "0,2,3,0,0",
+              "invisible_zhifu": "2,0,0,0,3",
+              "invisible_danX": 1,
+              "invisible_expDay": [
+                25,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "file": "04-baowu-equipped-zone.png",
+          "read": {
+            "banner": "",
+            "windowTitle": "宝物",
+            "windowTestId": "window-baowu.baowu",
+            "windowText": "宝物 × 宝物 宝库 4 种、在装 12 件；存活成员 5 人。 神兵（1）与宝甲（2）按成员炼器系数放大四维，灵兽（3）与神火（4）直接加。 一键分配完成：共装备 11 件。 分配顺序： 天资从高到低 境界从高到低 年龄从小到大 四维总和从高到低 一键分配 关闭 选择成员 王玄德（1 境 · 天资 70） 李氏（12 境 · 天资 300） 王启明（50 境 · 天资 130） 王启正（40 境 · 天资 150） 王启元（50 境 · 天资 170） 炼器系数 100%（仅神兵/宝甲生效） 宝库 重铁戟 神兵 · 1 阶 1 品 库存 3 件 · 在装 3 · 可分配 0 出售每件得 仙晶×1 对 王玄德：攻击 +600、速度 +600 装备给王玄德 出售 1 件 出售全部（3 件） 该成员的神兵槽已被占用；如要换装请先在下方卸装。 荆棘战甲 宝甲 · 1 阶 1 品 库存 3 件 · 在装 3 · 可分配 0 出售每件得 仙晶×1 对 王玄德：气血 +600、防御 +600 装备给王玄德 出售 1 件 出售全部（3 件） 火蟾兽 灵兽 · 1 阶 1 品 库存 3 件 · 在装 3 · 可分配 0 出售每件得 仙晶×1 对 王玄德：攻击 +300、气血 +300、防御 +300、速度 +300 装备给王玄德 出售 1 件 出售全部（3 件） 灵光炎 神火 · 1 阶 1 品 库存 3 件 · 在装 3 · 可分配 0 出售每件得 仙晶×1 对 王玄德：攻击 +600、速度 +600 装备给王玄德 出售 1 件 出售全部（3 件） 已装备（王玄德） 神兵： 重铁戟 卸装 宝甲： 空 灵兽： 空 神火： 空",
+            "eventType": "",
+            "eventTitle": "",
+            "options": [],
+            "success": "",
+            "failure": "",
+            "result": "",
+            "save": {
+              "resources": {
+                "gold": "灵石9,001,000",
+                "diamond": "仙晶90,100",
+                "tuiyan": "推演点9,000",
+                "shenyuan": "神源9,000",
+                "dazhenNum": "黑曜宝玉500"
+              },
+              "window": {
+                "fuli": "",
+                "danli": "",
+                "baowuInUse": "在装 12 件",
+                "dimaiLevel": ""
+              },
+              "memberStats": "",
+              "note": "visible=图上可见值（资源条 chip 文本与窗口 innerText 提取）"
+            },
+            "state": {
+              "note": "图上不可见：保存快照全量字段，仅供程序核对，不作图面读数",
+              "invisible_gold": 9001000,
+              "invisible_diamond": 90100,
+              "invisible_shenyuan": 9000,
+              "invisible_tuiyan": 9000,
+              "invisible_dazhenNum": 500,
+              "invisible_baowuEquipped": 12,
+              "invisible_baowuRows": 5,
+              "invisible_danli": 60,
+              "invisible_danPos": 2,
+              "invisible_xlAdd": 0,
+              "invisible_fuli": 60,
+              "invisible_fuPos": 2,
+              "invisible_hpDes": 0,
+              "invisible_dimaiId": 3,
+              "invisible_lwid": 10,
+              "invisible_dazhenLv": "2,1,0,0",
+              "invisible_dazhenAdd": "4,2,0,0",
+              "invisible_impetus": 0,
+              "invisible_lianqi": "0,0,0,3,0",
+              "invisible_liandan": "0,2,3,0,0",
+              "invisible_zhifu": "2,0,0,0,3",
+              "invisible_danX": 1,
+              "invisible_expDay": [
+                25,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "file": "05-baowu-unequipped.png",
+          "read": {
+            "banner": "",
+            "windowTitle": "宝物",
+            "windowTestId": "window-baowu.baowu",
+            "windowText": "宝物 × 宝物 宝库 4 种、在装 11 件；存活成员 5 人。 神兵（1）与宝甲（2）按成员炼器系数放大四维，灵兽（3）与神火（4）直接加。 已从 王玄德 卸下「重铁戟」，属性同步扣回。 分配顺序： 天资从高到低 境界从高到低 年龄从小到大 四维总和从高到低 一键分配 关闭 选择成员 王玄德（1 境 · 天资 70） 李氏（12 境 · 天资 300） 王启明（50 境 · 天资 130） 王启正（40 境 · 天资 150） 王启元（50 境 · 天资 170） 炼器系数 100%（仅神兵/宝甲生效） 宝库 重铁戟 神兵 · 1 阶 1 品 库存 3 件 · 在装 2 · 可分配 1 出售每件得 仙晶×1 对 王玄德：攻击 +600、速度 +600 装备给王玄德 出售 1 件 出售全部（3 件） 荆棘战甲 宝甲 · 1 阶 1 品 库存 3 件 · 在装 3 · 可分配 0 出售每件得 仙晶×1 对 王玄德：气血 +600、防御 +600 装备给王玄德 出售 1 件 出售全部（3 件） 火蟾兽 灵兽 · 1 阶 1 品 库存 3 件 · 在装 3 · 可分配 0 出售每件得 仙晶×1 对 王玄德：攻击 +300、气血 +300、防御 +300、速度 +300 装备给王玄德 出售 1 件 出售全部（3 件） 灵光炎 神火 · 1 阶 1 品 库存 3 件 · 在装 3 · 可分配 0 出售每件得 仙晶×1 对 王玄德：攻击 +600、速度 +600 装备给王玄德 出售 1 件 出售全部（3 件） 已装备（王玄德） 神兵： 空 宝甲： 空 灵兽： 空 神火： 空 该成员尚未装备任何宝物。",
+            "eventType": "",
+            "eventTitle": "",
+            "options": [],
+            "success": "",
+            "failure": "",
+            "result": "",
+            "save": {
+              "resources": {
+                "gold": "灵石9,001,000",
+                "diamond": "仙晶90,100",
+                "tuiyan": "推演点9,000",
+                "shenyuan": "神源9,000",
+                "dazhenNum": "黑曜宝玉500"
+              },
+              "window": {
+                "fuli": "",
+                "danli": "",
+                "baowuInUse": "在装 11 件",
+                "dimaiLevel": ""
+              },
+              "memberStats": "",
+              "note": "visible=图上可见值（资源条 chip 文本与窗口 innerText 提取）"
+            },
+            "state": {
+              "note": "图上不可见：保存快照全量字段，仅供程序核对，不作图面读数",
+              "invisible_gold": 9001000,
+              "invisible_diamond": 90100,
+              "invisible_shenyuan": 9000,
+              "invisible_tuiyan": 9000,
+              "invisible_dazhenNum": 500,
+              "invisible_baowuEquipped": 11,
+              "invisible_baowuRows": 5,
+              "invisible_danli": 60,
+              "invisible_danPos": 2,
+              "invisible_xlAdd": 0,
+              "invisible_fuli": 60,
+              "invisible_fuPos": 2,
+              "invisible_hpDes": 0,
+              "invisible_dimaiId": 3,
+              "invisible_lwid": 10,
+              "invisible_dazhenLv": "2,1,0,0",
+              "invisible_dazhenAdd": "4,2,0,0",
+              "invisible_impetus": 0,
+              "invisible_lianqi": "0,0,0,3,0",
+              "invisible_liandan": "0,2,3,0,0",
+              "invisible_zhifu": "2,0,0,0,3",
+              "invisible_danX": 1,
+              "invisible_expDay": [
+                25,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "file": "05b-baowu-member-after.png",
+          "read": {
+            "banner": "",
+            "windowTitle": "成员详情",
+            "windowTestId": "window-roster.memberDetail",
+            "windowText": "成员详情 × 成员详情 姓名 王玄德 字辈 一 性别 女 年龄 20 岁 辈分 第 1 代 境界 淬体一层 升境进度 0%（0 / 1440） 天资 70 灵根 无灵根 印记 火璃印记 仙峰 未入峰 修为（月增） 25 月耗灵石 1 修炼状态 修炼中 四维 攻 1122 · 命 1144 · 防 1100 · 速 1100 暗疾 0 功法槽 槽1：空槽2：空槽3：空槽4：空槽5：空槽6：空 称谓 无可比血缘 仙路 引气：未知（品阶 0 · 加成 0 · 声望 0） 凝元：未知（品阶 0 · 加成 0 · 声望 0） 道基：未知（品阶 0 · 加成 0 · 声望 0） 结丹·丹元：未知（品阶 0 · 加成 0 · 声望 0） 结丹·丹纹：未知（品阶 0 · 加成 0 · 声望 0） 结丹·丹光：未知（品阶 0 · 加成 0 · 声望 0） 洞天：未知（品阶 0 · 加成 0 · 声望 0） 尚未结丹，暂无可升阶项。 改名 收起生平 关闭 生平 尚无生平记录。",
+            "eventType": "",
+            "eventTitle": "",
+            "options": [],
+            "success": "",
+            "failure": "",
+            "result": "",
+            "save": {
+              "resources": {
+                "gold": "灵石9,001,000",
+                "diamond": "仙晶90,100",
+                "tuiyan": "推演点9,000",
+                "shenyuan": "神源9,000",
+                "dazhenNum": "黑曜宝玉500"
+              },
+              "window": {
+                "fuli": "",
+                "danli": "",
+                "baowuInUse": "",
+                "dimaiLevel": ""
+              },
+              "memberStats": "四维 攻 1122 · 命 1144 · 防 1100 · 速 1100",
+              "note": "visible=图上可见值（资源条 chip 文本与窗口 innerText 提取）"
+            },
+            "state": {
+              "note": "图上不可见：保存快照全量字段，仅供程序核对，不作图面读数",
+              "invisible_gold": 9001000,
+              "invisible_diamond": 90100,
+              "invisible_shenyuan": 9000,
+              "invisible_tuiyan": 9000,
+              "invisible_dazhenNum": 500,
+              "invisible_baowuEquipped": 11,
+              "invisible_baowuRows": 5,
+              "invisible_danli": 60,
+              "invisible_danPos": 2,
+              "invisible_xlAdd": 0,
+              "invisible_fuli": 60,
+              "invisible_fuPos": 2,
+              "invisible_hpDes": 0,
+              "invisible_dimaiId": 3,
+              "invisible_lwid": 10,
+              "invisible_dazhenLv": "2,1,0,0",
+              "invisible_dazhenAdd": "4,2,0,0",
+              "invisible_impetus": 0,
+              "invisible_lianqi": "0,0,0,3,0",
+              "invisible_liandan": "0,2,3,0,0",
+              "invisible_zhifu": "2,0,0,0,3",
+              "invisible_danX": 1,
+              "invisible_expDay": [
+                25,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "file": "06-baowu-sold.png",
+          "read": {
+            "banner": "",
+            "windowTitle": "宝物",
+            "windowTestId": "window-baowu.baowu",
+            "windowText": "宝物 × 宝物 宝库 4 种、在装 10 件；存活成员 5 人。 神兵（1）与宝甲（2）按成员炼器系数放大四维，灵兽（3）与神火（4）直接加。 售出「重铁戟」×1，入账 仙晶×1（已先卸下 1 位装备者并扣回属性）。 分配顺序： 天资从高到低 境界从高到低 年龄从小到大 四维总和从高到低 一键分配 关闭 选择成员 王玄德（1 境 · 天资 70） 李氏（12 境 · 天资 300） 王启明（50 境 · 天资 130） 王启正（40 境 · 天资 150） 王启元（50 境 · 天资 170） 炼器系数 100%（仅神兵/宝甲生效） 宝库 重铁戟 神兵 · 1 阶 1 品 库存 2 件 · 在装 1 · 可分配 1 出售每件得 仙晶×1 对 王玄德：攻击 +600、速度 +600 装备给王玄德 出售 1 件 出售全部（2 件） 荆棘战甲 宝甲 · 1 阶 1 品 库存 3 件 · 在装 3 · 可分配 0 出售每件得 仙晶×1 对 王玄德：气血 +600、防御 +600 装备给王玄德 出售 1 件 出售全部（3 件） 火蟾兽 灵兽 · 1 阶 1 品 库存 3 件 · 在装 3 · 可分配 0 出售每件得 仙晶×1 对 王玄德：攻击 +300、气血 +300、防御 +300、速度 +300 装备给王玄德 出售 1 件 出售全部（3 件） 灵光炎 神火 · 1 阶 1 品 库存 3 件 · 在装 3 · 可分配 0 出售每件得 仙晶×1 对 王玄德：攻击 +600、速度 +600 装备给王玄德 出售 1 件 出售全部（3 件） 已装备（王玄德） 神兵： 空 宝甲： 空 灵兽： 空 神火： 空 该成员尚未装备任何宝物。",
+            "eventType": "",
+            "eventTitle": "",
+            "options": [],
+            "success": "",
+            "failure": "",
+            "result": "",
+            "save": {
+              "resources": {
+                "gold": "灵石9,001,000",
+                "diamond": "仙晶90,101",
+                "tuiyan": "推演点9,000",
+                "shenyuan": "神源9,000",
+                "dazhenNum": "黑曜宝玉500"
+              },
+              "window": {
+                "fuli": "",
+                "danli": "",
+                "baowuInUse": "在装 10 件",
+                "dimaiLevel": ""
+              },
+              "memberStats": "",
+              "note": "visible=图上可见值（资源条 chip 文本与窗口 innerText 提取）"
+            },
+            "state": {
+              "note": "图上不可见：保存快照全量字段，仅供程序核对，不作图面读数",
+              "invisible_gold": 9001000,
+              "invisible_diamond": 90101,
+              "invisible_shenyuan": 9000,
+              "invisible_tuiyan": 9000,
+              "invisible_dazhenNum": 500,
+              "invisible_baowuEquipped": 10,
+              "invisible_baowuRows": 5,
+              "invisible_danli": 60,
+              "invisible_danPos": 2,
+              "invisible_xlAdd": 0,
+              "invisible_fuli": 60,
+              "invisible_fuPos": 2,
+              "invisible_hpDes": 0,
+              "invisible_dimaiId": 3,
+              "invisible_lwid": 10,
+              "invisible_dazhenLv": "2,1,0,0",
+              "invisible_dazhenAdd": "4,2,0,0",
+              "invisible_impetus": 0,
+              "invisible_lianqi": "0,0,0,3,0",
+              "invisible_liandan": "0,2,3,0,0",
+              "invisible_zhifu": "2,0,0,0,3",
+              "invisible_danX": 1,
+              "invisible_expDay": [
+                25,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "log": [
+        "waitFor ok",
+        "eval -> {\"value\":\"clicked\"}",
+        "waitFor ok",
+        "shot 01-baowu-before.png",
+        "eval -> {\"value\":\"clicked:装备给王玄德\"}",
+        "shot 02-baowu-equipped.png",
+        "eval -> {\"value\":\"clicked family-node-1\"}",
+        "shot 02b-baowu-member-before.png",
+        "eval -> {\"value\":\"closed roster.memberDetail\"}",
+        "eval -> {\"value\":\"clicked:一键分配\"}",
+        "shot 03-baowu-auto-assign.png",
+        "eval -> {\"value\":\"scrolled\"}",
+        "shot 04-baowu-equipped-zone.png",
+        "eval -> {\"value\":\"clicked:卸装\"}",
+        "shot 05-baowu-unequipped.png",
+        "eval -> {\"value\":\"clicked family-node-1\"}",
+        "shot 05b-baowu-member-after.png",
+        "eval -> {\"value\":\"closed roster.memberDetail\"}",
+        "eval -> {\"value\":\"scrolled\"}",
+        "eval -> {\"value\":\"clicked:出售 1 件\"}",
+        "shot 06-baowu-sold.png"
+      ]
+    },
+    {
+      "name": "lianqi",
+      "url": "http://127.0.0.1:5205/tests/evidence/p2-a/app.html?case=lianqi",
+      "shots": [
+        {
+          "file": "05-lianqi-before.png",
+          "read": {
+            "banner": "",
+            "windowTitle": "炼器",
+            "windowTestId": "window-baowu.lianqi",
+            "windowText": "炼器 × 炼器 家族系数 120%（装备注入按成员本人品阶结算） 在世炼器师 1 人 · 待入门 3 人 关闭 品阶 系数 人数 付费精进 一品炼器师 105% 0 神源 4 二品炼器师 110% 0 神源 8 三品炼器师 120% 1 神源 12 四品炼器师 130% 0 神源 16 五品炼器师 145% 0 神源 20 六品炼器师 160% 0 神源 24 七品炼器师 180% 0 神源 28 八品炼器师 200% 0 神源 32 九品炼器师 225% 0 — 神品炼器师 250% 0 — 炼器师（按品阶降序）： 王启正 · 道基七层 · 三品炼器师 · 系数 120% 已装备神兵/宝甲：无（type1/type2 槽位为空） 升入四品炼器师后四维补差：四维无变化（未装备神兵/宝甲） 免费晋升付 神源 12 再升一阶 待入门（有印记、尚未炼器）：王玄德、王启明、王启元",
+            "eventType": "",
+            "eventTitle": "",
+            "options": [],
+            "success": "",
+            "failure": "",
+            "result": "",
+            "save": {
+              "resources": {
+                "gold": "灵石9,001,000",
+                "diamond": "仙晶90,100",
+                "tuiyan": "推演点9,000",
+                "shenyuan": "神源9,000",
+                "dazhenNum": "黑曜宝玉500"
+              },
+              "window": {
+                "fuli": "",
+                "danli": "",
+                "baowuInUse": "",
+                "dimaiLevel": ""
+              },
+              "memberStats": "",
+              "note": "visible=图上可见值（资源条 chip 文本与窗口 innerText 提取）"
+            },
+            "state": {
+              "note": "图上不可见：保存快照全量字段，仅供程序核对，不作图面读数",
+              "invisible_gold": 9001000,
+              "invisible_diamond": 90100,
+              "invisible_shenyuan": 9000,
+              "invisible_tuiyan": 9000,
+              "invisible_dazhenNum": 500,
+              "invisible_baowuEquipped": 0,
+              "invisible_baowuRows": 5,
+              "invisible_danli": 60,
+              "invisible_danPos": 2,
+              "invisible_xlAdd": 0,
+              "invisible_fuli": 60,
+              "invisible_fuPos": 2,
+              "invisible_hpDes": 0,
+              "invisible_dimaiId": 3,
+              "invisible_lwid": 10,
+              "invisible_dazhenLv": "2,1,0,0",
+              "invisible_dazhenAdd": "4,2,0,0",
+              "invisible_impetus": 0,
+              "invisible_lianqi": "0,0,0,3,0",
+              "invisible_liandan": "0,2,3,0,0",
+              "invisible_zhifu": "2,0,0,0,3",
+              "invisible_danX": 1,
+              "invisible_expDay": [
+                25,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "file": "06-lianqi-promoted.png",
+          "read": {
+            "banner": "",
+            "windowTitle": "炼器",
+            "windowTestId": "window-baowu.lianqi",
+            "windowText": "炼器 × 炼器 家族系数 130%（装备注入按成员本人品阶结算） 在世炼器师 1 人 · 待入门 3 人 关闭 品阶 系数 人数 付费精进 一品炼器师 105% 0 神源 4 二品炼器师 110% 0 神源 8 三品炼器师 120% 0 神源 12 四品炼器师 130% 1 神源 16 五品炼器师 145% 0 神源 20 六品炼器师 160% 0 神源 24 七品炼器师 180% 0 神源 28 八品炼器师 200% 0 神源 32 九品炼器师 225% 0 — 神品炼器师 250% 0 — 炼器师（按品阶降序）： 王启正 · 道基七层 · 四品炼器师 · 系数 130% 已装备神兵/宝甲：无（type1/type2 槽位为空） 升入五品炼器师后四维补差：四维无变化（未装备神兵/宝甲） 免费晋升付 神源 16 再升一阶 待入门（有印记、尚未炼器）：王玄德、王启明、王启元",
+            "eventType": "",
+            "eventTitle": "",
+            "options": [],
+            "success": "",
+            "failure": "",
+            "result": "",
+            "save": {
+              "resources": {
+                "gold": "灵石9,001,000",
+                "diamond": "仙晶90,100",
+                "tuiyan": "推演点9,000",
+                "shenyuan": "神源9,000",
+                "dazhenNum": "黑曜宝玉500"
+              },
+              "window": {
+                "fuli": "",
+                "danli": "",
+                "baowuInUse": "",
+                "dimaiLevel": ""
+              },
+              "memberStats": "",
+              "note": "visible=图上可见值（资源条 chip 文本与窗口 innerText 提取）"
+            },
+            "state": {
+              "note": "图上不可见：保存快照全量字段，仅供程序核对，不作图面读数",
+              "invisible_gold": 9001000,
+              "invisible_diamond": 90100,
+              "invisible_shenyuan": 9000,
+              "invisible_tuiyan": 9000,
+              "invisible_dazhenNum": 500,
+              "invisible_baowuEquipped": 0,
+              "invisible_baowuRows": 5,
+              "invisible_danli": 60,
+              "invisible_danPos": 2,
+              "invisible_xlAdd": 0,
+              "invisible_fuli": 60,
+              "invisible_fuPos": 2,
+              "invisible_hpDes": 0,
+              "invisible_dimaiId": 3,
+              "invisible_lwid": 10,
+              "invisible_dazhenLv": "2,1,0,0",
+              "invisible_dazhenAdd": "4,2,0,0",
+              "invisible_impetus": 0,
+              "invisible_lianqi": "0,0,0,4,0",
+              "invisible_liandan": "0,2,3,0,0",
+              "invisible_zhifu": "2,0,0,0,3",
+              "invisible_danX": 1,
+              "invisible_expDay": [
+                25,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "log": [
+        "waitFor ok",
+        "eval -> {\"value\":\"clicked\"}",
+        "waitFor ok",
+        "shot 05-lianqi-before.png",
+        "eval -> {\"value\":\"clicked:免费晋升\"}",
+        "shot 06-lianqi-promoted.png"
+      ]
+    },
+    {
+      "name": "liandan",
+      "url": "http://127.0.0.1:5205/tests/evidence/p2-a/app.html?case=liandan",
+      "shots": [
+        {
+          "file": "07-liandan-before.png",
+          "read": {
+            "banner": "",
+            "windowTitle": "炼丹",
+            "windowTestId": "window-liandan.pool",
+            "windowText": "炼丹 × 炼丹 丹力 60 已用 20 丹方 2/6 在世丹师 2 人（累计入门 3） 结算丹方 关闭 丹方（点选 / 再点撤下） ✔ 1 品「聚灵丹」· 丹力 5 · 修炼效果+20% ✔ 2 品「通络丹」· 丹力 15 · 修炼效果+40% 1 品「五气丹」· 丹力 5 · 战斗中生命+1% 1 品「大力丹」· 丹力 5 · 战斗中攻击+1% 1 品「护体丹」· 丹力 5 · 战斗中防御+1% 1 品「裂风丹」· 丹力 5 · 战斗中速度+1% 2 品「元阳丹」· 丹力 15 · 战斗中生命+2% 2 品「烈焰丹」· 丹力 15 · 战斗中攻击+2% 2 品「霸体丹」· 丹力 15 · 战斗中防御+2% 2 品「流光丹」· 丹力 15 · 战斗中速度+2% 3 品「破障丹」· 丹力 40 · 修炼效果+80% 3 品「玄黄丹」· 丹力 40 · 战斗中生命+4% 3 品「兽王丹」· 丹力 40 · 战斗中攻击+4% 3 品「小金刚丹」· 丹力 40 · 战斗中防御+4% 3 品「降尘丹」· 丹力 40 · 战斗中速度+4% 4 品「破壁丹」· 丹力 100 · 修炼效果+160% 4 品「融合丹」· 丹力 100 · 战斗中生命+6% 4 品「魔血丹」· 丹力 100 · 战斗中攻击+6% 4 品「大金刚丹」· 丹力 100 · 战斗中防御+6% 4 品「无踪丹」· 丹力 100 · 战斗中速度+6% 5 品「小造化丹」· 丹力 200 · 修炼效果+320% 5 品「涅槃丹」· 丹力 200 · 战斗中生命+12% 5 品「玄金丹」· 丹力 200 · 战斗中攻击+12% 5 品「龙骨丹」· 丹力 200 · 战斗中防御+12% 5 品「神行丹」· 丹力 200 · 战斗中速度+12% 6 品「大造化丹」· 丹力 400 · 修炼效果+640% 6 品「龙象神丹」· 丹力 400 · 战斗中生命+20% 6 品「武极仙丹」· 丹力 400 · 战斗中攻击+20% 6 品「九鼎宝丹」· 丹力 400 · 战斗中防御+20% 6 品「虚空步丹」· 丹力 400 · 战斗中速度+20% 丹道槽位（2/6，余 4） 槽 1 1 品「聚灵丹」（丹力 5） 撤下 槽 2 2 品「通络丹」（丹力 15） 撤下 槽 3 空 槽 4 空 槽 5 空 槽 6 空 已结算加成 修炼 +0% · 气血 +0% · 攻击 +0% · 防御 +0% · 速度 +0% 选好丹方后点「结算丹方」写入；修炼加成变化会重算全族在修月修。 丹师名录（十品） 一品炼丹师：0 人 · 丹力 1 · 出售成功 100% 二品炼丹师：1 人 · 丹力 2 · 出售成功 95% 三品炼丹师：1 人 · 丹力 3 · 出售成功 90% 四品炼丹师：0 人 · 丹力 5 · 出售成功 85% 五品炼丹师：0 人 · 丹力 8 · 出售成功 80% 六品炼丹师：0 人 · 丹力 12 · 出售成功 75% 七品炼丹师：0 人 · 丹力 20 · 出售成功 70% 八品炼丹师：0 人 · 丹力 30 · 出售成功 65% 九品炼丹师：0 人 · 丹力 50 · 出售成功 60% 神品炼丹师：0 人 · 丹力 80 · 出售成功 55% 丹道入门 王玄德 入门 王启正 入门 王启元 入门 丹道晋升 李氏（二品炼丹师 → 三品炼丹师） 免费晋一品 奉 神源 8 连晋两品（四品炼丹师） 王启明（三品炼丹师 → 四品炼丹师） 免费晋一品 奉 神源 12 连晋两品（五品炼丹师）",
+            "eventType": "",
+            "eventTitle": "",
+            "options": [],
+            "success": "",
+            "failure": "",
+            "result": "",
+            "save": {
+              "resources": {
+                "gold": "灵石9,001,000",
+                "diamond": "仙晶90,100",
+                "tuiyan": "推演点9,000",
+                "shenyuan": "神源9,000",
+                "dazhenNum": "黑曜宝玉500"
+              },
+              "window": {
+                "fuli": "",
+                "danli": "丹力 60",
+                "baowuInUse": "",
+                "dimaiLevel": ""
+              },
+              "memberStats": "",
+              "note": "visible=图上可见值（资源条 chip 文本与窗口 innerText 提取）"
+            },
+            "state": {
+              "note": "图上不可见：保存快照全量字段，仅供程序核对，不作图面读数",
+              "invisible_gold": 9001000,
+              "invisible_diamond": 90100,
+              "invisible_shenyuan": 9000,
+              "invisible_tuiyan": 9000,
+              "invisible_dazhenNum": 500,
+              "invisible_baowuEquipped": 0,
+              "invisible_baowuRows": 5,
+              "invisible_danli": 60,
+              "invisible_danPos": 2,
+              "invisible_xlAdd": 0,
+              "invisible_fuli": 60,
+              "invisible_fuPos": 2,
+              "invisible_hpDes": 0,
+              "invisible_dimaiId": 3,
+              "invisible_lwid": 10,
+              "invisible_dazhenLv": "2,1,0,0",
+              "invisible_dazhenAdd": "4,2,0,0",
+              "invisible_impetus": 0,
+              "invisible_lianqi": "0,0,0,3,0",
+              "invisible_liandan": "0,2,3,0,0",
+              "invisible_zhifu": "2,0,0,0,3",
+              "invisible_danX": 1,
+              "invisible_expDay": [
+                25,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "file": "08-liandan-picked.png",
+          "read": {
+            "banner": "",
+            "windowTitle": "炼丹",
+            "windowTestId": "window-liandan.pool",
+            "windowText": "炼丹 × 炼丹 丹力 60 已用 20 丹方 2/6 在世丹师 2 人（累计入门 3） 结算丹方 关闭 丹道加成：修炼 +60% · 气血 +0% · 攻击 +0% · 防御 +0% · 速度 +0%（修炼加成变化，4 名在修族人月修已重算） 丹方（点选 / 再点撤下） ✔ 1 品「聚灵丹」· 丹力 5 · 修炼效果+20% ✔ 2 品「通络丹」· 丹力 15 · 修炼效果+40% 1 品「五气丹」· 丹力 5 · 战斗中生命+1% 1 品「大力丹」· 丹力 5 · 战斗中攻击+1% 1 品「护体丹」· 丹力 5 · 战斗中防御+1% 1 品「裂风丹」· 丹力 5 · 战斗中速度+1% 2 品「元阳丹」· 丹力 15 · 战斗中生命+2% 2 品「烈焰丹」· 丹力 15 · 战斗中攻击+2% 2 品「霸体丹」· 丹力 15 · 战斗中防御+2% 2 品「流光丹」· 丹力 15 · 战斗中速度+2% 3 品「破障丹」· 丹力 40 · 修炼效果+80% 3 品「玄黄丹」· 丹力 40 · 战斗中生命+4% 3 品「兽王丹」· 丹力 40 · 战斗中攻击+4% 3 品「小金刚丹」· 丹力 40 · 战斗中防御+4% 3 品「降尘丹」· 丹力 40 · 战斗中速度+4% 4 品「破壁丹」· 丹力 100 · 修炼效果+160% 4 品「融合丹」· 丹力 100 · 战斗中生命+6% 4 品「魔血丹」· 丹力 100 · 战斗中攻击+6% 4 品「大金刚丹」· 丹力 100 · 战斗中防御+6% 4 品「无踪丹」· 丹力 100 · 战斗中速度+6% 5 品「小造化丹」· 丹力 200 · 修炼效果+320% 5 品「涅槃丹」· 丹力 200 · 战斗中生命+12% 5 品「玄金丹」· 丹力 200 · 战斗中攻击+12% 5 品「龙骨丹」· 丹力 200 · 战斗中防御+12% 5 品「神行丹」· 丹力 200 · 战斗中速度+12% 6 品「大造化丹」· 丹力 400 · 修炼效果+640% 6 品「龙象神丹」· 丹力 400 · 战斗中生命+20% 6 品「武极仙丹」· 丹力 400 · 战斗中攻击+20% 6 品「九鼎宝丹」· 丹力 400 · 战斗中防御+20% 6 品「虚空步丹」· 丹力 400 · 战斗中速度+20% 丹道槽位（2/6，余 4） 槽 1 1 品「聚灵丹」（丹力 5） 撤下 槽 2 2 品「通络丹」（丹力 15） 撤下 槽 3 空 槽 4 空 槽 5 空 槽 6 空 已结算加成 修炼 +60% · 气血 +0% · 攻击 +0% · 防御 +0% · 速度 +0% 选好丹方后点「结算丹方」写入；修炼加成变化会重算全族在修月修。 丹师名录（十品） 一品炼丹师：0 人 · 丹力 1 · 出售成功 100% 二品炼丹师：1 人 · 丹力 2 · 出售成功 95% 三品炼丹师：1 人 · 丹力 3 · 出售成功 90% 四品炼丹师：0 人 · 丹力 5 · 出售成功 85% 五品炼丹师：0 人 · 丹力 8 · 出售成功 80% 六品炼丹师：0 人 · 丹力 12 · 出售成功 75% 七品炼丹师：0 人 · 丹力 20 · 出售成功 70% 八品炼丹师：0 人 · 丹力 30 · 出售成功 65% 九品炼丹师：0 人 · 丹力 50 · 出售成功 60% 神品炼丹师：0 人 · 丹力 80 · 出售成功 55% 丹道入门 王玄德 入门 王启正 入门 王启元 入门 丹道晋升 李氏（二品炼丹师 → 三品炼丹师） 免费晋一品 奉 神源 8 连晋两品（四品炼丹师） 王启明（三品炼丹师 → 四品炼丹师） 免费晋一品 奉 神源 12 连晋两品（五品炼丹师）",
+            "eventType": "",
+            "eventTitle": "",
+            "options": [],
+            "success": "",
+            "failure": "",
+            "result": "",
+            "save": {
+              "resources": {
+                "gold": "灵石9,001,000",
+                "diamond": "仙晶90,100",
+                "tuiyan": "推演点9,000",
+                "shenyuan": "神源9,000",
+                "dazhenNum": "黑曜宝玉500"
+              },
+              "window": {
+                "fuli": "",
+                "danli": "丹力 60",
+                "baowuInUse": "",
+                "dimaiLevel": ""
+              },
+              "memberStats": "",
+              "note": "visible=图上可见值（资源条 chip 文本与窗口 innerText 提取）"
+            },
+            "state": {
+              "note": "图上不可见：保存快照全量字段，仅供程序核对，不作图面读数",
+              "invisible_gold": 9001000,
+              "invisible_diamond": 90100,
+              "invisible_shenyuan": 9000,
+              "invisible_tuiyan": 9000,
+              "invisible_dazhenNum": 500,
+              "invisible_baowuEquipped": 0,
+              "invisible_baowuRows": 5,
+              "invisible_danli": 60,
+              "invisible_danPos": 2,
+              "invisible_xlAdd": 60,
+              "invisible_fuli": 60,
+              "invisible_fuPos": 2,
+              "invisible_hpDes": 0,
+              "invisible_dimaiId": 3,
+              "invisible_lwid": 10,
+              "invisible_dazhenLv": "2,1,0,0",
+              "invisible_dazhenAdd": "4,2,0,0",
+              "invisible_impetus": 0,
+              "invisible_lianqi": "0,0,0,3,0",
+              "invisible_liandan": "0,2,3,0,0",
+              "invisible_zhifu": "2,0,0,0,3",
+              "invisible_danX": 1,
+              "invisible_expDay": [
+                44,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "file": "09-liandan-settled.png",
+          "read": {
+            "banner": "",
+            "windowTitle": "炼丹",
+            "windowTestId": "window-liandan.pool",
+            "windowText": "炼丹 × 炼丹 丹力 60 已用 20 丹方 2/6 在世丹师 2 人（累计入门 3） 结算丹方 关闭 丹道加成：修炼 +60% · 气血 +0% · 攻击 +0% · 防御 +0% · 速度 +0%（修炼加成未变，月修不重算） 丹方（点选 / 再点撤下） ✔ 1 品「聚灵丹」· 丹力 5 · 修炼效果+20% ✔ 2 品「通络丹」· 丹力 15 · 修炼效果+40% 1 品「五气丹」· 丹力 5 · 战斗中生命+1% 1 品「大力丹」· 丹力 5 · 战斗中攻击+1% 1 品「护体丹」· 丹力 5 · 战斗中防御+1% 1 品「裂风丹」· 丹力 5 · 战斗中速度+1% 2 品「元阳丹」· 丹力 15 · 战斗中生命+2% 2 品「烈焰丹」· 丹力 15 · 战斗中攻击+2% 2 品「霸体丹」· 丹力 15 · 战斗中防御+2% 2 品「流光丹」· 丹力 15 · 战斗中速度+2% 3 品「破障丹」· 丹力 40 · 修炼效果+80% 3 品「玄黄丹」· 丹力 40 · 战斗中生命+4% 3 品「兽王丹」· 丹力 40 · 战斗中攻击+4% 3 品「小金刚丹」· 丹力 40 · 战斗中防御+4% 3 品「降尘丹」· 丹力 40 · 战斗中速度+4% 4 品「破壁丹」· 丹力 100 · 修炼效果+160% 4 品「融合丹」· 丹力 100 · 战斗中生命+6% 4 品「魔血丹」· 丹力 100 · 战斗中攻击+6% 4 品「大金刚丹」· 丹力 100 · 战斗中防御+6% 4 品「无踪丹」· 丹力 100 · 战斗中速度+6% 5 品「小造化丹」· 丹力 200 · 修炼效果+320% 5 品「涅槃丹」· 丹力 200 · 战斗中生命+12% 5 品「玄金丹」· 丹力 200 · 战斗中攻击+12% 5 品「龙骨丹」· 丹力 200 · 战斗中防御+12% 5 品「神行丹」· 丹力 200 · 战斗中速度+12% 6 品「大造化丹」· 丹力 400 · 修炼效果+640% 6 品「龙象神丹」· 丹力 400 · 战斗中生命+20% 6 品「武极仙丹」· 丹力 400 · 战斗中攻击+20% 6 品「九鼎宝丹」· 丹力 400 · 战斗中防御+20% 6 品「虚空步丹」· 丹力 400 · 战斗中速度+20% 丹道槽位（2/6，余 4） 槽 1 1 品「聚灵丹」（丹力 5） 撤下 槽 2 2 品「通络丹」（丹力 15） 撤下 槽 3 空 槽 4 空 槽 5 空 槽 6 空 已结算加成 修炼 +60% · 气血 +0% · 攻击 +0% · 防御 +0% · 速度 +0% 选好丹方后点「结算丹方」写入；修炼加成变化会重算全族在修月修。 丹师名录（十品） 一品炼丹师：0 人 · 丹力 1 · 出售成功 100% 二品炼丹师：1 人 · 丹力 2 · 出售成功 95% 三品炼丹师：1 人 · 丹力 3 · 出售成功 90% 四品炼丹师：0 人 · 丹力 5 · 出售成功 85% 五品炼丹师：0 人 · 丹力 8 · 出售成功 80% 六品炼丹师：0 人 · 丹力 12 · 出售成功 75% 七品炼丹师：0 人 · 丹力 20 · 出售成功 70% 八品炼丹师：0 人 · 丹力 30 · 出售成功 65% 九品炼丹师：0 人 · 丹力 50 · 出售成功 60% 神品炼丹师：0 人 · 丹力 80 · 出售成功 55% 丹道入门 王玄德 入门 王启正 入门 王启元 入门 丹道晋升 李氏（二品炼丹师 → 三品炼丹师） 免费晋一品 奉 神源 8 连晋两品（四品炼丹师） 王启明（三品炼丹师 → 四品炼丹师） 免费晋一品 奉 神源 12 连晋两品（五品炼丹师）",
+            "eventType": "",
+            "eventTitle": "",
+            "options": [],
+            "success": "",
+            "failure": "",
+            "result": "",
+            "save": {
+              "resources": {
+                "gold": "灵石9,001,000",
+                "diamond": "仙晶90,100",
+                "tuiyan": "推演点9,000",
+                "shenyuan": "神源9,000",
+                "dazhenNum": "黑曜宝玉500"
+              },
+              "window": {
+                "fuli": "",
+                "danli": "丹力 60",
+                "baowuInUse": "",
+                "dimaiLevel": ""
+              },
+              "memberStats": "",
+              "note": "visible=图上可见值（资源条 chip 文本与窗口 innerText 提取）"
+            },
+            "state": {
+              "note": "图上不可见：保存快照全量字段，仅供程序核对，不作图面读数",
+              "invisible_gold": 9001000,
+              "invisible_diamond": 90100,
+              "invisible_shenyuan": 9000,
+              "invisible_tuiyan": 9000,
+              "invisible_dazhenNum": 500,
+              "invisible_baowuEquipped": 0,
+              "invisible_baowuRows": 5,
+              "invisible_danli": 60,
+              "invisible_danPos": 2,
+              "invisible_xlAdd": 60,
+              "invisible_fuli": 60,
+              "invisible_fuPos": 2,
+              "invisible_hpDes": 0,
+              "invisible_dimaiId": 3,
+              "invisible_lwid": 10,
+              "invisible_dazhenLv": "2,1,0,0",
+              "invisible_dazhenAdd": "4,2,0,0",
+              "invisible_impetus": 0,
+              "invisible_lianqi": "0,0,0,3,0",
+              "invisible_liandan": "0,2,3,0,0",
+              "invisible_zhifu": "2,0,0,0,3",
+              "invisible_danX": 1,
+              "invisible_expDay": [
+                44,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "log": [
+        "waitFor ok",
+        "eval -> {\"value\":\"clicked\"}",
+        "waitFor ok",
+        "shot 07-liandan-before.png",
+        "eval -> {\"value\":\"clicked:结算丹方\"}",
+        "shot 08-liandan-picked.png",
+        "eval -> {\"value\":\"clicked:结算丹方\"}",
+        "shot 09-liandan-settled.png"
+      ]
+    },
+    {
+      "name": "zhifu",
+      "url": "http://127.0.0.1:5205/tests/evidence/p2-a/app.html?case=zhifu",
+      "shots": [
+        {
+          "file": "10-zhifu-before.png",
+          "read": {
+            "banner": "",
+            "windowTitle": "制符",
+            "windowTestId": "window-zhifu.pool",
+            "windowText": "制符 × 制符 符力 60 已用 20 符箓 2/6 累计入门 3 结算符箓 关闭 符箓（点选 / 再点撤下） ✔ 噬魂符 · 符力 15 · 削弱 2% · 战斗中对手生命-2% ✔ 强击符 · 符力 5 · 削弱 1% · 战斗中对手生命-1% 弱化符 · 符力 5 · 削弱 1% · 战斗中对手攻击-1% 碎甲符 · 符力 5 · 削弱 1% · 战斗中对手防御-1% 迟缓符 · 符力 5 · 削弱 1% · 战斗中对手速度-1% 散功符 · 符力 15 · 削弱 2% · 战斗中对手攻击-2% 裂盾符 · 符力 15 · 削弱 2% · 战斗中对手防御-2% 凝滞符 · 符力 15 · 削弱 2% · 战斗中对手速度-2% 血祭符 · 符力 40 · 削弱 4% · 战斗中对手生命-4% 蚀骨符 · 符力 40 · 削弱 4% · 战斗中对手攻击-4% 破壁符 · 符力 40 · 削弱 4% · 战斗中对手防御-4% 坠空符 · 符力 40 · 削弱 4% · 战斗中对手速度-4% 雷击符 · 符力 100 · 削弱 6% · 战斗中对手生命-6% 破元符 · 符力 100 · 削弱 6% · 战斗中对手攻击-6% 恶障符 · 符力 100 · 削弱 6% · 战斗中对手防御-6% 禁锢符 · 符力 100 · 削弱 6% · 战斗中对手速度-6% 万钧符 · 符力 200 · 削弱 12% · 战斗中对手生命-12% 封神符 · 符力 200 · 削弱 12% · 战斗中对手攻击-12% 魔蚀符 · 符力 200 · 削弱 12% · 战斗中对手防御-12% 困仙符 · 符力 200 · 削弱 12% · 战斗中对手速度-12% 毁灭神符 · 符力 400 · 削弱 20% · 战斗中对手生命-20% 禁武仙符 · 符力 400 · 削弱 20% · 战斗中对手攻击-20% 诅咒神符 · 符力 400 · 削弱 20% · 战斗中对手防御-20% 冰霜神符 · 符力 400 · 削弱 20% · 战斗中对手速度-20% 符阵（六槽）2/6 槽 1 强击符 撤下 槽 2 噬魂符 撤下 槽 3 空 槽 4 空 槽 5 空 槽 6 空 对敌削弱（已结算） 生命 -0% · 攻击 -0% · 防御 -0% · 速度 -0% 选好符箓后点「结算符箓」写入；削弱在战斗时对敌生效。 符师分布（十品） 一品符箓师：0 人 · 符力 1 · 出售成功 100% 二品符箓师：1 人 · 符力 2 · 出售成功 95% 三品符箓师：1 人 · 符力 3 · 出售成功 90% 四品符箓师：0 人 · 符力 5 · 出售成功 85% 五品符箓师：0 人 · 符力 8 · 出售成功 80% 六品符箓师：0 人 · 符力 12 · 出售成功 75% 七品符箓师：0 人 · 符力 20 · 出售成功 70% 八品符箓师：0 人 · 符力 30 · 出售成功 65% 九品符箓师：0 人 · 符力 50 · 出售成功 60% 神品符箓师：0 人 · 符力 80 · 出售成功 55% 符道入门 王启明 入门 王启正 入门 符道晋升 王玄德（二品符箓师 → 三品符箓师） 免费晋升 付费晋升 王启元（三品符箓师 → 四品符箓师） 免费晋升 付费晋升",
+            "eventType": "",
+            "eventTitle": "",
+            "options": [],
+            "success": "",
+            "failure": "",
+            "result": "",
+            "save": {
+              "resources": {
+                "gold": "灵石9,001,000",
+                "diamond": "仙晶90,100",
+                "tuiyan": "推演点9,000",
+                "shenyuan": "神源9,000",
+                "dazhenNum": "黑曜宝玉500"
+              },
+              "window": {
+                "fuli": "符力 60",
+                "danli": "",
+                "baowuInUse": "",
+                "dimaiLevel": ""
+              },
+              "memberStats": "",
+              "note": "visible=图上可见值（资源条 chip 文本与窗口 innerText 提取）"
+            },
+            "state": {
+              "note": "图上不可见：保存快照全量字段，仅供程序核对，不作图面读数",
+              "invisible_gold": 9001000,
+              "invisible_diamond": 90100,
+              "invisible_shenyuan": 9000,
+              "invisible_tuiyan": 9000,
+              "invisible_dazhenNum": 500,
+              "invisible_baowuEquipped": 0,
+              "invisible_baowuRows": 5,
+              "invisible_danli": 60,
+              "invisible_danPos": 2,
+              "invisible_xlAdd": 0,
+              "invisible_fuli": 60,
+              "invisible_fuPos": 2,
+              "invisible_hpDes": 0,
+              "invisible_dimaiId": 3,
+              "invisible_lwid": 10,
+              "invisible_dazhenLv": "2,1,0,0",
+              "invisible_dazhenAdd": "4,2,0,0",
+              "invisible_impetus": 0,
+              "invisible_lianqi": "0,0,0,3,0",
+              "invisible_liandan": "0,2,3,0,0",
+              "invisible_zhifu": "2,0,0,0,3",
+              "invisible_danX": 1,
+              "invisible_expDay": [
+                25,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "file": "11-zhifu-settled.png",
+          "read": {
+            "banner": "",
+            "windowTitle": "制符",
+            "windowTestId": "window-zhifu.pool",
+            "windowText": "制符 × 制符 符力 60 已用 20 符箓 2/6 累计入门 3 结算符箓 关闭 已结算 2 道符箓（符力 20）：对敌削弱 生命 -3%、攻击 -0%、防御 -0%、速度 -0%。 符箓（点选 / 再点撤下） ✔ 噬魂符 · 符力 15 · 削弱 2% · 战斗中对手生命-2% ✔ 强击符 · 符力 5 · 削弱 1% · 战斗中对手生命-1% 弱化符 · 符力 5 · 削弱 1% · 战斗中对手攻击-1% 碎甲符 · 符力 5 · 削弱 1% · 战斗中对手防御-1% 迟缓符 · 符力 5 · 削弱 1% · 战斗中对手速度-1% 散功符 · 符力 15 · 削弱 2% · 战斗中对手攻击-2% 裂盾符 · 符力 15 · 削弱 2% · 战斗中对手防御-2% 凝滞符 · 符力 15 · 削弱 2% · 战斗中对手速度-2% 血祭符 · 符力 40 · 削弱 4% · 战斗中对手生命-4% 蚀骨符 · 符力 40 · 削弱 4% · 战斗中对手攻击-4% 破壁符 · 符力 40 · 削弱 4% · 战斗中对手防御-4% 坠空符 · 符力 40 · 削弱 4% · 战斗中对手速度-4% 雷击符 · 符力 100 · 削弱 6% · 战斗中对手生命-6% 破元符 · 符力 100 · 削弱 6% · 战斗中对手攻击-6% 恶障符 · 符力 100 · 削弱 6% · 战斗中对手防御-6% 禁锢符 · 符力 100 · 削弱 6% · 战斗中对手速度-6% 万钧符 · 符力 200 · 削弱 12% · 战斗中对手生命-12% 封神符 · 符力 200 · 削弱 12% · 战斗中对手攻击-12% 魔蚀符 · 符力 200 · 削弱 12% · 战斗中对手防御-12% 困仙符 · 符力 200 · 削弱 12% · 战斗中对手速度-12% 毁灭神符 · 符力 400 · 削弱 20% · 战斗中对手生命-20% 禁武仙符 · 符力 400 · 削弱 20% · 战斗中对手攻击-20% 诅咒神符 · 符力 400 · 削弱 20% · 战斗中对手防御-20% 冰霜神符 · 符力 400 · 削弱 20% · 战斗中对手速度-20% 符阵（六槽）2/6 槽 1 强击符 撤下 槽 2 噬魂符 撤下 槽 3 空 槽 4 空 槽 5 空 槽 6 空 对敌削弱（已结算） 生命 -3% · 攻击 -0% · 防御 -0% · 速度 -0% 选好符箓后点「结算符箓」写入；削弱在战斗时对敌生效。 符师分布（十品） 一品符箓师：0 人 · 符力 1 · 出售成功 100% 二品符箓师：1 人 · 符力 2 · 出售成功 95% 三品符箓师：1 人 · 符力 3 · 出售成功 90% 四品符箓师：0 人 · 符力 5 · 出售成功 85% 五品符箓师：0 人 · 符力 8 · 出售成功 80% 六品符箓师：0 人 · 符力 12 · 出售成功 75% 七品符箓师：0 人 · 符力 20 · 出售成功 70% 八品符箓师：0 人 · 符力 30 · 出售成功 65% 九品符箓师：0 人 · 符力 50 · 出售成功 60% 神品符箓师：0 人 · 符力 80 · 出售成功 55% 符道入门 王启明 入门 王启正 入门 符道晋升 王玄德（二品符箓师 → 三品符箓师） 免费晋升 付费晋升 王启元（三品符箓师 → 四品符箓师） 免费晋升 付费晋升",
+            "eventType": "",
+            "eventTitle": "",
+            "options": [],
+            "success": "",
+            "failure": "",
+            "result": "",
+            "save": {
+              "resources": {
+                "gold": "灵石9,001,000",
+                "diamond": "仙晶90,100",
+                "tuiyan": "推演点9,000",
+                "shenyuan": "神源9,000",
+                "dazhenNum": "黑曜宝玉500"
+              },
+              "window": {
+                "fuli": "符力 60",
+                "danli": "",
+                "baowuInUse": "",
+                "dimaiLevel": ""
+              },
+              "memberStats": "",
+              "note": "visible=图上可见值（资源条 chip 文本与窗口 innerText 提取）"
+            },
+            "state": {
+              "note": "图上不可见：保存快照全量字段，仅供程序核对，不作图面读数",
+              "invisible_gold": 9001000,
+              "invisible_diamond": 90100,
+              "invisible_shenyuan": 9000,
+              "invisible_tuiyan": 9000,
+              "invisible_dazhenNum": 500,
+              "invisible_baowuEquipped": 0,
+              "invisible_baowuRows": 5,
+              "invisible_danli": 60,
+              "invisible_danPos": 2,
+              "invisible_xlAdd": 0,
+              "invisible_fuli": 60,
+              "invisible_fuPos": 2,
+              "invisible_hpDes": 3,
+              "invisible_dimaiId": 3,
+              "invisible_lwid": 10,
+              "invisible_dazhenLv": "2,1,0,0",
+              "invisible_dazhenAdd": "4,2,0,0",
+              "invisible_impetus": 0,
+              "invisible_lianqi": "0,0,0,3,0",
+              "invisible_liandan": "0,2,3,0,0",
+              "invisible_zhifu": "2,0,0,0,3",
+              "invisible_danX": 1,
+              "invisible_expDay": [
+                25,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "file": "12-zhifu-reselected.png",
+          "read": {
+            "banner": "",
+            "windowTitle": "制符",
+            "windowTestId": "window-zhifu.pool",
+            "windowText": "制符 × 制符 符力 60 已用 5 符箓 1/6 累计入门 3 结算符箓 关闭 符箓已调整。 符箓（点选 / 再点撤下） ✔ 强击符 · 符力 5 · 削弱 1% · 战斗中对手生命-1% 弱化符 · 符力 5 · 削弱 1% · 战斗中对手攻击-1% 碎甲符 · 符力 5 · 削弱 1% · 战斗中对手防御-1% 迟缓符 · 符力 5 · 削弱 1% · 战斗中对手速度-1% 噬魂符 · 符力 15 · 削弱 2% · 战斗中对手生命-2% 散功符 · 符力 15 · 削弱 2% · 战斗中对手攻击-2% 裂盾符 · 符力 15 · 削弱 2% · 战斗中对手防御-2% 凝滞符 · 符力 15 · 削弱 2% · 战斗中对手速度-2% 血祭符 · 符力 40 · 削弱 4% · 战斗中对手生命-4% 蚀骨符 · 符力 40 · 削弱 4% · 战斗中对手攻击-4% 破壁符 · 符力 40 · 削弱 4% · 战斗中对手防御-4% 坠空符 · 符力 40 · 削弱 4% · 战斗中对手速度-4% 雷击符 · 符力 100 · 削弱 6% · 战斗中对手生命-6% 破元符 · 符力 100 · 削弱 6% · 战斗中对手攻击-6% 恶障符 · 符力 100 · 削弱 6% · 战斗中对手防御-6% 禁锢符 · 符力 100 · 削弱 6% · 战斗中对手速度-6% 万钧符 · 符力 200 · 削弱 12% · 战斗中对手生命-12% 封神符 · 符力 200 · 削弱 12% · 战斗中对手攻击-12% 魔蚀符 · 符力 200 · 削弱 12% · 战斗中对手防御-12% 困仙符 · 符力 200 · 削弱 12% · 战斗中对手速度-12% 毁灭神符 · 符力 400 · 削弱 20% · 战斗中对手生命-20% 禁武仙符 · 符力 400 · 削弱 20% · 战斗中对手攻击-20% 诅咒神符 · 符力 400 · 削弱 20% · 战斗中对手防御-20% 冰霜神符 · 符力 400 · 削弱 20% · 战斗中对手速度-20% 符阵（六槽）1/6 槽 1 强击符 撤下 槽 2 空 槽 3 空 槽 4 空 槽 5 空 槽 6 空 对敌削弱（已结算） 生命 -3% · 攻击 -0% · 防御 -0% · 速度 -0% 选好符箓后点「结算符箓」写入；削弱在战斗时对敌生效。 符师分布（十品） 一品符箓师：0 人 · 符力 1 · 出售成功 100% 二品符箓师：1 人 · 符力 2 · 出售成功 95% 三品符箓师：1 人 · 符力 3 · 出售成功 90% 四品符箓师：0 人 · 符力 5 · 出售成功 85% 五品符箓师：0 人 · 符力 8 · 出售成功 80% 六品符箓师：0 人 · 符力 12 · 出售成功 75% 七品符箓师：0 人 · 符力 20 · 出售成功 70% 八品符箓师：0 人 · 符力 30 · 出售成功 65% 九品符箓师：0 人 · 符力 50 · 出售成功 60% 神品符箓师：0 人 · 符力 80 · 出售成功 55% 符道入门 王启明 入门 王启正 入门 符道晋升 王玄德（二品符箓师 → 三品符箓师） 免费晋升 付费晋升 王启元（三品符箓师 → 四品符箓师） 免费晋升 付费晋升",
+            "eventType": "",
+            "eventTitle": "",
+            "options": [],
+            "success": "",
+            "failure": "",
+            "result": "",
+            "save": {
+              "resources": {
+                "gold": "灵石9,001,000",
+                "diamond": "仙晶90,100",
+                "tuiyan": "推演点9,000",
+                "shenyuan": "神源9,000",
+                "dazhenNum": "黑曜宝玉500"
+              },
+              "window": {
+                "fuli": "符力 60",
+                "danli": "",
+                "baowuInUse": "",
+                "dimaiLevel": ""
+              },
+              "memberStats": "",
+              "note": "visible=图上可见值（资源条 chip 文本与窗口 innerText 提取）"
+            },
+            "state": {
+              "note": "图上不可见：保存快照全量字段，仅供程序核对，不作图面读数",
+              "invisible_gold": 9001000,
+              "invisible_diamond": 90100,
+              "invisible_shenyuan": 9000,
+              "invisible_tuiyan": 9000,
+              "invisible_dazhenNum": 500,
+              "invisible_baowuEquipped": 0,
+              "invisible_baowuRows": 5,
+              "invisible_danli": 60,
+              "invisible_danPos": 2,
+              "invisible_xlAdd": 0,
+              "invisible_fuli": 60,
+              "invisible_fuPos": 1,
+              "invisible_hpDes": 3,
+              "invisible_dimaiId": 3,
+              "invisible_lwid": 10,
+              "invisible_dazhenLv": "2,1,0,0",
+              "invisible_dazhenAdd": "4,2,0,0",
+              "invisible_impetus": 0,
+              "invisible_lianqi": "0,0,0,3,0",
+              "invisible_liandan": "0,2,3,0,0",
+              "invisible_zhifu": "2,0,0,0,3",
+              "invisible_danX": 1,
+              "invisible_expDay": [
+                25,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "file": "13-zhifu-resettled.png",
+          "read": {
+            "banner": "",
+            "windowTitle": "制符",
+            "windowTestId": "window-zhifu.pool",
+            "windowText": "制符 × 制符 符力 60 已用 5 符箓 1/6 累计入门 3 结算符箓 关闭 已结算 1 道符箓（符力 5）：对敌削弱 生命 -1%、攻击 -0%、防御 -0%、速度 -0%。 符箓（点选 / 再点撤下） ✔ 强击符 · 符力 5 · 削弱 1% · 战斗中对手生命-1% 弱化符 · 符力 5 · 削弱 1% · 战斗中对手攻击-1% 碎甲符 · 符力 5 · 削弱 1% · 战斗中对手防御-1% 迟缓符 · 符力 5 · 削弱 1% · 战斗中对手速度-1% 噬魂符 · 符力 15 · 削弱 2% · 战斗中对手生命-2% 散功符 · 符力 15 · 削弱 2% · 战斗中对手攻击-2% 裂盾符 · 符力 15 · 削弱 2% · 战斗中对手防御-2% 凝滞符 · 符力 15 · 削弱 2% · 战斗中对手速度-2% 血祭符 · 符力 40 · 削弱 4% · 战斗中对手生命-4% 蚀骨符 · 符力 40 · 削弱 4% · 战斗中对手攻击-4% 破壁符 · 符力 40 · 削弱 4% · 战斗中对手防御-4% 坠空符 · 符力 40 · 削弱 4% · 战斗中对手速度-4% 雷击符 · 符力 100 · 削弱 6% · 战斗中对手生命-6% 破元符 · 符力 100 · 削弱 6% · 战斗中对手攻击-6% 恶障符 · 符力 100 · 削弱 6% · 战斗中对手防御-6% 禁锢符 · 符力 100 · 削弱 6% · 战斗中对手速度-6% 万钧符 · 符力 200 · 削弱 12% · 战斗中对手生命-12% 封神符 · 符力 200 · 削弱 12% · 战斗中对手攻击-12% 魔蚀符 · 符力 200 · 削弱 12% · 战斗中对手防御-12% 困仙符 · 符力 200 · 削弱 12% · 战斗中对手速度-12% 毁灭神符 · 符力 400 · 削弱 20% · 战斗中对手生命-20% 禁武仙符 · 符力 400 · 削弱 20% · 战斗中对手攻击-20% 诅咒神符 · 符力 400 · 削弱 20% · 战斗中对手防御-20% 冰霜神符 · 符力 400 · 削弱 20% · 战斗中对手速度-20% 符阵（六槽）1/6 槽 1 强击符 撤下 槽 2 空 槽 3 空 槽 4 空 槽 5 空 槽 6 空 对敌削弱（已结算） 生命 -1% · 攻击 -0% · 防御 -0% · 速度 -0% 选好符箓后点「结算符箓」写入；削弱在战斗时对敌生效。 符师分布（十品） 一品符箓师：0 人 · 符力 1 · 出售成功 100% 二品符箓师：1 人 · 符力 2 · 出售成功 95% 三品符箓师：1 人 · 符力 3 · 出售成功 90% 四品符箓师：0 人 · 符力 5 · 出售成功 85% 五品符箓师：0 人 · 符力 8 · 出售成功 80% 六品符箓师：0 人 · 符力 12 · 出售成功 75% 七品符箓师：0 人 · 符力 20 · 出售成功 70% 八品符箓师：0 人 · 符力 30 · 出售成功 65% 九品符箓师：0 人 · 符力 50 · 出售成功 60% 神品符箓师：0 人 · 符力 80 · 出售成功 55% 符道入门 王启明 入门 王启正 入门 符道晋升 王玄德（二品符箓师 → 三品符箓师） 免费晋升 付费晋升 王启元（三品符箓师 → 四品符箓师） 免费晋升 付费晋升",
+            "eventType": "",
+            "eventTitle": "",
+            "options": [],
+            "success": "",
+            "failure": "",
+            "result": "",
+            "save": {
+              "resources": {
+                "gold": "灵石9,001,000",
+                "diamond": "仙晶90,100",
+                "tuiyan": "推演点9,000",
+                "shenyuan": "神源9,000",
+                "dazhenNum": "黑曜宝玉500"
+              },
+              "window": {
+                "fuli": "符力 60",
+                "danli": "",
+                "baowuInUse": "",
+                "dimaiLevel": ""
+              },
+              "memberStats": "",
+              "note": "visible=图上可见值（资源条 chip 文本与窗口 innerText 提取）"
+            },
+            "state": {
+              "note": "图上不可见：保存快照全量字段，仅供程序核对，不作图面读数",
+              "invisible_gold": 9001000,
+              "invisible_diamond": 90100,
+              "invisible_shenyuan": 9000,
+              "invisible_tuiyan": 9000,
+              "invisible_dazhenNum": 500,
+              "invisible_baowuEquipped": 0,
+              "invisible_baowuRows": 5,
+              "invisible_danli": 60,
+              "invisible_danPos": 2,
+              "invisible_xlAdd": 0,
+              "invisible_fuli": 60,
+              "invisible_fuPos": 1,
+              "invisible_hpDes": 1,
+              "invisible_dimaiId": 3,
+              "invisible_lwid": 10,
+              "invisible_dazhenLv": "2,1,0,0",
+              "invisible_dazhenAdd": "4,2,0,0",
+              "invisible_impetus": 0,
+              "invisible_lianqi": "0,0,0,3,0",
+              "invisible_liandan": "0,2,3,0,0",
+              "invisible_zhifu": "2,0,0,0,3",
+              "invisible_danX": 1,
+              "invisible_expDay": [
+                25,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "log": [
+        "waitFor ok",
+        "eval -> {\"value\":\"clicked\"}",
+        "waitFor ok",
+        "shot 10-zhifu-before.png",
+        "eval -> {\"value\":\"clicked:结算符箓\"}",
+        "shot 11-zhifu-settled.png",
+        "eval -> {\"value\":\"clicked:✔ 噬魂符 · 符力 15 · 削弱 2% · 战斗中对手生命-2%\"}",
+        "shot 12-zhifu-reselected.png",
+        "eval -> {\"value\":\"clicked:结算符箓\"}",
+        "shot 13-zhifu-resettled.png"
+      ]
+    },
+    {
+      "name": "dimai",
+      "url": "http://127.0.0.1:5205/tests/evidence/p2-a/app.html?case=dimai",
+      "shots": [
+        {
+          "file": "13-dimai-before.png",
+          "read": {
+            "banner": "",
+            "windowTitle": "地脉",
+            "windowTestId": "window-facility.dimai",
+            "windowText": "地脉 × 地脉 当前：黄阶 2 级 · 全族修炼加成 +30% 下一级：黄阶 3 级 · 加成 +60%（+30）· 费用 灵石 800 现有灵石：900.1万 升级地脉 升级后立即重算全族月修。 关闭",
+            "eventType": "",
+            "eventTitle": "",
+            "options": [],
+            "success": "",
+            "failure": "",
+            "result": "",
+            "save": {
+              "resources": {
+                "gold": "灵石9,001,000",
+                "diamond": "仙晶90,100",
+                "tuiyan": "推演点9,000",
+                "shenyuan": "神源9,000",
+                "dazhenNum": "黑曜宝玉500"
+              },
+              "window": {
+                "fuli": "",
+                "danli": "",
+                "baowuInUse": "",
+                "dimaiLevel": "黄阶 2 级"
+              },
+              "memberStats": "",
+              "note": "visible=图上可见值（资源条 chip 文本与窗口 innerText 提取）"
+            },
+            "state": {
+              "note": "图上不可见：保存快照全量字段，仅供程序核对，不作图面读数",
+              "invisible_gold": 9001000,
+              "invisible_diamond": 90100,
+              "invisible_shenyuan": 9000,
+              "invisible_tuiyan": 9000,
+              "invisible_dazhenNum": 500,
+              "invisible_baowuEquipped": 0,
+              "invisible_baowuRows": 5,
+              "invisible_danli": 60,
+              "invisible_danPos": 2,
+              "invisible_xlAdd": 0,
+              "invisible_fuli": 60,
+              "invisible_fuPos": 2,
+              "invisible_hpDes": 0,
+              "invisible_dimaiId": 3,
+              "invisible_lwid": 10,
+              "invisible_dazhenLv": "2,1,0,0",
+              "invisible_dazhenAdd": "4,2,0,0",
+              "invisible_impetus": 0,
+              "invisible_lianqi": "0,0,0,3,0",
+              "invisible_liandan": "0,2,3,0,0",
+              "invisible_zhifu": "2,0,0,0,3",
+              "invisible_danX": 1,
+              "invisible_expDay": [
+                25,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "file": "14-dimai-upgraded.png",
+          "read": {
+            "banner": "",
+            "windowTitle": "地脉",
+            "windowTestId": "window-facility.dimai",
+            "windowText": "地脉 × 地脉 当前：黄阶 3 级 · 全族修炼加成 +60% 下一级：黄阶 4 级 · 加成 +100%（+40）· 费用 灵石 2500 现有灵石：900.02万 升级地脉 升级后立即重算全族月修。 关闭",
+            "eventType": "",
+            "eventTitle": "",
+            "options": [],
+            "success": "",
+            "failure": "",
+            "result": "",
+            "save": {
+              "resources": {
+                "gold": "灵石9,000,200",
+                "diamond": "仙晶90,100",
+                "tuiyan": "推演点9,000",
+                "shenyuan": "神源9,000",
+                "dazhenNum": "黑曜宝玉500"
+              },
+              "window": {
+                "fuli": "",
+                "danli": "",
+                "baowuInUse": "",
+                "dimaiLevel": "黄阶 3 级"
+              },
+              "memberStats": "",
+              "note": "visible=图上可见值（资源条 chip 文本与窗口 innerText 提取）"
+            },
+            "state": {
+              "note": "图上不可见：保存快照全量字段，仅供程序核对，不作图面读数",
+              "invisible_gold": 9000200,
+              "invisible_diamond": 90100,
+              "invisible_shenyuan": 9000,
+              "invisible_tuiyan": 9000,
+              "invisible_dazhenNum": 500,
+              "invisible_baowuEquipped": 0,
+              "invisible_baowuRows": 5,
+              "invisible_danli": 60,
+              "invisible_danPos": 2,
+              "invisible_xlAdd": 0,
+              "invisible_fuli": 60,
+              "invisible_fuPos": 2,
+              "invisible_hpDes": 0,
+              "invisible_dimaiId": 4,
+              "invisible_lwid": 10,
+              "invisible_dazhenLv": "2,1,0,0",
+              "invisible_dazhenAdd": "4,2,0,0",
+              "invisible_impetus": 0,
+              "invisible_lianqi": "0,0,0,3,0",
+              "invisible_liandan": "0,2,3,0,0",
+              "invisible_zhifu": "2,0,0,0,3",
+              "invisible_danX": 1,
+              "invisible_expDay": [
+                39,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "log": [
+        "waitFor ok",
+        "eval -> {\"value\":\"clicked\"}",
+        "waitFor ok",
+        "shot 13-dimai-before.png",
+        "eval -> {\"value\":\"clicked:升级地脉\"}",
+        "shot 14-dimai-upgraded.png"
+      ]
+    },
+    {
+      "name": "lingwen",
+      "url": "http://127.0.0.1:5205/tests/evidence/p2-a/app.html?case=lingwen",
+      "shots": [
+        {
+          "file": "15-lingwen-before.png",
+          "read": {
+            "banner": "",
+            "windowTitle": "灵纹",
+            "windowTestId": "window-facility.lingwen",
+            "windowText": "灵纹 × 灵纹 当前：第 10 阶 · 全族修炼加成 +20% 取档概率：70% → +1 · 20% → +3 · 10% → +10 下一级：11 阶 · 加成 +22%（+2）· 费用 神源 5 现有神源：9000 升级灵纹 升级后立即重算全族月修。 关闭",
+            "eventType": "",
+            "eventTitle": "",
+            "options": [],
+            "success": "",
+            "failure": "",
+            "result": "",
+            "save": {
+              "resources": {
+                "gold": "灵石9,001,000",
+                "diamond": "仙晶90,100",
+                "tuiyan": "推演点9,000",
+                "shenyuan": "神源9,000",
+                "dazhenNum": "黑曜宝玉500"
+              },
+              "window": {
+                "fuli": "",
+                "danli": "",
+                "baowuInUse": "",
+                "dimaiLevel": ""
+              },
+              "memberStats": "",
+              "note": "visible=图上可见值（资源条 chip 文本与窗口 innerText 提取）"
+            },
+            "state": {
+              "note": "图上不可见：保存快照全量字段，仅供程序核对，不作图面读数",
+              "invisible_gold": 9001000,
+              "invisible_diamond": 90100,
+              "invisible_shenyuan": 9000,
+              "invisible_tuiyan": 9000,
+              "invisible_dazhenNum": 500,
+              "invisible_baowuEquipped": 0,
+              "invisible_baowuRows": 5,
+              "invisible_danli": 60,
+              "invisible_danPos": 2,
+              "invisible_xlAdd": 0,
+              "invisible_fuli": 60,
+              "invisible_fuPos": 2,
+              "invisible_hpDes": 0,
+              "invisible_dimaiId": 3,
+              "invisible_lwid": 10,
+              "invisible_dazhenLv": "2,1,0,0",
+              "invisible_dazhenAdd": "4,2,0,0",
+              "invisible_impetus": 0,
+              "invisible_lianqi": "0,0,0,3,0",
+              "invisible_liandan": "0,2,3,0,0",
+              "invisible_zhifu": "2,0,0,0,3",
+              "invisible_danX": 1,
+              "invisible_expDay": [
+                25,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "file": "16-lingwen-upgraded.png",
+          "read": {
+            "banner": "",
+            "windowTitle": "灵纹",
+            "windowTestId": "window-facility.lingwen",
+            "windowText": "灵纹 × 灵纹 当前：第 11 阶 · 全族修炼加成 +22% 取档概率：70% → +1 · 20% → +3 · 10% → +10 下一级：12 阶 · 加成 +24%（+2）· 费用 神源 5 现有神源：8995 升级灵纹 升级后立即重算全族月修。 最近一次：掷出 59 → 提升 1 阶 关闭",
+            "eventType": "",
+            "eventTitle": "",
+            "options": [],
+            "success": "",
+            "failure": "",
+            "result": "",
+            "save": {
+              "resources": {
+                "gold": "灵石9,001,000",
+                "diamond": "仙晶90,100",
+                "tuiyan": "推演点9,000",
+                "shenyuan": "神源8,995",
+                "dazhenNum": "黑曜宝玉500"
+              },
+              "window": {
+                "fuli": "",
+                "danli": "",
+                "baowuInUse": "",
+                "dimaiLevel": ""
+              },
+              "memberStats": "",
+              "note": "visible=图上可见值（资源条 chip 文本与窗口 innerText 提取）"
+            },
+            "state": {
+              "note": "图上不可见：保存快照全量字段，仅供程序核对，不作图面读数",
+              "invisible_gold": 9001000,
+              "invisible_diamond": 90100,
+              "invisible_shenyuan": 8995,
+              "invisible_tuiyan": 9000,
+              "invisible_dazhenNum": 500,
+              "invisible_baowuEquipped": 0,
+              "invisible_baowuRows": 5,
+              "invisible_danli": 60,
+              "invisible_danPos": 2,
+              "invisible_xlAdd": 0,
+              "invisible_fuli": 60,
+              "invisible_fuPos": 2,
+              "invisible_hpDes": 0,
+              "invisible_dimaiId": 3,
+              "invisible_lwid": 11,
+              "invisible_dazhenLv": "2,1,0,0",
+              "invisible_dazhenAdd": "4,2,0,0",
+              "invisible_impetus": 0,
+              "invisible_lianqi": "0,0,0,3,0",
+              "invisible_liandan": "0,2,3,0,0",
+              "invisible_zhifu": "2,0,0,0,3",
+              "invisible_danX": 1,
+              "invisible_expDay": [
+                34,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "log": [
+        "waitFor ok",
+        "eval -> {\"value\":\"clicked\"}",
+        "waitFor ok",
+        "shot 15-lingwen-before.png",
+        "eval -> {\"value\":\"clicked:升级灵纹\"}",
+        "shot 16-lingwen-upgraded.png"
+      ]
+    },
+    {
+      "name": "dazhen",
+      "url": "http://127.0.0.1:5205/tests/evidence/p2-a/app.html?case=dazhen",
+      "shots": [
+        {
+          "file": "17-dazhen-before.png",
+          "read": {
+            "banner": "",
+            "windowTitle": "大阵",
+            "windowTestId": "window-facility.dazhen",
+            "windowText": "大阵 × 大阵 现有黑曜宝玉：500（本批无产出途径，待神秘祖地探索接入） 玄天大阵（气血） · 等级 2 · 加成 +4% 下一级 3 级 · 加成 +6%（+2）· 费用 黑曜宝玉 3 升级玄天大阵 苍穹大阵（攻击） · 等级 1 · 加成 +2% 下一级 2 级 · 加成 +4%（+2）· 费用 黑曜宝玉 2 升级苍穹大阵 神御大阵（防御） · 等级 0 · 加成 +0% 下一级 1 级 · 加成 +2%（+2）· 费用 黑曜宝玉 1 升级神御大阵 绝影大阵（速度） · 等级 0 · 加成 +0% 下一级 1 级 · 加成 +2%（+2）· 费用 黑曜宝玉 1 升级绝影大阵 关闭",
+            "eventType": "",
+            "eventTitle": "",
+            "options": [],
+            "success": "",
+            "failure": "",
+            "result": "",
+            "save": {
+              "resources": {
+                "gold": "灵石9,001,000",
+                "diamond": "仙晶90,100",
+                "tuiyan": "推演点9,000",
+                "shenyuan": "神源9,000",
+                "dazhenNum": "黑曜宝玉500"
+              },
+              "window": {
+                "fuli": "",
+                "danli": "",
+                "baowuInUse": "",
+                "dimaiLevel": ""
+              },
+              "memberStats": "",
+              "note": "visible=图上可见值（资源条 chip 文本与窗口 innerText 提取）"
+            },
+            "state": {
+              "note": "图上不可见：保存快照全量字段，仅供程序核对，不作图面读数",
+              "invisible_gold": 9001000,
+              "invisible_diamond": 90100,
+              "invisible_shenyuan": 9000,
+              "invisible_tuiyan": 9000,
+              "invisible_dazhenNum": 500,
+              "invisible_baowuEquipped": 0,
+              "invisible_baowuRows": 5,
+              "invisible_danli": 60,
+              "invisible_danPos": 2,
+              "invisible_xlAdd": 0,
+              "invisible_fuli": 60,
+              "invisible_fuPos": 2,
+              "invisible_hpDes": 0,
+              "invisible_dimaiId": 3,
+              "invisible_lwid": 10,
+              "invisible_dazhenLv": "2,1,0,0",
+              "invisible_dazhenAdd": "4,2,0,0",
+              "invisible_impetus": 0,
+              "invisible_lianqi": "0,0,0,3,0",
+              "invisible_liandan": "0,2,3,0,0",
+              "invisible_zhifu": "2,0,0,0,3",
+              "invisible_danX": 1,
+              "invisible_expDay": [
+                25,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "file": "18-dazhen-upgraded.png",
+          "read": {
+            "banner": "",
+            "windowTitle": "大阵",
+            "windowTestId": "window-facility.dazhen",
+            "windowText": "大阵 × 大阵 现有黑曜宝玉：497（本批无产出途径，待神秘祖地探索接入） 玄天大阵（气血） · 等级 3 · 加成 +6% 下一级 4 级 · 加成 +8%（+2）· 费用 黑曜宝玉 4 升级玄天大阵 苍穹大阵（攻击） · 等级 1 · 加成 +2% 下一级 2 级 · 加成 +4%（+2）· 费用 黑曜宝玉 2 升级苍穹大阵 神御大阵（防御） · 等级 0 · 加成 +0% 下一级 1 级 · 加成 +2%（+2）· 费用 黑曜宝玉 1 升级神御大阵 绝影大阵（速度） · 等级 0 · 加成 +0% 下一级 1 级 · 加成 +2%（+2）· 费用 黑曜宝玉 1 升级绝影大阵 关闭",
+            "eventType": "",
+            "eventTitle": "",
+            "options": [],
+            "success": "",
+            "failure": "",
+            "result": "",
+            "save": {
+              "resources": {
+                "gold": "灵石9,001,000",
+                "diamond": "仙晶90,100",
+                "tuiyan": "推演点9,000",
+                "shenyuan": "神源9,000",
+                "dazhenNum": "黑曜宝玉497"
+              },
+              "window": {
+                "fuli": "",
+                "danli": "",
+                "baowuInUse": "",
+                "dimaiLevel": ""
+              },
+              "memberStats": "",
+              "note": "visible=图上可见值（资源条 chip 文本与窗口 innerText 提取）"
+            },
+            "state": {
+              "note": "图上不可见：保存快照全量字段，仅供程序核对，不作图面读数",
+              "invisible_gold": 9001000,
+              "invisible_diamond": 90100,
+              "invisible_shenyuan": 9000,
+              "invisible_tuiyan": 9000,
+              "invisible_dazhenNum": 497,
+              "invisible_baowuEquipped": 0,
+              "invisible_baowuRows": 5,
+              "invisible_danli": 60,
+              "invisible_danPos": 2,
+              "invisible_xlAdd": 0,
+              "invisible_fuli": 60,
+              "invisible_fuPos": 2,
+              "invisible_hpDes": 0,
+              "invisible_dimaiId": 3,
+              "invisible_lwid": 10,
+              "invisible_dazhenLv": "3,1,0,0",
+              "invisible_dazhenAdd": "6,2,0,0",
+              "invisible_impetus": 0,
+              "invisible_lianqi": "0,0,0,3,0",
+              "invisible_liandan": "0,2,3,0,0",
+              "invisible_zhifu": "2,0,0,0,3",
+              "invisible_danX": 1,
+              "invisible_expDay": [
+                25,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "log": [
+        "waitFor ok",
+        "eval -> {\"value\":\"clicked\"}",
+        "waitFor ok",
+        "shot 17-dazhen-before.png",
+        "eval -> {\"value\":\"clicked:升级玄天大阵\"}",
+        "shot 18-dazhen-upgraded.png"
+      ]
+    },
+    {
+      "name": "dazhen0",
+      "url": "http://127.0.0.1:5205/tests/evidence/p2-a/app.html?case=dazhen0",
+      "shots": [
+        {
+          "file": "41-dazhen0-disabled.png",
+          "read": {
+            "banner": "",
+            "windowTitle": "大阵",
+            "windowTestId": "window-facility.dazhen",
+            "windowText": "大阵 × 大阵 现有黑曜宝玉：0（本批无产出途径，待神秘祖地探索接入） 玄天大阵（气血） · 等级 2 · 加成 +4% 下一级 3 级 · 加成 +6%（+2）· 费用 黑曜宝玉 3 升级玄天大阵 （黑曜宝玉不足（需 3，现有 0）） 苍穹大阵（攻击） · 等级 1 · 加成 +2% 下一级 2 级 · 加成 +4%（+2）· 费用 黑曜宝玉 2 升级苍穹大阵 （黑曜宝玉不足（需 2，现有 0）） 神御大阵（防御） · 等级 0 · 加成 +0% 下一级 1 级 · 加成 +2%（+2）· 费用 黑曜宝玉 1 升级神御大阵 （黑曜宝玉不足（需 1，现有 0）） 绝影大阵（速度） · 等级 0 · 加成 +0% 下一级 1 级 · 加成 +2%（+2）· 费用 黑曜宝玉 1 升级绝影大阵 （黑曜宝玉不足（需 1，现有 0）） 关闭",
+            "eventType": "",
+            "eventTitle": "",
+            "options": [],
+            "success": "",
+            "failure": "",
+            "result": "",
+            "save": {
+              "resources": {
+                "gold": "灵石9,001,000",
+                "diamond": "仙晶90,100",
+                "tuiyan": "推演点9,000",
+                "shenyuan": "神源9,000",
+                "dazhenNum": "黑曜宝玉0"
+              },
+              "window": {
+                "fuli": "",
+                "danli": "",
+                "baowuInUse": "",
+                "dimaiLevel": ""
+              },
+              "memberStats": "",
+              "note": "visible=图上可见值（资源条 chip 文本与窗口 innerText 提取）"
+            },
+            "state": {
+              "note": "图上不可见：保存快照全量字段，仅供程序核对，不作图面读数",
+              "invisible_gold": 9001000,
+              "invisible_diamond": 90100,
+              "invisible_shenyuan": 9000,
+              "invisible_tuiyan": 9000,
+              "invisible_dazhenNum": 0,
+              "invisible_baowuEquipped": 0,
+              "invisible_baowuRows": 5,
+              "invisible_danli": 60,
+              "invisible_danPos": 2,
+              "invisible_xlAdd": 0,
+              "invisible_fuli": 60,
+              "invisible_fuPos": 2,
+              "invisible_hpDes": 0,
+              "invisible_dimaiId": 3,
+              "invisible_lwid": 10,
+              "invisible_dazhenLv": "2,1,0,0",
+              "invisible_dazhenAdd": "4,2,0,0",
+              "invisible_impetus": 0,
+              "invisible_lianqi": "0,0,0,3,0",
+              "invisible_liandan": "0,2,3,0,0",
+              "invisible_zhifu": "2,0,0,0,3",
+              "invisible_danX": 1,
+              "invisible_expDay": [
+                25,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "log": [
+        "waitFor ok",
+        "eval -> {\"value\":\"clicked\"}",
+        "waitFor ok",
+        "shot 41-dazhen0-disabled.png"
+      ]
+    },
+    {
+      "name": "memberdetail",
+      "url": "http://127.0.0.1:5205/tests/evidence/p2-a/app.html?case=subline",
+      "shots": [
+        {
+          "file": "19-subline-before.png",
+          "read": {
+            "banner": "",
+            "windowTitle": "成员详情",
+            "windowTestId": "window-roster.memberDetail",
+            "windowText": "成员详情 × 成员详情 姓名 王启明 字辈 启 性别 男 年龄 19 岁 辈分 第 2 代 境界 结丹六层 升境进度 0%（0 / 108000000） 天资 130 灵根 灵根#0 印记 金石印记 仙峰 未入峰 修为（月增） 0 月耗灵石 0 修炼状态 修炼中 四维 攻 1020 · 命 1040 · 防 1000 · 速 1000 暗疾 0 功法槽 槽1：空槽2：空槽3：空槽4：空槽5：空槽6：空 称谓 相对族长：儿（族长为其「父」） 仙路 引气：极·风灵气（品阶 4 · 加成 120 · 声望 6） 凝元：凝聚成环（品阶 2 · 加成 30 · 声望 4） 道基：未知（品阶 0 · 加成 0 · 声望 0） 结丹·丹元：紫气蒸腾（品阶 3 · 加成 50 · 声望 1） 结丹·丹纹：螺旋纹（品阶 3 · 加成 50 · 声望 1） 结丹·丹光：赤火红（品阶 3 · 加成 50 · 声望 1） 洞天：未知（品阶 0 · 加成 0 · 声望 0） 结丹三子项可升阶：仙晶 × 15 升阶 改名 收起生平 关闭 生平 尚无生平记录。",
+            "eventType": "",
+            "eventTitle": "",
+            "options": [],
+            "success": "",
+            "failure": "",
+            "result": "",
+            "save": {
+              "resources": {
+                "gold": "灵石9,001,000",
+                "diamond": "仙晶90,100",
+                "tuiyan": "推演点9,000",
+                "shenyuan": "神源9,000",
+                "dazhenNum": "黑曜宝玉500"
+              },
+              "window": {
+                "fuli": "",
+                "danli": "",
+                "baowuInUse": "",
+                "dimaiLevel": ""
+              },
+              "memberStats": "四维 攻 1020 · 命 1040 · 防 1000 · 速 1000",
+              "note": "visible=图上可见值（资源条 chip 文本与窗口 innerText 提取）"
+            },
+            "state": {
+              "note": "图上不可见：保存快照全量字段，仅供程序核对，不作图面读数",
+              "invisible_gold": 9001000,
+              "invisible_diamond": 90100,
+              "invisible_shenyuan": 9000,
+              "invisible_tuiyan": 9000,
+              "invisible_dazhenNum": 500,
+              "invisible_baowuEquipped": 0,
+              "invisible_baowuRows": 5,
+              "invisible_danli": 60,
+              "invisible_danPos": 2,
+              "invisible_xlAdd": 0,
+              "invisible_fuli": 60,
+              "invisible_fuPos": 2,
+              "invisible_hpDes": 0,
+              "invisible_dimaiId": 3,
+              "invisible_lwid": 10,
+              "invisible_dazhenLv": "2,1,0,0",
+              "invisible_dazhenAdd": "4,2,0,0",
+              "invisible_impetus": 0,
+              "invisible_lianqi": "0,0,0,3,0",
+              "invisible_liandan": "0,2,3,0,0",
+              "invisible_zhifu": "2,0,0,0,3",
+              "invisible_danX": 1,
+              "invisible_expDay": [
+                25,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "file": "20-subline-upgraded.png",
+          "read": {
+            "banner": "",
+            "windowTitle": "成员详情",
+            "windowTestId": "window-roster.memberDetail",
+            "windowText": "成员详情 × 成员详情 姓名 王启明 字辈 启 性别 男 年龄 19 岁 辈分 第 2 代 境界 结丹六层 升境进度 0%（0 / 108000000） 天资 130 灵根 灵根#0 印记 金石印记 仙峰 未入峰 修为（月增） 0 月耗灵石 0 修炼状态 修炼中 四维 攻 1020 · 命 1040 · 防 1000 · 速 1000 暗疾 0 功法槽 槽1：空槽2：空槽3：空槽4：空槽5：空槽6：空 称谓 相对族长：儿（族长为其「父」） 仙路 引气：极·风灵气（品阶 4 · 加成 120 · 声望 6） 凝元：凝聚成环（品阶 2 · 加成 30 · 声望 4） 道基：未知（品阶 0 · 加成 0 · 声望 0） 结丹·丹元：天花乱坠（品阶 4 · 加成 100 · 声望 2） 结丹·丹纹：剑纹（品阶 4 · 加成 100 · 声望 2） 结丹·丹光：丹霞水云（品阶 4 · 加成 100 · 声望 2） 洞天：未知（品阶 0 · 加成 0 · 声望 0） 结丹三子项可升阶：仙晶 × 30 升阶 结丹升阶完成：结丹·丹元升至「天花乱坠」；结丹·丹纹升至「剑纹」；结丹·丹光升至「丹霞水云」；声望 +3。 改名 收起生平 关闭 生平 尚无生平记录。",
+            "eventType": "",
+            "eventTitle": "",
+            "options": [],
+            "success": "",
+            "failure": "",
+            "result": "",
+            "save": {
+              "resources": {
+                "gold": "灵石9,001,000",
+                "diamond": "仙晶90,085",
+                "tuiyan": "推演点9,000",
+                "shenyuan": "神源9,000",
+                "dazhenNum": "黑曜宝玉500"
+              },
+              "window": {
+                "fuli": "",
+                "danli": "",
+                "baowuInUse": "",
+                "dimaiLevel": ""
+              },
+              "memberStats": "四维 攻 1020 · 命 1040 · 防 1000 · 速 1000",
+              "note": "visible=图上可见值（资源条 chip 文本与窗口 innerText 提取）"
+            },
+            "state": {
+              "note": "图上不可见：保存快照全量字段，仅供程序核对，不作图面读数",
+              "invisible_gold": 9001000,
+              "invisible_diamond": 90085,
+              "invisible_shenyuan": 9000,
+              "invisible_tuiyan": 9000,
+              "invisible_dazhenNum": 500,
+              "invisible_baowuEquipped": 0,
+              "invisible_baowuRows": 5,
+              "invisible_danli": 60,
+              "invisible_danPos": 2,
+              "invisible_xlAdd": 0,
+              "invisible_fuli": 60,
+              "invisible_fuPos": 2,
+              "invisible_hpDes": 0,
+              "invisible_dimaiId": 3,
+              "invisible_lwid": 10,
+              "invisible_dazhenLv": "2,1,0,0",
+              "invisible_dazhenAdd": "4,2,0,0",
+              "invisible_impetus": 3,
+              "invisible_lianqi": "0,0,0,3,0",
+              "invisible_liandan": "0,2,3,0,0",
+              "invisible_zhifu": "2,0,0,0,3",
+              "invisible_danX": 8,
+              "invisible_expDay": [
+                25,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "log": [
+        "waitFor ok",
+        "eval -> {\"value\":\"clicked family-node-3\"}",
+        "waitFor ok",
+        "shot 19-subline-before.png",
+        "eval -> {\"value\":\"clicked:升阶\"}",
+        "shot 20-subline-upgraded.png"
+      ]
+    },
+    {
+      "name": "event-4",
+      "url": "http://127.0.0.1:5205/tests/evidence/p2-a/events.html?type=4",
+      "shots": [
+        {
+          "file": "21-event-4-before.png",
+          "read": {
+            "banner": "type=4 命中：kind=-｜标题：梦的指引",
+            "windowTitle": "",
+            "windowTestId": "",
+            "windowText": "",
+            "eventType": "4",
+            "eventTitle": "梦的指引",
+            "options": [
+              {
+                "text": "前往河边找寻旧木箱 — 成功率约 100%",
+                "disabled": false
+              }
+            ],
+            "success": "",
+            "failure": "",
+            "result": "",
+            "save": {
+              "resources": {
+                "gold": "",
+                "diamond": "",
+                "tuiyan": "",
+                "shenyuan": "",
+                "dazhenNum": ""
+              },
+              "window": {
+                "fuli": "",
+                "danli": "",
+                "baowuInUse": "",
+                "dimaiLevel": ""
+              },
+              "memberStats": "",
+              "note": "visible=图上可见值（资源条 chip 文本与窗口 innerText 提取）"
+            },
+            "state": {
+              "note": "图上不可见：保存快照全量字段，仅供程序核对，不作图面读数",
+              "invisible_gold": 9001000,
+              "invisible_diamond": 90100,
+              "invisible_shenyuan": 9000,
+              "invisible_tuiyan": 9000,
+              "invisible_dazhenNum": 500,
+              "invisible_baowuEquipped": 0,
+              "invisible_baowuRows": 5,
+              "invisible_danli": 60,
+              "invisible_danPos": 2,
+              "invisible_xlAdd": 0,
+              "invisible_fuli": 60,
+              "invisible_fuPos": 2,
+              "invisible_hpDes": 0,
+              "invisible_dimaiId": 3,
+              "invisible_lwid": 10,
+              "invisible_dazhenLv": "2,1,0,0",
+              "invisible_dazhenAdd": "4,2,0,0",
+              "invisible_impetus": 0,
+              "invisible_lianqi": "0,0,0,3,0",
+              "invisible_liandan": "0,2,3,0,0",
+              "invisible_zhifu": "2,0,0,0,3",
+              "invisible_danX": 1,
+              "invisible_expDay": [
+                25,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "file": "31-event-4-after.png",
+          "read": {
+            "banner": "type=4 命中：kind=-｜标题：梦的指引",
+            "windowTitle": "",
+            "windowTestId": "",
+            "windowText": "",
+            "eventType": "4",
+            "eventTitle": "梦的指引",
+            "options": [],
+            "success": "此行有所收获。",
+            "failure": "",
+            "result": "找到旧木箱，里面当真有宝物（获得宝物：黑金铠）",
+            "save": {
+              "resources": {
+                "gold": "",
+                "diamond": "",
+                "tuiyan": "",
+                "shenyuan": "",
+                "dazhenNum": ""
+              },
+              "window": {
+                "fuli": "",
+                "danli": "",
+                "baowuInUse": "",
+                "dimaiLevel": ""
+              },
+              "memberStats": "",
+              "note": "visible=图上可见值（资源条 chip 文本与窗口 innerText 提取）"
+            },
+            "state": {
+              "note": "图上不可见：保存快照全量字段，仅供程序核对，不作图面读数",
+              "invisible_gold": 9001000,
+              "invisible_diamond": 90100,
+              "invisible_shenyuan": 9000,
+              "invisible_tuiyan": 9000,
+              "invisible_dazhenNum": 500,
+              "invisible_baowuEquipped": 0,
+              "invisible_baowuRows": 6,
+              "invisible_danli": 60,
+              "invisible_danPos": 2,
+              "invisible_xlAdd": 0,
+              "invisible_fuli": 60,
+              "invisible_fuPos": 2,
+              "invisible_hpDes": 0,
+              "invisible_dimaiId": 3,
+              "invisible_lwid": 10,
+              "invisible_dazhenLv": "2,1,0,0",
+              "invisible_dazhenAdd": "4,2,0,0",
+              "invisible_impetus": 0,
+              "invisible_lianqi": "0,0,0,3,0",
+              "invisible_liandan": "0,2,3,0,0",
+              "invisible_zhifu": "2,0,0,0,3",
+              "invisible_danX": 1,
+              "invisible_expDay": [
+                25,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "log": [
+        "waitFor ok",
+        "shot 21-event-4-before.png",
+        "eval -> {\"value\":\"clicked:前往河边找寻旧木箱 — 成功率约 100%\"}",
+        "shot 31-event-4-after.png"
+      ]
+    },
+    {
+      "name": "event-14",
+      "url": "http://127.0.0.1:5205/tests/evidence/p2-a/events.html?type=14",
+      "shots": [
+        {
+          "file": "22-event-14-before.png",
+          "read": {
+            "banner": "type=14 命中：kind=-｜标题：初入丹道",
+            "windowTitle": "",
+            "windowTestId": "",
+            "windowText": "",
+            "eventType": "14",
+            "eventTitle": "初入丹道",
+            "options": [
+              {
+                "text": "诚心求道（免费，必入丹道）：对应原作的仙缘视频档；本移植无广告，直接免费开放 — 丹道入门：丹池丹力 +1",
+                "disabled": false
+              },
+              {
+                "text": "凭缘一试（掷 1..1000 ≤ 300）：300 / 1000 的机缘，失败则毫无所得 — 成功同样入门，丹池丹力 +1",
+                "disabled": false
+              },
+              {
+                "text": "暂且搁置：本次不做处置",
+                "disabled": false
+              }
+            ],
+            "success": "",
+            "failure": "",
+            "result": "",
+            "save": {
+              "resources": {
+                "gold": "",
+                "diamond": "",
+                "tuiyan": "",
+                "shenyuan": "",
+                "dazhenNum": ""
+              },
+              "window": {
+                "fuli": "",
+                "danli": "",
+                "baowuInUse": "",
+                "dimaiLevel": ""
+              },
+              "memberStats": "",
+              "note": "visible=图上可见值（资源条 chip 文本与窗口 innerText 提取）"
+            },
+            "state": {
+              "note": "图上不可见：保存快照全量字段，仅供程序核对，不作图面读数",
+              "invisible_gold": 9001000,
+              "invisible_diamond": 90100,
+              "invisible_shenyuan": 9000,
+              "invisible_tuiyan": 9000,
+              "invisible_dazhenNum": 500,
+              "invisible_baowuEquipped": 0,
+              "invisible_baowuRows": 5,
+              "invisible_danli": 60,
+              "invisible_danPos": 2,
+              "invisible_xlAdd": 0,
+              "invisible_fuli": 60,
+              "invisible_fuPos": 2,
+              "invisible_hpDes": 0,
+              "invisible_dimaiId": 3,
+              "invisible_lwid": 10,
+              "invisible_dazhenLv": "2,1,0,0",
+              "invisible_dazhenAdd": "4,2,0,0",
+              "invisible_impetus": 0,
+              "invisible_lianqi": "0,0,0,3,0",
+              "invisible_liandan": "0,2,3,0,0",
+              "invisible_zhifu": "2,0,0,0,3",
+              "invisible_danX": 1,
+              "invisible_expDay": [
+                25,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "file": "32-event-14-after.png",
+          "read": {
+            "banner": "type=14 命中：kind=-｜标题：初入丹道",
+            "windowTitle": "",
+            "windowTestId": "",
+            "windowText": "",
+            "eventType": "14",
+            "eventTitle": "初入丹道",
+            "options": [],
+            "success": "丹火初燃，族中再添一位炼丹师。",
+            "failure": "",
+            "result": "王玄德 初入丹道（一品炼丹师），丹池丹力 +1，现有丹师 4 人 / 丹力 61。",
+            "save": {
+              "resources": {
+                "gold": "",
+                "diamond": "",
+                "tuiyan": "",
+                "shenyuan": "",
+                "dazhenNum": ""
+              },
+              "window": {
+                "fuli": "",
+                "danli": "",
+                "baowuInUse": "",
+                "dimaiLevel": ""
+              },
+              "memberStats": "",
+              "note": "visible=图上可见值（资源条 chip 文本与窗口 innerText 提取）"
+            },
+            "state": {
+              "note": "图上不可见：保存快照全量字段，仅供程序核对，不作图面读数",
+              "invisible_gold": 9001000,
+              "invisible_diamond": 90100,
+              "invisible_shenyuan": 9000,
+              "invisible_tuiyan": 9000,
+              "invisible_dazhenNum": 500,
+              "invisible_baowuEquipped": 0,
+              "invisible_baowuRows": 5,
+              "invisible_danli": 61,
+              "invisible_danPos": 2,
+              "invisible_xlAdd": 0,
+              "invisible_fuli": 60,
+              "invisible_fuPos": 2,
+              "invisible_hpDes": 0,
+              "invisible_dimaiId": 3,
+              "invisible_lwid": 10,
+              "invisible_dazhenLv": "2,1,0,0",
+              "invisible_dazhenAdd": "4,2,0,0",
+              "invisible_impetus": 0,
+              "invisible_lianqi": "0,0,0,3,0",
+              "invisible_liandan": "1,2,3,0,0",
+              "invisible_zhifu": "2,0,0,0,3",
+              "invisible_danX": 1,
+              "invisible_expDay": [
+                25,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "log": [
+        "waitFor ok",
+        "shot 22-event-14-before.png",
+        "eval -> {\"value\":\"clicked:诚心求道（免费，必入丹道）：对应原作的仙缘视频档；本移植无广告，直接免费\"}",
+        "shot 32-event-14-after.png"
+      ]
+    },
+    {
+      "name": "event-15",
+      "url": "http://127.0.0.1:5205/tests/evidence/p2-a/events.html?type=15",
+      "shots": [
+        {
+          "file": "23-event-15-before.png",
+          "read": {
+            "banner": "type=15 命中：kind=-｜标题：丹道精进",
+            "windowTitle": "",
+            "windowTestId": "",
+            "windowText": "",
+            "eventType": "15",
+            "eventTitle": "丹道精进",
+            "options": [
+              {
+                "text": "晋入「四品炼丹师」（免费）：对应原作打开窗口即免费 +1 的那一品 — 丹池丹力 +2",
+                "disabled": false
+              },
+              {
+                "text": "再奉 神源 12，直入「五品炼丹师」：含免费那一品，共连晋两品（消耗 神源 12） — 丹池丹力 +5",
+                "disabled": false
+              },
+              {
+                "text": "暂且搁置：本次不做处置",
+                "disabled": false
+              }
+            ],
+            "success": "",
+            "failure": "",
+            "result": "",
+            "save": {
+              "resources": {
+                "gold": "",
+                "diamond": "",
+                "tuiyan": "",
+                "shenyuan": "",
+                "dazhenNum": ""
+              },
+              "window": {
+                "fuli": "",
+                "danli": "",
+                "baowuInUse": "",
+                "dimaiLevel": ""
+              },
+              "memberStats": "",
+              "note": "visible=图上可见值（资源条 chip 文本与窗口 innerText 提取）"
+            },
+            "state": {
+              "note": "图上不可见：保存快照全量字段，仅供程序核对，不作图面读数",
+              "invisible_gold": 9001000,
+              "invisible_diamond": 90100,
+              "invisible_shenyuan": 9000,
+              "invisible_tuiyan": 9000,
+              "invisible_dazhenNum": 500,
+              "invisible_baowuEquipped": 0,
+              "invisible_baowuRows": 5,
+              "invisible_danli": 60,
+              "invisible_danPos": 2,
+              "invisible_xlAdd": 0,
+              "invisible_fuli": 60,
+              "invisible_fuPos": 2,
+              "invisible_hpDes": 0,
+              "invisible_dimaiId": 3,
+              "invisible_lwid": 10,
+              "invisible_dazhenLv": "2,1,0,0",
+              "invisible_dazhenAdd": "4,2,0,0",
+              "invisible_impetus": 0,
+              "invisible_lianqi": "0,0,0,3,0",
+              "invisible_liandan": "0,2,3,0,0",
+              "invisible_zhifu": "2,0,0,0,3",
+              "invisible_danX": 1,
+              "invisible_expDay": [
+                25,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "file": "33-event-15-after.png",
+          "read": {
+            "banner": "type=15 命中：kind=-｜标题：丹道精进",
+            "windowTitle": "",
+            "windowTestId": "",
+            "windowText": "",
+            "eventType": "15",
+            "eventTitle": "丹道精进",
+            "options": [],
+            "success": "丹道更进一层。",
+            "failure": "",
+            "result": "王启明 晋入「四品炼丹师」，丹池丹力 +2，现为 62。",
+            "save": {
+              "resources": {
+                "gold": "",
+                "diamond": "",
+                "tuiyan": "",
+                "shenyuan": "",
+                "dazhenNum": ""
+              },
+              "window": {
+                "fuli": "",
+                "danli": "",
+                "baowuInUse": "",
+                "dimaiLevel": ""
+              },
+              "memberStats": "",
+              "note": "visible=图上可见值（资源条 chip 文本与窗口 innerText 提取）"
+            },
+            "state": {
+              "note": "图上不可见：保存快照全量字段，仅供程序核对，不作图面读数",
+              "invisible_gold": 9001000,
+              "invisible_diamond": 90100,
+              "invisible_shenyuan": 9000,
+              "invisible_tuiyan": 9000,
+              "invisible_dazhenNum": 500,
+              "invisible_baowuEquipped": 0,
+              "invisible_baowuRows": 5,
+              "invisible_danli": 62,
+              "invisible_danPos": 2,
+              "invisible_xlAdd": 0,
+              "invisible_fuli": 60,
+              "invisible_fuPos": 2,
+              "invisible_hpDes": 0,
+              "invisible_dimaiId": 3,
+              "invisible_lwid": 10,
+              "invisible_dazhenLv": "2,1,0,0",
+              "invisible_dazhenAdd": "4,2,0,0",
+              "invisible_impetus": 0,
+              "invisible_lianqi": "0,0,0,3,0",
+              "invisible_liandan": "0,2,4,0,0",
+              "invisible_zhifu": "2,0,0,0,3",
+              "invisible_danX": 1,
+              "invisible_expDay": [
+                25,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "log": [
+        "waitFor ok",
+        "shot 23-event-15-before.png",
+        "eval -> {\"value\":\"clicked:晋入「四品炼丹师」（免费）：对应原作打开窗口即免费 +1 的那一品 — \"}",
+        "shot 33-event-15-after.png"
+      ]
+    },
+    {
+      "name": "event-17",
+      "url": "http://127.0.0.1:5205/tests/evidence/p2-a/events.html?type=17",
+      "shots": [
+        {
+          "file": "24-event-17-before.png",
+          "read": {
+            "banner": "type=17 命中：kind=-｜标题：初入符道",
+            "windowTitle": "",
+            "windowTestId": "",
+            "windowText": "",
+            "eventType": "17",
+            "eventTitle": "初入符道",
+            "options": [
+              {
+                "text": "许其学符（直接成为一品符箓师）：单机版不设广告：选择即入门。 — 符道 0→1 品；全局符力 +1",
+                "disabled": false
+              },
+              {
+                "text": "试手气（300/1000 概率入门）：掷 1~1000，≤300 入门；失败不消耗，可再选许其学符。 — 成功后与许其学符相同",
+                "disabled": false
+              }
+            ],
+            "success": "",
+            "failure": "",
+            "result": "",
+            "save": {
+              "resources": {
+                "gold": "",
+                "diamond": "",
+                "tuiyan": "",
+                "shenyuan": "",
+                "dazhenNum": ""
+              },
+              "window": {
+                "fuli": "",
+                "danli": "",
+                "baowuInUse": "",
+                "dimaiLevel": ""
+              },
+              "memberStats": "",
+              "note": "visible=图上可见值（资源条 chip 文本与窗口 innerText 提取）"
+            },
+            "state": {
+              "note": "图上不可见：保存快照全量字段，仅供程序核对，不作图面读数",
+              "invisible_gold": 9001000,
+              "invisible_diamond": 90100,
+              "invisible_shenyuan": 9000,
+              "invisible_tuiyan": 9000,
+              "invisible_dazhenNum": 500,
+              "invisible_baowuEquipped": 0,
+              "invisible_baowuRows": 5,
+              "invisible_danli": 60,
+              "invisible_danPos": 2,
+              "invisible_xlAdd": 0,
+              "invisible_fuli": 60,
+              "invisible_fuPos": 2,
+              "invisible_hpDes": 0,
+              "invisible_dimaiId": 3,
+              "invisible_lwid": 10,
+              "invisible_dazhenLv": "2,1,0,0",
+              "invisible_dazhenAdd": "4,2,0,0",
+              "invisible_impetus": 0,
+              "invisible_lianqi": "0,0,0,3,0",
+              "invisible_liandan": "0,2,3,0,0",
+              "invisible_zhifu": "2,0,0,0,3",
+              "invisible_danX": 1,
+              "invisible_expDay": [
+                25,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "file": "34-event-17-after.png",
+          "read": {
+            "banner": "type=17 命中：kind=-｜标题：初入符道",
+            "windowTitle": "",
+            "windowTestId": "",
+            "windowText": "",
+            "eventType": "17",
+            "eventTitle": "初入符道",
+            "options": [],
+            "success": "符纸落朱，第一道符箓自此入门。",
+            "failure": "",
+            "result": "王启明 拜入符道，成为一品符箓师（全局符力已增）。",
+            "save": {
+              "resources": {
+                "gold": "",
+                "diamond": "",
+                "tuiyan": "",
+                "shenyuan": "",
+                "dazhenNum": ""
+              },
+              "window": {
+                "fuli": "",
+                "danli": "",
+                "baowuInUse": "",
+                "dimaiLevel": ""
+              },
+              "memberStats": "",
+              "note": "visible=图上可见值（资源条 chip 文本与窗口 innerText 提取）"
+            },
+            "state": {
+              "note": "图上不可见：保存快照全量字段，仅供程序核对，不作图面读数",
+              "invisible_gold": 9001000,
+              "invisible_diamond": 90100,
+              "invisible_shenyuan": 9000,
+              "invisible_tuiyan": 9000,
+              "invisible_dazhenNum": 500,
+              "invisible_baowuEquipped": 0,
+              "invisible_baowuRows": 5,
+              "invisible_danli": 60,
+              "invisible_danPos": 2,
+              "invisible_xlAdd": 0,
+              "invisible_fuli": 61,
+              "invisible_fuPos": 2,
+              "invisible_hpDes": 0,
+              "invisible_dimaiId": 3,
+              "invisible_lwid": 10,
+              "invisible_dazhenLv": "2,1,0,0",
+              "invisible_dazhenAdd": "4,2,0,0",
+              "invisible_impetus": 0,
+              "invisible_lianqi": "0,0,0,3,0",
+              "invisible_liandan": "0,2,3,0,0",
+              "invisible_zhifu": "2,0,1,0,3",
+              "invisible_danX": 1,
+              "invisible_expDay": [
+                25,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "log": [
+        "waitFor ok",
+        "shot 24-event-17-before.png",
+        "eval -> {\"value\":\"clicked:许其学符（直接成为一品符箓师）：单机版不设广告：选择即入门。 — 符道 \"}",
+        "shot 34-event-17-after.png"
+      ]
+    },
+    {
+      "name": "event-18",
+      "url": "http://127.0.0.1:5205/tests/evidence/p2-a/events.html?type=18",
+      "shots": [
+        {
+          "file": "25-event-18-before.png",
+          "read": {
+            "banner": "type=18 命中：kind=-｜标题：符道精进",
+            "windowTitle": "",
+            "windowTestId": "",
+            "windowText": "",
+            "eventType": "18",
+            "eventTitle": "符道精进",
+            "options": [
+              {
+                "text": "免费精进一品：三品符箓师 → 四品符箓师 — 全局符力按新旧品阶差额增补",
+                "disabled": false
+              },
+              {
+                "text": "付费再精进一品（再付 12 点资源 4）：免费一品后再凭资源升到五品符箓师（等价原文免费+1 后付当前品阶 need 再+1）（消耗 资源4 12） — 共两品（→五品符箓师）",
+                "disabled": false
+              }
+            ],
+            "success": "",
+            "failure": "",
+            "result": "",
+            "save": {
+              "resources": {
+                "gold": "",
+                "diamond": "",
+                "tuiyan": "",
+                "shenyuan": "",
+                "dazhenNum": ""
+              },
+              "window": {
+                "fuli": "",
+                "danli": "",
+                "baowuInUse": "",
+                "dimaiLevel": ""
+              },
+              "memberStats": "",
+              "note": "visible=图上可见值（资源条 chip 文本与窗口 innerText 提取）"
+            },
+            "state": {
+              "note": "图上不可见：保存快照全量字段，仅供程序核对，不作图面读数",
+              "invisible_gold": 9001000,
+              "invisible_diamond": 90100,
+              "invisible_shenyuan": 9000,
+              "invisible_tuiyan": 9000,
+              "invisible_dazhenNum": 500,
+              "invisible_baowuEquipped": 0,
+              "invisible_baowuRows": 5,
+              "invisible_danli": 60,
+              "invisible_danPos": 2,
+              "invisible_xlAdd": 0,
+              "invisible_fuli": 60,
+              "invisible_fuPos": 2,
+              "invisible_hpDes": 0,
+              "invisible_dimaiId": 3,
+              "invisible_lwid": 10,
+              "invisible_dazhenLv": "2,1,0,0",
+              "invisible_dazhenAdd": "4,2,0,0",
+              "invisible_impetus": 0,
+              "invisible_lianqi": "0,0,0,3,0",
+              "invisible_liandan": "0,2,3,0,0",
+              "invisible_zhifu": "2,0,0,0,3",
+              "invisible_danX": 1,
+              "invisible_expDay": [
+                25,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "file": "35-event-18-after.png",
+          "read": {
+            "banner": "type=18 命中：kind=-｜标题：符道精进",
+            "windowTitle": "",
+            "windowTestId": "",
+            "windowText": "",
+            "eventType": "18",
+            "eventTitle": "符道精进",
+            "options": [],
+            "success": "符意更凝，符道再进一品。",
+            "failure": "",
+            "result": "王启元 符道精进：三品符箓师 → 四品符箓师（全局符力已按差额增补）。",
+            "save": {
+              "resources": {
+                "gold": "",
+                "diamond": "",
+                "tuiyan": "",
+                "shenyuan": "",
+                "dazhenNum": ""
+              },
+              "window": {
+                "fuli": "",
+                "danli": "",
+                "baowuInUse": "",
+                "dimaiLevel": ""
+              },
+              "memberStats": "",
+              "note": "visible=图上可见值（资源条 chip 文本与窗口 innerText 提取）"
+            },
+            "state": {
+              "note": "图上不可见：保存快照全量字段，仅供程序核对，不作图面读数",
+              "invisible_gold": 9001000,
+              "invisible_diamond": 90100,
+              "invisible_shenyuan": 9000,
+              "invisible_tuiyan": 9000,
+              "invisible_dazhenNum": 500,
+              "invisible_baowuEquipped": 0,
+              "invisible_baowuRows": 5,
+              "invisible_danli": 60,
+              "invisible_danPos": 2,
+              "invisible_xlAdd": 0,
+              "invisible_fuli": 62,
+              "invisible_fuPos": 2,
+              "invisible_hpDes": 0,
+              "invisible_dimaiId": 3,
+              "invisible_lwid": 10,
+              "invisible_dazhenLv": "2,1,0,0",
+              "invisible_dazhenAdd": "4,2,0,0",
+              "invisible_impetus": 0,
+              "invisible_lianqi": "0,0,0,3,0",
+              "invisible_liandan": "0,2,3,0,0",
+              "invisible_zhifu": "2,0,0,0,4",
+              "invisible_danX": 1,
+              "invisible_expDay": [
+                25,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "log": [
+        "waitFor ok",
+        "shot 25-event-18-before.png",
+        "eval -> {\"value\":\"clicked:免费精进一品：三品符箓师 → 四品符箓师 — 全局符力按新旧品阶差额增补\"}",
+        "shot 35-event-18-after.png"
+      ]
+    },
+    {
+      "name": "event-25",
+      "url": "http://127.0.0.1:5205/tests/evidence/p2-a/events.html?type=25",
+      "shots": [
+        {
+          "file": "26-event-25-before.png",
+          "read": {
+            "banner": "type=25 命中：kind=-｜标题：出售丹药",
+            "windowTitle": "",
+            "windowTestId": "",
+            "windowText": "",
+            "eventType": "25",
+            "eventTitle": "出售丹药",
+            "options": [
+              {
+                "text": "王启明 出手「三品炼丹师」丹药（成功 90%）：成功得 2|15，失败只得 2|3 — 掷 1..100 ≤ 90 成功",
+                "disabled": false
+              },
+              {
+                "text": "李氏 出手「二品炼丹师」丹药（成功 95%）：成功得 2|10，失败只得 2|3 — 掷 1..100 ≤ 95 成功",
+                "disabled": false
+              },
+              {
+                "text": "暂且搁置：本次不做处置",
+                "disabled": false
+              }
+            ],
+            "success": "",
+            "failure": "",
+            "result": "",
+            "save": {
+              "resources": {
+                "gold": "",
+                "diamond": "",
+                "tuiyan": "",
+                "shenyuan": "",
+                "dazhenNum": ""
+              },
+              "window": {
+                "fuli": "",
+                "danli": "",
+                "baowuInUse": "",
+                "dimaiLevel": ""
+              },
+              "memberStats": "",
+              "note": "visible=图上可见值（资源条 chip 文本与窗口 innerText 提取）"
+            },
+            "state": {
+              "note": "图上不可见：保存快照全量字段，仅供程序核对，不作图面读数",
+              "invisible_gold": 9001000,
+              "invisible_diamond": 90100,
+              "invisible_shenyuan": 9000,
+              "invisible_tuiyan": 9000,
+              "invisible_dazhenNum": 500,
+              "invisible_baowuEquipped": 0,
+              "invisible_baowuRows": 5,
+              "invisible_danli": 60,
+              "invisible_danPos": 2,
+              "invisible_xlAdd": 0,
+              "invisible_fuli": 60,
+              "invisible_fuPos": 2,
+              "invisible_hpDes": 0,
+              "invisible_dimaiId": 3,
+              "invisible_lwid": 10,
+              "invisible_dazhenLv": "2,1,0,0",
+              "invisible_dazhenAdd": "4,2,0,0",
+              "invisible_impetus": 0,
+              "invisible_lianqi": "0,0,0,3,0",
+              "invisible_liandan": "0,2,3,0,0",
+              "invisible_zhifu": "2,0,0,0,3",
+              "invisible_danX": 1,
+              "invisible_expDay": [
+                25,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "file": "36-event-25-after.png",
+          "read": {
+            "banner": "type=25 命中：kind=-｜标题：出售丹药",
+            "windowTitle": "",
+            "windowTestId": "",
+            "windowText": "",
+            "eventType": "25",
+            "eventTitle": "出售丹药",
+            "options": [],
+            "success": "丹药出手，换取资源入库。",
+            "failure": "",
+            "result": "王启明 出手「三品炼丹师」丹药成功，得 仙晶 15（成功率 90%，掷 50）。",
+            "save": {
+              "resources": {
+                "gold": "",
+                "diamond": "",
+                "tuiyan": "",
+                "shenyuan": "",
+                "dazhenNum": ""
+              },
+              "window": {
+                "fuli": "",
+                "danli": "",
+                "baowuInUse": "",
+                "dimaiLevel": ""
+              },
+              "memberStats": "",
+              "note": "visible=图上可见值（资源条 chip 文本与窗口 innerText 提取）"
+            },
+            "state": {
+              "note": "图上不可见：保存快照全量字段，仅供程序核对，不作图面读数",
+              "invisible_gold": 9001000,
+              "invisible_diamond": 90115,
+              "invisible_shenyuan": 9000,
+              "invisible_tuiyan": 9000,
+              "invisible_dazhenNum": 500,
+              "invisible_baowuEquipped": 0,
+              "invisible_baowuRows": 5,
+              "invisible_danli": 60,
+              "invisible_danPos": 2,
+              "invisible_xlAdd": 0,
+              "invisible_fuli": 60,
+              "invisible_fuPos": 2,
+              "invisible_hpDes": 0,
+              "invisible_dimaiId": 3,
+              "invisible_lwid": 10,
+              "invisible_dazhenLv": "2,1,0,0",
+              "invisible_dazhenAdd": "4,2,0,0",
+              "invisible_impetus": 0,
+              "invisible_lianqi": "0,0,0,3,0",
+              "invisible_liandan": "0,2,3,0,0",
+              "invisible_zhifu": "2,0,0,0,3",
+              "invisible_danX": 1,
+              "invisible_expDay": [
+                25,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "log": [
+        "waitFor ok",
+        "shot 26-event-25-before.png",
+        "eval -> {\"value\":\"clicked:王启明 出手「三品炼丹师」丹药（成功 90%）：成功得 2|15，失败只\"}",
+        "shot 36-event-25-after.png"
+      ]
+    },
+    {
+      "name": "event-26",
+      "url": "http://127.0.0.1:5205/tests/evidence/p2-a/events.html?type=26",
+      "shots": [
+        {
+          "file": "27-event-26-before.png",
+          "read": {
+            "banner": "type=26 命中：kind=-｜标题：出售符箓",
+            "windowTitle": "",
+            "windowTestId": "",
+            "windowText": "",
+            "eventType": "26",
+            "eventTitle": "出售符箓",
+            "options": [
+              {
+                "text": "出手出售（90% 成功）：成功得资源 2 × 15；失败得资源 2 × 3。 — 成功 2|15；失败 2|3",
+                "disabled": false
+              }
+            ],
+            "success": "",
+            "failure": "",
+            "result": "",
+            "save": {
+              "resources": {
+                "gold": "",
+                "diamond": "",
+                "tuiyan": "",
+                "shenyuan": "",
+                "dazhenNum": ""
+              },
+              "window": {
+                "fuli": "",
+                "danli": "",
+                "baowuInUse": "",
+                "dimaiLevel": ""
+              },
+              "memberStats": "",
+              "note": "visible=图上可见值（资源条 chip 文本与窗口 innerText 提取）"
+            },
+            "state": {
+              "note": "图上不可见：保存快照全量字段，仅供程序核对，不作图面读数",
+              "invisible_gold": 9001000,
+              "invisible_diamond": 90100,
+              "invisible_shenyuan": 9000,
+              "invisible_tuiyan": 9000,
+              "invisible_dazhenNum": 500,
+              "invisible_baowuEquipped": 0,
+              "invisible_baowuRows": 5,
+              "invisible_danli": 60,
+              "invisible_danPos": 2,
+              "invisible_xlAdd": 0,
+              "invisible_fuli": 60,
+              "invisible_fuPos": 2,
+              "invisible_hpDes": 0,
+              "invisible_dimaiId": 3,
+              "invisible_lwid": 10,
+              "invisible_dazhenLv": "2,1,0,0",
+              "invisible_dazhenAdd": "4,2,0,0",
+              "invisible_impetus": 0,
+              "invisible_lianqi": "0,0,0,3,0",
+              "invisible_liandan": "0,2,3,0,0",
+              "invisible_zhifu": "2,0,0,0,3",
+              "invisible_danX": 1,
+              "invisible_expDay": [
+                25,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "file": "37-event-26-after.png",
+          "read": {
+            "banner": "type=26 命中：kind=-｜标题：出售符箓",
+            "windowTitle": "",
+            "windowTestId": "",
+            "windowText": "",
+            "eventType": "26",
+            "eventTitle": "出售符箓",
+            "options": [],
+            "success": "符箓倾售一空，进账颇丰。",
+            "failure": "",
+            "result": "王启元 以三品符箓师身份售符，掷 14（≤90）得资源 2 × 15。",
+            "save": {
+              "resources": {
+                "gold": "",
+                "diamond": "",
+                "tuiyan": "",
+                "shenyuan": "",
+                "dazhenNum": ""
+              },
+              "window": {
+                "fuli": "",
+                "danli": "",
+                "baowuInUse": "",
+                "dimaiLevel": ""
+              },
+              "memberStats": "",
+              "note": "visible=图上可见值（资源条 chip 文本与窗口 innerText 提取）"
+            },
+            "state": {
+              "note": "图上不可见：保存快照全量字段，仅供程序核对，不作图面读数",
+              "invisible_gold": 9001000,
+              "invisible_diamond": 90115,
+              "invisible_shenyuan": 9000,
+              "invisible_tuiyan": 9000,
+              "invisible_dazhenNum": 500,
+              "invisible_baowuEquipped": 0,
+              "invisible_baowuRows": 5,
+              "invisible_danli": 60,
+              "invisible_danPos": 2,
+              "invisible_xlAdd": 0,
+              "invisible_fuli": 60,
+              "invisible_fuPos": 2,
+              "invisible_hpDes": 0,
+              "invisible_dimaiId": 3,
+              "invisible_lwid": 10,
+              "invisible_dazhenLv": "2,1,0,0",
+              "invisible_dazhenAdd": "4,2,0,0",
+              "invisible_impetus": 0,
+              "invisible_lianqi": "0,0,0,3,0",
+              "invisible_liandan": "0,2,3,0,0",
+              "invisible_zhifu": "2,0,0,0,3",
+              "invisible_danX": 1,
+              "invisible_expDay": [
+                25,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "log": [
+        "waitFor ok",
+        "shot 27-event-26-before.png",
+        "eval -> {\"value\":\"clicked:出手出售（90% 成功）：成功得资源 2 × 15；失败得资源 2 × \"}",
+        "shot 37-event-26-after.png"
+      ]
+    },
+    {
+      "name": "event-31",
+      "url": "http://127.0.0.1:5205/tests/evidence/p2-a/events.html?type=31",
+      "shots": [
+        {
+          "file": "28-event-31-before.png",
+          "read": {
+            "banner": "type=31 命中：kind=-｜标题：初入炼器",
+            "windowTitle": "",
+            "windowTestId": "",
+            "windowText": "",
+            "eventType": "31",
+            "eventTitle": "初入炼器",
+            "options": [
+              {
+                "text": "免费入门（直接成为一品炼器师）：单机版不设广告：选择即入门，不需要先试手气。 — 炼器 0→1 品；本人已装备的神兵/宝甲四维按 5% 补差",
+                "disabled": false
+              },
+              {
+                "text": "试手气（300/1000 概率入门）：掷 1~1000，≤300 入门；失败不消耗，可再选免费档。 — 成功后与免费档相同",
+                "disabled": false
+              }
+            ],
+            "success": "",
+            "failure": "",
+            "result": "",
+            "save": {
+              "resources": {
+                "gold": "",
+                "diamond": "",
+                "tuiyan": "",
+                "shenyuan": "",
+                "dazhenNum": ""
+              },
+              "window": {
+                "fuli": "",
+                "danli": "",
+                "baowuInUse": "",
+                "dimaiLevel": ""
+              },
+              "memberStats": "",
+              "note": "visible=图上可见值（资源条 chip 文本与窗口 innerText 提取）"
+            },
+            "state": {
+              "note": "图上不可见：保存快照全量字段，仅供程序核对，不作图面读数",
+              "invisible_gold": 9001000,
+              "invisible_diamond": 90100,
+              "invisible_shenyuan": 9000,
+              "invisible_tuiyan": 9000,
+              "invisible_dazhenNum": 500,
+              "invisible_baowuEquipped": 0,
+              "invisible_baowuRows": 5,
+              "invisible_danli": 60,
+              "invisible_danPos": 2,
+              "invisible_xlAdd": 0,
+              "invisible_fuli": 60,
+              "invisible_fuPos": 2,
+              "invisible_hpDes": 0,
+              "invisible_dimaiId": 3,
+              "invisible_lwid": 10,
+              "invisible_dazhenLv": "2,1,0,0",
+              "invisible_dazhenAdd": "4,2,0,0",
+              "invisible_impetus": 0,
+              "invisible_lianqi": "0,0,0,3,0",
+              "invisible_liandan": "0,2,3,0,0",
+              "invisible_zhifu": "2,0,0,0,3",
+              "invisible_danX": 1,
+              "invisible_expDay": [
+                25,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "file": "38-event-31-after.png",
+          "read": {
+            "banner": "type=31 命中：kind=-｜标题：初入炼器",
+            "windowTitle": "",
+            "windowTestId": "",
+            "windowText": "",
+            "eventType": "31",
+            "eventTitle": "初入炼器",
+            "options": [],
+            "success": "炉火初燃，炼器之道自此入门。",
+            "failure": "",
+            "result": "王启元 拜入炼器之道，成为一品炼器师（本人装备四维已按系数补差）。",
+            "save": {
+              "resources": {
+                "gold": "",
+                "diamond": "",
+                "tuiyan": "",
+                "shenyuan": "",
+                "dazhenNum": ""
+              },
+              "window": {
+                "fuli": "",
+                "danli": "",
+                "baowuInUse": "",
+                "dimaiLevel": ""
+              },
+              "memberStats": "",
+              "note": "visible=图上可见值（资源条 chip 文本与窗口 innerText 提取）"
+            },
+            "state": {
+              "note": "图上不可见：保存快照全量字段，仅供程序核对，不作图面读数",
+              "invisible_gold": 9001000,
+              "invisible_diamond": 90100,
+              "invisible_shenyuan": 9000,
+              "invisible_tuiyan": 9000,
+              "invisible_dazhenNum": 500,
+              "invisible_baowuEquipped": 0,
+              "invisible_baowuRows": 5,
+              "invisible_danli": 60,
+              "invisible_danPos": 2,
+              "invisible_xlAdd": 0,
+              "invisible_fuli": 60,
+              "invisible_fuPos": 2,
+              "invisible_hpDes": 0,
+              "invisible_dimaiId": 3,
+              "invisible_lwid": 10,
+              "invisible_dazhenLv": "2,1,0,0",
+              "invisible_dazhenAdd": "4,2,0,0",
+              "invisible_impetus": 0,
+              "invisible_lianqi": "0,0,0,3,1",
+              "invisible_liandan": "0,2,3,0,0",
+              "invisible_zhifu": "2,0,0,0,3",
+              "invisible_danX": 1,
+              "invisible_expDay": [
+                25,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "log": [
+        "waitFor ok",
+        "shot 28-event-31-before.png",
+        "eval -> {\"value\":\"clicked:免费入门（直接成为一品炼器师）：单机版不设广告：选择即入门，不需要先试手\"}",
+        "shot 38-event-31-after.png"
+      ]
+    },
+    {
+      "name": "event-32",
+      "url": "http://127.0.0.1:5205/tests/evidence/p2-a/events.html?type=32",
+      "shots": [
+        {
+          "file": "29-event-32-before.png",
+          "read": {
+            "banner": "type=32 命中：kind=-｜标题：炼器精进",
+            "windowTitle": "",
+            "windowTestId": "",
+            "windowText": "",
+            "eventType": "32",
+            "eventTitle": "炼器精进",
+            "options": [
+              {
+                "text": "免费精进一阶：三品炼器师 → 四品炼器师 — 本人已装备神兵/宝甲四维按新旧系数补差",
+                "disabled": false
+              },
+              {
+                "text": "付 神源 12 再升一阶：免费一阶后再凭资源升到五品炼器师（等价原文免费+1 后付当前阶 need 再+1）（消耗 神源 12） — 共两阶补差（→五品炼器师）",
+                "disabled": false
+              }
+            ],
+            "success": "",
+            "failure": "",
+            "result": "",
+            "save": {
+              "resources": {
+                "gold": "",
+                "diamond": "",
+                "tuiyan": "",
+                "shenyuan": "",
+                "dazhenNum": ""
+              },
+              "window": {
+                "fuli": "",
+                "danli": "",
+                "baowuInUse": "",
+                "dimaiLevel": ""
+              },
+              "memberStats": "",
+              "note": "visible=图上可见值（资源条 chip 文本与窗口 innerText 提取）"
+            },
+            "state": {
+              "note": "图上不可见：保存快照全量字段，仅供程序核对，不作图面读数",
+              "invisible_gold": 9001000,
+              "invisible_diamond": 90100,
+              "invisible_shenyuan": 9000,
+              "invisible_tuiyan": 9000,
+              "invisible_dazhenNum": 500,
+              "invisible_baowuEquipped": 0,
+              "invisible_baowuRows": 5,
+              "invisible_danli": 60,
+              "invisible_danPos": 2,
+              "invisible_xlAdd": 0,
+              "invisible_fuli": 60,
+              "invisible_fuPos": 2,
+              "invisible_hpDes": 0,
+              "invisible_dimaiId": 3,
+              "invisible_lwid": 10,
+              "invisible_dazhenLv": "2,1,0,0",
+              "invisible_dazhenAdd": "4,2,0,0",
+              "invisible_impetus": 0,
+              "invisible_lianqi": "0,0,0,3,0",
+              "invisible_liandan": "0,2,3,0,0",
+              "invisible_zhifu": "2,0,0,0,3",
+              "invisible_danX": 1,
+              "invisible_expDay": [
+                25,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "file": "39-event-32-after.png",
+          "read": {
+            "banner": "type=32 命中：kind=-｜标题：炼器精进",
+            "windowTitle": "",
+            "windowTestId": "",
+            "windowText": "",
+            "eventType": "32",
+            "eventTitle": "炼器精进",
+            "options": [],
+            "success": "炉火更纯，炼器之艺又进一阶。",
+            "failure": "",
+            "result": "王启正 炼器精进：三品炼器师 → 四品炼器师。",
+            "save": {
+              "resources": {
+                "gold": "",
+                "diamond": "",
+                "tuiyan": "",
+                "shenyuan": "",
+                "dazhenNum": ""
+              },
+              "window": {
+                "fuli": "",
+                "danli": "",
+                "baowuInUse": "",
+                "dimaiLevel": ""
+              },
+              "memberStats": "",
+              "note": "visible=图上可见值（资源条 chip 文本与窗口 innerText 提取）"
+            },
+            "state": {
+              "note": "图上不可见：保存快照全量字段，仅供程序核对，不作图面读数",
+              "invisible_gold": 9001000,
+              "invisible_diamond": 90100,
+              "invisible_shenyuan": 9000,
+              "invisible_tuiyan": 9000,
+              "invisible_dazhenNum": 500,
+              "invisible_baowuEquipped": 0,
+              "invisible_baowuRows": 5,
+              "invisible_danli": 60,
+              "invisible_danPos": 2,
+              "invisible_xlAdd": 0,
+              "invisible_fuli": 60,
+              "invisible_fuPos": 2,
+              "invisible_hpDes": 0,
+              "invisible_dimaiId": 3,
+              "invisible_lwid": 10,
+              "invisible_dazhenLv": "2,1,0,0",
+              "invisible_dazhenAdd": "4,2,0,0",
+              "invisible_impetus": 0,
+              "invisible_lianqi": "0,0,0,4,0",
+              "invisible_liandan": "0,2,3,0,0",
+              "invisible_zhifu": "2,0,0,0,3",
+              "invisible_danX": 1,
+              "invisible_expDay": [
+                25,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "log": [
+        "waitFor ok",
+        "shot 29-event-32-before.png",
+        "eval -> {\"value\":\"clicked:免费精进一阶：三品炼器师 → 四品炼器师 — 本人已装备神兵/宝甲四维按\"}",
+        "shot 39-event-32-after.png"
+      ]
+    }
+  ]
+}

@@ -12,7 +12,7 @@ import {
   xianluHandler, joinChixiHandler, lianhuaStoneHandler, gujiyuluHandler, damengHandler,
 } from "../../src/core/events/index.js";
 import type { EventContext, EventPacket } from "../../src/core/events/index.js";
-import { EventPopupView } from "../../src/ui/windows/EventWindow.js";
+import { EventPopupView, settleOption } from "../../src/ui/windows/EventWindow.js";
 import { windows } from "../../src/ui/windows/events.registry.js";
 import { addMember, seqRandom } from "./fixture-helpers.js";
 
@@ -25,12 +25,13 @@ function richMember(data: SaveData, over: Record<string, unknown> = {}, over3: R
 }
 
 describe("链编排", () => {
-  it("33 槽位齐全：19 类已实现（内置 9 + 第二批领域 10），未登记时 hasHandler 只有内置 9", () => {
+  it("33 槽位齐全：28 类已实现（内置 9 + 领域 19），未登记时 hasHandler 只有内置 9", () => {
     const st = slotStatus();
     expect(st).toHaveLength(33);
-    // 第二批集成后槽位表把这 10 类标为已实现（处理器由 registerDomainEvents 挂到 registry）
+    // P2-A 追加 9 类（宝物 4、炼器 31/32、炼丹 14/15/25、制符 17/18/26）后共 28 类已实现；
+    // 处理器仍由 registerDomainEvents 挂到 registry（槽位表只登记元信息）。
     expect(st.filter((s) => s.implemented).map((s) => s.type)).toEqual([
-      1, 2, 3, 5, 7, 8, 9, 10, 11, 12, 13, 19, 20, 21, 23, 24, 27, 28, 29,
+      1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28, 29, 31, 32,
     ]);
     // 未调用 registerDomainEvents 的进程里，registry 只有内置 9 类
     expect(st.filter((s) => s.hasHandler).map((s) => s.type)).toEqual([9, 10, 13, 20, 21, 23, 24, 27, 28]);
@@ -733,9 +734,11 @@ describe("第二批：GameSession 出生公告接线", () => {
 // ===================== 集成（四条领域线登记 / 末步幂等闸） =====================
 
 describe("集成：四条领域线登记进游戏", () => {
-  it("registerAllDomainEvents 一次登记 10 类：槽位已实现、处理器与结算器齐全", () => {
+  it("registerAllDomainEvents 一次登记 19 类：槽位已实现、处理器与结算器齐全", () => {
     const results = registerAllDomainEvents();
-    expect(results.map((r) => r.line)).toEqual(["婚育血脉", "成员线", "经营线", "功法线"]);
+    expect(results.map((r) => r.line)).toEqual([
+      "婚育血脉", "成员线", "经营线", "功法线", "宝物线", "炼器线", "炼丹线", "制符线",
+    ]);
     expect(registeredDomainTypes()).toEqual([...DOMAIN_EVENT_TYPES]);
     for (const type of DOMAIN_EVENT_TYPES) {
       const st = slotStatus().find((s) => s.type === type)!;
@@ -845,3 +848,37 @@ describe("集成：applyEventOption 末步幂等闸", () => {
   });
 });
 
+
+describe("P2-A 集成：结算器抛错不卡窗（P2 接口与边界 §6.1）", () => {
+  const packet: EventPacket = {
+    type: 4,
+    payload: {
+      title: "t", body: "b", requiresPlayerChoice: true,
+      options: [{ id: "a", label: "A" }],
+      failureText: "此次结算失败，未改动任何数值。",
+    },
+  };
+
+  it("注入结算器抛错 → 返回失败句、ok=false，且不把异常抛给调用方", () => {
+    const out = settleOption({
+      packet,
+      optionId: "a",
+      injected: () => { throw new Error("boom"); },
+      fallback: () => ({ ok: true, text: "不该走到这里", packet }),
+      failureText: packet.payload?.failureText,
+    });
+    expect(out.error).toBeInstanceOf(Error);
+    expect(out.result.ok).toBe(false);
+    expect(out.result.text).toBe("此次结算失败，未改动任何数值。");
+  });
+
+  it("未注入时走回退结算；回退抛错同样被收口", () => {
+    const ok = settleOption({ packet, optionId: "a", fallback: () => ({ ok: true, text: "ok", packet }) });
+    expect(ok.error).toBeUndefined();
+    expect(ok.result.ok).toBe(true);
+
+    const bad = settleOption({ packet, optionId: "a", fallback: () => { throw new Error("fallback boom"); } });
+    expect(bad.result.ok).toBe(false);
+    expect(bad.result.text).toContain("结算未能完成");
+  });
+});

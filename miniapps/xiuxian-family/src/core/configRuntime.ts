@@ -65,6 +65,11 @@ import lzTrade from "../data/generated/tables/lz_trade.json";
 import lzDx from "../data/generated/tables/lz_dx.json";
 import lzDxEvent from "../data/generated/tables/lz_dx_event.json";
 import lzAwardBao from "../data/generated/tables/lz_award_bao.json";
+// P2-A 集成补登（2026-12-13）：宝物/炼丹/制符/灵纹四条线实际依赖、此前未登记的四张表
+import lzBaoEvent from "../data/generated/tables/lz_bao_event.json";
+import lzPill from "../data/generated/tables/lz_pill.json";
+import lzTally from "../data/generated/tables/lz_tally.json";
+import lzLingwensj from "../data/generated/tables/lz_lingwensj.json";
 import type { DayStepProvider, DayStepContext } from "./clock.js";
 
 export type ConfigRow = Record<string, unknown> & { id: number };
@@ -139,6 +144,11 @@ const RAW_TABLES: Record<string, RawTable> = {
   lz_dx: asRaw(lzDx),
   lz_dx_event: asRaw(lzDxEvent),
   lz_award_bao: asRaw(lzAwardBao),
+  // P2-A 集成补登：宝物事件表、丹方表、符箓表、灵纹随机档表（字段与生成表一致，只读）
+  lz_bao_event: asRaw(lzBaoEvent),
+  lz_pill: asRaw(lzPill),
+  lz_tally: asRaw(lzTally),
+  lz_lingwensj: asRaw(lzLingwensj),
 };
 
 export interface GameConfig {

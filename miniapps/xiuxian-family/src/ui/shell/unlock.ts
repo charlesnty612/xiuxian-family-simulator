@@ -57,8 +57,19 @@ export interface UnlockDetection {
   toPopup: OpenRow[];
 }
 
-/** 纯函数：按当前总月数与已登记 openIcon 算出待登记/待弹窗行，不修改存档。 */
-export function detectUnlocks(data: Pick<SaveData, "base">, months: number, config: GameConfig): UnlockDetection {
+/**
+ * 纯函数：按当前总月数与已登记 openIcon 算出待登记/待弹窗行，不修改存档。
+ * `registeredOpenIds`（P2-A §6.2）：壳层实际注册到功能栏的 openId 集合。给出时，
+ * 只对「有入口的」openId 弹新功能窗——否则会为一个玩家永远点不到的功能弹「已解锁」，
+ * 等于空承诺；登记 openIcon 的口径不变（仍按 lz_open 全表登记）。
+ * 不传时保持旧行为（全部 type>0 都弹），供既有测试与其它调用方兼容。
+ */
+export function detectUnlocks(
+  data: Pick<SaveData, "base">,
+  months: number,
+  config: GameConfig,
+  registeredOpenIds?: ReadonlySet<number>,
+): UnlockDetection {
   const registered = new Set<number>((data.base.openIcon ?? []).filter((x): x is number => typeof x === "number"));
   const toRegister: OpenRow[] = [];
   const toPopup: OpenRow[] = [];
@@ -66,7 +77,7 @@ export function detectUnlocks(data: Pick<SaveData, "base">, months: number, conf
     if (registered.has(row.id)) continue;
     if (months < row.num) continue;
     toRegister.push(row);
-    if (row.type > 0) toPopup.push(row);
+    if (row.type > 0 && (!registeredOpenIds || registeredOpenIds.has(row.id))) toPopup.push(row);
   }
   return { toRegister, toPopup };
 }

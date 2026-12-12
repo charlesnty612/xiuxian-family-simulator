@@ -1,0 +1,304 @@
+{
+  "generatedAt": "2026-12-12T17:59:25.689Z",
+  "days": 2880,
+  "errorCount": 0,
+  "errMsgs": [],
+  "saveKeys": 43,
+  "totalBytes": 13990,
+  "topKeys": [
+    [
+      "roleInfo1",
+      3307
+    ],
+    [
+      "roleInfo2",
+      2637
+    ],
+    [
+      "roleInfo3",
+      1731
+    ],
+    [
+      "gfInfo",
+      1466
+    ],
+    [
+      "roleInfo4",
+      654
+    ],
+    [
+      "baowuInfo",
+      446
+    ],
+    [
+      "kfInfo",
+      343
+    ],
+    [
+      "base",
+      327
+    ]
+  ],
+  "packetsApplied": 122,
+  "eventTypeHits": {
+    "2": 20,
+    "3": 3,
+    "4": 5,
+    "5": 32,
+    "8": 6,
+    "10": 3,
+    "11": 9,
+    "12": 6,
+    "14": 3,
+    "15": 2,
+    "17": 4,
+    "18": 7,
+    "19": 2,
+    "23": 6,
+    "24": 5,
+    "26": 2,
+    "31": 2,
+    "32": 5
+  },
+  "appliedSample": [
+    {
+      "type": 12,
+      "optionId": "emotion:accept",
+      "ok": true,
+      "text": "5 次月修的相处：李氏 修为 +0；王玄德 修为 +125。"
+    },
+    {
+      "type": 26,
+      "optionId": "sell",
+      "ok": true,
+      "text": "王启正 以三品符箓师身份售符，掷 34（≤90）得资源 2 × 15。"
+    },
+    {
+      "type": 15,
+      "optionId": "ld:up",
+      "ok": true,
+      "text": "李氏 晋入「四品炼丹师」，丹池丹力 +2，现为 32。"
+    },
+    {
+      "type": 8,
+      "optionId": "qiwu:66",
+      "ok": true,
+      "text": "寻回奇物 3 件，已入库房。"
+    },
+    {
+      "type": 2,
+      "kind": 2,
+      "optionId": "estate:1",
+      "ok": true,
+      "text": "成功：李氏成功开采1块灵田（品阶 1）（获得灵田 +1 处；声势 +1）"
+    },
+    {
+      "type": 17,
+      "optionId": "accept",
+      "ok": true,
+      "text": "王启元 拜入符道，成为一品符箓师（全局符力已增）。"
+    },
+    {
+      "type": 2,
+      "kind": 2,
+      "optionId": "estate:1",
+      "ok": true,
+      "text": "成功：老修士答应请求，家族得到1块灵田（品阶 1）（获得灵田 +1 处；声势 +1）"
+    },
+    {
+      "type": 8,
+      "optionId": "qiwu:66",
+      "ok": true,
+      "text": "寻回奇物 3 件，已入库房。"
+    },
+    {
+      "type": 2,
+      "kind": 2,
+      "optionId": "estate:1",
+      "ok": true,
+      "text": "成功：王启明成功开发1块灵田（品阶 1）（获得灵田 +1 处；声势 +1）"
+    },
+    {
+      "type": 2,
+      "kind": 2,
+      "optionId": "estate:1",
+      "ok": true,
+      "text": "成功：王启正成功开发1块灵田（品阶 1）（获得灵田 +1 处；声势 +1）"
+    },
+    {
+      "type": 4,
+      "optionId": "bao:1",
+      "ok": true,
+      "text": "李氏办妥事情，得到报酬（获得宝物：玄冰焱）"
+    },
+    {
+      "type": 4,
+      "optionId": "bao:1",
+      "ok": true,
+      "text": "找到旧木箱，里面当真有宝物（获得宝物：青影刺）"
+    },
+    {
+      "type": 11,
+      "optionId": "trade:114",
+      "ok": true,
+      "text": "购得「凶·赤甲地龙[尸]」×1，已入库存。"
+    },
+    {
+      "type": 18,
+      "optionId": "free",
+      "ok": true,
+      "text": "王启元 符道精进：一品符箓师 → 二品符箓师（全局符力已按差额增补）。"
+    },
+    {
+      "type": 5,
+      "kind": 12,
+      "optionId": "guard:normal",
+      "ok": true,
+      "text": "图腾守护「小兽报恩」：flair +6。"
+    }
+  ],
+  "routeReport": [
+    {
+      "type": 4,
+      "hasHandler": true,
+      "hasApplier": true,
+      "text": "事件条目不可用。",
+      "routed": true
+    },
+    {
+      "type": 14,
+      "hasHandler": true,
+      "hasApplier": true,
+      "text": "该族人已不在族中。",
+      "routed": true
+    },
+    {
+      "type": 15,
+      "hasHandler": true,
+      "hasApplier": true,
+      "text": "该族人已不在族中。",
+      "routed": true
+    },
+    {
+      "type": 17,
+      "hasHandler": true,
+      "hasApplier": true,
+      "text": "该成员不存在。",
+      "routed": true
+    },
+    {
+      "type": 18,
+      "hasHandler": true,
+      "hasApplier": true,
+      "text": "该成员不存在。",
+      "routed": true
+    },
+    {
+      "type": 25,
+      "hasHandler": true,
+      "hasApplier": true,
+      "text": "该丹师已不在族中，无法出手丹药。",
+      "routed": true
+    },
+    {
+      "type": 26,
+      "hasHandler": true,
+      "hasApplier": true,
+      "text": "该成员不存在。",
+      "routed": true
+    },
+    {
+      "type": 31,
+      "hasHandler": true,
+      "hasApplier": true,
+      "text": "该成员不存在。",
+      "routed": true
+    },
+    {
+      "type": 32,
+      "hasHandler": true,
+      "hasApplier": true,
+      "text": "该成员不存在。",
+      "routed": true
+    }
+  ],
+  "readings": {
+    "members": 5,
+    "baowuRows": 9,
+    "liandanPool": {
+      "danNum": 5,
+      "danli": 36,
+      "pos": []
+    },
+    "zhifuPool": {
+      "fuNum": 6,
+      "fuli": 47,
+      "pos": []
+    },
+    "diMaiId": 3,
+    "lingwenId": 10,
+    "dazhen": {
+      "lvArr": [
+        2,
+        1,
+        0,
+        0
+      ],
+      "addArr": [
+        4,
+        2,
+        0,
+        0
+      ],
+      "num": 2000
+    },
+    "sampleExpDay": 79,
+    "gold": 49927926
+  },
+  "notes": [
+    "PASS 开局:老祖落盘",
+    "PASS 开局:图腾专属功法预建 40 行 :: ids=40",
+    "PASS 建族:老祖+配偶+三子 :: count=5",
+    "PASS 长跑:2880 天零异常",
+    "PASS 路由:type 4 有处理器",
+    "PASS 路由:type 4 有领域结算器",
+    "PASS 路由:type 4 不走未实现兜底 :: 事件条目不可用。",
+    "PASS 路由:type 14 有处理器",
+    "PASS 路由:type 14 有领域结算器",
+    "PASS 路由:type 14 不走未实现兜底 :: 该族人已不在族中。",
+    "PASS 路由:type 15 有处理器",
+    "PASS 路由:type 15 有领域结算器",
+    "PASS 路由:type 15 不走未实现兜底 :: 该族人已不在族中。",
+    "PASS 路由:type 17 有处理器",
+    "PASS 路由:type 17 有领域结算器",
+    "PASS 路由:type 17 不走未实现兜底 :: 该成员不存在。",
+    "PASS 路由:type 18 有处理器",
+    "PASS 路由:type 18 有领域结算器",
+    "PASS 路由:type 18 不走未实现兜底 :: 该成员不存在。",
+    "PASS 路由:type 25 有处理器",
+    "PASS 路由:type 25 有领域结算器",
+    "PASS 路由:type 25 不走未实现兜底 :: 该丹师已不在族中，无法出手丹药。",
+    "PASS 路由:type 26 有处理器",
+    "PASS 路由:type 26 有领域结算器",
+    "PASS 路由:type 26 不走未实现兜底 :: 该成员不存在。",
+    "PASS 路由:type 31 有处理器",
+    "PASS 路由:type 31 有领域结算器",
+    "PASS 路由:type 31 不走未实现兜底 :: 该成员不存在。",
+    "PASS 路由:type 32 有处理器",
+    "PASS 路由:type 32 有领域结算器",
+    "PASS 路由:type 32 不走未实现兜底 :: 该成员不存在。",
+    "PASS 存档:43 个分键 :: keys=43",
+    "PASS 存档:落盘分键恰好 43 个 :: subkeys=43",
+    "PASS 存档:NaN/Infinity/undefined 零泄漏",
+    "READ members = 5",
+    "READ baowuRows = 9",
+    "READ liandanPool = {\"danNum\":5,\"danli\":36,\"pos\":[]}",
+    "READ zhifuPool = {\"fuNum\":6,\"fuli\":47,\"pos\":[]}",
+    "READ diMaiId = 3",
+    "READ lingwenId = 10",
+    "READ dazhen = {\"lvArr\":[2,1,0,0],\"addArr\":[4,2,0,0],\"num\":2000}",
+    "READ sampleExpDay = 79",
+    "READ gold = 49927926"
+  ],
+  "problems": []
+}

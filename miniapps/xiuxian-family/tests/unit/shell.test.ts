@@ -10,6 +10,7 @@ import { formatCount, getResourceView, getTotemView } from "../../src/ui/shell/r
 import { detectUnlocks, entryAvailability, totalMonths, unlockStateFor } from "../../src/ui/shell/unlock.js";
 import { countModalWindows, pushWindow, removeWindow } from "../../src/ui/shell/windowStack.js";
 import type { OpenRow } from "../../src/ui/shell/tableFallback.js";
+import { defaultGameConfig as defaultGameConfigForShell } from "../../src/core/configRuntime.js";
 import type { WindowContext, WindowDescriptor } from "../../src/ui/shell/types.js";
 import { FeatureBar } from "../../src/ui/shell/FeatureBar.js";
 import { FamilyMap } from "../../src/ui/shell/FamilyMap.js";
@@ -447,5 +448,28 @@ describe("shell components render in Node (smoke)", () => {
     expect(html).toContain("WINBODY");
     expect(html).toContain("window-t.pop");
     expect(html).toContain("POPBODY");
+  });
+});
+
+describe("P2-A 集成：解锁弹窗不空承诺（P2 接口与边界 §6.2）", () => {
+  it("给出已注册入口集合时，只对其中有入口的 openId 弹新功能窗；登记口径不变", () => {
+    const data = createDefaultSave(1);
+    const months = 2400;
+    const legacy = detectUnlocks(data, months, defaultGameConfigForShell);
+    expect(legacy.toRegister.length).toBeGreaterThan(0);
+    expect(legacy.toPopup.length).toBeGreaterThan(0);
+
+    const registered = new Set(legacy.toPopup.slice(0, 2).map((r) => r.id));
+    const filtered = detectUnlocks(data, months, defaultGameConfigForShell, registered);
+    expect(filtered.toRegister.map((r) => r.id)).toEqual(legacy.toRegister.map((r) => r.id));
+    expect(filtered.toPopup.map((r) => r.id)).toEqual([...registered].filter((id) => legacy.toPopup.some((r) => r.id === id)));
+    expect(filtered.toPopup.length).toBeLessThan(legacy.toPopup.length);
+  });
+
+  it("空集合时不弹任何新功能窗（但照常登记 openIcon 行）", () => {
+    const data = createDefaultSave(1);
+    const out = detectUnlocks(data, 2400, defaultGameConfigForShell, new Set<number>());
+    expect(out.toRegister.length).toBeGreaterThan(0);
+    expect(out.toPopup).toEqual([]);
   });
 });

@@ -24,6 +24,15 @@ import type { WindowContext, WindowInstance } from "./shell/types.js";
 const windowModules = import.meta.glob("./windows/*.registry.tsx", { eager: true });
 const ALL_WINDOWS = collectWindows(windowModules as unknown as Record<string, unknown>);
 const WINDOWS_BY_ID = buildWindowIndex(ALL_WINDOWS);
+/**
+ * 已注册功能栏入口的 openId 集合（P2-A §6.2）：解锁弹窗只对「真的有入口」的功能弹，
+ * 避免出现玩家点不到的空承诺（openIcon 登记口径不变）。
+ */
+const REGISTERED_ENTRY_OPEN_IDS: ReadonlySet<number> = new Set(
+  ALL_WINDOWS
+    .map((w) => w.entry?.openId)
+    .filter((v): v is number => typeof v === "number"),
+);
 
 interface PendingNewFeature {
   openId: number;
@@ -219,7 +228,7 @@ export default function App() {
       attemptedZhuyanRef.current = zySig;
       if (openWindow("roster.zhuyan")) return;
     }
-    const detection = detectUnlocks(s.data, monthsNow, s.config);
+    const detection = detectUnlocks(s.data, monthsNow, s.config, REGISTERED_ENTRY_OPEN_IDS);
     if (detection.toRegister.length > 0) {
       mutateData((data) => {
         for (const row of detection.toRegister) {

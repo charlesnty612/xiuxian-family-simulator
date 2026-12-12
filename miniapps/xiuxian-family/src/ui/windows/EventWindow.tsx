@@ -6,6 +6,34 @@ import { applyEventOption, isEventPacketSettled } from "../../core/events/apply.
 import type { ApplyEventResult, EventPacket, EventPayload } from "../../core/events/types.js";
 import { eventDetailLines, eventKindTag } from "./events/detail.js";
 
+/**
+ * 结算包装（P2 接口与边界 §6.1）：结算器可以抛错（领域线表外行、脏存档等），
+ * 组件里必须把异常收成「失败句 + 已结算态」，否则 onPick 中断会让窗口卡在可点状态。
+ * 抽成纯函数以便在 Node 下直接测（本仓无 jsdom，不点不动组件）。
+ */
+export function settleOption(params: {
+  injected?: EventPayload["onApply"];
+  packet: EventPacket;
+  optionId: string;
+  fallback: () => ApplyEventResult;
+  failureText?: string;
+}): { result: ApplyEventResult; error?: unknown } {
+  try {
+    const { injected, packet, optionId, fallback } = params;
+    const result = typeof injected === "function" ? injected(packet, optionId) : fallback();
+    return { result };
+  } catch (error) {
+    return {
+      error,
+      result: {
+        ok: false,
+        text: params.failureText ?? "结算未能完成，本次不改动任何数值。",
+        packet: params.packet,
+      },
+    };
+  }
+}
+
 /** 照抄契约 §3 窗口形状（本线自带，不从 shell 导入）。 */
 export interface WindowContext {
   data: import("../../core/types.js").SaveData;
@@ -138,13 +166,23 @@ export function EventPopupView({ ctx }: { ctx: WindowContext }) {
       ? { year: ctx.data.base.year, month: ctx.data.base.month, day: ctx.data.base.day }
       : { year: 1, month: 1, day: 1 };
     const injected = payload.onApply;
-    const r: ApplyEventResult = typeof injected === "function"
-      ? injected(packet, optionId)
-      : applyEventOption(
+    // P2-A 集成（P2 接口与边界 §6.1）：结算器抛错不得把窗口卡死。此前异常会中断本函数，
+    // applied 保持 false、选项仍可点、玩家反复触发同一次崩溃，时间也因弹窗一直在而停住。
+    // 现在把异常收成一条「结算失败」结果句并置为已结算态（选项收起），关闭按钮照常可用，
+    // modalCount 由壳层按窗口栈自然归零；同时 console.error 留痕便于排查。
+    const settled = settleOption({
+      injected,
+      packet,
+      optionId,
+      failureText: payload.failureText,
+      fallback: () => applyEventOption(
         { data: ctx.data, deps: { config: defaultGameConfig, rng: createSeededRandom(stableSeed(packet, ctx.data)) }, date },
         packet,
         optionId,
-      );
+      ),
+    });
+    if (settled.error !== undefined) console.error("[events.popup] settlement threw", settled.error);
+    const r: ApplyEventResult = settled.result;
     ctx.mutate(() => { /* 结算已直写 data 行 */ });
     const view = eventStepView(packet, r);
     // 婉拒档：所有婉拒选项都带 applySpec.decline（内置 9 类与四条领域线一致），
