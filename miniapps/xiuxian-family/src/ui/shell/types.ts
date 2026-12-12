@@ -18,6 +18,12 @@ export interface WindowEntry {
   order: number;
   /** lz_open.id，按总月数解锁；不填＝始终可见。 */
   openId?: number;
+  /**
+   * 不走 lz_open 的本地门槛（总月数）。用于原作里由自带字段控制解锁、表里没有
+   * 对应 lz_open 行的系统：乾坤宝箱 teXing.yuefen=91（原作未解锁前图标隐藏）。
+   * 到期前入口隐藏（与原作「隐藏图标」一致），不出现点不开的空入口。
+   */
+  minMonths?: number;
 }
 
 export interface WindowContext {

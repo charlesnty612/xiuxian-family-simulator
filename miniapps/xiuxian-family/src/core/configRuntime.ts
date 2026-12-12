@@ -77,6 +77,11 @@ import lzChita from "../data/generated/tables/lz_chita.json";
 import lzDuel from "../data/generated/tables/lz_duel.json";
 import lzEvil from "../data/generated/tables/lz_evil.json";
 import lzEvilType from "../data/generated/tables/lz_evil_type.json";
+// P2-C 集成补登（2026-12-13）：成就 / 签到 / 乾坤宝箱 / 邮件四系统实际依赖、此前未登记的四张表
+import lzMarvel from "../data/generated/tables/lz_marvel.json";
+import lzQian from "../data/generated/tables/lz_qian.json";
+import lzDati from "../data/generated/tables/lz_dati.json";
+import lzGonggao from "../data/generated/tables/lz_gonggao.json";
 import type { DayStepProvider, DayStepContext } from "./clock.js";
 
 export type ConfigRow = Record<string, unknown> & { id: number };
@@ -163,6 +168,11 @@ const RAW_TABLES: Record<string, RawTable> = {
   lz_duel: asRaw(lzDuel),
   lz_evil: asRaw(lzEvil),
   lz_evil_type: asRaw(lzEvilType),
+  // P2-C 集成补登：成就阈值表、签到奖励表、乾坤宝箱答题表、公告表
+  lz_marvel: asRaw(lzMarvel),
+  lz_qian: asRaw(lzQian),
+  lz_dati: asRaw(lzDati),
+  lz_gonggao: asRaw(lzGonggao),
 };
 
 export interface GameConfig {

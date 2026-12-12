@@ -44,6 +44,10 @@ export interface EntryAvailability {
 }
 
 export function entryAvailability(entry: WindowEntry, months: number, config: GameConfig): EntryAvailability {
+  // 本地门槛（无 lz_open 行的系统，如乾坤宝箱 91 月）：未到期即隐藏入口，与原作隐藏图标一致。
+  if (typeof entry.minMonths === "number" && months < entry.minMonths) {
+    return { visible: false, locked: false, remain: entry.minMonths - months };
+  }
   const state = unlockStateFor(entry.openId, months, config);
   if (state.kind === "open") return { visible: true, locked: false, remain: 0 };
   if (state.kind === "locked") return { visible: true, locked: true, remain: state.remain, row: state.row };

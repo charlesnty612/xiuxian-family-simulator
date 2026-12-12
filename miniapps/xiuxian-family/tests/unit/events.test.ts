@@ -15,6 +15,7 @@ import type { EventContext, EventPacket } from "../../src/core/events/index.js";
 import { EventPopupView, settleOption } from "../../src/ui/windows/EventWindow.js";
 import { windows } from "../../src/ui/windows/events.registry.js";
 import { addMember, seqRandom } from "./fixture-helpers.js";
+import { createSeededRandom } from "../../src/core/random.js";
 
 function ctxOf(data: SaveData, seq: number[], date: { year: number; month: number; day: number }): EventContext {
   return { data, deps: { config: defaultGameConfig, rng: seqRandom(seq) }, date };
@@ -25,14 +26,15 @@ function richMember(data: SaveData, over: Record<string, unknown> = {}, over3: R
 }
 
 describe("链编排", () => {
-  it("33 槽位齐全：32 类已实现（内置 9 + 领域 23），未登记时 hasHandler 只有内置 9", () => {
+  it("33 槽位齐全：33 类已实现（内置 9 + 领域 24），未登记时 hasHandler 只有内置 9", () => {
     const st = slotStatus();
     expect(st).toHaveLength(33);
     // P2-A 追加 9 类（宝物 4、炼器 31/32、炼丹 14/15/25、制符 17/18/26）后共 28 类已实现；
-    // P2-B 追加 4 类（猎兽 6、切磋 16、除恶 22、全员访敌 30）后共 32 类；仅 33 天降神物留 P2-C。
+    // P2-B 追加 4 类（猎兽 6、切磋 16、除恶 22、全员访敌 30）后共 32 类；
+    // P2-C 追加 1 类（天降神物 33），33 槽位全部已实现，不再有「该事件尚未实现结算」的槽位。
     // 处理器仍由 registerDomainEvents 挂到 registry（槽位表只登记元信息）。
     expect(st.filter((s) => s.implemented).map((s) => s.type)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32,
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33,
     ]);
     // 未调用 registerDomainEvents 的进程里，registry 只有内置 9 类
     expect(st.filter((s) => s.hasHandler).map((s) => s.type)).toEqual([9, 10, 13, 20, 21, 23, 24, 27, 28]);
@@ -43,13 +45,29 @@ describe("链编排", () => {
     richMember(data, { jinjie: 5, stamp: 1, age: 30, tianz: 100 });
     expect(runDailyEventChain(ctxOf(data, [0], { year: 1, month: 1, day: 2 }))).toEqual([]);
   });
-  it("1月1日已解锁 100012 时清天降三聚合且短路", () => {
+  it("1月1日已解锁 100012 时清天降三聚合并产出直开窗包（P2-C 接入后不再短路成空）", () => {
+    // P2-C：天降神物 33 已登记为已实现，年度守卫由 33 处理器承接——清三项聚合与掷 6 件都在
+    // 处理器内完成，再返回带 payload.openWindow 的包（壳层据此直开 shenwu.panel）。
+    // 此前本用例断言「清聚合且返回空数组」，那是未接入时的占位行为。
+    registerAllDomainEvents();
     const data = createDefaultSave(1000);
     (data.base.openIcon as number[]).push(100012);
     (data.tjshenwuInfo as unknown as Record<string, number>)[1] = 9;
-    const out = runDailyEventChain(ctxOf(data, [0], { year: 1, month: 1, day: 1 }));
-    expect(out).toEqual([]);
+    // 年度显物要「不重复抽 6 件」，seqRandom 全 0 的退化源会让去重抽取取不满；
+    // 这里用真实种子源（与生产同一条 rng 契约）跑。
+    const out = runDailyEventChain({
+      data, date: { year: 1, month: 1, day: 1 },
+      deps: { config: defaultGameConfig, rng: createSeededRandom(20261213) },
+    });
+    expect(out).toHaveLength(1);
+    expect(out[0].type).toBe(33);
+    expect((out[0].payload as { openWindow?: string }).openWindow).toBe("shenwu.panel");
     expect((data.tjshenwuInfo as unknown as Record<string, number>)[1]).toBe(0);
+    // 年度显物：6 件（3 类各 6 档里按 t=randInt(1,2) 分档抽），全部未领取。
+    const objs = (data.tjshenwuInfo as unknown as { objs: Record<string, { id: number; you: number }> }).objs;
+    expect(Object.keys(objs)).toHaveLength(6);
+    expect(Object.values(objs).every((o) => o.you === 0)).toBe(true);
+    clearDomainEvents();
   });
   it("1月1日未解锁时跳过天降守卫续链（体能可命中）", () => {
     const data = createDefaultSave(1000);
@@ -714,20 +732,31 @@ describe("第二批：出生公告 ctx.bornIds", () => {
 });
 
 describe("第二批：GameSession 出生公告接线", () => {
-  it("把 settlementEvents.bornIds 传进链，并在链后清空（次日不重复发）", () => {
+  it("把 dayRefresh 产出的 bornIds 传进链；链后保留、次日开头清空（同一天不重复发）", () => {
+    // P2-C 收口：旧实现在链后立刻 length=0，同日新增消费者（成就/邮件/统计）只能读到空。
+    // 现在把清空挪到「每个游戏日开头」，链跑完保留当日新生儿；次日开头清掉，不会重复公告。
     const session = new GameSession({ storage: new MemoryStorage() });
     session.newGame();
     session.start();
+    const data = session.data;
+    // 造一个当日出世的胚胎：dayRefresh 先 day--，<=0 时清胚胎标记、删行、把 id 推进 events.bornIds。
+    const kidId = addMember(data, { jinjie: 1, age: 0, embryonic: 1 } as never);
+    (data.embryonicRole.objs as Record<string, { id: number; day: number }>)[String(kidId)] = { id: kidId, day: 1 };
     const seen: number[][] = [];
     registerDomainEvents({
       line: "婚育血脉",
       handlers: { 3: (c) => { seen.push([...(c.bornIds ?? [])]); return null; } },
     });
-    session.settlementEvents.bornIds.push(4242);
     session.advanceDays(1);
     expect(session.getDate()).toEqual({ year: 1, month: 1, day: 2 });
-    expect(seen).toEqual([[4242]]);
+    expect(seen[0]).toEqual([kidId]);
+    // 链后保留：同日后续消费者仍能读到本日新生儿。
+    expect(session.settlementEvents.bornIds).toEqual([kidId]);
+    // 次日开头清空：bornIds 归零 ⇒ 次日链的出生公告前置判定不会命中，昨日新生儿不会被再公告
+    // （type 3 处理器此时根本不会被调用，故只断言集合已空）。
+    session.advanceDays(1);
     expect(session.settlementEvents.bornIds).toEqual([]);
+    expect(seen).toHaveLength(1);
     session.stopAutosave();
   });
 });
@@ -737,9 +766,10 @@ describe("第二批：GameSession 出生公告接线", () => {
 describe("集成：四条领域线登记进游戏", () => {
   it("registerAllDomainEvents 一次登记全部领域线：槽位已实现、处理器与结算器齐全", () => {
     const results = registerAllDomainEvents();
-    // 顺序即 DOMAIN_LINES 的登记顺序：P1 四条 + P2-A 四条 + P2-B 战斗事件线（对手家族线随 30 号事件接入）。
+    // 顺序即 DOMAIN_LINES 的登记顺序：P1 四条 + P2-A 四条 + P2-B 战斗事件线（对手家族线随 30 号事件接入）
+    // + P2-C 天降神物线（33 直开窗）。
     expect(results.map((r) => r.line)).toEqual([
-      "婚育血脉", "成员线", "经营线", "功法线", "宝物线", "炼器线", "炼丹线", "制符线", "战斗事件线", "对手家族",
+      "婚育血脉", "成员线", "经营线", "功法线", "宝物线", "炼器线", "炼丹线", "制符线", "战斗事件线", "对手家族", "天降神物",
     ]);
     expect(registeredDomainTypes()).toEqual([...DOMAIN_EVENT_TYPES]);
     for (const type of DOMAIN_EVENT_TYPES) {
@@ -747,7 +777,9 @@ describe("集成：四条领域线登记进游戏", () => {
       expect(st, "type " + type + " 槽位").toMatchObject({ implemented: true, hasHandler: true });
       expect(slotOf(type)?.reason, "type " + type + " 未实现原因应清空").toBe("");
       // type 7 印记觉醒是自动结算型：处理期即落盘、包内无选项，按契约不需要 applier。
-      if (type !== 7) expect(getEventApplier(type), "type " + type + " 领域结算器").not.toBeNull();
+      // type 33 天降神物同样是自动型：年度清聚合与显物在处理器内完成，领取写在自己的窗口里，
+      // 不经过事件选项流，故也没有 applier。
+      if (type !== 7 && type !== 33) expect(getEventApplier(type), "type " + type + " 领域结算器").not.toBeNull();
     }
     // 重复登记幂等：类型集合不变
     registerAllDomainEvents();

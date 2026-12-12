@@ -183,6 +183,19 @@ describe("unlock by total months", () => {
     expect(entryAvailability({ group: "系统", label: "设置", order: 90 }, 1, cfg)).toMatchObject({ visible: true, locked: false });
   });
 
+  it("minMonths：无 lz_open 行的本地门槛，未到期隐藏、到期可见", () => {
+    // P2-C 集成：乾坤宝箱在 lz_open 里没有行（原作靠 teXing.yuefen=91 自管解锁并隐藏图标），
+    // 用 WindowEntry.minMonths 表达；规则与「type=2 未解锁隐藏」一致，但不读 lz_open。
+    const cfg = makeConfig(OPEN_ROWS);
+    expect(entryAvailability({ group: "系统", label: "乾坤宝箱", order: 14, minMonths: 91 }, 90, cfg))
+      .toMatchObject({ visible: false, locked: false, remain: 1 });
+    expect(entryAvailability({ group: "系统", label: "乾坤宝箱", order: 14, minMonths: 91 }, 91, cfg))
+      .toMatchObject({ visible: true, locked: false });
+    // 未填 minMonths 时行为不变（始终可见）。
+    expect(entryAvailability({ group: "系统", label: "邮件", order: 13 }, 1, cfg))
+      .toMatchObject({ visible: true, locked: false });
+  });
+
   it("detectUnlocks registers reached rows and only pops type>0", () => {
     const cfg = makeConfig(OPEN_ROWS);
     const data = createDefaultSave(0);

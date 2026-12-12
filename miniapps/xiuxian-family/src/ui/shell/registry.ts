@@ -26,6 +26,7 @@ export function validateWindowDescriptor(raw: unknown): WindowDescriptor | null 
     if (typeof e.label !== "string" || e.label.trim() === "") return null;
     if (typeof e.order !== "number" || !Number.isFinite(e.order)) return null;
     if (e.openId !== undefined && (typeof e.openId !== "number" || !Number.isFinite(e.openId))) return null;
+    if (e.minMonths !== undefined && (typeof e.minMonths !== "number" || !Number.isFinite(e.minMonths))) return null;
   }
   return raw as unknown as WindowDescriptor;
 }

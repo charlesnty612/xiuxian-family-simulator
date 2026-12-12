@@ -22,6 +22,8 @@ import {
 } from "../core/index.js";
 import { applyEventOption, runDailyEventChain, type EventPacket as CoreEventPacket } from "../core/events/index.js";
 import { registerAllDomainEvents } from "../core/events/domain/index.js";
+import { aliveMembersOf, checkChengjiu, chengjiuCounters, ensureChengjiu, gameDaysOf } from "../core/chengjiu.js";
+import { ensureYoujian, seedSystemMails } from "../core/youjian.js";
 import { emitEvent } from "../ui/shell/eventBus.js";
 
 export interface GameSessionOptions {
@@ -87,6 +89,11 @@ export class GameSession {
           onYearEnd: (d) => { settleYearRefresh(this.store.data, deps, d, this.settlementEvents); userEvents.onYearEnd?.(d); },
           onMonthEnd: (d) => { settleMonthRefresh(this.store.data, deps, d, this.settlementEvents); userEvents.onMonthEnd?.(d); },
           onDay: (d) => {
+            // bornIds 生命周期（P2-C 收口）：每个游戏日开始前清掉上一日残留（dayRefresh 只 append
+            // 不重置），结算与事件链都跑完后**不再立即清空**——同日的其它消费者（成就、邮件、
+            // 统计）仍能读到本日新生儿，不会拿到空数组。此前在链后立刻 length=0，P2 新增的
+            // 同日消费者只能看到空。
+            this.settlementEvents.bornIds.length = 0;
             // settleOneDay 只承载每日面（突发链判定 + dayRefresh）；年/月已由上方钩子按新日期结算，
             // 与时钟 year->month->day 序一致；isDeathUp 复位语义在时钟 tick 尾完成，本层不重复。
             settleOneDay({ data: this.store.data, deps, events: this.settlementEvents }, d);
@@ -100,7 +107,6 @@ export class GameSession {
               const packets = runDailyEventChain({
                 data: this.store.data, deps, date: d, bornIds: [...this.settlementEvents.bornIds],
               });
-              this.settlementEvents.bornIds.length = 0;
               for (const packet of packets) {
                 const bound: CoreEventPacket = {
                   ...packet,
@@ -116,8 +122,31 @@ export class GameSession {
                 emitEvent(bound);
               }
             } catch {
-              // 事件链异常不影响每日结算与时间推进；当日出生记录一并清掉，避免异常日次次重发。
-              this.settlementEvents.bornIds.length = 0;
+              // 事件链异常不影响每日结算与时间推进。bornIds 由下一游戏日开头统一清空
+              // （见 onDay 首行），这里不再清，避免同日消费者读到空。
+            }
+            // P2-C 集成：成就每日检查（原作 SJHomeh.checkChengjiuxx 由 cache.cjType 脏标记驱动，
+            // 本地不落盘脏标记，改为每个游戏日按存档派生值全量查一次；68 行表，开销可忽略）。
+            // 计数器口径：day=累计游戏天数、members=活人数、years=家族年数、welfare=福利领取累计
+            // （由签到线在领取成功后写 cjInfo.counters.welfare，此处只取高水位）。
+            try {
+              ensureChengjiu(this.store.data);
+              checkChengjiu(this.store.data, deps, {
+                day: gameDaysOf(this.store.data),
+                members: aliveMembersOf(this.store.data),
+                years: this.store.data.base.year,
+                welfare: chengjiuCounters(this.store.data).welfare,
+              });
+            } catch {
+              // 成就检查异常不影响时间推进与当日结算。
+            }
+            // P2-C 集成：邮件公告播种（原作在 1102 事件前把满足 lz_gonggao 时间窗的公告推入 arr2
+            // 并以 yjIds 去重；单机没有远程下发，改为每日按本地表补种，已推过的不会重复）。
+            try {
+              ensureYoujian(this.store.data);
+              seedSystemMails(this.store.data, deps, Date.now());
+            } catch {
+              // 播种异常不影响推进。
             }
             userEvents.onDay?.(d);
           },

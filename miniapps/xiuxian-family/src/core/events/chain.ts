@@ -54,16 +54,19 @@ function tryTimed(ctx: EventContext, type: number): EventPacket | null {
   return h(ctx);
 }
 
-/** 天降神物年度守卫：1月1日且已解锁 100012 时清三聚合并短路整链（原作 dealTufa6 返回 false）。 */
-function tryTianjiangGuard(ctx: EventContext): boolean {
+/**
+ * 天降神物年度守卫（原作 `XXSJTimefhF.dealTufa6`）：1 月 1 日把 ctx 交给 type 33 处理器。
+ * 处理器内部完成「已解锁 100012 → 清三项聚合与 objs + 掷出本年 6 件」（原文 dealTufa6 的落点），
+ * 并返回直开窗的包；本层拿到包即短路当日概率链（原作 dealTufa6 成功返回 false，不再跑 dealTufa1）。
+ * P2-C 之前这里只有「清聚合 + 短路」的占位；现在清聚合归属处理器，保证窗口打开时内容已就绪。
+ * 未登记处理器（只加载事件线、未跑 registerDomainEvents 的子集场景）时不干预当日链。
+ */
+function tryTianjiang(ctx: EventContext): EventPacket | null {
   const d = ctx.date;
-  if (!d || d.month !== 1 || d.day !== 1) return false;
-  const open = (ctx.data.base.openIcon ?? []) as number[];
-  if (!open.includes(100012)) return false;
-  const bag = ctx.data.tjshenwuInfo as unknown as Record<string, unknown>;
-  bag.objs = {};
-  bag[1] = 0; bag[2] = 0; bag[3] = 0;
-  return true;
+  if (!d || d.month !== 1 || d.day !== 1) return null;
+  const h = registry.get(33);
+  if (!h) return null;
+  return h(ctx);
 }
 
 /**
@@ -93,9 +96,10 @@ function runDayChain(ctx: EventContext): EventPacket[] {
   if (d.month === 3 && d.day === 3) { const p = tryTimed(ctx, 28); if (p) return [p]; }
   // 概率链：每月 1/11/21 日。
   if (d.day % 10 !== 1) return [];
-  if (tryTianjiangGuard(ctx)) return [];
-  for (let type = 1; type <= 33; type++) {
-    if (type === 33) continue; // 天降走直开窗，不参与 dealReceive 分发命中
+  // 天降神物（33）不参与 dealReceive 分发：命中即短路，未命中（未解锁/非 1 月 1 日）继续概率链。
+  const tianjiang = tryTianjiang(ctx);
+  if (tianjiang) return [tianjiang];
+  for (let type = 1; type <= 32; type++) {
     const h = registry.get(type);
     if (!h) continue;
     const packet = h(ctx);

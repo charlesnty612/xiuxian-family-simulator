@@ -173,7 +173,12 @@ export default function App() {
 
   useEffect(() => {
     return subscribeEvents((packet) => {
-      openWindow("events.popup", packet);
+      // P2-C 集成：事件包可以指定「直开窗」。原作有少数事件不走 1102 分发、直接开自己的窗口
+      // （天降神物 33 → WTianjiangshenwu，tianjiangGodItem 直开窗）。这里按包上的
+      // payload.openWindow 打开对应窗口；窗口不存在或没指定时仍走通用 events.popup。
+      const target = (packet.payload as { openWindow?: unknown } | undefined)?.openWindow;
+      const id = typeof target === "string" && target !== "" ? target : "events.popup";
+      if (!openWindow(id, packet)) openWindow("events.popup", packet);
     });
   }, [openWindow]);
 

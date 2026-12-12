@@ -1,0 +1,426 @@
+{
+  "generatedAt": "2026-12-12T19:40:10.705Z",
+  "days": 2880,
+  "errorCount": 0,
+  "errMsgs": [],
+  "saveKeys": 43,
+  "totalBytes": 41276,
+  "topKeys": [
+    [
+      "roleInfo1",
+      14831
+    ],
+    [
+      "roleInfo2",
+      8601
+    ],
+    [
+      "roleInfo3",
+      8240
+    ],
+    [
+      "gfInfo",
+      1606
+    ],
+    [
+      "roleInfo4",
+      1274
+    ],
+    [
+      "cjInfo",
+      743
+    ],
+    [
+      "youjian",
+      673
+    ],
+    [
+      "roleInfo5",
+      648
+    ]
+  ],
+  "packetsApplied": 300,
+  "eventTypeHits": {
+    "1": 12,
+    "2": 33,
+    "3": 3,
+    "4": 17,
+    "5": 71,
+    "6": 13,
+    "8": 12,
+    "10": 3,
+    "11": 12,
+    "12": 13,
+    "13": 4,
+    "14": 8,
+    "15": 6,
+    "16": 2,
+    "17": 10,
+    "18": 9,
+    "19": 5,
+    "20": 2,
+    "21": 10,
+    "22": 3,
+    "23": 6,
+    "24": 13,
+    "25": 4,
+    "26": 1,
+    "28": 16,
+    "29": 4,
+    "30": 2,
+    "31": 3,
+    "32": 3
+  },
+  "appliedSample": [
+    {
+      "type": 11,
+      "optionId": "trade:7",
+      "ok": true,
+      "text": "购得「阳铁」×3，已入库存。"
+    },
+    {
+      "type": 21,
+      "kind": 20,
+      "optionId": "xianlu:20:1",
+      "ok": true,
+      "text": "王族2 入仙路「五行道基」：加成 100，声望 +1。"
+    },
+    {
+      "type": 5,
+      "kind": 17,
+      "optionId": "guard17:plus2",
+      "ok": true,
+      "text": "王族27 灵根重塑为「杂灵根」。"
+    },
+    {
+      "type": 5,
+      "kind": 17,
+      "optionId": "guard17:plus2",
+      "ok": true,
+      "text": "王族31 灵根重塑为「杂灵根」。"
+    },
+    {
+      "type": 2,
+      "kind": 2,
+      "optionId": "estate:1",
+      "ok": true,
+      "text": "成功：王族16成功开采1块灵田（品阶 1）（获得灵田 +1 处；声势 +1）"
+    },
+    {
+      "type": 28,
+      "optionId": "dream:go",
+      "ok": true,
+      "text": "王玄德：道心有觉（天资 +8）；王族1：道心有觉（天资 +8）"
+    },
+    {
+      "type": 11,
+      "optionId": "trade:109",
+      "ok": true,
+      "text": "购得「凶·龙角狮[尸]」×1，已入库存。"
+    },
+    {
+      "type": 21,
+      "kind": 16,
+      "optionId": "xianlu:16:tier:0",
+      "ok": true,
+      "text": "结丹完成：1、28、37，声望 +6。"
+    },
+    {
+      "type": 5,
+      "kind": 12,
+      "optionId": "guard:normal",
+      "ok": true,
+      "text": "图腾守护「参悟壁画」：flair +8。"
+    },
+    {
+      "type": 5,
+      "kind": 16,
+      "optionId": "guard16:32",
+      "ok": true,
+      "text": "王族27 修为灌注 +171 次月修（+0），修为增长。"
+    },
+    {
+      "type": 8,
+      "optionId": "qiwu:65",
+      "ok": true,
+      "text": "寻回奇物 1 件，已入库房。"
+    },
+    {
+      "type": 12,
+      "optionId": "emotion:accept",
+      "ok": true,
+      "text": "14 次月修的相处：王玄德 修为 +434；李氏 修为 +0。"
+    },
+    {
+      "type": 11,
+      "optionId": "trade:40",
+      "ok": true,
+      "text": "购得「天璇石」×4，已入库存。"
+    },
+    {
+      "type": 21,
+      "kind": 20,
+      "optionId": "xianlu:20:5",
+      "ok": true,
+      "text": "王族13 入仙路「阴阳道基」：加成 200，声望 +2。"
+    },
+    {
+      "type": 12,
+      "optionId": "emotion:accept",
+      "ok": true,
+      "text": "29 次月修的相处：李氏 修为 +0；王玄德 修为 +899（升 1 层）。"
+    }
+  ],
+  "appliedBattleEvents": [
+    {
+      "type": 6,
+      "optionId": "bt:fight6",
+      "ok": true,
+      "text": "猎兽获胜（7合）：尸体x1，声势 +1。"
+    },
+    {
+      "type": 6,
+      "optionId": "bt:fight6",
+      "ok": false,
+      "text": "猎兽失手（6合）：人且退回，只记四维小账与暗伤，无尸体掉落。"
+    },
+    {
+      "type": 16,
+      "optionId": "bt:fight16",
+      "ok": false,
+      "text": "切磋败北：付出仙晶 15，声势 -5（不低于零），仍记四维小账。"
+    },
+    {
+      "type": 16,
+      "optionId": "bt:fight16",
+      "ok": false,
+      "text": "切磋败北：付出仙晶 10，声势 -5（不低于零），仍记四维小账。"
+    },
+    {
+      "type": 6,
+      "optionId": "bt:fight6",
+      "ok": false,
+      "text": "猎兽失手（6合）：人且退回，只记四维小账与暗伤，无尸体掉落。"
+    },
+    {
+      "type": 6,
+      "optionId": "bt:fight6",
+      "ok": false,
+      "text": "猎兽失手（3合）：人且退回，只记四维小账与暗伤，无尸体掉落。"
+    },
+    {
+      "type": 6,
+      "optionId": "bt:fight6",
+      "ok": false,
+      "text": "猎兽失手（6合）：人且退回，只记四维小账与暗伤，无尸体掉落。"
+    },
+    {
+      "type": 22,
+      "optionId": "bt:fight22",
+      "ok": false,
+      "text": "除恶未成：人且退回，无资源奖励，声势 +3，参战者记四维小账与暗伤。"
+    },
+    {
+      "type": 6,
+      "optionId": "bt:fight6",
+      "ok": false,
+      "text": "猎兽失手（2合）：人且退回，只记四维小账与暗伤，无尸体掉落。"
+    },
+    {
+      "type": 6,
+      "optionId": "bt:fight6",
+      "ok": false,
+      "text": "猎兽失手（1合）：人且退回，只记四维小账与暗伤，无尸体掉落。"
+    },
+    {
+      "type": 30,
+      "kind": 37,
+      "optionId": "fight",
+      "ok": false,
+      "text": "全族迎战失利，兽潮虽退，族中受创：声势 +1；王族22：att +2000（暗疾 +4）；李氏：att +40（暗疾 +4）；王启元：att +4160（暗疾 +3）；王族9：att +1920（暗疾 +5）；王族18：att +1680（暗疾 +1）；王族27：att +1440（暗疾 +4）。"
+    },
+    {
+      "type": 6,
+      "optionId": "bt:fight6",
+      "ok": false,
+      "text": "猎兽失手（2合）：人且退回，只记四维小账与暗伤，无尸体掉落。"
+    },
+    {
+      "type": 6,
+      "optionId": "bt:fight6",
+      "ok": false,
+      "text": "猎兽失手（2合）：人且退回，只记四维小账与暗伤，无尸体掉落。"
+    },
+    {
+      "type": 6,
+      "optionId": "bt:fight6",
+      "ok": false,
+      "text": "猎兽失手（1合）：人且退回，只记四维小账与暗伤，无尸体掉落。"
+    },
+    {
+      "type": 6,
+      "optionId": "bt:fight6",
+      "ok": false,
+      "text": "猎兽失手（2合）：人且退回，只记四维小账与暗伤，无尸体掉落。"
+    },
+    {
+      "type": 6,
+      "optionId": "bt:fight6",
+      "ok": false,
+      "text": "猎兽失手（4合）：人且退回，只记四维小账与暗伤，无尸体掉落。"
+    },
+    {
+      "type": 6,
+      "optionId": "bt:fight6",
+      "ok": false,
+      "text": "猎兽失手（2合）：人且退回，只记四维小账与暗伤，无尸体掉落。"
+    },
+    {
+      "type": 22,
+      "optionId": "bt:fight22",
+      "ok": false,
+      "text": "除恶未成：人且退回，无资源奖励，声势 +3，参战者记四维小账与暗伤。"
+    },
+    {
+      "type": 22,
+      "optionId": "bt:fight22",
+      "ok": false,
+      "text": "除恶未成：人且退回，无资源奖励，声势 +3，参战者记四维小账与暗伤。"
+    },
+    {
+      "type": 30,
+      "optionId": "fight",
+      "ok": false,
+      "text": "全族迎战失利，兽潮虽退，族中受创：声势 +1；王族5：att +1600（暗疾 +1）；王族22：att +2000（暗疾 +4）；李氏：att +48（暗疾 +1）；王启元：att +4160（暗疾 +2）；王族9：att +1920（暗疾 +3）；王族18：att +1680。"
+    }
+  ],
+  "routeReport": [
+    {
+      "type": 6,
+      "hasHandler": true,
+      "hasApplier": true,
+      "text": "参战者或对手缺失，无法开战。",
+      "routed": true
+    },
+    {
+      "type": 16,
+      "hasHandler": true,
+      "hasApplier": true,
+      "text": "参战者或对手缺失，无法开战。",
+      "routed": true
+    },
+    {
+      "type": 22,
+      "hasHandler": true,
+      "hasApplier": true,
+      "text": "参战者或对手缺失，无法开战。",
+      "routed": true
+    },
+    {
+      "type": 30,
+      "hasHandler": true,
+      "hasApplier": true,
+      "text": "选项不存在。",
+      "routed": true
+    }
+  ],
+  "readings": {
+    "members": 39,
+    "zudiNum": 300,
+    "zudiState": 0,
+    "wubiPairs": 3,
+    "wubiRoles": 6,
+    "wubiTopScore": 0,
+    "lilianRuns": 0,
+    "duishouAdd": 0,
+    "duisNum": 0,
+    "dsInfoRows": {
+      "ds1": 0,
+      "ds2": 0,
+      "ds3": 0
+    },
+    "kfInfoRows": 14,
+    "impetus": 52,
+    "sampleExpDay": 141,
+    "gold": 49977916
+  },
+  "notes": [
+    "PASS 开局:老祖落盘",
+    "PASS 建族:老祖+配偶+三子+34 族人 :: count=39",
+    "PASS 祖地:合格者 ≥30（走随机 30 档） :: qualified=37",
+    "PASS 初始:历练队伍为空",
+    "PASS 初始:祖地未探索",
+    "PASS 初始:武比无配对",
+    "PASS 长跑:2880 天零异常",
+    "PASS 长跑:武比在 6/1 或 12/1 真实配对 :: day=150",
+    "PASS 长跑:武比配对数 ≤3 :: pairs=3",
+    "PASS 路由:type 6 有处理器",
+    "PASS 路由:type 6 有领域结算器",
+    "PASS 路由:type 6 不走未实现兜底 :: 参战者或对手缺失，无法开战。",
+    "PASS 路由:type 16 有处理器",
+    "PASS 路由:type 16 有领域结算器",
+    "PASS 路由:type 16 不走未实现兜底 :: 参战者或对手缺失，无法开战。",
+    "PASS 路由:type 22 有处理器",
+    "PASS 路由:type 22 有领域结算器",
+    "PASS 路由:type 22 不走未实现兜底 :: 参战者或对手缺失，无法开战。",
+    "PASS 路由:type 30 有处理器",
+    "PASS 路由:type 30 有领域结算器",
+    "PASS 路由:type 30 不走未实现兜底 :: 选项不存在。",
+    "PASS 长跑:type 6 至少命中一次 :: 命中数=3",
+    "PASS 长跑:type 16 至少命中一次 :: 命中数=2",
+    "PASS 长跑:补推后总月数 > 300（越过 22/30 的月数门槛） :: months=417",
+    "PASS 长跑:门槛后 2880 天零异常",
+    "PASS 长跑:type 22 在门槛后命中并完成结算（胜负不限） :: 结算次数=3",
+    "PASS 长跑:type 30 处理器与结算器均在位",
+    "PASS 长跑:type 30 定向命中（门槛已过 + roll 命中 rate） :: type=30",
+    "PASS 长跑:type 30 定向命中后至少一个可选项",
+    "PASS 长跑:type 30 定向结算不落兜底 :: 全族迎战失利，兽潮虽退，族中受创：声势 +1；王族5：att +1600（暗疾 +1）；王族22：att +2000（暗疾 +4）；李氏：att +48（暗疾 +1）；王启元：att +4160（暗疾 +2）；王族9：att +1920（暗疾 +3）；王族18：att +1680。",
+    "PASS 长跑:type 30 定向结算有结果句（胜负均算结算） :: 全族迎战失利，兽潮虽退，族中受创：声势 +1；王族5：att +1600（暗疾 ",
+    "PASS P2-C:type 33 天降神物有处理器",
+    "PASS P2-C:type 33 不设事件结算器（直开窗，领取在窗口内）",
+    "PASS P2-C:type 33 在 1 月 1 日产出包 :: type=33",
+    "PASS P2-C:type 33 包带直开窗 id",
+    "PASS P2-C:年度显物恰好 6 件 :: before=6 after=6",
+    "PASS P2-C:type 33 非年首不触发",
+    "PASS P2-C:成就长跑中解锁了条目 :: unlocked=24",
+    "PASS P2-C:成就日计数器已推进 :: {\"day\":15359,\"members\":42,\"years\":43,\"welfare\":0}",
+    "PASS P2-C:签到第 1 日领取成功 :: 第 1 日签到礼领到手：仙晶 100、神源 50 已入账。",
+    "PASS P2-C:签到重复领取被拦 :: 第 1 天基础奖励已领取，可再领一份双倍礼。",
+    "PASS P2-C:签到双倍领取成功（单机免费档） :: 第 1 日双倍礼已入账：仙晶 100、神源 50（与基础礼相同一份）",
+    "PASS P2-C:签到重复双倍被拦 :: 第 1 天双倍奖励已经领取，本日不重复发放。",
+    "PASS P2-C:签到双标记落盘 :: {\"a\":[0,1,0],\"b\":[0,1,0]}",
+    "PASS P2-C:签到跨自然日 7→1 回卷 :: dayy=1",
+    "PASS P2-C:回卷清两组领取标记",
+    "PASS P2-C:邮件公告已按 lz_gonggao 播种 :: arr2=1",
+    "PASS P2-C:邮件播种幂等（同公告不重复推） :: 新增=0",
+    "PASS P2-C:邮件附件首次领取成功 :: 附件已领取。",
+    "PASS P2-C:邮件附件重复领取被拦 :: 该附件已经领取过了。",
+    "PASS P2-C:乾坤宝箱在 91 月后已解锁 :: months=513",
+    "PASS P2-C:宝箱开箱成功 :: 宝箱开启，一道谜题浮现，请作答。",
+    "PASS P2-C:宝箱发题命中 lz_dati 行 :: id=4",
+    "PASS P2-C:宝箱答对发奖 :: 谜题解开，宝箱奖励已入库：灵石×1000、仙晶×20。",
+    "PASS P2-C:宝箱冷却期内不可再开 :: 宝箱闭关蓄势中，还需 7199 秒。",
+    "PASS P2-C:排名五榜齐全 :: realm,tianz,power,body,stamp",
+    "PASS P2-C:境界榜有成员 :: rows=42",
+    "PASS P2-C:排名只含本族成员",
+    "PASS P2-C:名次连续从 1 开始",
+    "PASS 存档:43 个分键 :: keys=43",
+    "PASS 存档:落盘分键恰好 43 个 :: subkeys=43",
+    "PASS 存档:NaN/Infinity/undefined 零泄漏",
+    "READ members = 39",
+    "READ zudiNum = 300",
+    "READ zudiState = 0",
+    "READ wubiPairs = 3",
+    "READ wubiRoles = 6",
+    "READ wubiTopScore = 0",
+    "READ lilianRuns = 0",
+    "READ duishouAdd = 0",
+    "READ duisNum = 0",
+    "READ dsInfoRows = {\"ds1\":0,\"ds2\":0,\"ds3\":0}",
+    "READ kfInfoRows = 14",
+    "READ impetus = 52",
+    "READ sampleExpDay = 141",
+    "READ gold = 49977916"
+  ],
+  "problems": []
+}

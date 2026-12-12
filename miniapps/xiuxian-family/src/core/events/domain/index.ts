@@ -15,6 +15,7 @@
 import { registerDomainEvents, type DomainEvents, type DomainRegistrationResult } from "../domainRegistry.js";
 import { domain as battleEventsDomain } from "./battleEvents.js";
 import { domain as duishouDomain } from "./duishou.js";
+import { domain as shenwuDomain } from "./shenwu.js";
 import { domain as baowuDomain } from "./baowu.js";
 import { domain as cultivationDomain } from "./cultivation.js";
 import { domain as lianqiDomain } from "./lianqi.js";
@@ -39,10 +40,12 @@ export const DOMAIN_LINES: readonly DomainEvents[] = [
   battleEventsDomain as unknown as DomainEvents,
   // P2-B 追加：全员访敌 30（对手家族线）
   duishouDomain as unknown as DomainEvents,
+  // P2-C 追加：天降神物 33（直开窗；年度清聚合与显物在处理器内完成）
+  shenwuDomain as unknown as DomainEvents,
 ];
 
 /** 本批登记进游戏的事件类型（回传与测试断言用）。 */
-export const DOMAIN_EVENT_TYPES: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 14, 15, 16, 17, 18, 19, 22, 25, 26, 29, 30, 31, 32];
+export const DOMAIN_EVENT_TYPES: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 14, 15, 16, 17, 18, 19, 22, 25, 26, 29, 30, 31, 32, 33];
 
 /** 一次性登记四条领域线；幂等，返回每次登记的结果（同线多条时逐条）。 */
 export function registerAllDomainEvents(): DomainRegistrationResult[] {
