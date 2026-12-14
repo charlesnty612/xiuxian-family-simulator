@@ -173,7 +173,8 @@ export function LiandanWindow({ ctx }: { ctx: WindowCtxLike }) {
         </div>
       </Section>
 
-      <Section title="丹道入门" collapsible={false}>
+      <Section title="丹道入门" collapsible defaultOpen={false} summary={entrants.length === 0 ? "暂无可入丹道之人" : "可入门 " + entrants.length + " 人（点开选择）"}>
+
         {entrants.length === 0 ? (
           <EmptyState title="暂无可入丹道之人" description="需已觉醒印记、未入品、未在胎中。" />
         ) : (
@@ -185,7 +186,7 @@ export function LiandanWindow({ ctx }: { ctx: WindowCtxLike }) {
         )}
       </Section>
 
-      <Section title="丹道晋升" collapsible={false}>
+      <Section title="丹道晋升" collapsible defaultOpen={false} summary={upCandidates.length === 0 ? "暂无满足境界条件的丹师可晋升" : "可晋升 " + upCandidates.length + " 人（点开选择）"}>
         {upCandidates.length === 0 ? (
           <EmptyState title="暂无满足境界条件的丹师可晋升" />
         ) : (

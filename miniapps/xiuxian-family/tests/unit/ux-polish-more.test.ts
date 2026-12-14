@@ -14,6 +14,8 @@ import { EstateWindowView, type EconomyWindowCtx } from "../../src/ui/windows/Es
 import { PeakWindow } from "../../src/ui/windows/PeakWindow.js";
 import { GongfaWindow } from "../../src/ui/windows/GongfaWindow.js";
 import { LilianWindowView } from "../../src/ui/windows/LilianWindow.js";
+import { LiandanWindow } from "../../src/ui/windows/LiandanWindow.js";
+import { ZhifuWindow } from "../../src/ui/windows/ZhifuWindow.js";
 import { RenameWindowView, filterRenameCandidates } from "../../src/ui/windows/RenameWindow.js";
 import type { SaveData } from "../../src/core/types.js";
 import { addMember, newSave } from "./fixture-helpers.js";
@@ -144,5 +146,20 @@ describe("历练窗：待结算/在途速览", () => {
     expect(html).not.toContain('data-testid="lilian-returned"');
     const empty = renderToStaticMarkup(createElement(LilianWindowView, { ctx: fakeCtx(newSave()) as never, deps: deps as never }));
     expect(empty).not.toContain('data-testid="lilian-summary"');
+  });
+});
+
+describe("炼丹/制符窗：入门与晋升区默认折叠", () => {
+  it("丹道入门/丹道晋升默认收起并给摘要（不再平铺候选按钮墙）", () => {
+    const html = renderToStaticMarkup(createElement(LiandanWindow, { ctx: fakeCtx(newSave()) as never }));
+    expect((html.match(/aria-expanded="false"/g) ?? []).length).toBeGreaterThanOrEqual(2);
+    expect(html).toContain("暂无可入丹道之人");
+    expect(html).toContain("暂无满足境界条件的丹师可晋升");
+  });
+  it("符道入门/符道晋升默认收起并给摘要", () => {
+    const html = renderToStaticMarkup(createElement(ZhifuWindow, { ctx: fakeCtx(newSave()) as never }));
+    expect((html.match(/aria-expanded="false"/g) ?? []).length).toBeGreaterThanOrEqual(2);
+    expect(html).toContain("暂无可入符道之人");
+    expect(html).toContain("暂无满足境界条件的符师可晋升");
   });
 });
