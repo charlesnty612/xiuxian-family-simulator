@@ -238,7 +238,13 @@ export function MemberDetailView(props: { ctx: RosterWindowCtx }): ReactElement 
     }
     const seat = findFreeGongfaSeat(data, cfg, gongId);
     if (seat < 0) {
-      toast("该功法席位已满，请前往「修炼 · 功法」调整席位。", "error");
+      // 席位上限读 lz_gong_up.num；为 0 是表行缺失，不是「被占满」，两者别用同一句文案糊过去。
+      const gf = data.gfInfo.objs[String(gongId)];
+      const cap = gf ? gongfaCapacity(cfg, gongId, gf.lv) : 0;
+      toast(
+        cap > 0 ? "该功法席位已满，请前往「修炼 · 功法」调整席位。" : "该功法的席位配置缺失，暂无法装配。",
+        "error",
+      );
       playSfx("error");
       return;
     }
