@@ -205,7 +205,7 @@ export function rankVisibleRows<T>(rows: readonly T[], showAll: boolean, limit: 
 }
 
 /** 当前榜不提供词条说明时的顶部提示（原文只有天资/灵根/印记三榜带说明窗；不再逐行重复禁用原因）。 */
-export const PAIMING_INFO_HINT = "当前榜没有词条说明；切到天资 / 灵根 / 印记榜，可点行尾「说明」查看。";
+export const PAIMING_INFO_HINT = "此榜无词条说明；天资 / 灵根 / 印记榜可点行尾「说明」。";
 
 /**
  * 初始 tab 与初始说明窗（payload {tab, info:{kind,roleId,value,name}}）。
@@ -269,7 +269,7 @@ export function PaimingWindowView({ ctx, deps }: { ctx: PaimingCtx; deps: Paimin
   return (
     <section aria-label="排名" data-testid="paiming-panel" className="wx-bat-window">
       <p className="wx-bat-lead">
-        家族成员五榜：境界、天资、四维（战力）、灵根、印记。每榜最多 {PAIMING_TAB_LIMIT} 名，点姓名可查看该成员详情。
+        {"每榜最多 " + PAIMING_TAB_LIMIT + " 名，点姓名看成员详情。"}
       </p>
 
       <Tabs
@@ -285,7 +285,7 @@ export function PaimingWindowView({ ctx, deps }: { ctx: PaimingCtx; deps: Paimin
       />
 
       <p className="wx-bat-lead">
-        {TAB_RULE[tab]} 族内成员 {summary.total} 人，本榜 {rows.length} 人。
+        {TAB_RULE[tab]}
       </p>
 
       {paimingInfoSupported(tab) ? null : (
@@ -363,10 +363,6 @@ export function PaimingWindowView({ ctx, deps }: { ctx: PaimingCtx; deps: Paimin
           </div>
         </div>
       ) : null}
-
-      <p className="wx-bat-lead">
-        榜单只显示族内前 100 名，名次 1 为最高；同值时按成员编号先后排序。主数值列用六档品阶配色（1 最深～6 最亮）。
-      </p>
     </section>
   );
 }

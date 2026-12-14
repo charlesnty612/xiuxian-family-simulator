@@ -89,3 +89,11 @@
     flex: 1 1 100%;
   }
 }
+
+/* 评价窗当前称号：5 字称号在窄屏三列数值卡内单行展示 */
+.wx-prestige-title {
+  font-size: var(--wx-font-md);
+  line-height: var(--wx-line-height-tight);
+  display: inline-block;
+  max-width: 100%;
+}

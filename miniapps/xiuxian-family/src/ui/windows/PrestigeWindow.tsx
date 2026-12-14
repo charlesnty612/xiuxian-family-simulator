@@ -5,7 +5,7 @@ import {
 } from "../../core/prestige.js";
 import { RESOURCE_LABELS } from "../../core/resourceLabels.js";
 import type { EconomyWindowCtx } from "./EstateWindow.js";
-import { Card, DescList, Notice, StatGrid, StickyFooter, WxButton, formatNumber } from "../components/index.js";
+import { Card, DescList, Progress, StatGrid, StickyFooter, WxButton, formatNumber } from "../components/index.js";
 import { playSfx } from "../audio/index.js";
 import { toast, celebrate } from "../feedback/index.js";
 
@@ -34,6 +34,10 @@ export function PrestigeWindowView(props: { ctx: EconomyWindowCtx; deps: { confi
   const can = canPromotePrestige(data, st);
   const awardParts = next ? parseTitleAward(next.award) : [];
   const reason = prestigePromoteReason(data, can, next ? numOf(next.impetus) : null);
+  const curImp = numOf(data.shijiaInfo.impetus);
+  const need = next ? numOf(next.impetus) : 0;
+  const shown = Math.max(0, Math.min(curImp, need));
+  const nextTitle = (next?.title ?? "").trim();
 
   const doPromote = () => {
     let feedback = "";
@@ -73,25 +77,39 @@ export function PrestigeWindowView(props: { ctx: EconomyWindowCtx; deps: { confi
       <StatGrid
         columns={3}
         items={[
-          { label: "当前评价", value: cur?.title ?? "未定级", hint: "阶 " + numOf(cur?.lv) + " · 星 " + stars + " · 品阶 " + numOf(cur?.grade) },
+          { label: "当前评价", value: <span className="wx-prestige-title">{cur?.title ?? "未定级"}</span>, hint: "阶" + numOf(cur?.lv) + " · 星" + stars + " · 品阶" + numOf(cur?.grade) },
           { label: "声势", value: formatNumber(data.shijiaInfo.impetus) },
           { label: "下一阶门槛", value: next ? formatNumber(numOf(next.impetus)) + " 声势" : "已至最高阶" },
         ]}
       />
 
+      {next && need > 0 ? (
+        <Progress
+          testId="prestige-progress"
+          value={curImp}
+          max={need}
+          label="声势进度"
+          valueText={formatNumber(shown) + " / " + formatNumber(need)}
+          tone="gold"
+          showPercent={false}
+        />
+      ) : null}
+
       {next ? (
         <Card title="下一阶" tone="sunken">
           <DescList
             items={[
-              { label: "称号", value: next.title ?? "" },
-              { label: "星级", value: "星 " + numOf(next.star) },
+              {
+                label: "称号",
+                value:
+                  (nextTitle ? nextTitle + " · " : "") + "星 " + numOf(next.star)
+                  + (cur?.title && next.title === cur.title ? "（同称号升星）" : ""),
+              },
               { label: "升阶奖励", value: awardText },
             ]}
           />
         </Card>
       ) : null}
-
-      {reason ? <Notice tone="warn">{reason}。</Notice> : null}
 
       <StickyFooter>
         <WxButton variant="primary" disabled={!can} disabledReason={reason} guideId="prestige-promote" onClick={doPromote}>升阶领奖</WxButton>
