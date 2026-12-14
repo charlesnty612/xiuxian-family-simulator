@@ -25,6 +25,8 @@
   --wx-ink-soft: #4c463c;
   --wx-ink-faint: #7b7365;
   --wx-ink-line: rgba(36, 33, 28, 0.18);
+  /* 旧样式（v21.css 行分隔线 / 主屏初立提示）沿用的发丝线名；此前未定义导致那些边框整条失效，补齐。 */
+  --wx-line: rgba(36, 33, 28, 0.14);
   --wx-ink-wash: rgba(36, 33, 28, 0.06);
   /* 遮罩用墨色半透明：给老 WebView 兜底，各线不要再写 color-mix / 自己的 rgba */
   --wx-ink-overlay: rgba(36, 33, 28, 0.46);

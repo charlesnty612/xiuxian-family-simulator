@@ -148,6 +148,50 @@ export function mainGoalChip(
   };
 }
 
+/** 主屏「族谱题签」的只读视图（体验打磨第 22 批，二轮 P2-1：少人时主屏大片留白无内容）。 */
+export interface FamilySummaryChip {
+  /** 氏族名（「王氏」；取不到姓时回退「家族」）。 */
+  clan: string;
+  /** 传承代数（≥1）。 */
+  generation: number;
+  /** 在世人数（不含胚胎）。 */
+  alive: number;
+  /** 家族声势（shijiaInfo.impetus；与家族评价窗「声势」同口径）。 */
+  impetus: number;
+}
+
+/**
+ * 主屏「族谱题签」：只读摘要，叠在左上角目标条下方（非按钮，不拦家谱拖拽与点选）。
+ * - 无存档、引导中、初立提示占位、成员表为空时返回 null；
+ * - 族长指针指不到真实成员行时退回最早入谱的成员（id 最小），仍无则 null；
+ * - 口径与「家族编年史」一致：代数取成员 tabId 最大值，在世＝未故且非胚胎。
+ */
+export function familySummary(
+  data: SaveData | null | undefined,
+  guideActive: boolean,
+  startHintVisible: boolean,
+): FamilySummaryChip | null {
+  if (!data || guideActive || startHintVisible) return null;
+  const objs = data.roleInfo1?.objs ?? {};
+  const jzId = finiteNum(data.shijiaInfo?.jzId);
+  const rows = Object.values(objs);
+  // 族长指针可能指向已被移出成员表的旧 id：指不到实体时退回最早入谱的成员（id 最小）。
+  // 注意不能退回 shijiaInfo.firstId——那是 lz_frist 模板行 id，不是成员 id。
+  const founder =
+    (jzId > 0 ? objs[String(jzId)] : undefined) ??
+    rows.reduce<(typeof rows)[number] | undefined>((min, r) => (min === undefined || r.id < min.id ? r : min), undefined);
+  if (!founder) return null;
+  const xing = typeof founder.xing === "string" ? founder.xing.trim() : "";
+  const generation = Math.max(1, rows.reduce((max, r) => Math.max(max, finiteNum(r?.tabId)), 0));
+  const alive = rows.filter((r) => !Number(r?.death) && Number(r?.embryonic) !== 1).length;
+  return {
+    clan: xing ? xing + "氏" : "家族",
+    generation,
+    alive,
+    impetus: finiteNum(data.shijiaInfo?.impetus),
+  };
+}
+
 /** App 注入 ctx.activateAcceleration 所需的最小宿主形状（GameSession 满足它）。 */
 export interface AccelerationHost {
   tryActivateAcceleration(): boolean;

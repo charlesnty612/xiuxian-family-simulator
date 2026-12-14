@@ -823,3 +823,68 @@
   color: var(--wx-ink-soft);
   font-size: 12px;
 }
+
+/* ---------- 主屏左上信息栈（初立提示 / 下一目标 / 族谱题签，同一列叠放） ---------- */
+.wx-shell-map-top {
+  position: absolute;
+  left: 12px;
+  top: 14px;
+  right: 76px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 440px;
+  pointer-events: none;
+}
+
+.wx-shell-map-top > .wx-shell-start-hint,
+.wx-shell-map-top > .wx-shell-goal-chip,
+.wx-shell-map-top > .wx-shell-family-chip {
+  position: static;
+  left: auto;
+  top: auto;
+  right: auto;
+  z-index: auto;
+  max-width: 100%;
+}
+
+.wx-shell-map-top > .wx-shell-start-hint {
+  align-self: stretch;
+}
+
+.wx-shell-map-top > .wx-shell-goal-chip {
+  pointer-events: auto;
+}
+
+/* ---------- 主屏「族谱题签」：少人时主屏不空，只读信息不拦拖拽与点选（二轮 P2-1） ---------- */
+.wx-shell-family-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 44px;
+  padding: 7px 12px;
+  border: 1px solid var(--wx-ink-line);
+  border-radius: var(--wx-radius-md);
+  background: var(--wx-paper-light);
+  color: var(--wx-ink);
+  font: inherit;
+  text-align: left;
+  line-height: 1.4;
+  box-shadow: var(--wx-shadow);
+  pointer-events: none;
+}
+
+.wx-shell-family-chip-kicker {
+  color: var(--wx-gold, var(--wx-ink));
+  font-family: var(--wx-font-serif);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+
+.wx-shell-family-chip-detail {
+  color: var(--wx-ink-soft);
+  font-size: 12px;
+}

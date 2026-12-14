@@ -17,7 +17,7 @@ import { LilianWindowView, filterLilianRows } from "../../src/ui/windows/LilianW
 import { LiandanWindow } from "../../src/ui/windows/LiandanWindow.js";
 import { ZhifuWindow } from "../../src/ui/windows/ZhifuWindow.js";
 import { PAIMING_TOP_N, PaimingWindowView, rankVisibleRows } from "../../src/ui/windows/PaimingWindow.js";
-import { shouldShowStartHint, mainGoalChip } from "../../src/ui/shell/hostRules.js";
+import { shouldShowStartHint, mainGoalChip, familySummary } from "../../src/ui/shell/hostRules.js";
 import { FamilyMap } from "../../src/ui/shell/FamilyMap.js";
 import { featureWhereText } from "../../src/ui/shell/domains.js";
 import { NewFeatureWindow, parseNewFeaturePayload } from "../../src/ui/windows/NewFeatureWindow.js";
@@ -410,5 +410,45 @@ describe("家谱缩放工具条：放大镜图标与「复位」文案（第 21 
     expect(locate).toContain(">复位</button>");
     expect(locate).toContain('aria-label="重置家谱视角"');
     expect(locate).toContain('title="装得下整棵树时居中显示，装不下时回到左上角"');
+  });
+});
+
+describe("主屏「族谱题签」摘要（第 22 批，二轮 P2-1）", () => {
+  it("未立族 / 引导中 / 初立提示占位 / 无存档 → null", () => {
+    const empty = newSave();
+    expect(familySummary(empty, false, false)).toBeNull();
+    const data = newSave();
+    const root = addMember(data, { xing: "王", ming: "玄德", tabId: 1 });
+    data.shijiaInfo.jzId = root;
+    expect(familySummary(data, true, false)).toBeNull();
+    expect(familySummary(data, false, true)).toBeNull();
+    expect(familySummary(null, false, false)).toBeNull();
+    expect(familySummary(undefined, false, false)).toBeNull();
+  });
+  it("氏族 / 代数 / 在世人数 / 声势：胚胎与已故不算在世，代数取最大 tabId", () => {
+    const data = newSave();
+    const root = addMember(data, { xing: "王", ming: "玄德", tabId: 1 });
+    addMember(data, { xing: "王", ming: "启明", tabId: 2 });
+    addMember(data, { xing: "王", ming: "已故", tabId: 2, death: 1 });
+    addMember(data, { xing: "王", ming: "胎儿", tabId: 3, embryonic: 1 });
+    data.shijiaInfo.jzId = root;
+    data.shijiaInfo.impetus = 12800;
+    expect(familySummary(data, false, false)).toEqual({ clan: "王氏", generation: 3, alive: 2, impetus: 12800 });
+  });
+  it("jzId 指不到真实成员时退回最早入谱者（id 最小），不把 shijiaInfo.firstId 当成员 id", () => {
+    const data = newSave();
+    const earliest = addMember(data, { xing: "李", ming: "始祖", tabId: 1 });
+    const later = addMember(data, { xing: "王", ming: "后辈", tabId: 2 });
+    data.shijiaInfo.jzId = 999;
+    // firstId 是 lz_frist 模板行 id；哪怕它碰巧等于某个成员 id，也不能拿来认族长 / 始祖。
+    data.shijiaInfo.firstId = later;
+    expect(earliest).toBeLessThan(later);
+    expect(familySummary(data, false, false)).toEqual({ clan: "李氏", generation: 2, alive: 2, impetus: 0 });
+  });
+  it("无姓 / 无 tabId：回退「家族」与第 1 代", () => {
+    const data = newSave();
+    const root = addMember(data, { xing: "", ming: "无名", tabId: 0 });
+    data.shijiaInfo.jzId = root;
+    expect(familySummary(data, false, false)).toEqual({ clan: "家族", generation: 1, alive: 1, impetus: 0 });
   });
 });

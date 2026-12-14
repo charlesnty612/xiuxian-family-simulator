@@ -14,7 +14,7 @@ import { TimeControls } from "./shell/TimeControls.js";
 import { WindowLayer } from "./shell/WindowLayer.js";
 import { countBlockingWindows, countModalWindows, hasOpenWindow, pushWindow, removeWindow, replaceWindow } from "./shell/windowStack.js";
 import { detectUnlocks, totalMonths } from "./shell/unlock.js";
-import { activateAccelerationVia, isOpeningCompleted, mainGoalChip, shouldAutoStartTimeAfterGuideEnd, shouldOpenStartWizard, shouldShowStartHint } from "./shell/hostRules.js";
+import { activateAccelerationVia, familySummary, isOpeningCompleted, mainGoalChip, shouldAutoStartTimeAfterGuideEnd, shouldOpenStartWizard, shouldShowStartHint } from "./shell/hostRules.js";
 import { createSeededRandom } from "../core/random.js";
 import { checkWubiInfoAdd } from "../core/wubi.js";
 import type { WindowContext, WindowInstance } from "./shell/types.js";
@@ -719,6 +719,7 @@ export default function App() {
   const showStartHint = openingCompleted && !!session && shouldShowStartHint(session.data, guideActive);
   // 体验打磨第 19 批：开局完成后主屏常驻「下一目标」条（当前阶段 + 未达成要求 cur / need）。
   const goalChip = session ? mainGoalChip(session.data, guideActive, showStartHint) : null;
+  const summaryChip = session ? familySummary(session.data, guideActive, showStartHint) : null;
   const guideFocusAnchor = session ? (currentGuide(session.data, guideContext)?.target ?? null) : null;
   const guideAnchorWindowId = windowIdForAnchor(guideFocusAnchor);
 
@@ -884,29 +885,42 @@ export default function App() {
         {/*
           V2.3：家族初立提示（仅开局完成、无引导、族谱恰好 1 位在世成员时显示；添丁即自动消失，
           pointer-events: none 不挡拖图）。
+          V2.4（第 22 批）：左上角三件浮层（初立提示 / 下一目标 / 族谱题签）收进同一列，叠放不再各自定位。
         */}
-        {showStartHint ? (
-          <div className="wx-shell-start-hint" data-testid="start-hint" role="note">
-            <strong>{"家族初立"}</strong>
-            <span>{"时间已开始流动：婚缘与生育事件会陆续到来。点右下角「收菜」领待办、看家族目标；点底部「家族」看成员与编年史。"}</span>
-          </div>
-        ) : null}
-        {goalChip ? (
-          <button
-            type="button"
-            className="wx-shell-goal-chip"
-            data-testid="main-goal"
-            data-stage={goalChip.stageId}
-            aria-label={"下一目标：" + goalChip.title + "，" + goalChip.detail + "；点开看家族目标"}
-            onClick={() => {
-              playSfx("click");
-              openWindow("shell.todo");
-            }}
-          >
-            <span className="wx-shell-goal-chip-kicker">{"下一目标 · " + goalChip.title}</span>
-            <span className="wx-shell-goal-chip-detail" data-testid="main-goal-detail">{goalChip.detail}</span>
-          </button>
-        ) : null}
+        <div className="wx-shell-map-top" data-testid="map-top-stack">
+          {showStartHint ? (
+            <div className="wx-shell-start-hint" data-testid="start-hint" role="note">
+              <strong>{"家族初立"}</strong>
+              <span>{"时间已开始流动：婚缘与生育事件会陆续到来。点右下角「收菜」领待办、看家族目标；点底部「家族」看成员与编年史。"}</span>
+            </div>
+          ) : null}
+          {goalChip ? (
+            <button
+              type="button"
+              className="wx-shell-goal-chip"
+              data-testid="main-goal"
+              data-stage={goalChip.stageId}
+              aria-label={"下一目标：" + goalChip.title + "，" + goalChip.detail + "；点开看家族目标"}
+              onClick={() => {
+                playSfx("click");
+                openWindow("shell.todo");
+              }}
+            >
+              <span className="wx-shell-goal-chip-kicker">{"下一目标 · " + goalChip.title}</span>
+              <span className="wx-shell-goal-chip-detail" data-testid="main-goal-detail">{goalChip.detail}</span>
+            </button>
+          ) : null}
+          {summaryChip ? (
+            /*
+             * 第 22 批：只读题签（非按钮）——大族树顶行会贴到左上角，若做成按钮会吞掉被盖节点的点击；
+             * 想看家族史走底部「家族」域的「家族编年史」页签。
+             */
+            <div className="wx-shell-family-chip" data-testid="family-summary" role="note">
+              <span className="wx-shell-family-chip-kicker">{summaryChip.clan + " · 第 " + summaryChip.generation + " 代"}</span>
+              <span className="wx-shell-family-chip-detail" data-testid="family-summary-detail">{"在世 " + summaryChip.alive + " 人 · 声势 " + formatNumber(summaryChip.impetus)}</span>
+            </div>
+          ) : null}
+        </div>
         {/*
           V2.2：「收菜」浮标挂进动态流容器（extra 槽）：有动态时自然浮在三行之上，
           不再被动态行盖住；没有动态时它仍贴在家谱右下角。
