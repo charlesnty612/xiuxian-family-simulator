@@ -38,7 +38,7 @@ import { maybePlayEmoteVoice } from "../audio/emote.js";
 import { toast } from "../feedback/index.js";
 import { lifespanInfoOf, lifespanWarnText } from "../shell/lifespan.js";
 import { toggleStar, useUiPrefs } from "../shell/uiPrefs.js";
-import { defaultGameConfig } from "../../core/configRuntime.js";
+import { defaultGameConfig, type GameConfig } from "../../core/configRuntime.js";
 import { generationCharOf, formatLifeRecords, queryRelation, rosterRow } from "../../core/roster.js";
 import { createSeededRandom } from "../../core/random.js";
 import { resourceLabel } from "../../core/resourceLabels.js";
@@ -129,6 +129,93 @@ export function memberNavTarget(ids: readonly number[], currentId: number, delta
   const i = ids.indexOf(currentId);
   if (i < 0 || ids.length === 0) return null;
   return ids[(i + delta + ids.length) % ids.length];
+}
+
+/** 亲属展示数据（第 25 批）：成员详情「亲属」分区用的一行摘要。 */
+export interface MemberKin {
+  id: number;
+  name: string;
+  generation: number;
+  realm: string;
+  alive: boolean;
+  embryonic: boolean;
+  age: number;
+}
+
+export interface MemberKinGroups {
+  parents: MemberKin[];
+  spouse: MemberKin[];
+  children: MemberKin[];
+}
+
+/** 有限数值归一：有限 Number 否则 0。 */
+function finiteNumber(v: unknown): number {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function kinOf(data: SaveData, config: GameConfig, id: number): MemberKin | null {
+  const row = getRole1(data, id);
+  if (!row) return null;
+  const name = (str(row.xing) + str(row.ming)) || ("#" + id);
+  const generation = finiteNumber(row.tabId);
+  const jinjie = finiteNumber(row.jinjie);
+  const realmRow = rosterRow(config, "lz_realm", jinjie);
+  const realm = realmRow && realmRow.name != null && String(realmRow.name) !== ""
+    ? String(realmRow.name)
+    : "境界#" + jinjie;
+  return {
+    id,
+    name,
+    generation,
+    realm,
+    alive: !Number(row.death),
+    embryonic: Number(row.embryonic) === 1,
+    age: finiteNumber(row.age),
+  };
+}
+
+/** 按候选顺序收集亲属：有限正数、按 id 去重、跳过自己、跳过存档无行。 */
+function collectKin(data: SaveData, config: GameConfig, roleId: number, candidates: readonly unknown[]): MemberKin[] {
+  const out: MemberKin[] = [];
+  const seen = new Set<number>();
+  for (const raw of candidates) {
+    const id = Number(raw);
+    if (!Number.isFinite(id) || !(id > 0)) continue;
+    if (id === roleId || seen.has(id)) continue;
+    seen.add(id);
+    const k = kinOf(data, config, id);
+    if (k) out.push(k);
+  }
+  return out;
+}
+
+/** 成员亲属（父母 / 配偶 / 子女）：纯读存档，父←parent1→parent2、配偶←peiou、子女←child 原序。 */
+export function memberKin(data: SaveData, config: GameConfig, roleId: number): MemberKinGroups {
+  const r = getRole1(data, roleId);
+  if (!r) return { parents: [], spouse: [], children: [] };
+  const parents = [num(r.parent1), num(r.parent2)];
+  const spouse = [num(r.peiou)];
+  const children = Array.isArray(r.child) ? r.child : [];
+  return {
+    parents: collectKin(data, config, roleId, parents),
+    spouse: collectKin(data, config, roleId, spouse),
+    children: collectKin(data, config, roleId, children),
+  };
+}
+
+function kinMeta(k: MemberKin): string {
+  const gen = k.generation > 0 ? "第 " + k.generation + " 代" : "第 — 代";
+  const ageText = k.embryonic ? "孕育中" : k.alive ? k.age + " 岁" : "享年 " + k.age + " 岁";
+  return gen + " · " + k.realm + " · " + ageText;
+}
+
+function kinStatus(k: MemberKin): "孕育中" | "在世" | "已故" {
+  return k.embryonic ? "孕育中" : k.alive ? "在世" : "已故";
+}
+
+function kinTone(k: MemberKin): "danger" | "jade" | "muted" {
+  return k.embryonic ? "danger" : k.alive ? "jade" : "muted";
 }
 
 /** 确定性种子：由成员/境界/三子项 id/资源等存档要点派生 FNV-1a（照 EventWindow.stableSeed，无墙钟）。 */
@@ -260,14 +347,20 @@ export function MemberDetailView(props: { ctx: RosterWindowCtx }): ReactElement 
   const navIds = memberNavIds(data);
   const navIndex = navIds.indexOf(r1.id);
   const showNav = navIndex >= 0 && navIds.length > 1;
-  const goMember = (delta: -1 | 1): void => {
-    const target = memberNavTarget(navIds, r1.id, delta);
-    if (target === null || target === r1.id) return;
-    setRoleId(target);
+  /** 第 25 批：窗内切到另一位族人（亲属芯片 / 上一位 / 下一位共用，一次点击只播一次音）。 */
+  const jumpTo = (id: number): void => {
+    if (id === r1.id) return;
+    setRoleId(id);
     setOpenKind(0);
     setDanMsg("");
     playSfx("click");
   };
+  const goMember = (delta: -1 | 1): void => {
+    const target = memberNavTarget(navIds, r1.id, delta);
+    if (target === null || target === r1.id) return;
+    jumpTo(target);
+  };
+  const kin = memberKin(data, cfg, r1.id);
 
   const onDrawerPick = (gongId: number): void => {
     const equipped = gongfaIds.includes(gongId);
@@ -408,6 +501,47 @@ export function MemberDetailView(props: { ctx: RosterWindowCtx }): ReactElement 
       <ScrollRegion testId="member-detail-scroll">
         <Section title="基础属性" collapsible defaultOpen>
           <DescList dense items={detailItems} />
+        </Section>
+
+        <Section
+          title="亲属"
+          collapsible
+          defaultOpen
+          summary={"父母 " + kin.parents.length + " · 配偶 " + kin.spouse.length + " · 子女 " + kin.children.length}
+        >
+          <div className="wx-mbr-kin" data-testid="member-kin">
+            {([
+              { key: "parents", label: "父母", list: kin.parents },
+              { key: "spouse", label: "配偶", list: kin.spouse },
+              { key: "children", label: "子女", list: kin.children },
+            ] as const).map(({ key, label, list }) => (
+              <div className="wx-mbr-kin-group" data-testid={"member-kin-" + key} key={key}>
+                <span className="wx-mbr-kin-label">{label}</span>
+                {list.length === 0 ? (
+                  <span className="wx-mbr-kin-none">无记录</span>
+                ) : (
+                  <div className="wx-mbr-kin-list">
+                    {list.map((k) => (
+                      <button
+                        type="button"
+                        key={k.id}
+                        className="wx-mbr-kin-chip"
+                        data-testid={"member-kin-person-" + k.id}
+                        aria-label={k.name + "（" + kinStatus(k) + "），" + kinMeta(k) + "；点开看详情"}
+                        onClick={() => jumpTo(k.id)}
+                      >
+                        <span className="wx-mbr-kin-main">
+                          <span className="wx-mbr-kin-name">{k.name}</span>
+                          <Tag tone={kinTone(k)}>{kinStatus(k)}</Tag>
+                        </span>
+                        <span className="wx-mbr-kin-meta">{kinMeta(k)}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
         </Section>
 
         <Section title="功法与称谓" collapsible defaultOpen={false}>

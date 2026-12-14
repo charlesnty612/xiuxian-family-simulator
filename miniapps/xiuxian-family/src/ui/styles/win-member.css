@@ -257,3 +257,80 @@
 .wx-mbr-filter-field {
   flex: 1 1 200px;
 }
+
+/* ---------- 成员详情：亲属分区（父母 / 配偶 / 子女，芯片可点跳转） ---------- */
+.wx-mbr-kin {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.wx-mbr-kin-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wx-mbr-kin-label {
+  font-size: var(--wx-font-xs);
+  font-weight: 600;
+  color: var(--wx-ink-faint);
+}
+
+.wx-mbr-kin-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.wx-mbr-kin-chip {
+  min-height: var(--wx-touch);
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 6px 12px;
+  border: 1px solid var(--wx-ink-line);
+  border-radius: var(--wx-radius-md);
+  background: var(--wx-paper-light);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.wx-mbr-kin-chip:hover {
+  border-color: var(--wx-gold-soft);
+  background: var(--wx-gold-wash);
+}
+
+.wx-mbr-kin-chip:focus-visible {
+  outline: 2px solid var(--wx-gold);
+  outline-offset: 2px;
+  border-color: var(--wx-gold);
+}
+
+.wx-mbr-kin-main {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  max-width: 100%;
+}
+
+.wx-mbr-kin-name {
+  overflow-wrap: anywhere;
+}
+
+.wx-mbr-kin-meta {
+  font-size: var(--wx-font-xs);
+  color: var(--wx-ink-faint);
+  overflow-wrap: anywhere;
+}
+
+.wx-mbr-kin-none {
+  font-size: var(--wx-font-xs);
+  color: var(--wx-ink-faint);
+}
