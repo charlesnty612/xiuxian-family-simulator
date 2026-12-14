@@ -55,6 +55,7 @@ import {
 } from "../../core/gongfa.js";
 import { gongfaArtOf } from "./GongfaWindow.js";
 import type { RosterWindowCtx } from "./StartWizard.js";
+import type { SaveData } from "../../core/types.js";
 
 function num(v: unknown): number {
   return typeof v === "number" && Number.isFinite(v) ? v : 0;
@@ -102,6 +103,34 @@ const EQUIP_ERR: Record<string, string> = {
   occupied: "该成员已在本功法其它槽位。",
 };
 
+/**
+ * 成员详情的「上一位 / 下一位」浏览顺序（第 20 批，P1-6）：
+ * 在世且非胚胎成员，族长排第一，其余按 id 升序——与改名窗的选人顺序一致，
+ * 避免玩家在详情里翻到已故先祖或未出世的胚胎。
+ */
+export function memberNavIds(data: SaveData): number[] {
+  const list: Array<{ id: number; isJz: boolean }> = [];
+  for (const key of Object.keys(data.roleInfo1.objs)) {
+    const r = data.roleInfo1.objs[key];
+    if (!r) continue;
+    if (num(r.death) > 0) continue;
+    if (num(r.embryonic) >= 1) continue;
+    list.push({ id: num(r.id), isJz: num(data.shijiaInfo.jzId) === num(r.id) });
+  }
+  list.sort((a, b) => (a.isJz === b.isJz ? a.id - b.id : a.isJz ? -1 : 1));
+  return list.map((x) => x.id);
+}
+
+/**
+ * 在当前顺序里取上一位 / 下一位（delta = -1 / +1）；到两端回绕，让玩家能一直点下去。
+ * 当前成员不在顺序里（已故、胚胎或空列表）返回 null——此时详情窗不显示切换条。
+ */
+export function memberNavTarget(ids: readonly number[], currentId: number, delta: -1 | 1): number | null {
+  const i = ids.indexOf(currentId);
+  if (i < 0 || ids.length === 0) return null;
+  return ids[(i + delta + ids.length) % ids.length];
+}
+
 /** 确定性种子：由成员/境界/三子项 id/资源等存档要点派生 FNV-1a（照 EventWindow.stableSeed，无墙钟）。 */
 function stableDanSeed(data: import("../../core/types.js").SaveData, roleId: number, jinjie: number, dan: [number, number, number]): number {
   let h = 2166136261 >>> 0;
@@ -120,7 +149,8 @@ export function MemberDetailView(props: { ctx: RosterWindowCtx }): ReactElement 
   const payload = (ctx.payload ?? {}) as { roleId?: unknown };
   // 功能栏「成员」入口没有 payload：回落到族长（与家谱顶部节点一致），避免玩家看到空窗。
   const anchorId = num(data.shijiaInfo.jzId) || num(data.shijiaInfo.firstId);
-  const roleId = num(payload.roleId) || anchorId;
+  /** 第 20 批：切换当前查看的成员（组件内态，换窗/关窗即回到 payload 指向的成员）。 */
+  const [roleId, setRoleId] = useState<number>(() => num(payload.roleId) || anchorId);
   const r1 = roleId ? getRole1(data, roleId) : undefined;
   const [danMsg, setDanMsg] = useState<string>("");
   // 功法浮层当前打开的功法类型（0 = 关闭，1..5 对应真元/杀伐/气血/炼体/步法）；组件内态，关窗即失。
@@ -226,6 +256,19 @@ export function MemberDetailView(props: { ctx: RosterWindowCtx }): ReactElement 
 
   const onSlotClick = (kind: number): void => { setOpenKind(kind); playSfx("click"); };
 
+  // 第 20 批：上一位 / 下一位（在世成员，族长首位，两端回绕）；当前成员已故 / 胚胎时不显示切换条。
+  const navIds = memberNavIds(data);
+  const navIndex = navIds.indexOf(r1.id);
+  const showNav = navIndex >= 0 && navIds.length > 1;
+  const goMember = (delta: -1 | 1): void => {
+    const target = memberNavTarget(navIds, r1.id, delta);
+    if (target === null || target === r1.id) return;
+    setRoleId(target);
+    setOpenKind(0);
+    setDanMsg("");
+    playSfx("click");
+  };
+
   const onDrawerPick = (gongId: number): void => {
     const equipped = gongfaIds.includes(gongId);
     if (equipped) {
@@ -266,6 +309,31 @@ export function MemberDetailView(props: { ctx: RosterWindowCtx }): ReactElement 
 
   return (
     <section aria-label="成员详情" className="wx-stack wx-mbr-detail" data-testid="member-detail">
+      {showNav ? (
+        <div className="wx-mbr-nav" data-testid="member-nav">
+          <WxButton
+            size="sm"
+            variant="ghost"
+            testId="member-prev"
+            ariaLabel="上一位在世族人"
+            onClick={() => goMember(-1)}
+          >
+            {"‹ 上一位"}
+          </WxButton>
+          <span className="wx-mbr-nav-pos" data-testid="member-nav-pos">
+            {"在世第 " + (navIndex + 1) + " / " + navIds.length + " 位"}
+          </span>
+          <WxButton
+            size="sm"
+            variant="ghost"
+            testId="member-next"
+            ariaLabel="下一位在世族人"
+            onClick={() => goMember(1)}
+          >
+            {"下一位 ›"}
+          </WxButton>
+        </div>
+      ) : null}
       <Card tone="flat" padding="sm" className="wx-mbr-head-card">
         <div className="wx-mbr-head">
           <button

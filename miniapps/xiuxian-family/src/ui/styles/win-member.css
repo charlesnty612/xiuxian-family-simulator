@@ -22,6 +22,20 @@
   font-size: var(--wx-font-md);
 }
 
+/* ---------- 成员详情：上一位 / 下一位切换条（在世成员，族长首位） ---------- */
+.wx-mbr-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wx-space-sm);
+}
+
+.wx-mbr-nav-pos {
+  color: var(--wx-ink-faint);
+  font-size: var(--wx-font-xs);
+  white-space: nowrap;
+}
+
 /* ---------- 成员头部（头像 + 姓名 + 标签） ---------- */
 .wx-mbr-head {
   display: flex;
