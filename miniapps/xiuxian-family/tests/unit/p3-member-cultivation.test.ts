@@ -179,9 +179,9 @@ describe("EventWindow 事件插图（lz_event_rate.img → eventArt）", () => {
     expect(html).toContain('data-testid="event-popup"');
     expect(html).toContain("/assets/art/event/event_512aa.webp");
     expect(html).toContain("wx-bat-event-banner");
-    // 选项仍走 button（WxButton），保留事件选项容器
+    // 选项仍走 button（V2 水墨抉择卡，不再用拉花底图 WxButton），保留事件选项容器
     expect(html).toContain('aria-label="事件选项"');
-    expect(html).toContain('class="wx-btn');
+    expect(html).toContain('class="wx-bat-event-choice');
   });
 
   it("无图事件不留横幅空位", () => {

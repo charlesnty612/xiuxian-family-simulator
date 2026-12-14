@@ -34,6 +34,8 @@ export interface ChoiceMeta {
 
 const RATE_RE = /成功率\s*[：:]?\s*(\d{1,3})\s*%/g;
 const GAIN_RE = /^([^\d+\-−]{1,8})\s*([+\-−]\s*\d+(?:\.\d+)?)$/;
+/** 备注里「只把一笔消耗再写一遍」的句式：需 70560 灵石 / 需 84 仙晶。 */
+const COST_NOTE_RE = /^需\s*([\d,]+)\s*(\S{1,4})$/;
 
 /** 把一段文案按「— / ； / ; / ，」拆成片段。 */
 function segments(text: string): string[] {
@@ -68,18 +70,25 @@ export function parseChoiceMeta(opt: EventOption): ChoiceMeta {
   const { rates, rest } = takeRates(raw);
   const rate = rates.length > 0 ? rates[0] : null;
 
+  const costs: ChoiceCost[] = (opt.cost ?? [])
+    .filter((c) => Number.isFinite(c.amount) && c.amount > 0)
+    .map((c) => ({ type: c.type, amount: c.amount, label: c.label ?? resourceLabel(c.type) }));
+
   const gains: string[] = [];
   const notes: string[] = [];
   for (const seg of segments(rest)) {
     const cleaned = eventTextLabel(seg).trim();
     if (cleaned === "") continue;
-    if (GAIN_RE.test(cleaned)) gains.push(cleaned.replace(/\s+/g, " "));
-    else notes.push(cleaned);
+    if (GAIN_RE.test(cleaned)) {
+      gains.push(cleaned.replace(/\s+/g, " "));
+      continue;
+    }
+    // 消耗签已经把这笔开销画出来了（「7.1万 灵石」），备注里同资源同数额的「需 70560 灵石」不再重复渲染；
+    // 数额不同的备注是另一条条件（如门槛），照常保留。
+    const costNote = cleaned.match(COST_NOTE_RE);
+    if (costNote && costs.some((c) => c.label === costNote[2] && c.amount === Number(costNote[1].replace(/,/g, "")))) continue;
+    notes.push(cleaned);
   }
-
-  const costs: ChoiceCost[] = (opt.cost ?? [])
-    .filter((c) => Number.isFinite(c.amount) && c.amount > 0)
-    .map((c) => ({ type: c.type, amount: c.amount, label: c.label ?? resourceLabel(c.type) }));
 
   const decline = !!(opt.applySpec as { decline?: boolean } | undefined)?.decline;
   const risky = decline || (rate !== null && rate < 70) || costs.length > 0;

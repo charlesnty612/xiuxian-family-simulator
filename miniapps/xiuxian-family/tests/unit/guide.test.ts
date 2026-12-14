@@ -874,6 +874,15 @@ describe("EventWindow 动作锚点归属（SSR）", () => {
   function anchorsIn(html: string): string[] {
     return Array.from(html.matchAll(/data-guide-id="([^"]*)"/g)).map((m) => m[1] as string);
   }
+  /**
+   * 取挂指定锚点的整枚 `<button>…</button>`。
+   * V2 抉择卡内部有印章序号 / 文案 / 箭头 / 语义标签等子节点，不能再按「锚点紧贴文案」断言，
+   * 但「锚点必须落在具体选项按钮上」这条业务口径不变。
+   */
+  function buttonWithAnchor(html: string, anchor: string): string {
+    const m = html.match(new RegExp("<button[^>]*data-guide-id=\"" + anchor + "\"[^>]*>[\\s\\S]*?</button>"));
+    return m ? m[0] : "";
+  }
   function packetOf(type: number, stage: string, options: Array<{ id: string; label: string }>): EventPacket {
     return {
       type,
@@ -892,8 +901,10 @@ describe("EventWindow 动作锚点归属（SSR）", () => {
     const html = renderToStaticMarkup(createElement(EventPopupView, { ctx: ctxOf(createDefaultSave(0), wedding) }));
     const anchors = anchorsIn(html);
     expect(anchors.filter((a) => a === "marriage-hold")).toHaveLength(1);
-    // 锚点紧贴大宴档的按钮文案（同一 <button> 内），不是挂在选项容器 div 上
-    expect(html).toContain('data-guide-id="marriage-hold">大宴宾朋（引导期本次免费，0 仙晶）</button>');
+    // 锚点挂在大宴档那一枚选项按钮上（同一 <button> 内），不是挂在选项容器 div 上
+    const held = buttonWithAnchor(html, "marriage-hold");
+    expect(held).toContain('data-testid="event-option-wed:3"');
+    expect(held).toContain("大宴宾朋（引导期本次免费，0 仙晶）");
     // 关闭锚点 marriage-close 已由外壳关闭钮承载（guide/closeAnchors.ts），正文不再渲染关闭钮。
     expect(html).not.toContain('data-guide-id="marriage-close"');
     // 选项容器不再带锚点
@@ -924,7 +935,9 @@ describe("EventWindow 动作锚点归属（SSR）", () => {
     const html = renderToStaticMarkup(createElement(EventPopupView, { ctx: ctxOf(createDefaultSave(0), meet) }));
     expect(anchorsIn(html).filter((a) => a === "event-marriage-choice")).toHaveLength(1);
     // correct=2 → 圈「含糊应对」这一档，而不是列表第一个
-    expect(html).toContain('data-guide-id="event-marriage-choice">含糊应对</button>');
+    const picked = buttonWithAnchor(html, "event-marriage-choice");
+    expect(picked).toContain('data-testid="event-option-meet:2"');
+    expect(picked).toContain("含糊应对");
     expect(guideOptionAnchorOf(meet, "meet:2")).toBe("event-marriage-choice");
     expect(guideOptionAnchorOf(meet, "meet:1")).toBeUndefined();
   });
@@ -938,7 +951,9 @@ describe("EventWindow 动作锚点归属（SSR）", () => {
     const html = renderToStaticMarkup(createElement(EventPopupView, { ctx: ctxOf(createDefaultSave(0), conceive) }));
     const anchors = anchorsIn(html);
     expect(anchors.filter((a) => a === "linggen-strengthen")).toHaveLength(1);
-    expect(html).toContain('data-guide-id="linggen-strengthen">祈求更好的根基（本次免费，0 神源）</button>');
+    const refresh = buttonWithAnchor(html, "linggen-strengthen");
+    expect(refresh).toContain('data-testid="event-option-child:refresh"');
+    expect(refresh).toContain("祈求更好的根基（本次免费，0 神源）");
     // 关闭锚点 linggen-close 已由外壳关闭钮承载（guide/closeAnchors.ts），正文不再渲染关闭钮。
     expect(html).not.toContain('data-guide-id="linggen-close"');
     expect(guideActionAnchorsOf(conceive)).toEqual(["linggen-strengthen"]);
@@ -1004,8 +1019,8 @@ describe("引导圈选遮挡判定：命中自身/祖先/后代才算可见", ()
 /**
  * 事件选项按钮（长文案溢出按钮底色）的 CSS 不变量
  *
- * 修法落在样式层：.wx-bat-event-option 必须「高度自适应（height:auto + min-height）+ 顶部对齐 +
- * 允许任意断词 + 上下内边距足以让出底图边框带的厚度」，不能出现固定 height。
+ * 修法落在样式层：.wx-bat-event-choice（V2 水墨抉择卡）必须「高度自适应（height:auto + min-height）+
+ * 顶部对齐 + 允许任意断词 + 上下内边距足以让出描边带」，不能出现固定 height。
  * 断言读的是真实 CSS 文本（与 battlePresentation.test.ts 的既有写法同口径）。
  */
 describe("事件选项按钮：长文案换行时高度自适应、不压边框（CSS 不变量）", () => {
@@ -1030,7 +1045,7 @@ describe("事件选项按钮：长文案换行时高度自适应、不压边框�
     return m ? m[1] : "";
   }
 
-  const option = ruleBody(BAT_CSS, ".wx-bat-event-option");
+  const option = ruleBody(BAT_CSS, ".wx-bat-event-choice");
 
   it("规则存在，且没有固定 height（只有 height:auto）", () => {
     expect(option).not.toBe("");
@@ -1053,7 +1068,7 @@ describe("事件选项按钮：长文案换行时高度自适应、不压边框�
     expect(option).not.toMatch(/font-size:\s*/);
   });
 
-  it("上下内边距 ≥12px：底图边框带按高度比例变厚（65px 高约 7.3px），10px 会被吃掉", () => {
+  it("上下内边距 ≥12px：长文案换行后底边不贴描边带", () => {
     const m = option.match(/padding:\s*(\d+)px\s+(\d+)px/);
     expect(m).not.toBeNull();
     expect(Number(m && m[1])).toBeGreaterThanOrEqual(12);
@@ -1066,9 +1081,9 @@ describe("事件选项按钮：长文案换行时高度自适应、不压边框�
       { id: "wed:2", label: "大宴宾朋（引导期本次免费，0 仙晶）：无需花费 — 声势 +30" },
     ]);
     const html = renderToStaticMarkup(createElement(EventPopupView, { ctx: ctxOf(createDefaultSave(0), wedding) }));
-    expect(html).toMatch(/class="wx-btn[^"]*wx-bat-event-option[^"]*"/);
+    expect(html).toMatch(/class="wx-bat-event-choice[^"]*"/);
     // 选项按钮不写内联 height（高度由 CSS 的 auto + min-height 决定）
-    const optionTag = html.match(/<button[^>]*wx-bat-event-option[^>]*>/);
+    const optionTag = html.match(/<button[^>]*wx-bat-event-choice[^>]*>/);
     expect(optionTag).not.toBeNull();
     expect(String(optionTag && optionTag[0])).not.toMatch(/style="[^"]*height/);
   });
