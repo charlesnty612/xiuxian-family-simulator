@@ -12,7 +12,7 @@ import { countModalWindows, pushWindow, removeWindow } from "../../src/ui/shell/
 import type { OpenRow } from "../../src/ui/shell/tableFallback.js";
 import { defaultGameConfig as defaultGameConfigForShell } from "../../src/core/configRuntime.js";
 import type { WindowContext, WindowDescriptor } from "../../src/ui/shell/types.js";
-import { FeatureBar } from "../../src/ui/shell/FeatureBar.js";
+import { FeatureBar, groupForAnchor, resolveFeatureEntries } from "../../src/ui/shell/FeatureBar.js";
 import { FamilyMap, baseScaleFromSfbl, clampSfbl } from "../../src/ui/shell/FamilyMap.js";
 import { ResourceBar, TOP_ACTIONS } from "../../src/ui/shell/ResourceBar.js";
 import { TimeControls } from "../../src/ui/shell/TimeControls.js";
@@ -457,6 +457,61 @@ describe("shell components render in Node (smoke)", () => {
     expect(html).not.toContain("时间加速");
     expect(html).toContain("feature-x.settings");
     expect(html).toContain("feature-group-系统");
+  });
+
+  it("collects entries into their own group panel instead of a global locked drawer", () => {
+    const cfg = makeConfig(OPEN_ROWS);
+    const descriptors: WindowDescriptor[] = [
+      { id: "x.open", title: "功法", render: () => createElement("div"), entry: { group: "修炼", label: "功法", order: 1 } },
+      { id: "x.locked", title: "地脉", render: () => createElement("div"), entry: { group: "修炼", label: "地脉", order: 2, openId: 100004 } },
+      { id: "x.settings", title: "设置", render: () => createElement("div"), entry: { group: "系统", label: "设置", order: 1 } },
+    ];
+    const html = renderToString(
+      createElement(FeatureBar, { descriptors, totalMonths: 15, config: cfg, onOpen: () => undefined, onLocked: () => undefined }),
+    );
+    // 主栏只剩组按钮；未解锁入口不再被抽到全局抽屉
+    expect(html).toContain('data-testid="feature-group-btn-修炼"');
+    expect(html).toContain('data-testid="feature-group-btn-系统"');
+    expect(html).not.toContain("feature-locked");
+    expect(html).toContain('data-testid="feature-group-count-修炼"');
+
+    const panelOf = (group: string): string => {
+      const start = html.indexOf('data-testid="feature-group-panel-' + group + '"');
+      expect(start).toBeGreaterThan(-1);
+      const next = html.indexOf('data-testid="feature-group-panel-', start + 1);
+      return html.slice(start, next === -1 ? undefined : next);
+    };
+
+    // 折叠是默认态：面板留在 DOM 里但收起，展开靠组按钮
+    expect(panelOf("修炼")).toContain('data-open="false"');
+    expect(html).toContain('aria-expanded="false"');
+
+    // 未解锁的地脉留在「修炼」组内，带锁与剩余月数；不跑到别的组
+    const cultivate = panelOf("修炼");
+    expect(cultivate).toContain("feature-x.open");
+    expect(cultivate).toContain("feature-x.locked");
+    expect(cultivate).toContain("还需 75 月开启");
+    expect(cultivate).not.toContain("feature-x.settings");
+
+    const system = panelOf("系统");
+    expect(system).toContain("feature-x.settings");
+    expect(system).not.toContain("feature-x.locked");
+  });
+
+  it("opens the group that holds the guide anchor so the opening guide can ring its target", () => {
+    const cfg = makeConfig(OPEN_ROWS);
+    const descriptors: WindowDescriptor[] = [
+      { id: "cultivation.gongfa", title: "功法", render: () => createElement("div"), entry: { group: "修炼", label: "功法", order: 1 } },
+      { id: "baowu.baowu", title: "宝物", render: () => createElement("div"), entry: { group: "装备", label: "宝物", order: 1 } },
+    ];
+    const props = { descriptors, totalMonths: 0, config: cfg, onOpen: () => undefined, onLocked: () => undefined };
+    const entries = resolveFeatureEntries(props);
+    // 开局引导第 2 步圈的是 feature-gongfa（功法入口），命中即要把「修炼」组展开
+    expect(groupForAnchor(entries, "feature-gongfa")).toBe("修炼");
+    expect(groupForAnchor(entries, "feature-baowu")).toBe("装备");
+    // 锚点为空或不属于任何入口（例如窗内按钮）时不动任何组
+    expect(groupForAnchor(entries, null)).toBe(null);
+    expect(groupForAnchor(entries, "gongfa-member-select")).toBe(null);
   });
 
   it("renders the family map with member names and the resource bar with formatted values", () => {

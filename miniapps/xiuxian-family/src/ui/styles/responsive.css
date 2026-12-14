@@ -9,7 +9,7 @@
  */
 
 /*
- * 平板与窄屏（≤1024）：功能栏改成「主区单行横滚 + 右侧未解锁开关 + 抽屉另起一行」。
+ * 平板与窄屏（≤1024）：功能栏改成「分组按钮单行横滚 + 组面板浮在上方」。
  * 主区 inline 的 flexWrap:"wrap" 在 768 会把分组折成多行，根容器 overflow:hidden，
  * 末组整行被裁。改成单行后高度固定，所有入口都能通过横向滚动到达。
  * nav 自身要允许纵向溢出（inline 写死 overflowY:hidden 会裁掉抽屉），故用 !important。
@@ -20,7 +20,11 @@
     flex-wrap: wrap !important;
     overflow: visible !important;
     gap: 8px;
-    padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px));
+    /*
+     * padding 要 !important：组件里 inline 的 "8px 60px" 是给桌面角花留位的，
+     * 窄屏还留 60px 会把横滚区压掉 120px，6 个组按钮一屏放不下、末组被切在视口外。
+     */
+    padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px)) !important;
     scroll-snap-type: none;
   }
 
@@ -40,19 +44,16 @@
     display: none;
   }
 
-  .wx-shell-feature-locked {
-    flex: 0 0 auto;
-    margin-left: 0;
-  }
-
   /*
-   * 未解锁抽屉：窄屏/平板浮在底栏上方（桌面同口径），左右贴齐底条内边距，限高内滚。
-   * 留在文档流里会把底栏撑成三行（主区一行 + 开关一行 + 抽屉一行），家谱区直接少一半。
+   * 分组面板：窄屏/平板浮在底栏上方（桌面同口径），左右贴齐视口只留 8px，限高内滚。
+   * 留在文档流里会把底栏撑成三行（组按钮一行 + 面板一行），家谱区直接少一半。
    */
-  .wx-shell-feature-tray {
-    right: 0;
-    left: 0;
+  .wx-shell-feature-panel {
+    right: 8px;
+    left: 8px;
     width: auto;
+    transform: none;
+    max-height: 38vh;
   }
 }
 
@@ -151,11 +152,29 @@
    */
   .wx-shell-feature-bar {
     gap: 6px;
-    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)) !important;
   }
 
   .wx-shell-feature-main {
-    gap: 8px;
+    gap: 4px;
+  }
+
+  /*
+   * 组按钮收紧到 480 竖屏一屏放得下 6 组：实测单枚 71px（2 字 26 + 计数 14 + gap 4 + padding 16 + 边框 + 字距），
+   * 6×71 + 5×4 = 446 ≤ 480-16=464，留 18px 余量。360 极窄屏仍靠横滚，不是这里要解决的。
+   */
+  .wx-shell-feature-group-btn {
+    min-width: 48px;
+    padding: 4px 8px;
+    gap: 4px;
+    font-size: 13px;
+    /* 字距归零：0.08em 在 2 字标签上会多出约 2px/枚，6 枚就是 12px，480 一屏的余量会被吃光 */
+    letter-spacing: 0;
+  }
+
+  .wx-shell-feature-group-count {
+    padding: 0 4px;
+    font-size: 10px;
   }
 
   .wx-shell-feature-btn {
@@ -163,6 +182,13 @@
     min-width: 52px;
     font-size: 12px;
     padding: 4px 8px;
+  }
+
+  .wx-shell-feature-group-btn {
+    min-height: 44px;
+    min-width: 52px;
+    padding: 4px 10px;
+    font-size: 13px;
   }
 
   /* 家谱区至少保留可触控高度 */

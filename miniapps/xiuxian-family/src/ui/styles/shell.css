@@ -101,7 +101,7 @@
 .wx-shell-top-btn:focus-visible,
 .wx-shell-btn:focus-visible,
 .wx-shell-feature-btn:focus-visible,
-.wx-shell-feature-toggle:focus-visible,
+.wx-shell-feature-group-btn:focus-visible,
 .wx-shell-map-node:focus-visible,
 .wx-shell-map-toolbar button:focus-visible {
   outline: 2px solid var(--wx-gold);
@@ -350,19 +350,55 @@
 }
 
 .wx-shell-feature-group {
+  display: flex;
+  flex: 0 0 auto;
   scroll-snap-align: start;
 }
 
-/* 分组标题：小号金字 + 深色描影，底条是深绿底图，不能用纸面墨色 */
-.wx-shell-feature-group-label {
-  align-self: flex-start;
-  padding: 0 2px;
-  color: var(--wx-gold-soft);
-  font-size: var(--wx-font-xs);
+/*
+ * 分组按钮：底栏现在只放组名（修炼/经营/对外/装备/成员/系统），点开才露出该组入口。
+ * 外观沿用入口按钮的金边纸面，选中（展开中）用暖金底 + 金色描边区分。
+ */
+.wx-shell-feature-group-btn {
+  gap: 6px;
+  min-width: 56px;
+  min-height: 46px;
+  padding: 5px 12px;
+  font-size: 14px;
   font-weight: 700;
-  letter-spacing: 0.12em;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
-  white-space: nowrap;
+  letter-spacing: 0.08em;
+  border: 1px solid var(--wx-line-strong);
+  border-radius: var(--wx-radius-md);
+  background: linear-gradient(180deg, var(--wx-surface) 0%, var(--wx-paper-light) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 2px 4px rgba(36, 33, 28, 0.1);
+  color: var(--wx-ink);
+  transition: background-color var(--wx-dur-fast) var(--wx-ease), border-color var(--wx-dur-fast) var(--wx-ease),
+    transform var(--wx-dur-fast) var(--wx-ease);
+}
+
+.wx-shell-feature-group-btn:hover {
+  border-color: var(--wx-gold);
+  background: var(--wx-gold-wash);
+}
+
+.wx-shell-feature-group-btn:active {
+  transform: translateY(1px);
+}
+
+.wx-shell-feature-group-btn[data-open="true"] {
+  border-color: var(--wx-gold);
+  background: linear-gradient(180deg, var(--wx-gold-wash) 0%, var(--wx-surface) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 0 0 2px color-mix(in srgb, var(--wx-gold) 45%, transparent);
+}
+
+.wx-shell-feature-group-count {
+  background: rgba(233, 226, 207, 0.9);
+  color: var(--wx-ink-faint);
+}
+
+.wx-shell-feature-group-btn[data-open="true"] .wx-shell-feature-group-count {
+  background: color-mix(in srgb, var(--wx-gold) 28%, transparent);
+  color: var(--wx-ink);
 }
 
 .wx-shell-feature-btn {
@@ -416,41 +452,23 @@
   filter: grayscale(1);
 }
 
-/* 未解锁抽屉：默认收起（仍留在 DOM 里，引导与测试口径不变），点「未解锁 N」展开 */
-.wx-shell-feature-locked {
-  display: flex;
-  flex-direction: column;
-  gap: var(--wx-space-sm);
-  align-items: flex-start;
-  margin-left: auto;
-}
-
-.wx-shell-feature-toggle {
-  border: 1px dashed var(--wx-line-strong);
-  border-radius: var(--wx-radius-pill);
-  background-color: rgba(251, 246, 234, 0.92);
-  color: var(--wx-ink-soft);
-  font-size: var(--wx-font-xs);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  transition: border-color var(--wx-dur-fast) var(--wx-ease), background-color var(--wx-dur-fast) var(--wx-ease);
-}
-
-.wx-shell-feature-toggle:hover {
-  border-color: var(--wx-gold);
-  background-color: var(--wx-surface);
-}
-
-.wx-shell-feature-tray {
+/*
+ * 分组面板：浮在底栏上方、水平居中，默认收起（仍留在 DOM 里，引导与测试口径不变）。
+ * 展开后按 flex-wrap 排该组全部入口，未解锁的照样出现（虚线灰显 + 还需 N 月开启）。
+ * 面板是 feature-main 的兄弟节点：main 在窄屏是 overflow-x:auto 的横滚容器，挂进去会被横向裁掉。
+ */
+.wx-shell-feature-panel {
   position: absolute;
-  right: 60px;
+  left: 50%;
   bottom: calc(100% + 8px);
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
   gap: var(--wx-space-sm);
-  width: min(560px, calc(100% - 120px));
+  width: min(560px, calc(100% - 24px));
   max-height: 42vh;
   overflow-y: auto;
+  transform: translateX(-50%);
   padding: var(--wx-space-sm);
   border: 1px solid var(--wx-line-strong);
   border-radius: var(--wx-radius-md);
@@ -458,7 +476,7 @@
   box-shadow: var(--wx-shadow);
 }
 
-.wx-shell-feature-tray[data-open="false"] {
+.wx-shell-feature-panel[data-open="false"] {
   display: none;
 }
 

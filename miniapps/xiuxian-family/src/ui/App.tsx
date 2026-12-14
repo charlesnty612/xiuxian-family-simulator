@@ -396,6 +396,10 @@ export default function App() {
     );
   }
 
+  // 引导当前步指向的功能栏入口（如开局第 2 步的 feature-gongfa）：交给 FeatureBar 自动展开所在组，
+  // 否则面板收起时引导圈不到目标、玩家也点不到。
+  const guideFocusAnchor = currentGuide(session.data, guideContext)?.target ?? null;
+
   const togglePause = (): void => {
     const s = sessionRef.current;
     if (!s) return;
@@ -449,6 +453,7 @@ export default function App() {
         descriptors={ALL_WINDOWS}
         totalMonths={monthsNow}
         config={session.config}
+        focusAnchor={guideFocusAnchor}
         onOpen={(id) => {
           openWindow(id);
         }}
