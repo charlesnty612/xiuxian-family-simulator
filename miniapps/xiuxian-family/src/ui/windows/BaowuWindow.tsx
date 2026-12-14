@@ -357,7 +357,7 @@ export function BaowuWindowView(props: { ctx: BaowuWindowCtx; deps: { config: Ga
                     >
                       {replaceMode ? "替换装备" : alreadyOn ? "已装备" : "装备给" + activeName}
                     </WxButton>
-                    <WxButton variant="danger" size="sm" onClick={() => { void doSell(item.baoId, 1); }} disabled={item.num <= 0} disabledReason={item.num <= 0 ? "库存已空" : undefined}>
+                    <WxButton variant="ghost" size="sm" onClick={() => { void doSell(item.baoId, 1); }} disabled={item.num <= 0} disabledReason={item.num <= 0 ? "库存已空" : undefined}>
                       出售 1 件
                     </WxButton>
                     <WxButton variant="danger" size="sm" onClick={() => { void doSell(item.baoId, item.num); }} disabled={item.num <= 0} disabledReason={item.num <= 0 ? "库存已空" : undefined}>

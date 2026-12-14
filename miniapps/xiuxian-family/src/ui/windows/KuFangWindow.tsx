@@ -69,7 +69,7 @@ export function KuFangWindowView(props: { ctx: EconomyWindowCtx; deps: { config:
       <span className="wx-eco-row-sub">{r.sell ? "出售 " + resourceName(r.sell[0]) + "×" + r.sell[1] + "/件" : "不可售"}</span>
       <span className="wx-eco-row-actions">
         <WxButton
-          variant="danger"
+          variant="secondary"
           size="sm"
           disabled={!r.sell}
           disabledReason={!r.sell ? "该道具不可出售（没有出售价）" : undefined}
