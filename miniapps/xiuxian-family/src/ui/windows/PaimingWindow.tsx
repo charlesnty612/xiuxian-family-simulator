@@ -197,6 +197,13 @@ const TAB_EMPTY: Record<PaimingTabKey, string> = {
   stamp: "本族暂无人觉醒印记（印记为 0 的成员不上榜）。",
 };
 
+/** 榜单默认只展示前 N 名（Rank 长列表折叠，展开可看全部）；纯函数便于单测。 */
+export const PAIMING_TOP_N = 10;
+
+export function rankVisibleRows<T>(rows: readonly T[], showAll: boolean, limit: number = PAIMING_TOP_N): T[] {
+  return showAll ? [...rows] : rows.slice(0, Math.max(0, limit));
+}
+
 /** 当前榜不提供词条说明时的顶部提示（原文只有天资/灵根/印记三榜带说明窗；不再逐行重复禁用原因）。 */
 export const PAIMING_INFO_HINT = "当前榜没有词条说明；切到天资 / 灵根 / 印记榜，可点行尾「说明」查看。";
 
@@ -234,15 +241,19 @@ export function PaimingWindowView({ ctx, deps }: { ctx: PaimingCtx; deps: Paimin
   const initial = paimingInitialState(ctx.payload);
   const [tab, setTab] = useState<PaimingTabKey>(initial.tab);
   const [info, setInfo] = useState<PaimingInfo | null>(initial.info);
+  /** 长榜默认只显示前 10 名，可展开全部（换榜时重置）。 */
+  const [showAll, setShowAll] = useState(false);
   const ranks = rankMembers(data, deps);
   const summary = rankSummary(data, deps);
   const rows = ranks[tab];
+  const shown = rankVisibleRows(rows, showAll);
   const infoText = info ? paimingInfoText(data, deps, info) : null;
 
   const pickTab = (next: PaimingTabKey): void => {
     playSfx("click");
     setTab(next);
     setInfo(null); // 换榜收起说明窗（原作文本节点随 tab 重建）
+    setShowAll(false); // 换榜重置回前 10 名
   };
 
   const openInfo = (row: PaimingRankRow): void => {
@@ -286,8 +297,9 @@ export function PaimingWindowView({ ctx, deps }: { ctx: PaimingCtx; deps: Paimin
           <EmptyState text={TAB_EMPTY[tab]} />
         </div>
       ) : (
+        <>
         <ScrollRegion className="wx-bat-stack-sm" testId="paiming-scroll">
-          {rows.map((row: PaimingRankRow) => (
+          {shown.map((row: PaimingRankRow) => (
             <ListItem
               key={row.id}
               testId="paiming-row"
@@ -316,6 +328,23 @@ export function PaimingWindowView({ ctx, deps }: { ctx: PaimingCtx; deps: Paimin
             />
           ))}
         </ScrollRegion>
+        {rows.length > PAIMING_TOP_N ? (
+          <div className="wx-bat-actions">
+            <WxButton
+              variant="ghost"
+              testId="paiming-show-toggle"
+              onClick={() => {
+                playSfx("click");
+                setShowAll((v) => !v);
+              }}
+            >
+              {showAll
+                ? "收起，只看前 " + PAIMING_TOP_N + " 名"
+                : "展开全部 " + rows.length + " 人（当前显示前 " + PAIMING_TOP_N + " 名）"}
+            </WxButton>
+          </div>
+        ) : null}
+        </>
       )}
 
       {infoText ? (

@@ -16,6 +16,7 @@ import { GongfaWindow } from "../../src/ui/windows/GongfaWindow.js";
 import { LilianWindowView } from "../../src/ui/windows/LilianWindow.js";
 import { LiandanWindow } from "../../src/ui/windows/LiandanWindow.js";
 import { ZhifuWindow } from "../../src/ui/windows/ZhifuWindow.js";
+import { PAIMING_TOP_N, PaimingWindowView, rankVisibleRows } from "../../src/ui/windows/PaimingWindow.js";
 import { RenameWindowView, filterRenameCandidates } from "../../src/ui/windows/RenameWindow.js";
 import type { SaveData } from "../../src/core/types.js";
 import { addMember, newSave } from "./fixture-helpers.js";
@@ -161,5 +162,28 @@ describe("炼丹/制符窗：入门与晋升区默认折叠", () => {
     expect((html.match(/aria-expanded="false"/g) ?? []).length).toBeGreaterThanOrEqual(2);
     expect(html).toContain("暂无可入符道之人");
     expect(html).toContain("暂无满足境界条件的符师可晋升");
+  });
+});
+
+describe("排名窗：长榜默认前 10 名可展开", () => {
+  it("rankVisibleRows 默认截前 10，展开返回全部，短榜原样", () => {
+    const list = Array.from({ length: 39 }, (_, i) => i + 1);
+    expect(PAIMING_TOP_N).toBe(10);
+    expect(rankVisibleRows(list, false)).toEqual(list.slice(0, 10));
+    expect(rankVisibleRows(list, true)).toEqual(list);
+    expect(rankVisibleRows(list.slice(0, 5), false)).toEqual(list.slice(0, 5));
+  });
+  it("12 人档只渲染前 10 行并出展开按钮；≤10 人不出按钮", () => {
+    const data = newSave();
+    for (let i = 0; i < 12; i++) addMember(data, { xing: "排", ming: "名" + i, sex: 1, age: 20 + i, jinjie: 1 + i, tianz: 80 } as never);
+    const html = renderToStaticMarkup(createElement(PaimingWindowView, { ctx: fakeCtx(data) as never, deps: deps as never }));
+    expect((html.match(/data-testid="paiming-open-member"/g) ?? []).length).toBe(10);
+    expect(html).toContain('data-testid="paiming-show-toggle"');
+    expect(html).toContain("展开全部 12 人（当前显示前 10 名）");
+    const small = newSave();
+    for (let i = 0; i < 3; i++) addMember(small, { xing: "小", ming: "榜" + i, sex: 1, age: 20, jinjie: 1 + i, tianz: 80 } as never);
+    const html2 = renderToStaticMarkup(createElement(PaimingWindowView, { ctx: fakeCtx(small) as never, deps: deps as never }));
+    expect(html2).not.toContain('data-testid="paiming-show-toggle"');
+    expect((html2.match(/data-testid="paiming-open-member"/g) ?? []).length).toBe(3);
   });
 });
