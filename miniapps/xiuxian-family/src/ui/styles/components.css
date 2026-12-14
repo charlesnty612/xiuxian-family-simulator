@@ -495,7 +495,7 @@
 .wx-tag-gold {
   border-color: var(--wx-gold-soft);
   background: var(--wx-gold-wash);
-  color: var(--wx-gold);
+  color: var(--wx-gold-ink);
 }
 
 .wx-tag-jade,
@@ -573,7 +573,7 @@
 }
 
 .wx-badge-gold {
-  background-color: var(--wx-gold);
+  background-color: var(--wx-gold-ink);
   color: var(--wx-surface);
 }
 
@@ -867,7 +867,7 @@
 }
 
 .wx-desc-gold .wx-desc-value {
-  color: var(--wx-gold);
+  color: var(--wx-gold-ink);
 }
 
 /* ================================================================== */
@@ -935,7 +935,7 @@
 }
 
 .wx-stat-gold .wx-stat-value {
-  color: var(--wx-gold);
+  color: var(--wx-gold-ink);
 }
 
 .wx-stat-muted .wx-stat-value {

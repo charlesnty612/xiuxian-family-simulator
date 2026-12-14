@@ -34,7 +34,7 @@
 .wx-win-help-btn[aria-expanded="true"] {
   border-color: var(--wx-gold);
   background-color: var(--wx-gold-wash);
-  color: var(--wx-gold);
+  color: var(--wx-gold-ink);
 }
 
 .wx-win-help-btn:focus-visible {

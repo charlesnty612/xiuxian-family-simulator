@@ -696,7 +696,7 @@
 }
 
 .wx-shell-domain-slot-active .wx-shell-domain-icon {
-  color: var(--wx-gold);
+  color: var(--wx-gold-ink);
 }
 
 .wx-shell-domain-slot-locked {
@@ -813,7 +813,7 @@
 }
 
 .wx-shell-goal-chip-kicker {
-  color: var(--wx-gold, var(--wx-ink));
+  color: var(--wx-gold-ink);
   font-family: var(--wx-font-serif);
   font-size: 13px;
   letter-spacing: 0.04em;
@@ -878,7 +878,7 @@
 }
 
 .wx-shell-family-chip-kicker {
-  color: var(--wx-gold, var(--wx-ink));
+  color: var(--wx-gold-ink);
   font-family: var(--wx-font-serif);
   font-size: 13px;
   letter-spacing: 0.04em;

@@ -296,7 +296,7 @@
 
 .wx-qiandao-week .wx-qiandao-day-claimable .wx-qiandao-day-mark,
 .wx-qiandao-week .wx-qiandao-day-double .wx-qiandao-day-mark {
-  color: var(--wx-gold);
+  color: var(--wx-gold-ink);
 }
 
 .wx-qiandao-week .wx-qiandao-day-done {

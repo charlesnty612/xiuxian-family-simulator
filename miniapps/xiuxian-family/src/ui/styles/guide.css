@@ -92,7 +92,7 @@
   font-family: var(--wx-font-sans);
   font-size: var(--wx-font-2xs);
   line-height: var(--wx-line-height-tight);
-  color: var(--wx-gold);
+  color: var(--wx-gold-ink);
 }
 
 /* 步骤点阵：已完成淡金、当前朱砂金并放大、未到淡墨线。 */

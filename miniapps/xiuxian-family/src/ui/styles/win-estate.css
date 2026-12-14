@@ -46,7 +46,7 @@
 /* 星标族人：金边星标跟随标题。 */
 .wx-est-star {
   flex: 0 0 auto;
-  color: var(--wx-gold);
+  color: var(--wx-gold-ink);
 }
 
 /* 岗上「派人 / 换人」触发钮：限宽不越出卡片内容区。 */

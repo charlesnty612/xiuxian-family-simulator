@@ -89,7 +89,7 @@
 
 .wx-battle-btn-skip {
   border-color: var(--wx-gold);
-  color: var(--wx-gold);
+  color: var(--wx-gold-ink);
 }
 
 /* 双阵：我方在左、敌方在右，中间「战」字分割 */

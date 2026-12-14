@@ -14,6 +14,8 @@ import { describe, expect, it } from "vitest";
 const TOKENS_CSS = fileURLToPath(new URL("../../src/ui/styles/tokens.css", import.meta.url));
 const COMPONENTS_CSS = fileURLToPath(new URL("../../src/ui/styles/components.css", import.meta.url));
 const MIN_RATIO = 4.5;
+const WASH_ALPHA_GOLD = 0.18;
+const WASH_ALPHA_WARN = 0.16;
 
 type Rgb = readonly [red: number, green: number, blue: number];
 
@@ -62,14 +64,54 @@ function contrast(foregroundHex: string, backgroundHex: string): number {
 
 const round2 = (value: number): number => Math.round(value * 100) / 100;
 
-/** 取 components.css 中某个顶层规则块的声明内容（从首个 `{` 到首个 `}`）。 */
+/**
+ * 取 CSS 中某个规则块的声明内容：先剔除块注释，再按整行定位选择器
+ * （单行 `选择器 {`、多行选择器行 `选择器,` 或单行规则 `选择器 { … }`，也兼容行尾带前缀的选择器），
+ * 截到首个整行为 `}` 的行。
+ */
 function ruleBody(css: string, selector: string): string {
-  const selectorAt = css.indexOf(`${selector} {`);
-  if (selectorAt < 0) throw new Error(`components.css 缺少规则 ${selector} {`);
-  const openAt = css.indexOf("{", selectorAt);
-  const closeAt = css.indexOf("}", openAt + 1);
-  if (openAt < 0 || closeAt < 0) throw new Error(`components.css 规则 ${selector} 未闭合`);
-  return css.slice(openAt + 1, closeAt);
+  const lines = css.replace(/\/\*[\s\S]*?\*\//g, "").split(/\r?\n/);
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index];
+    const trimmed = line.trim();
+    const withoutComma = trimmed.replace(/,$/, "");
+    const braceAt = line.indexOf(" {");
+    const beforeBrace = braceAt >= 0 ? line.slice(0, braceAt).trim().replace(/,$/, "") : null;
+    const isSelectorLine = withoutComma === selector || withoutComma.endsWith(` ${selector}`);
+    const isInlineRule =
+      beforeBrace === selector || (beforeBrace !== null && beforeBrace.endsWith(` ${selector}`));
+    if (!isSelectorLine && !isInlineRule) continue;
+    const openAt = braceAt >= 0 ? braceAt + 1 : -1;
+    if (openAt >= 0) {
+      const afterOpen = line.slice(openAt + 1);
+      const closeAt = afterOpen.indexOf("}");
+      if (closeAt >= 0) return afterOpen.slice(0, closeAt);
+      const body: string[] = [afterOpen];
+      for (let cursor = index + 1; cursor < lines.length; cursor += 1) {
+        if (lines[cursor].trim() === "}") return body.join("\n");
+        body.push(lines[cursor]);
+      }
+      throw new Error(`规则 ${selector} 未闭合`);
+    }
+    const body: string[] = [];
+    let opened = false;
+    for (let cursor = index + 1; cursor < lines.length; cursor += 1) {
+      const current = lines[cursor];
+      if (!opened) {
+        const at = current.indexOf("{");
+        if (at < 0) continue;
+        opened = true;
+        const afterOpen = current.slice(at + 1);
+        if (afterOpen.trim() === "}") return afterOpen;
+        body.push(afterOpen);
+        continue;
+      }
+      if (current.trim() === "}") return body.join("\n");
+      body.push(current);
+    }
+    throw new Error(`规则 ${selector} 未闭合`);
+  }
+  throw new Error(`缺少规则选择器 ${selector}`);
 }
 
 /** 同时断言两位小数与实际浮点，避免 4.495–4.499 被取整掩盖。 */
@@ -78,6 +120,60 @@ function expectPairAtLeastAA(foreground: string, background: string): void {
   const label = `${foreground} on ${background}`;
   expect(round2(actual), `${label}（取整 2 位）`).toBeGreaterThanOrEqual(MIN_RATIO);
   expect(actual, `${label}（实际浮点）`).toBeGreaterThanOrEqual(MIN_RATIO);
+}
+
+/** 把 RGB 前景按 alpha 叠到不透明 hex 底色上（每通道四舍五入），返回 6 位 hex。 */
+function blendRgbOver(foreground: Rgb, backgroundHex: string, alpha: number): string {
+  const [br, bg, bb] = toRgb(backgroundHex);
+  const mix = (channel: number, base: number): number => Math.round(channel * alpha + base * (1 - alpha));
+  const hex = (channel: number): string => channel.toString(16).padStart(2, "0");
+  return `#${hex(mix(foreground[0], br))}${hex(mix(foreground[1], bg))}${hex(mix(foreground[2], bb))}`;
+}
+
+/** 断言前景色对 wash（wash RGB + alpha 叠在给定底色上）达 AA。 */
+function expectWashPairAtLeastAA(
+  foreground: string,
+  washRgb: Rgb,
+  washBackground: string,
+  alpha: number,
+): void {
+  const wash = blendRgbOver(washRgb, token(washBackground), alpha);
+  const actual = contrast(token(foreground), wash);
+  const label = `${foreground} on wash(${alpha}) over ${washBackground}`;
+  expect(round2(actual), `${label}（取整 2 位）`).toBeGreaterThanOrEqual(MIN_RATIO);
+  expect(actual, `${label}（实际浮点）`).toBeGreaterThanOrEqual(MIN_RATIO);
+}
+
+type RgbaToken = { readonly rgb: Rgb; readonly alpha: number };
+
+/** 从 tokens.css 解析 rgba(r, g, b, a) 形式的 wash 令牌（去掉注释后按声明行匹配）。 */
+function rgbaToken(name: string): RgbaToken {
+  const fullName = name.startsWith("--wx-") ? name : `--wx-${name}`;
+  const stripped = readFileSync(TOKENS_CSS, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  for (const line of stripped.split(/\r?\n/)) {
+    const match =
+      /^\s*(--wx-[a-z0-9-]+)\s*:\s*rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*([0-9.]+)\s*\)\s*;\s*$/.exec(line);
+    if (match && match[1] === fullName) {
+      return {
+        rgb: [Number(match[2]), Number(match[3]), Number(match[4])],
+        alpha: Number(match[5]),
+      };
+    }
+  }
+  throw new Error(`tokens.css 缺少 rgba 令牌 ${fullName}`);
+}
+
+/** 读指定样式文件并去掉块注释。 */
+function readStyle(fileName: string): string {
+  return readFileSync(fileURLToPath(new URL(`../../src/ui/styles/${fileName}`, import.meta.url)), "utf8").replace(
+    /\/\*[\s\S]*?\*\//g,
+    "",
+  );
+}
+
+/** 抽指定样式文件中某个选择器的规则块声明内容，统一委托给 ruleBody。 */
+function guardRuleBody(fileName: string, selector: string): string {
+  return ruleBody(readStyle(fileName), selector);
 }
 
 describe("tokens.css 颜色令牌解析", () => {
@@ -105,7 +201,7 @@ describe("tokens.css 颜色令牌解析", () => {
     for (const [name, hex] of tokens) {
       expect(hex, name).toMatch(/^#[0-9a-f]{6}$/);
     }
-    // 这两条放在普通用例里：若被移除，下面 it.fails 块会按预期失败而吞掉缺失，必须在此显式转红
+    // 下方 warn 正式断言会经 token() 取这两枚令牌，若缺失即转红；此处显式断言作前置锁定
     expect(tokens.has("--wx-warn")).toBe(true);
     expect(tokens.has("--wx-warn-ink")).toBe(true);
     expect(() => token("does-not-exist")).toThrow(/缺少令牌/);
@@ -142,12 +238,10 @@ describe("弱提示与禁用态文字对比度（WCAG AA，MIN_RATIO = 4.5）", 
   });
 
   /*
-   * 已知缺口：warn / warn-ink 实测 3.98:1（#a8701a / #fff8ea），低于 MIN_RATIO。
-   * 本批冻结语义色（不改 --wx-warn / --wx-warn-ink），也不放宽 AA 阈值；
-   * 用 it.fails 如实标记：当前该断言按预期失败，若日后修正令牌使该对达标，
-   * 此用例会转红，提示移除 fails 标记并恢复正式 AA 断言。
+   * 第 33 批已把 --wx-warn 加深至 #82520e（旧值 #a8701a 时 warn / warn-ink 仅 3.98:1）；
+   * 下方改为正式 AA 断言，回归旧值必红。
    */
-  it.fails("③ warn 对 warn-ink 应达 AA（当前 3.98:1，已知缺口待后续批次处理）", () => {
+  it("③ warn 对 warn-ink 达标（第 33 批已加深 warn 令牌）", () => {
     expect(tokens.has("--wx-warn")).toBe(true);
     expect(tokens.has("--wx-warn-ink")).toBe(true);
     expectPairAtLeastAA("warn", "warn-ink");
@@ -182,5 +276,89 @@ describe("弱提示与禁用态文字对比度（WCAG AA，MIN_RATIO = 4.5）", 
     expect(locked).toBeGreaterThanOrEqual(MIN_RATIO);
     expect(round2(locked)).toBeGreaterThanOrEqual(MIN_RATIO);
     expect(round2(normal)).toBeGreaterThanOrEqual(MIN_RATIO);
+  });
+});
+
+describe("金色文字专用令牌与 warn 加深（第 33 批：文字 AA 收口）", () => {
+  it("① gold-ink 对 surface / paper-light / paper / surface-sunken 与两档金 wash 底均达标", () => {
+    for (const background of ["surface", "paper-light", "paper", "surface-sunken"]) {
+      expectPairAtLeastAA("gold-ink", background);
+    }
+    for (const background of ["surface", "paper-light"]) {
+      expectWashPairAtLeastAA("gold-ink", toRgb(token("gold")), background, WASH_ALPHA_GOLD);
+    }
+  });
+
+  it("② warn 对 warn-ink / surface / paper-light / paper 与真实 warn-wash 淡底均达标", () => {
+    expectPairAtLeastAA("warn", "warn-ink");
+    for (const background of ["surface", "paper-light", "paper"]) {
+      expectPairAtLeastAA("warn", background);
+    }
+    const warnWash = rgbaToken("--wx-warn-wash");
+    expect(warnWash.alpha).toBe(WASH_ALPHA_WARN);
+    for (const background of ["surface", "paper-light"]) {
+      expectWashPairAtLeastAA("warn", warnWash.rgb, background, warnWash.alpha);
+    }
+  });
+
+  it("③ --wx-gold 描边金保持 #b8892f，不被文字收口误改", () => {
+    expect(token("gold")).toBe("#b8892f");
+  });
+
+  it("④ CSS 规则守卫：components.css 金色文字换 gold-ink，金底徽章改用 gold-ink 底色", () => {
+    const tagRule = guardRuleBody("components.css", ".wx-tag-gold");
+    expect(tagRule).toContain("color: var(--wx-gold-ink)");
+    expect(tagRule).toContain("background: var(--wx-gold-wash)");
+    expect(guardRuleBody("components.css", ".wx-badge-gold")).toContain("background-color: var(--wx-gold-ink)");
+    expect(guardRuleBody("components.css", ".wx-desc-gold .wx-desc-value")).toContain("color: var(--wx-gold-ink)");
+    expect(guardRuleBody("components.css", ".wx-stat-gold .wx-stat-value")).toContain("color: var(--wx-gold-ink)");
+  });
+
+  it("⑤ CSS 规则守卫：win-battle.css 事件印与 battle.css 跳过钮保留金边、文字用 gold-ink", () => {
+    const sealRule = guardRuleBody("win-battle.css", '.wx-bat-event-seal[data-tone="gold"]');
+    expect(sealRule).toContain("border-color: var(--wx-gold)");
+    expect(sealRule).toContain("color: var(--wx-gold-ink)");
+    const skipRule = guardRuleBody("battle.css", ".wx-battle-btn-skip");
+    expect(skipRule).toContain("border-color: var(--wx-gold)");
+    expect(skipRule).toContain("color: var(--wx-gold-ink)");
+  });
+
+  it("⑥ CSS 规则守卫：win-system.css 签日记号与 win-help.css 帮助钮用 gold-ink 并保留金色描边/淡底", () => {
+    const claimableRule = guardRuleBody("win-system.css", ".wx-qiandao-day-claimable .wx-qiandao-day-mark");
+    expect(claimableRule).toContain("color: var(--wx-gold-ink)");
+    const doubleRule = guardRuleBody("win-system.css", ".wx-qiandao-day-double .wx-qiandao-day-mark");
+    expect(doubleRule).toContain("color: var(--wx-gold-ink)");
+    const helpRule = guardRuleBody("win-help.css", ".wx-win-help-btn:hover");
+    expect(helpRule).toContain("color: var(--wx-gold-ink)");
+    expect(helpRule).toContain("border-color: var(--wx-gold)");
+    expect(helpRule).toContain("background-color: var(--wx-gold-wash)");
+  });
+
+  it("⑦ CSS 规则守卫：guide.css 分组签与 shell.css 当前域图标、两枚 kicker 均用 gold-ink", () => {
+    const guideRule = guardRuleBody("guide.css", ".wx-guide__group");
+    expect(guideRule).toContain("color: var(--wx-gold-ink)");
+    expect(guideRule).toContain("background: var(--wx-gold-wash)");
+    expect(guideRule).toContain("border: 1px solid var(--wx-gold-soft)");
+    expect(guardRuleBody("shell.css", ".wx-shell-domain-slot-active .wx-shell-domain-icon")).toContain(
+      "color: var(--wx-gold-ink)",
+    );
+    for (const selector of [".wx-shell-goal-chip-kicker", ".wx-shell-family-chip-kicker"]) {
+      const kickerRule = guardRuleBody("shell.css", selector);
+      expect(kickerRule, selector).toContain("color: var(--wx-gold-ink)");
+      expect(kickerRule, selector).not.toContain("--wx-gold,");
+    }
+  });
+
+  it("⑧ CSS 规则守卫：win-baowu.css / win-estate.css / win-lilian.css / feedback.css 金色文字全部换 gold-ink", () => {
+    expect(guardRuleBody("win-baowu.css", ".wx-bao-star")).toContain("color: var(--wx-gold-ink)");
+    expect(guardRuleBody("win-baowu.css", ".wx-bao-member-power")).toContain("color: var(--wx-gold-ink)");
+    expect(guardRuleBody("win-baowu.css", ".wx-bao-grade-5 .wx-bao-name")).toContain("color: var(--wx-gold-ink)");
+    const pinRule = guardRuleBody("win-baowu.css", ".wx-bao-grade-5 .wx-bao-pin");
+    expect(pinRule).toContain("color: var(--wx-gold-ink)");
+    expect(pinRule).toContain("border-color: var(--wx-grade-5)");
+    expect(pinRule).toContain("background: var(--wx-grade-5-wash)");
+    expect(guardRuleBody("win-estate.css", ".wx-est-star")).toContain("color: var(--wx-gold-ink)");
+    expect(guardRuleBody("win-lilian.css", ".wx-lil-power")).toContain("color: var(--wx-gold-ink)");
+    expect(guardRuleBody("feedback.css", ".wx-celebrate-title")).toContain("color: var(--wx-gold-ink)");
   });
 });

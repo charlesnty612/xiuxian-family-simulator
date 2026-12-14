@@ -46,6 +46,11 @@
   --wx-gold: #b8892f;
   --wx-gold-soft: #dcc07d;
   --wx-gold-wash: rgba(184, 137, 47, 0.18);
+  /* 金色作文字/图标用的深金（第 33 批）：对 --wx-surface 6.25 / --wx-paper-light 5.90 /
+   * --wx-paper 5.45 / --wx-surface-sunken 5.25；0.18 金 wash 压 surface 5.22 / 压 paper-light 4.96，
+   * 均 ≥ 4.5（AA）。--wx-gold（#b8892f）与 --wx-gold-soft / --wx-gold-wash 原样保留，
+   * 继续用于描边/填充/渐变/进度条。 */
+  --wx-gold-ink: #7a5a16;
   --wx-jade: #4c7561;
   --wx-jade-wash: rgba(76, 117, 97, 0.16);
   --wx-cinnabar: #9a3a2c;
@@ -62,7 +67,11 @@
   --wx-success: #4c7561;
   --wx-success-ink: #f3f8f4;
   --wx-success-wash: rgba(76, 117, 97, 0.14);
-  --wx-warn: #a8701a;
+  /* 第 33 批加深 warn（#a8701a → #82520e）：作文字 warn on surface 6.52 / paper-light 6.16 /
+   * paper 5.69；warn-wash 淡底 rgba(168,112,26,0.16) 压 surface 5.38 / 压 paper-light 5.14
+   * （按新 warn RGB 保守估算亦 ≥4.90）；--wx-warn-ink 压 warn 6.28（AA）。
+   * --wx-warn-ink / --wx-warn-wash 取值不动。 */
+  --wx-warn: #82520e;
   --wx-warn-ink: #fff8ea;
   --wx-warn-wash: rgba(168, 112, 26, 0.16);
   --wx-danger: #8c2f22;

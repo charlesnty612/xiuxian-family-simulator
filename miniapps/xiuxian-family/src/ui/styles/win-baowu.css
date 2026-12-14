@@ -72,7 +72,7 @@
 
 .wx-bao-star {
   flex: none;
-  color: var(--wx-gold);
+  color: var(--wx-gold-ink);
 }
 
 .wx-bao-member-realm {
@@ -85,7 +85,7 @@
 }
 
 .wx-bao-member-power {
-  color: var(--wx-gold);
+  color: var(--wx-gold-ink);
   font-size: var(--wx-font-2xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -107,7 +107,7 @@
 .wx-bao-grade-2 .wx-bao-name { color: var(--wx-grade-2); }
 .wx-bao-grade-3 .wx-bao-name { color: var(--wx-grade-3); }
 .wx-bao-grade-4 .wx-bao-name { color: var(--wx-grade-4); }
-.wx-bao-grade-5 .wx-bao-name { color: var(--wx-grade-5); }
+.wx-bao-grade-5 .wx-bao-name { color: var(--wx-gold-ink); }
 .wx-bao-grade-6 .wx-bao-name { color: var(--wx-grade-6); }
 
 .wx-bao-desc {
@@ -126,7 +126,7 @@
 .wx-bao-grade-2 .wx-bao-pin { border-color: var(--wx-grade-2); background: var(--wx-grade-2-wash); color: var(--wx-grade-2); }
 .wx-bao-grade-3 .wx-bao-pin { border-color: var(--wx-grade-3); background: var(--wx-grade-3-wash); color: var(--wx-grade-3); }
 .wx-bao-grade-4 .wx-bao-pin { border-color: var(--wx-grade-4); background: var(--wx-grade-4-wash); color: var(--wx-grade-4); }
-.wx-bao-grade-5 .wx-bao-pin { border-color: var(--wx-grade-5); background: var(--wx-grade-5-wash); color: var(--wx-grade-5); }
+.wx-bao-grade-5 .wx-bao-pin { border-color: var(--wx-grade-5); background: var(--wx-grade-5-wash); color: var(--wx-gold-ink); }
 .wx-bao-grade-6 .wx-bao-pin { border-color: var(--wx-grade-6); background: var(--wx-grade-6-wash); color: var(--wx-grade-6); }
 
 /* ---------- 四维加成 / 换装差值：每项一枚语义小签，不再用「—」硬拼 ---------- */
