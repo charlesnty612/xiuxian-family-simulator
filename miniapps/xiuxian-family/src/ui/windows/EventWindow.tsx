@@ -3,7 +3,7 @@ import type { ReactElement } from "react";
 import { eventArt, iconForResource } from "../assets/index.js";
 import { ArtImg, Avatar, CostLabel, EmptyState, Glyph, Tag } from "../components/index.js";
 import { playSfx } from "../audio/index.js";
-import { toast } from "../feedback/index.js";
+import { toast, celebrate } from "../feedback/index.js";
 import { defaultGameConfig } from "../../core/configRuntime.js";
 import { createSeededRandom } from "../../core/random.js";
 import { getRole1 } from "../../core/settlement.js";
@@ -12,6 +12,7 @@ import type { ApplyEventResult, EventPacket, EventPayload } from "../../core/eve
 import { eventDetailLines, eventImgOf, eventKindTag } from "./events/detail.js";
 import { eventTextLabel } from "./events/labels.js";
 import { eventRoleIdsOf, eventSealOf, parseChoiceMeta } from "./events/choiceMeta.js";
+import { baowuStockOf, diffBaowuGains, highGradeGains } from "./events/baowuGain.js";
 
 /**
  * 结算包装（P2 接口与边界 §6.1）：结算器可以抛错（领域线表外行、脏存档等），
@@ -297,6 +298,8 @@ export function EventPopupView({ ctx }: { ctx: WindowContext }): ReactElement {
       ? { year: ctx.data.base.year, month: ctx.data.base.month, day: ctx.data.base.day }
       : { year: 1, month: 1, day: 1 };
     const injected = payload.onApply;
+    // V2 §3.4：结算前先记一份宝物库存，结算后差分出「获得 4 品以上宝物」的高光。
+    const stockBefore = baowuStockOf(ctx.data);
     // P2-A 集成（P2 接口与边界 §6.1）：结算器抛错不得把窗口卡死。此前异常会中断本函数，
     // applied 保持 false、选项仍可点、玩家反复触发同一次崩溃，时间也因弹窗一直在而停住。
     // 现在把异常收成一条「结算失败」结果句并置为已结算态（选项收起），关闭按钮照常可用，
@@ -315,6 +318,13 @@ export function EventPopupView({ ctx }: { ctx: WindowContext }): ReactElement {
     if (settled.error !== undefined) console.error("[events.popup] settlement threw", settled.error);
     const r: ApplyEventResult = settled.result;
     ctx.mutate(() => { /* 结算已直写 data 行 */ });
+    // V2 §3.4：只有真的多出 4 品及以上的宝物才播金光（低品宝物不打扰）。
+    // 放在多步事件的中间步之前：宝物一旦入库就该立刻播，不等最后一屏。
+    const gains = highGradeGains(diffBaowuGains(stockBefore, ctx.data));
+    if (gains.length > 0) {
+      const top = gains[0];
+      celebrate("获得 " + top.name, top.pin + " 品重宝入库" + (gains.length > 1 ? "（另 " + (gains.length - 1) + " 件）" : ""));
+    }
     const view = eventStepView(packet, r);
     // 婉拒档：所有婉拒选项都带 applySpec.decline（内置 9 类与四条领域线一致），
     // 从包本身就能判定，不依赖结算器改变 ok 语义。

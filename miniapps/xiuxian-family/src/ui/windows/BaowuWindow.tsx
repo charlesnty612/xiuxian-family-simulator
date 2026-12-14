@@ -226,8 +226,6 @@ export function BaowuWindowView(props: { ctx: BaowuWindowCtx; deps: { config: Ga
         ]}
       />
 
-      <Notice tone="info">神兵与宝甲按成员炼器系数放大四维，灵兽与神火直接加。</Notice>
-
       {hint.text ? <Notice tone={hint.error ? "error" : "success"}>{hint.text}</Notice> : null}
 
       <div className="wx-eco-toolbar">

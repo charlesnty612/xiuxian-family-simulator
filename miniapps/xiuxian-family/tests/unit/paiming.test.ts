@@ -22,6 +22,7 @@ import {
 } from "../../src/core/paiming.js";
 import { openMemberDetail, PAIMING_NOTE_TEXT, PaimingWindowView } from "../../src/ui/windows/PaimingWindow.js";
 import { windows } from "../../src/ui/windows/paiming.registry.js";
+import { windowHelpFor } from "../../src/ui/shell/windowHelp.js";
 import { addMember, depsWith, newSave } from "./fixture-helpers.js";
 
 const deps = depsWith(20261213);
@@ -245,12 +246,13 @@ describe("paiming: 窗口", () => {
     expect(open?.name).toBe("排名");
   });
 
-  it("空档渲染：单机说明、五个 tab、空态文案都在，且不抛错", () => {
+  it("空档渲染：五个 tab、空态文案都在，且不抛错（排名口径说明收进 `?` 帮助气泡）", () => {
     const data = newSave();
     const html = renderToString(createElement(PaimingWindowView, { ctx: ctxOf(data), deps }));
 
-    expect(html).toContain(PAIMING_NOTE_TEXT);
-    expect(html).toContain("不是全服排名");
+    // V2 阶段三：口径文案仍在，只是不再平铺在正文——统一收进标题条 `?` 帮助气泡。
+    expect(windowHelpFor(PAIMING_WINDOW_ID)).toContain(PAIMING_NOTE_TEXT);
+    expect(html).not.toContain(PAIMING_NOTE_TEXT);
     expect(PAIMING_NOTE_TEXT).toContain("只统计本族在世成员");
     expect(PAIMING_NOTE_TEXT).toContain("不是全服排名");
     for (const tab of PAIMING_TABS) expect(html).toContain(tab.label);

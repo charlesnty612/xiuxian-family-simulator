@@ -17,6 +17,7 @@ import { ResourceWindowView, resourceAmounts } from "../../src/ui/windows/Resour
 import { PrestigeWindowView, prestigePromoteReason } from "../../src/ui/windows/PrestigeWindow.js";
 import { baowuArtOf, baowuImgOf } from "../../src/ui/windows/BaowuWindow.js";
 import { lianqiIconKey } from "../../src/ui/windows/LianqiWindow.js";
+import { windowHelpFor } from "../../src/ui/shell/windowHelp.js";
 import { ensureEstateRow } from "../../src/core/estate.js";
 import { addProp } from "../../src/core/propStore.js";
 import { RESOURCE_LABELS } from "../../src/core/resourceLabels.js";
@@ -293,8 +294,11 @@ describe("P3-D ResourceWindow / PrestigeWindow 渲染", () => {
     data.shijiaInfo.impetus = 0;
     const html = render(createElement(PrestigeWindowView, { ctx: fakeCtx(data), deps }));
     expect(html).toContain('data-guide-id="prestige-promote"');
-    expect(html).toContain("无需观看广告");
-    expect(html).toContain("三倍等价发放");
+    // V2 阶段三：升阶规则说明收进标题条 `?` 帮助气泡，正文不再平铺常驻规则说明（口径不变，只换位置）。
+    const help = windowHelpFor("economy.prestige").join("");
+    expect(help).toContain("无需观看广告");
+    expect(help).toContain("三倍等价发放");
+    expect(html).not.toContain("无需观看广告");
     expect(html).toContain("还差");
     expect(html).toContain("prestige-window");
   });

@@ -56,6 +56,14 @@
   margin-top: var(--wx-space-2xs);
 }
 
+/* 战前阵位下拉：原生 select 默认只有 19px 高，触控目标不足 44px */
+.wx-bat-row-head select {
+  min-height: var(--wx-touch);
+  min-width: var(--wx-touch);
+  padding: 0 var(--wx-space-xs);
+  font: inherit;
+}
+
 .wx-bat-actions {
   display: flex;
   flex-wrap: wrap;

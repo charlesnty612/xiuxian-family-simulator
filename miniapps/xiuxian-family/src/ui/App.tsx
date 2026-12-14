@@ -32,12 +32,13 @@ import {
   type DomainKey,
 } from "./shell/domains.js";
 import { badgeForDomain, badgeForWindow, computeBadges, type BadgeCounts } from "./shell/badges.js";
-import { deriveFeedItems, snapshotOf, type FeedSnapshot } from "./shell/feedDerive.js";
+import { deriveFeedItems, deriveMajorBreakthroughs, snapshotOf, type FeedSnapshot } from "./shell/feedDerive.js";
 import { clearFeed, pushFeedAll } from "./shell/feedStore.js";
 import { estimateMonthlyNetGold } from "./shell/income.js";
-import { activateTriggeredGuides, advanceCurrentGuide, advanceGuideOnAction, advanceGuideOnWindowClose, currentGuide, skipGuideGroup, type GuideWindowContext } from "./guide/index.js";
+import { activateTriggeredGuides, advanceCurrentGuide, advanceGuideOnAction, advanceGuideOnWindowClose, currentGuide, skipAllGuides, skipGuideGroup, type GuideWindowContext } from "./guide/index.js";
 import { GuideLayer } from "./guide/GuideLayer.js";
-import { FeedbackHost, toast } from "./feedback/index.js";
+import { FeedbackHost, celebrate, toast } from "./feedback/index.js";
+import { WindowHelpButton } from "./shell/WindowHelpButton.js";
 import { noteAudioVisibility, syncAudioSettings, unlockAudio } from "./audio/index.js";
 
 /**
@@ -369,6 +370,13 @@ export default function App() {
     if (!prev) return;
     const items = deriveFeedItems(prev, next, s.data, s.config, { netGold: netGoldRef.current });
     if (items.length > 0) pushFeedAll(items);
+    // V2 §3.4 高光播报：只有跨大境界（lz_realm.grade 变档）才播，小境界不打扰。
+    // celebrate 同一时刻只保留最新一条，同时突破多人时不会叠出多层金光。
+    const majors = deriveMajorBreakthroughs(prev, next, s.config);
+    if (majors.length > 0) {
+      const last = majors[majors.length - 1];
+      celebrate(last.name + " 突破至 " + last.realm, majors.length > 1 ? "同刻 " + majors.length + " 人突破大境界" : "大境界提升");
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, tick]);
 
@@ -457,6 +465,14 @@ export default function App() {
       const group = currentGuide(data, guideContextRef.current)?.group ?? 1;
       skipGuideGroup(data, group);
     });
+  }, [mutateData]);
+
+  /** V2 §3.3：一次跳完六组（各组写入幂等，已完成的组不受影响）。 */
+  const handleGuideSkipAll = useCallback((): void => {
+    mutateData((data) => {
+      skipAllGuides(data);
+    });
+    toast("已跳过全部引导。", "info");
   }, [mutateData]);
 
   // ---------- V2：导航归一（5 域 + 消息/福利页签） ----------
@@ -642,6 +658,7 @@ export default function App() {
         ctxFor={ctxFor}
         domainTabsFor={domainTabsFor}
         onSelectDomainTab={handleDomainTab}
+        titleExtra={(descriptor) => <WindowHelpButton windowId={descriptor.id} />}
       />
       <GuideLayer
         data={session.data}
@@ -649,6 +666,7 @@ export default function App() {
         onPauseChange={handleGuidePauseChange}
         onAdvance={handleGuideAdvance}
         onSkip={handleGuideSkip}
+        onSkipAll={handleGuideSkipAll}
       />
       <FeedbackHost />
     </div>

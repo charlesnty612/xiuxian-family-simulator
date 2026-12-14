@@ -26,8 +26,17 @@ export interface ConfirmOptions {
   cancelLabel?: string;
 }
 
+/** 高光播报（V2 §3.4）：居中金光印章浮层，1.2 秒自动消失，不阻塞点击。 */
+export interface CelebrateItem {
+  id: number;
+  title: string;
+  detail: string;
+}
+
 /** toast 自动消失时长（契约 §5.4：3000ms）。 */
 export const TOAST_DURATION_MS = 3000;
+/** 高光播报浮层停留时长（V2 §3.4：1.2 秒）。 */
+export const CELEBRATE_DURATION_MS = 1200;
 
 type Listener = () => void;
 
@@ -45,6 +54,10 @@ interface PendingConfirm {
 }
 
 let pending: PendingConfirm | null = null;
+
+let nextCelebrateId = 1;
+let celebrateList: CelebrateItem[] = [];
+const celebrateTimers = new Map<number, ReturnType<typeof globalThis.setTimeout>>();
 
 function notify(): void {
   version += 1;
@@ -134,13 +147,62 @@ export function answerConfirm(value: boolean): void {
   notify();
 }
 
-/** 测试与重置流程用：丢掉全部 toast 与待确认（不发通知以外的副作用）。 */
+/** 测试与重置流程用：丢掉全部 toast、待确认与高光播报（不发通知以外的副作用）。 */
 export function resetFeedback(): void {
   for (const timer of toastTimers.values()) globalThis.clearTimeout(timer);
   toastTimers.clear();
   toastList = [];
+  for (const timer of celebrateTimers.values()) globalThis.clearTimeout(timer);
+  celebrateTimers.clear();
+  celebrateList = [];
   const current = pending;
   pending = null;
   if (current) current.resolve(false);
   notify();
+}
+
+/** 当前高光播报列表（浅拷贝）。 */
+export function getCelebrates(): CelebrateItem[] {
+  return celebrateList.slice();
+}
+
+function removeCelebrate(id: number): boolean {
+  const next = celebrateList.filter((c) => c.id !== id);
+  if (next.length === celebrateList.length) return false;
+  celebrateList = next;
+  const timer = celebrateTimers.get(id);
+  if (timer !== undefined) {
+    globalThis.clearTimeout(timer);
+    celebrateTimers.delete(id);
+  }
+  return true;
+}
+
+/**
+ * 播报一个高光时刻（大境界突破、4 品以上宝物、家族升阶、剿灭对手家族等）。
+ * 同一时刻只保留最新一条：旧的立即清掉，新的一条重新起算 1.2 秒，避免多层金光叠在一起。
+ * 标题为空直接忽略；不阻塞点击（样式层 pointer-events: none）。
+ */
+export function celebrate(title: string, detail = ""): void {
+  const text = typeof title === "string" ? title.trim() : "";
+  if (text === "") return;
+  for (const timer of celebrateTimers.values()) globalThis.clearTimeout(timer);
+  celebrateTimers.clear();
+  const id = nextCelebrateId;
+  nextCelebrateId += 1;
+  celebrateList = [{ id, title: text, detail: typeof detail === "string" ? detail : String(detail) }];
+  const timer = globalThis.setTimeout(() => {
+    celebrateTimers.delete(id);
+    if (removeCelebrate(id)) notify();
+  }, CELEBRATE_DURATION_MS);
+  if (typeof (timer as { unref?: () => void }).unref === "function") {
+    (timer as { unref: () => void }).unref();
+  }
+  celebrateTimers.set(id, timer);
+  notify();
+}
+
+/** 手动收起高光播报（点一下即收）。 */
+export function dismissCelebrate(id: number): void {
+  if (removeCelebrate(id)) notify();
 }

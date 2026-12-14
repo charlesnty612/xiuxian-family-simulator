@@ -18,6 +18,7 @@ import { DazhenWindow } from "../../src/ui/windows/DazhenWindow.js";
 import { DimaiWindow } from "../../src/ui/windows/DimaiWindow.js";
 import { LingwenWindow } from "../../src/ui/windows/LingwenWindow.js";
 import { windows } from "../../src/ui/windows/facility.registry.js";
+import { windowHelpFor } from "../../src/ui/shell/windowHelp.js";
 import type { SaveData } from "../../src/core/types.js";
 
 const cfg = defaultGameConfig;
@@ -351,6 +352,8 @@ describe("窗口冒烟与注册表", () => {
     expect(buttons).toBe(4);
     expect(html).toContain("disabled");
     expect(html).toContain("黑曜宝玉不足");
-    expect(html).toContain("由「对外 · 祖地」每日探索产出");
+    // V2 阶段三：宝玉来源说明收进标题条 `?` 帮助气泡，正文不再平铺常驻规则说明（口径不变，只换位置）。
+    expect(windowHelpFor("facility.dazhen").join("")).toContain("由「对外 · 祖地」每日探索产出");
+    expect(html).not.toContain("由「对外 · 祖地」每日探索产出");
   });
 });

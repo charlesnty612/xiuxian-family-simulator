@@ -176,6 +176,32 @@
   outline-offset: 2px;
 }
 
+/* 「跳过全部引导」（V2 §3.3）：整行虚线描边，层级低于两个主按钮但足够醒目。 */
+.wx-guide__skipall {
+  display: block;
+  width: 100%;
+  min-height: var(--wx-touch);
+  margin-top: var(--wx-space-sm);
+  padding: var(--wx-space-xs) var(--wx-space-sm);
+  font-family: inherit;
+  font-size: var(--wx-font-sm);
+  line-height: var(--wx-line-height-tight);
+  color: var(--wx-ink-soft);
+  background: var(--wx-gold-wash);
+  border: 1px dashed var(--wx-gold);
+  border-radius: var(--wx-radius-md);
+  cursor: pointer;
+}
+
+.wx-guide__skipall:hover {
+  background: var(--wx-paper-deep);
+}
+
+.wx-guide__skipall:focus-visible {
+  outline: 2px solid var(--wx-gold);
+  outline-offset: 2px;
+}
+
 /* 窄屏（≤400px）：按钮等分宽度，气泡收进安全边距内。 */
 @media (max-width: 400px) {
   .wx-guide__bubble {

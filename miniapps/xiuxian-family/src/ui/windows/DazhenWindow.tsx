@@ -31,8 +31,6 @@ export function DazhenWindow({ ctx, deps }: { ctx: FacilityCtx; deps: FacilityDe
         ]}
       />
 
-      <Notice tone="info">黑曜宝玉由「对外 · 祖地」每日探索产出。</Notice>
-
       <div className="wx-cul-facility-list">
         {v.types.map((t) => (
           <Card

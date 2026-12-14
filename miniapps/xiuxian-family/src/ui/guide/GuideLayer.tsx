@@ -26,6 +26,8 @@ export interface GuideLayerProps {
   onAdvance: () => void;
   /** 「跳过本组」：宿主负责 skipGuideGroup + 落盘。 */
   onSkip: () => void;
+  /** 「跳过全部引导」（V2 §3.3）：宿主负责 skipAllGuides + 落盘；不传则不渲染该入口。 */
+  onSkipAll?: () => void;
 }
 
 interface TargetRect {
@@ -129,7 +131,7 @@ const layerStyle: CSSProperties = {
   pointerEvents: "none",
 };
 
-export function GuideLayer({ data, guideContext, onPauseChange, onAdvance, onSkip }: GuideLayerProps) {
+export function GuideLayer({ data, guideContext, onPauseChange, onAdvance, onSkip, onSkipAll }: GuideLayerProps) {
   const state = currentGuide(data, guideContext);
   const active = state !== null;
   const target = state ? state.target : null;
@@ -274,6 +276,17 @@ export function GuideLayer({ data, guideContext, onPauseChange, onAdvance, onSki
             下一步
           </button>
         </div>
+        {/* V2 §3.3：醒目的「跳过全部引导」，与「跳过本组」分层——老玩家可以一次清空六组。 */}
+        {onSkipAll ? (
+          <button
+            type="button"
+            className="wx-guide__skipall"
+            data-testid="guide-skip-all"
+            onClick={() => onSkipAll()}
+          >
+            跳过全部引导
+          </button>
+        ) : null}
       </div>
     </div>
   );

@@ -136,9 +136,7 @@ export function WubiWindowView(props: { ctx: WubiWindowCtx; deps: SettlementDeps
         族人两两相较，胜者更快累积武比积分并换来称号（称号按积分段给四维百分比与修为加成）。
         每次配对固定「守擂者」与「出战者」两人，一对一；双方同食丹药，不吃符箓。
       </p>
-      {unlocked ? (
-        <Notice tone="info">已解锁：每年 6 月 1 日、12 月 1 日补充配对，最多同时存在 {WUBI_MAX_PAIRS} 组。</Notice>
-      ) : (
+      {unlocked ? null : (
         <Notice tone="warn">
           武比尚未解锁：{unlockHint}。配对与族榜可以先看，解锁后才能发起对战。
         </Notice>

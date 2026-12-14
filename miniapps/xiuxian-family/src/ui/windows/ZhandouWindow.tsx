@@ -29,6 +29,7 @@ import {
 } from "../../core/battleFlow.js";
 import { asZhandouPayload, type ZhandouFinish, type ZhandouPayload } from "./battleContract.js";
 import { BattleScene } from "../battle/BattleScene.js";
+import type { AvatarRoleInput } from "../assets/index.js";
 import { ListItem, Notice, Section, Tag, WxButton } from "../components/index.js";
 
 // 窗口上下文：契约 §3 形状照抄（各线不从 shell 导入类型）。
@@ -58,6 +59,25 @@ export interface ZhandouRow {
   def: number;
   speed: number;
   dead: boolean;
+  /** V2 §3.4：成员行回填的真实头像入参（我方才有；敌方只有数值没有成员行，留空走骨骼）。 */
+  avatarRole?: AvatarRoleInput;
+  /** 品阶 1..6（lz_realm.grade），决定立绘卡光环配色。 */
+  grade?: number;
+}
+
+function numOf(v: unknown): number {
+  return typeof v === "number" && Number.isFinite(v) ? v : 0;
+}
+
+/** 境界品阶（lz_realm.grade，1–6；取不到按 0，由立绘卡退化为阵营色）。 */
+function realmGradeOf(config: SettlementDeps["config"], jinjie: number): number {
+  try {
+    const row = config.row("lz_realm", jinjie) as Record<string, unknown> | undefined;
+    const v = Math.floor(Number(row?.grade));
+    return Number.isFinite(v) && v >= 1 && v <= 6 ? v : 0;
+  } catch {
+    return 0;
+  }
 }
 
 export interface ZhandouModel {
@@ -124,12 +144,27 @@ export function zhandouModel(
     const name = u.side === "role"
       ? battleRoleName(data, u.id)
       : payload.enemies[u.id - 1000]?.name ?? "敌方" + (u.id - 999);
+    // V2 §3.4：我方单位回填真实成员行（头像 + 品阶），敌方没有成员行只有数值，留空走骨骼表现。
+    const member = u.side === "role" ? data.roleInfo1?.objs?.[String(u.id)] : undefined;
+    const avatarRole: AvatarRoleInput | undefined = member
+      ? {
+          id: numOf(member.id) || u.id,
+          sex: numOf(member.sex) || 1,
+          age: numOf(member.age),
+          zhuyan: numOf(member.zhuyan),
+          embryonic: numOf(member.embryonic),
+          ...(member.buwei && typeof member.buwei === "object" ? { buwei: member.buwei as Record<string, number> } : {}),
+        }
+      : undefined;
+    const grade = member ? realmGradeOf(deps.config, numOf(member.jinjie)) : 0;
     return {
       id: u.id, side: u.side, name,
       pos: pos ?? 0,
       hp: u.stats.hp, hpMax: u.stats.hpMax ?? u.stats.hp,
       att: u.stats.att, def: u.stats.def, speed: u.stats.speed,
       dead: false,
+      avatarRole,
+      grade: grade > 0 ? grade : undefined,
     };
   });
   const posLabel: Record<number, number> = {};
@@ -357,7 +392,6 @@ export function ZhandouWindow({ ctx, deps }: { ctx: ZhandouCtx; deps?: Settlemen
               <RosterRow key={"enemy-" + r.id} row={r} withPosPicker={false} phase={phase} onPickPos={pickPos} />
             ))}
           </Section>
-          <Notice tone="info">阵位可先调整：阵位 1..6 对应站位 4/5/6/1/2/3。</Notice>
         </>
       ) : null}
 

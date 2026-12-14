@@ -874,6 +874,8 @@ export interface NoticeProps {
   icon?: GlyphName;
   className?: string;
   testId?: string;
+  /** 兼容写法：与 WxButton 一致，`data-testid` 与 `testId` 任写一个都落到 DOM。 */
+  "data-testid"?: string;
   children?: ReactNode;
 }
 
@@ -885,10 +887,10 @@ const NOTICE_GLYPH: Record<NonNullable<NoticeProps["tone"]>, GlyphName> = {
 };
 
 /** 内联提示：info / success / warn / error。禁用原因、规则说明、结算结果都用它。 */
-export function Notice({ tone = "info", title, action, icon, className, testId, children }: NoticeProps) {
+export function Notice({ tone = "info", title, action, icon, className, testId, "data-testid": dataTestId, children }: NoticeProps) {
   const urgent = tone === "warn" || tone === "error";
   return (
-    <div className={mergeClass("wx-notice", "wx-notice-" + tone, className)} role={urgent ? "alert" : "status"} data-testid={testId}>
+    <div className={mergeClass("wx-notice", "wx-notice-" + tone, className)} role={urgent ? "alert" : "status"} data-testid={testId ?? dataTestId}>
       <span className="wx-notice-icon" aria-hidden="true">
         <Glyph name={icon ?? NOTICE_GLYPH[tone]} size={18} />
       </span>

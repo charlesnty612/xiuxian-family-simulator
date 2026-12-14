@@ -485,7 +485,8 @@
   align-items: center;
   gap: var(--wx-space-xs);
   width: 100%;
-  min-height: 30px;
+  /* 触控目标 ≥44px：动态行是可点按钮（点开对应子系统），不能只有 30px 高 */
+  min-height: var(--wx-touch);
   padding: 3px 8px;
   border: 0;
   border-left: 3px solid var(--wx-ink-line);

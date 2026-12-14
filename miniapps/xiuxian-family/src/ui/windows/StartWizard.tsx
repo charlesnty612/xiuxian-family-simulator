@@ -94,6 +94,11 @@ export function previewAvatarRole(
 
 const STEP_LABELS: Record<number, string> = { 1: "老祖", 2: "字辈", 3: "图腾" };
 
+/** 默认字辈表的固定种子（页二初始值与「沿用默认并继续」共用，保证两处口径一致）。 */
+const DEFAULT_GEN_SEED = 777;
+/** 「一键随机字辈」每次点按的种子步长（与「换一页字辈」的 seed+31 错开，保证真的换新表）。 */
+const RANDOM_GEN_STEP = 7919;
+
 export function StartWizardView(props: { ctx: RosterWindowCtx }): ReactElement {
   const { ctx } = props;
   const data = ctx.data;
@@ -107,7 +112,8 @@ export function StartWizardView(props: { ctx: RosterWindowCtx }): ReactElement {
   const preview = useMemo<AncestorPreview>(() => rollAncestor(cfg, createSeededRandom(seed)), [cfg, seed]);
   const [xing, setXing] = useState<string>("");
   const [ming, setMing] = useState<string>("");
-  const [gen, setGen] = useState<string[]>(() => rollGeneration(cfg, createSeededRandom(777)));
+  const [gen, setGen] = useState<string[]>(() => rollGeneration(cfg, createSeededRandom(DEFAULT_GEN_SEED)));
+  const [genSeed, setGenSeed] = useState<number>(DEFAULT_GEN_SEED);
   const [genTouched, setGenTouched] = useState<boolean>(false);
   const [err, setErr] = useState<string>("");
 
@@ -154,6 +160,28 @@ export function StartWizardView(props: { ctx: RosterWindowCtx }): ReactElement {
       }
     }
     ctx.mutate(() => commitGeneration(data, chars));
+    setGenTouched(true);
+    setPage(3);
+    setErr("");
+  };
+
+  /**
+   * V2 §3.3 开局提速：
+   * - 「一键随机字辈」：每次点都换新种子重抽（区别于「换一页字辈」的固定种子）；
+   * - 「沿用默认并继续」：直接提交默认字辈表（DEFAULT_GEN_SEED），不再逐字校验外的额外操作。
+   * 两条都不改 commitGeneration 的落盘口径，只少让玩家打字。
+   */
+  const rollGenWith = (nextSeed: number): void => {
+    setGenSeed(nextSeed);
+    setGen(rollGeneration(cfg, createSeededRandom(nextSeed)));
+    setGenTouched(true);
+    setErr("");
+  };
+
+  const confirmGenDefault = (): void => {
+    const chars = generationCharsFromInputs(rollGeneration(cfg, createSeededRandom(DEFAULT_GEN_SEED)));
+    ctx.mutate(() => commitGeneration(data, chars));
+    setGen(chars);
     setGenTouched(true);
     setPage(3);
     setErr("");
@@ -233,6 +261,15 @@ export function StartWizardView(props: { ctx: RosterWindowCtx }): ReactElement {
       {page === 2 ? (
         <>
           <Notice tone="info">为后世二十代各取一字作字辈（可逐字改；跳过则子嗣不带字辈）。</Notice>
+          {/* V2 §3.3 开局提速：不想逐字填的玩家可以一键随机或直接沿用默认。 */}
+          <div className="wx-mbr-gen-quick" data-testid="wizard-gen-quick">
+            <WxButton variant="secondary" data-testid="wizard-gen-random" onClick={() => rollGenWith(genSeed + RANDOM_GEN_STEP)}>
+              一键随机字辈
+            </WxButton>
+            <WxButton variant="secondary" data-testid="wizard-gen-default" onClick={confirmGenDefault}>
+              沿用默认并继续
+            </WxButton>
+          </div>
           <div className="wx-mbr-gen-grid">
             {DAI_NAMES.map((dai, i) => (
               <label key={dai} className="wx-mbr-gen-field">
@@ -253,7 +290,7 @@ export function StartWizardView(props: { ctx: RosterWindowCtx }): ReactElement {
           </div>
           {genTouched ? <p className="wx-muted">字辈预览：{gen.join(" · ") || "（空）"}</p> : null}
           <StickyFooter>
-            <WxButton variant="secondary" onClick={() => { setGen(rollGeneration(cfg, createSeededRandom(seed + 31))); setGenTouched(true); }}>换一页字辈</WxButton>
+            <WxButton variant="secondary" onClick={() => rollGenWith(seed + 31)}>换一页字辈</WxButton>
             <WxButton variant="ghost" onClick={() => confirmGen(true)}>跳过字辈</WxButton>
             <WxButton variant="primary" data-guide-id="wizard-next-gen" onClick={() => confirmGen(false)}>确认字辈</WxButton>
           </StickyFooter>

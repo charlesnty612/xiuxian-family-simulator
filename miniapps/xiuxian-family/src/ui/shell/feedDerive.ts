@@ -67,7 +67,7 @@ export function snapshotOf(data: SaveData): FeedSnapshot {
   };
 }
 
-function realmNameOf(config: GameConfig, jinjie: number): string {
+export function realmNameOf(config: GameConfig, jinjie: number): string {
   try {
     const row = config.row("lz_realm", jinjie) as Record<string, unknown> | undefined;
     const name = row?.name;
@@ -162,4 +162,58 @@ export function deriveFeedItems(
 
   const limit = options.limit ?? 5;
   return chronological.slice(-limit).reverse();
+}
+
+/** 大境界突破（V2 §3.4 高光播报的数据源）：`lz_realm.grade`（1–6 品阶）跨档的那次突破。 */
+export interface MajorBreakthrough {
+  roleId: number;
+  name: string;
+  fromJinjie: number;
+  toJinjie: number;
+  toGrade: number;
+  /** 突破后的境界名（取不到时为「新境界」）。 */
+  realm: string;
+}
+
+function realmGradeOf(config: GameConfig, jinjie: number): number {
+  try {
+    const row = config.row("lz_realm", jinjie) as Record<string, unknown> | undefined;
+    const v = Math.floor(Number(row?.grade));
+    return Number.isFinite(v) && v >= 1 && v <= 6 ? v : 0;
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * 找出「跨大境界」的突破：同一成员 `jinjie` 变大，且新旧境界的 `grade` 不同。
+ *
+ * - 小境界（grade 不变）不进列表，避免把「淬体二层 → 三层」也当成高光；
+ * - grade 取不到（表缺行）时返回 0，两边都是 0 视为无变化，同样不误报；
+ * - 纯只读，不写存档；与 deriveFeedItems 的 5 条上限无关（高光不占动态流名额）。
+ */
+export function deriveMajorBreakthroughs(
+  prev: FeedSnapshot | null,
+  next: FeedSnapshot,
+  config: GameConfig,
+): MajorBreakthrough[] {
+  if (!prev) return [];
+  const out: MajorBreakthrough[] = [];
+  for (const key of Object.keys(next.members)) {
+    const cur = next.members[key];
+    const old = prev.members[key];
+    if (!old || !(cur.jinjie > old.jinjie)) continue;
+    const fromGrade = realmGradeOf(config, old.jinjie);
+    const toGrade = realmGradeOf(config, cur.jinjie);
+    if (toGrade === fromGrade) continue;
+    out.push({
+      roleId: cur.id,
+      name: cur.name,
+      fromJinjie: old.jinjie,
+      toJinjie: cur.jinjie,
+      toGrade,
+      realm: realmNameOf(config, cur.jinjie),
+    });
+  }
+  return out;
 }

@@ -27,6 +27,8 @@ import "./ui/styles/win-system.css";
 import "./ui/styles/win-baowu.css";
 import "./ui/styles/win-estate.css";
 import "./ui/styles/win-lilian.css";
+// V2 阶段三：标题条 `?` 帮助气泡（去说明书化），与窗口层同层加载。
+import "./ui/styles/win-help.css";
 import "./ui/styles/guide.css";
 import "./ui/styles/feedback.css";
 

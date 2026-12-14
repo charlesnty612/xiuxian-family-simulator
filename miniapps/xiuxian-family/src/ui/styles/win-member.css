@@ -182,6 +182,18 @@
 }
 
 /* ---------- 字辈网格（页二） ---------- */
+/* V2 §3.3 开局提速：两条快捷入口排在字辈网格之上，窄屏自动换行、不横向溢出。 */
+.wx-mbr-gen-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wx-space-sm);
+}
+
+.wx-mbr-gen-quick .wx-btn {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
 .wx-mbr-gen-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
@@ -196,7 +208,8 @@
 }
 
 .wx-mbr-gen-field input {
-  width: 36px;
+  width: 44px;
+  min-width: var(--wx-touch);
   min-height: var(--wx-touch);
   padding: 0 var(--wx-space-2xs);
   border: 1px solid var(--wx-ink-line);

@@ -155,9 +155,7 @@ export function ChengjiuWindow({ ctx, deps }: { ctx: ChengjiuCtx; deps: Chengjiu
             ) : null}
           </span>
         </Notice>
-      ) : (
-        <Notice tone="info">标「新」的是刚达成、还没领取的成就，领取后会从新达成列表里移除。</Notice>
-      )}
+      ) : null}
 
       {shown.length === 0 ? (
         <EmptyState text="尚无成就达成。族人增多、家族开枝散叶、累计领取福利，都会陆续解锁四类成就。" />
