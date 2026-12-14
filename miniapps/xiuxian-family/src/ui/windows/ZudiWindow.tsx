@@ -23,7 +23,7 @@ import {
 import { getRole1 } from "../../core/settlement.js";
 import { playSfx } from "../audio/index.js";
 import {
-  Avatar, Card, Chip, EmptyState, ListItem, Notice, ScrollRegion, Section,
+  Avatar, Chip, EmptyState, ListItem, Notice, ScrollRegion, Section,
   StatGrid, Tag, WxButton,
 } from "../components/index.js";
 import { toast } from "../feedback/index.js";
@@ -106,8 +106,15 @@ export function ZudiWindowView(props: { ctx: ZudiWindowCtx; deps: SettlementDeps
       ) : null}
 
       {st.state === 0 ? (
-        <Card title="本次将前往" extra={"单次最多 " + ZUDI_MAX_MEMBERS + " 人"}>
-          <div className="wx-bat-stack-sm">
+        <>
+          <Section
+            title="本次将前往"
+            extra={preview.length > 0 ? preview.length + " 人 / 上限 " + ZUDI_MAX_MEMBERS : undefined}
+            collapsible={preview.length > 0}
+            defaultOpen={preview.length > 0 && preview.length <= 6}
+            summary={preview.length > 0 ? "境界 " + ZUDI_REALM_GATE + " 层及以上的在世族人 " + preview.length + " 人（超 " + ZUDI_MAX_MEMBERS + " 人时随机取）。点开看随行名单。" : undefined}
+            testId="zudi-preview-section"
+          >
             {preview.length === 0 ? (
               <EmptyState text={"无人可往（需境界 " + ZUDI_REALM_GATE + " 层及以上的在世族人）。"} />
             ) : (
@@ -120,34 +127,38 @@ export function ZudiWindowView(props: { ctx: ZudiWindowCtx; deps: SettlementDeps
                 ))}
               </ScrollRegion>
             )}
-            <div className="wx-bat-actions">
-              <WxButton
-                variant="primary"
-                testId="zudi-explore"
-                onClick={doExplore}
-                disabled={!!blocked}
-                disabledReason={blocked ?? undefined}
-              >
-                出发探索
-              </WxButton>
-              <span className="wx-bat-lead">产出为 3×人数 ~ 5×人数 区间的黑曜宝玉（人数取本次名单）。</span>
-            </div>
+          </Section>
+          <div className="wx-bat-actions">
+            <WxButton
+              variant="primary"
+              testId="zudi-explore"
+              onClick={doExplore}
+              disabled={!!blocked}
+              disabledReason={blocked ?? undefined}
+            >
+              出发探索
+            </WxButton>
+            <span className="wx-bat-lead">产出为 3×人数 ~ 5×人数 区间的黑曜宝玉（人数取本次名单）。</span>
           </div>
-        </Card>
+        </>
       ) : (
-        <Card title="本次已前往">
-          <div className="wx-bat-stack-sm">
-            <ScrollRegion className="wx-bat-pick-list" testId="zudi-dispatched">
-              {st.arr.map((id) => (
-                <Chip key={String(id)} selected disabled>
-                  <Avatar role={avatarOf(data, Number(id))} size={28} />
-                  <span>{nameOf(data, Number(id))}</span>
-                </Chip>
-              ))}
-            </ScrollRegion>
-            <p className="wx-bat-lead">跨过今日（真实自然日）后可再次前往。</p>
-          </div>
-        </Card>
+        <Section
+          title="本次已前往"
+          extra={st.arr.length + " 人"}
+          collapsible
+          defaultOpen={false}
+          summary={"已派 " + st.arr.length + " 人前往；跨过今日（真实自然日）后可再次前往。点开看名单。"}
+          testId="zudi-dispatched-section"
+        >
+          <ScrollRegion className="wx-bat-pick-list" testId="zudi-dispatched">
+            {st.arr.map((id) => (
+              <Chip key={String(id)} selected disabled>
+                <Avatar role={avatarOf(data, Number(id))} size={28} />
+                <span>{nameOf(data, Number(id))}</span>
+              </Chip>
+            ))}
+          </ScrollRegion>
+        </Section>
       )}
 
       <Section title="大阵升级所需宝玉" collapsible={false}>

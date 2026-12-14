@@ -185,7 +185,14 @@ export function DuishouWindowView(props: DuishouWindowProps): ReactElement {
 
       {/* Tabs 禁用态只把原因写进 title，触屏看不到：未解锁地域的可读原因在此列出。 */}
       {lockedRanges.length > 0 ? (
-        <Notice tone="warn" testId="duishou-range-lock" title="未解锁地域">
+        <Section
+          title="未解锁地域"
+          extra={lockedRanges.length + " 个"}
+          collapsible
+          defaultOpen={false}
+          summary={lockedRanges.map((r) => r.label).join("、") + " 尚未解锁；点开看各自还需了结多少家。"}
+          testId="duishou-range-lock"
+        >
           <ul className="wx-bat-range-lock-list">
             {lockedRanges.map((r) => (
               <li key={r.range}>
@@ -193,7 +200,7 @@ export function DuishouWindowView(props: DuishouWindowProps): ReactElement {
               </li>
             ))}
           </ul>
-        </Notice>
+        </Section>
       ) : null}
       {hint.text ? (
         <Notice tone={hint.isError ? "error" : "success"} testId="duishou-hint">{hint.text}</Notice>
