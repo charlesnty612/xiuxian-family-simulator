@@ -14,7 +14,7 @@ import { TimeControls } from "./shell/TimeControls.js";
 import { WindowLayer } from "./shell/WindowLayer.js";
 import { countBlockingWindows, countModalWindows, hasOpenWindow, pushWindow, removeWindow, replaceWindow } from "./shell/windowStack.js";
 import { detectUnlocks, totalMonths } from "./shell/unlock.js";
-import { activateAccelerationVia, isOpeningCompleted, shouldAutoStartTimeAfterGuideEnd, shouldOpenStartWizard } from "./shell/hostRules.js";
+import { activateAccelerationVia, isOpeningCompleted, shouldAutoStartTimeAfterGuideEnd, shouldOpenStartWizard, shouldShowStartHint } from "./shell/hostRules.js";
 import { createSeededRandom } from "../core/random.js";
 import { checkWubiInfoAdd } from "../core/wubi.js";
 import type { WindowContext, WindowInstance } from "./shell/types.js";
@@ -691,6 +691,8 @@ export default function App() {
 
   // 引导当前步指向的子系统入口（feature-xxx）：锚点现在挂在域内页签上，
   // 栈里没有该子系统时自动打开它，保证引导圈得到、玩家点得到。
+  const guideActive = session ? currentGuide(session.data, guideContext) !== null : false;
+  const showStartHint = openingCompleted && !!session && shouldShowStartHint(session.data, guideActive);
   const guideFocusAnchor = session ? (currentGuide(session.data, guideContext)?.target ?? null) : null;
   const guideAnchorWindowId = windowIdForAnchor(guideFocusAnchor);
 
@@ -853,6 +855,16 @@ export default function App() {
             })
           }
         />
+        {/*
+          V2.3：家族初立提示（仅开局完成、无引导、族谱恰好 1 位在世成员时显示；添丁即自动消失，
+          pointer-events: none 不挡拖图）。
+        */}
+        {showStartHint ? (
+          <div className="wx-shell-start-hint" data-testid="start-hint" role="note">
+            <strong>{"家族初立"}</strong>
+            <span>{"时间已开始流动：婚缘与生育事件会陆续到来。点右下角「收菜」领待办、看家族目标；点底部「家族」看成员与编年史。"}</span>
+          </div>
+        ) : null}
         {/*
           V2.2：「收菜」浮标挂进动态流容器（extra 槽）：有动态时自然浮在三行之上，
           不再被动态行盖住；没有动态时它仍贴在家谱右下角。

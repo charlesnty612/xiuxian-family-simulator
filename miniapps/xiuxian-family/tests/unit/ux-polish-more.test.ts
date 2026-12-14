@@ -17,6 +17,7 @@ import { LilianWindowView, filterLilianRows } from "../../src/ui/windows/LilianW
 import { LiandanWindow } from "../../src/ui/windows/LiandanWindow.js";
 import { ZhifuWindow } from "../../src/ui/windows/ZhifuWindow.js";
 import { PAIMING_TOP_N, PaimingWindowView, rankVisibleRows } from "../../src/ui/windows/PaimingWindow.js";
+import { shouldShowStartHint } from "../../src/ui/shell/hostRules.js";
 import { RenameWindowView, filterRenameCandidates } from "../../src/ui/windows/RenameWindow.js";
 import type { SaveData } from "../../src/core/types.js";
 import { addMember, newSave } from "./fixture-helpers.js";
@@ -206,5 +207,20 @@ describe("历练窗：列表状态筛选", () => {
       expect(html).toContain('data-testid="lilian-filter-' + k + '"');
     }
     expect((html.match(/data-testid="lilian-row-/g) ?? []).length).toBe(24);
+  });
+});
+
+describe("主屏「家族初立」提示判据", () => {
+  function dataWith(rows: Array<Record<string, unknown>>) {
+    return { roleInfo1: { objs: Object.fromEntries(rows.map((r, i) => [String(i + 1), r])) } };
+  }
+  it("恰好 1 位在世非胚胎成员且无引导 → 显示；添丁/身故/胚胎/引导中都不显示", () => {
+    expect(shouldShowStartHint(dataWith([{ death: 0, embryonic: 0 }]), false)).toBe(true);
+    expect(shouldShowStartHint(dataWith([{ death: 0, embryonic: 0 }]), true)).toBe(false);
+    expect(shouldShowStartHint(dataWith([{ death: 0, embryonic: 0 }, { death: 0, embryonic: 0 }]), false)).toBe(false);
+    expect(shouldShowStartHint(dataWith([{ death: 1, embryonic: 0 }]), false)).toBe(false);
+    expect(shouldShowStartHint(dataWith([{ death: 0, embryonic: 1 }]), false)).toBe(false);
+    expect(shouldShowStartHint(dataWith([]), false)).toBe(false);
+    expect(shouldShowStartHint(null, false)).toBe(false);
   });
 });

@@ -100,6 +100,22 @@ export function shouldAutoStartTimeAfterGuideEnd(
   return stop === true || stop === 1;
 }
 
+/**
+ * 主屏「家族初立」提示是否显示（V2.3 体验打磨）：
+ * 开局已完成、当前没有引导层、族谱里恰好 1 位在世且非胚胎成员（刚建族、还没添丁）时给一句方向提示；
+ * 一旦添丁（成员行 > 1）或成员身故/被引导占用即消失，不写任何存档。
+ */
+export function shouldShowStartHint(
+  data: { roleInfo1?: { objs?: Record<string, unknown> } } | null | undefined,
+  guideActive: boolean,
+): boolean {
+  if (guideActive) return false;
+  const rows = Object.values(data?.roleInfo1?.objs ?? {});
+  if (rows.length !== 1) return false;
+  const only = rows[0] as { death?: unknown; embryonic?: unknown } | undefined;
+  return !!only && !Number(only.death) && !Number(only.embryonic);
+}
+
 /** App 注入 ctx.activateAcceleration 所需的最小宿主形状（GameSession 满足它）。 */
 export interface AccelerationHost {
   tryActivateAcceleration(): boolean;

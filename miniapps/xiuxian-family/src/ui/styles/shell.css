@@ -764,3 +764,26 @@
     transition: none;
   }
 }
+
+/* ---------- 主屏「家族初立」提示（仅单人开局、无引导时显示） ---------- */
+.wx-shell-start-hint {
+  position: absolute;
+  left: 12px;
+  top: 14px;
+  right: 76px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: auto;
+  max-width: 440px;
+  padding: 8px 12px;
+  border: 1px solid var(--wx-line);
+  border-radius: var(--wx-radius-md);
+  background: var(--wx-paper-light);
+  color: var(--wx-ink);
+  font-size: 13px;
+  line-height: 1.5;
+  box-shadow: var(--wx-shadow);
+  pointer-events: none;
+}
