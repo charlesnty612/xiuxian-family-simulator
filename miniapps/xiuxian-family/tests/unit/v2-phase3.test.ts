@@ -119,7 +119,11 @@ describe("去说明书化：windowHelp 是常驻规则说明的唯一出处", ()
     for (const id of ["shell.ending", "shell.settings", "lilian.panel", "cultivation.gongfa", "economy.totem"]) {
       expect(windowHelpFor(id).length, id).toBeGreaterThan(0);
     }
-    expect(Object.keys(WINDOW_HELP)).toHaveLength(18);
+    // V2.3 第 16 批：补齐对手家族/炼丹/制符/仙峰/产业/地脉/灵纹/祖地/邮件/签到/库房/成员详情/炼器/离线结算 14 条。
+    for (const id of ["duishou.panel", "liandan.pool", "zhifu.pool", "cultivation.peak", "economy.estate", "facility.dimai", "facility.lingwen", "zudi.panel", "youjian.panel", "qiandao.panel", "economy.kufang", "roster.memberDetail", "baowu.lianqi", "shell.offline"]) {
+      expect(windowHelpFor(id).length, id).toBeGreaterThan(0);
+    }
+    expect(Object.keys(WINDOW_HELP)).toHaveLength(32);
     expect(windowHelpFor("nope.window")).toEqual([]);
   });
 
