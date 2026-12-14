@@ -36,7 +36,7 @@ import {
 import type { SaveData } from "../../core/types.js";
 import { playSfx } from "../audio/index.js";
 import {
-  EmptyState, ListItem, Notice, ScrollRegion, Section, Tabs, Tag, WxButton,
+  EmptyState, ListItem, ScrollRegion, Section, Tabs, Tag, WxButton,
 } from "../components/index.js";
 
 /** 窗口上下文：契约 §3 形状照抄（各线不从 shell 导入类型）。 */
@@ -268,7 +268,6 @@ export function PaimingWindowView({ ctx, deps }: { ctx: PaimingCtx; deps: Paimin
       <p className="wx-bat-lead">
         家族成员五榜：境界、天资、四维（战力）、灵根、印记。每榜最多 {PAIMING_TAB_LIMIT} 名，点姓名可查看该成员详情。
       </p>
-      <Notice tone="info">{PAIMING_NOTE_TEXT}</Notice>
 
       <Tabs
         ariaLabel="排名榜单"

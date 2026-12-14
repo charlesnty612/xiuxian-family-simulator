@@ -31,7 +31,7 @@ import {
   Card, DescList, EmptyState, ListItem, Notice, Section, StatGrid,
   Tabs, Tag, WxButton,
 } from "../components/index.js";
-import { toast } from "../feedback/index.js";
+import { toast, celebrate } from "../feedback/index.js";
 import { openZhandou } from "./battleContract.js";
 
 export interface DuishouWindowCtx {
@@ -141,6 +141,13 @@ export function DuishouWindowView(props: DuishouWindowProps): ReactElement {
         setHint({ text, isError: !won });
         toast(text, won ? "success" : "error");
         playSfx(won ? "battle_win" : "battle_lose");
+        // V2 §3.4：打赢且模式为剿灭（mode 2）或收服（mode 1）都是全族高光，播金光印章。
+        if (won) {
+          celebrate(
+            (mode === 1 ? "收服 " : "剿灭 ") + detail.clan.name,
+            mode === 1 ? "对手家族归附，声势大涨" : "对手家族覆灭，声势大涨",
+          );
+        }
       },
     });
   };

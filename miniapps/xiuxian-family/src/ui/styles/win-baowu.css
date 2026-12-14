@@ -1,0 +1,172 @@
+/**
+ * 宝物窗专属样式（V2 §2.1）：横向头像选人条、一键替换四维差值、品阶染色。
+ *
+ * 只写 .wx-bao-* 命名空间；不改 components.css / tokens.css；色值一律走 --wx-* 令牌
+ * （品阶色用 --wx-grade-1..6 / --wx-grade-N-wash，已在 tokens.css 补齐）。
+ */
+
+/* ---------- 横向可滚选人条：头像 + 姓名 / 境界 / 战力，整块都是触控目标 ---------- */
+.wx-bao-member-strip {
+  display: flex;
+  gap: var(--wx-space-sm);
+  max-width: 100%;
+  padding-bottom: var(--wx-space-xs);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+}
+
+.wx-bao-member {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--wx-space-2xs);
+  min-width: 88px;
+  min-height: var(--wx-touch);
+  max-width: 120px;
+  padding: var(--wx-space-sm);
+  border: 1px solid var(--wx-ink-line);
+  border-radius: var(--wx-radius-md);
+  background: var(--wx-surface);
+  color: var(--wx-ink);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  scroll-snap-align: start;
+}
+
+.wx-bao-member:hover {
+  border-color: var(--wx-line-strong);
+}
+
+/* 选中态：朱砂描边 + 淡朱底，不靠颜色单独表意（aria-pressed 同步）。 */
+.wx-bao-member-active {
+  border-color: var(--wx-primary);
+  background: var(--wx-primary-wash);
+  box-shadow: 0 0 0 1px var(--wx-primary);
+}
+
+/* 星标族人：金色描边 + 淡金底（与家谱 / 历练 / 产业选人口径一致）。 */
+.wx-bao-member-starred {
+  border-color: var(--wx-gold);
+  background: var(--wx-gold-wash);
+}
+
+.wx-bao-member-active.wx-bao-member-starred {
+  box-shadow: 0 0 0 1px var(--wx-primary);
+}
+
+.wx-bao-member-name {
+  display: flex;
+  align-items: center;
+  gap: var(--wx-space-2xs);
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--wx-ink);
+  font-size: var(--wx-font-sm);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wx-bao-star {
+  flex: none;
+  color: var(--wx-gold);
+}
+
+.wx-bao-member-realm {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--wx-jade);
+  font-size: var(--wx-font-2xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wx-bao-member-power {
+  color: var(--wx-gold);
+  font-size: var(--wx-font-2xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 宝物卡片：品阶染色（左边框 + 名称 + 品阶标签） ---------- */
+.wx-bao-card {
+  border-left-width: 4px;
+}
+
+.wx-bao-grade-1 { border-left-color: var(--wx-grade-1); }
+.wx-bao-grade-2 { border-left-color: var(--wx-grade-2); }
+.wx-bao-grade-3 { border-left-color: var(--wx-grade-3); }
+.wx-bao-grade-4 { border-left-color: var(--wx-grade-4); }
+.wx-bao-grade-5 { border-left-color: var(--wx-grade-5); }
+.wx-bao-grade-6 { border-left-color: var(--wx-grade-6); }
+
+.wx-bao-grade-1 .wx-bao-name { color: var(--wx-grade-1); }
+.wx-bao-grade-2 .wx-bao-name { color: var(--wx-grade-2); }
+.wx-bao-grade-3 .wx-bao-name { color: var(--wx-grade-3); }
+.wx-bao-grade-4 .wx-bao-name { color: var(--wx-grade-4); }
+.wx-bao-grade-5 .wx-bao-name { color: var(--wx-grade-5); }
+.wx-bao-grade-6 .wx-bao-name { color: var(--wx-grade-6); }
+
+.wx-bao-desc {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wx-space-2xs) var(--wx-space-xs);
+}
+
+.wx-bao-pin {
+  border-color: var(--wx-grade-1);
+  background: var(--wx-grade-1-wash);
+  color: var(--wx-grade-1);
+}
+
+.wx-bao-grade-2 .wx-bao-pin { border-color: var(--wx-grade-2); background: var(--wx-grade-2-wash); color: var(--wx-grade-2); }
+.wx-bao-grade-3 .wx-bao-pin { border-color: var(--wx-grade-3); background: var(--wx-grade-3-wash); color: var(--wx-grade-3); }
+.wx-bao-grade-4 .wx-bao-pin { border-color: var(--wx-grade-4); background: var(--wx-grade-4-wash); color: var(--wx-grade-4); }
+.wx-bao-grade-5 .wx-bao-pin { border-color: var(--wx-grade-5); background: var(--wx-grade-5-wash); color: var(--wx-grade-5); }
+.wx-bao-grade-6 .wx-bao-pin { border-color: var(--wx-grade-6); background: var(--wx-grade-6-wash); color: var(--wx-grade-6); }
+
+/* ---------- 四维加成 / 换装差值：每项一枚语义小签，不再用「—」硬拼 ---------- */
+.wx-bao-gains {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wx-space-xs) var(--wx-space-sm);
+  margin-top: var(--wx-space-sm);
+}
+
+.wx-bao-gains-label {
+  color: var(--wx-ink-faint);
+  font-size: var(--wx-font-xs);
+}
+
+.wx-bao-gain {
+  padding: 0 var(--wx-space-xs);
+  border-radius: var(--wx-radius-sm);
+  background: var(--wx-ink-wash);
+  color: var(--wx-ink-soft);
+  font-size: var(--wx-font-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.wx-bao-gain-up {
+  background: var(--wx-success-wash);
+  color: var(--wx-success);
+  font-weight: 600;
+}
+
+.wx-bao-gain-down {
+  background: var(--wx-danger-wash);
+  color: var(--wx-danger);
+  font-weight: 600;
+}
+
+.wx-bao-gain-flat {
+  background: var(--wx-ink-wash);
+  color: var(--wx-ink-faint);
+}

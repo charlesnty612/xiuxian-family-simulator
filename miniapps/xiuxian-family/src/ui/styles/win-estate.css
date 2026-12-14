@@ -1,0 +1,55 @@
+/**
+ * 产业窗专属样式（V2 §2.2）：空岗选人浮层、预计月增灵石排序、一键最优安排主按钮。
+ *
+ * 只写 .wx-est-* 命名空间；不改 components.css / tokens.css；色值一律走 --wx-* 令牌。
+ * 选人列表高度由抽屉自身滚动区承接（.wx-drawer-body 已 overflow-y: auto），
+ * 本文件不对列表容器设 max-height / overflow-y 截断。
+ */
+
+/* 选人浮层：纵向单列，候选再多也只在抽屉体内滚动，不撑出横向溢出。 */
+.wx-est-picker-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wx-space-sm);
+  min-width: 0;
+}
+
+/* 选人列表行：整行 ≥44px 触控目标由 .wx-listitem 的 min-height 承接；
+   收窄主信息列，长姓名/境界不把右侧估值挤出边界。 */
+.wx-est-picker-row {
+  width: 100%;
+  min-width: 0;
+}
+
+.wx-est-picker-row .wx-listitem-main {
+  min-width: 0;
+}
+
+.wx-est-picker-row .wx-listitem-value {
+  flex: 0 0 auto;
+}
+
+/* 预计月增灵石：正增长走成功色，负增长（换人减收）走危险色。 */
+.wx-est-picker-delta {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.wx-est-picker-delta-up {
+  color: var(--wx-success);
+}
+
+.wx-est-picker-delta-down {
+  color: var(--wx-danger);
+}
+
+/* 星标族人：金边星标跟随标题。 */
+.wx-est-star {
+  flex: 0 0 auto;
+  color: var(--wx-gold);
+}
+
+/* 岗上「派人 / 换人」触发钮：限宽不越出卡片内容区。 */
+.wx-est-pick-btn {
+  max-width: 100%;
+}

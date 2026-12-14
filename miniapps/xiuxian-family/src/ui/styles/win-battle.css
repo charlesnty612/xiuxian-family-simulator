@@ -56,6 +56,14 @@
   margin-top: var(--wx-space-2xs);
 }
 
+/* 战前阵位下拉：原生 select 默认只有 19px 高，触控目标不足 44px */
+.wx-bat-row-head select {
+  min-height: var(--wx-touch);
+  min-width: var(--wx-touch);
+  padding: 0 var(--wx-space-xs);
+  font: inherit;
+}
+
 .wx-bat-actions {
   display: flex;
   flex-wrap: wrap;
@@ -360,26 +368,205 @@
 .wx-bat-event-options {
   display: flex;
   flex-direction: column;
+  gap: var(--wx-space-sm);
+}
+
+/* 无图事件的水墨题头：类型印章 + 事件名，与有图事件的「图 + 标题」重量对齐 */
+.wx-bat-event-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--wx-space-xs) var(--wx-space-sm);
+  padding: var(--wx-space-sm) var(--wx-space-md);
+  border: 1px solid var(--wx-ink-line);
+  border-left: 3px solid var(--wx-line-strong);
+  border-radius: var(--wx-radius-md);
+  background: var(--wx-paper-light);
+}
+
+.wx-bat-event-seal {
+  flex: 0 0 auto;
+  padding: 1px var(--wx-space-sm);
+  border: 1px solid var(--wx-cinnabar);
+  border-radius: var(--wx-radius-sm);
+  color: var(--wx-cinnabar);
+  font-family: var(--wx-font-serif);
+  font-size: var(--wx-font-xs);
+  letter-spacing: 0.14em;
+  line-height: 1.5;
+}
+
+.wx-bat-event-seal[data-tone="jade"] {
+  border-color: var(--wx-jade);
+  color: var(--wx-jade);
+}
+
+.wx-bat-event-seal[data-tone="gold"] {
+  border-color: var(--wx-gold);
+  color: var(--wx-gold);
+}
+
+.wx-bat-event-seal[data-tone="danger"] {
+  border-color: var(--wx-danger);
+  color: var(--wx-danger);
+}
+
+.wx-bat-event-seal[data-tone="info"] {
+  border-color: var(--wx-info);
+  color: var(--wx-info);
+}
+
+/* 涉事族人铭牌：头像 + 姓名 + 境界，取代原来的黑点姓名列表 */
+.wx-bat-event-roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wx-space-sm);
+}
+
+.wx-bat-event-role {
+  display: inline-flex;
+  align-items: center;
   gap: var(--wx-space-xs);
+  min-height: 40px;
+  padding: 4px 10px 4px 4px;
+  border: 1px solid var(--wx-ink-line);
+  border-radius: var(--wx-radius-pill);
+  background: var(--wx-paper-light);
+}
+
+.wx-bat-event-role-name {
+  color: var(--wx-ink);
+  font-size: var(--wx-font-sm);
+  line-height: 1.3;
 }
 
 /*
- * 事件选项文案较长（「大宴宾朋（引导期本次免费，0 仙晶）：无需花费 — 声势 +30」这类）：
- * 整行铺满、左对齐、允许换到多行，高度随文案增长；min-height 保底触控高度。
+ * 水墨抉择卡（V2 事件弹窗重做）：
+ * 宣纸浅底 + 细金边 + 左侧 3px 竖条（青玉＝稳妥 / 朱砂＝有代价或风险），
+ * 悬停淡金微光 + 轻微上浮；内部两层——主行（序号印章 + 动作文案 + >）与
+ * 副行（成功率 / 消耗 / 收益标签）。高度随文案增长，min-height 保底触控高度。
  */
-.wx-bat-event-option {
+.wx-bat-event-choice {
+  position: relative;
   display: flex;
+  flex-direction: column;
   align-items: flex-start;
-  justify-content: flex-start;
+  gap: var(--wx-space-xs);
   width: 100%;
   height: auto;
   min-height: var(--wx-touch);
-  padding: 14px 16px;
-  text-align: left;
+  padding: 12px 14px 12px 16px;
+  border: 1px solid var(--wx-line-strong);
+  border-left: 3px solid var(--wx-jade);
+  border-radius: var(--wx-radius-md);
+  background-color: var(--wx-surface);
+  color: var(--wx-ink);
+  font-family: inherit;
   line-height: 1.5;
+  text-align: left;
   white-space: normal;
   word-break: break-word;
   overflow-wrap: anywhere;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform var(--wx-dur-fast) var(--wx-ease), box-shadow var(--wx-dur-fast) var(--wx-ease),
+    background-color var(--wx-dur-fast) var(--wx-ease);
+}
+
+.wx-bat-event-choice[data-tone="cinnabar"] {
+  border-left-color: var(--wx-cinnabar);
+}
+
+.wx-bat-event-choice:hover:not(:disabled) {
+  background-color: var(--wx-paper-light);
+  box-shadow: var(--wx-shadow-soft), inset 0 0 0 1px var(--wx-gold-soft);
+  transform: translateY(-1px);
+}
+
+.wx-bat-event-choice:active:not(:disabled) {
+  background-color: var(--wx-gold-wash);
+  box-shadow: none;
+  transform: translateY(0);
+}
+
+.wx-bat-event-choice:disabled {
+  border-color: var(--wx-ink-line);
+  border-left-color: var(--wx-disabled-ink);
+  background-color: var(--wx-disabled-bg);
+  color: var(--wx-disabled-ink);
+  cursor: not-allowed;
+}
+
+.wx-bat-event-choice-main {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--wx-space-sm);
+  width: 100%;
+}
+
+.wx-bat-event-choice-seal {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border: 1px solid var(--wx-cinnabar);
+  border-radius: var(--wx-radius-sm);
+  color: var(--wx-cinnabar);
+  font-family: var(--wx-font-serif);
+  font-size: var(--wx-font-xs);
+  line-height: 1;
+}
+
+.wx-bat-event-choice[data-tone="jade"] .wx-bat-event-choice-seal {
+  border-color: var(--wx-jade);
+  color: var(--wx-jade);
+}
+
+.wx-bat-event-choice-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--wx-font-md);
+}
+
+.wx-bat-event-choice-arrow {
+  flex: 0 0 auto;
+  margin-top: 3px;
+  color: var(--wx-ink-faint);
+}
+
+.wx-bat-event-choice-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wx-space-xs) var(--wx-space-sm);
+  width: 100%;
+  padding-left: 30px;
+}
+
+.wx-bat-event-choice-note {
+  color: var(--wx-ink-soft);
+  font-size: var(--wx-font-sm);
+}
+
+.wx-bat-event-choice-reason {
+  width: 100%;
+  padding-left: 30px;
+  color: var(--wx-danger);
+  font-size: var(--wx-font-2xs);
+  line-height: 1.35;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wx-bat-event-choice {
+    transition: none;
+  }
+
+  .wx-bat-event-choice:hover:not(:disabled) {
+    transform: none;
+  }
 }
 
 .wx-bat-event-result {

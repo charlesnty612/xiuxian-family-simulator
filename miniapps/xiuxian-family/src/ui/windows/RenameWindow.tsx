@@ -79,9 +79,6 @@ export function RenameWindowView(props: { ctx: RosterWindowCtx }): ReactElement 
     const candidates = renameCandidates(data);
     return (
       <section aria-label="改名" className="wx-stack wx-mbr-rename" data-testid="rename-picker">
-        <Notice tone="info" title="选择一位族人改名">
-          在世、尚未出世的胚胎不在列表内。
-        </Notice>
         {candidates.length === 0 ? (
           <EmptyState title="族中暂无成员可改名" description="待有族人出世后再行改名。" />
         ) : (
@@ -168,12 +165,6 @@ export function RenameWindowView(props: { ctx: RosterWindowCtx }): ReactElement 
           </div>
         </div>
       </Card>
-
-      <Notice tone="info">
-        {useZibeiMode
-          ? <>该成员为血脉族人，名首字「{zi}」为字辈，只可改其后 1 字。</>
-          : <>填写新名（1–2 个汉字；姓「{r1.xing}」不可改）。</>}
-      </Notice>
 
       <label className="wx-mbr-field">
         <span className="wx-mbr-field-label">新名</span>

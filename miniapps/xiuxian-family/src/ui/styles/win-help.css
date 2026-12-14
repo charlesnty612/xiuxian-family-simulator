@@ -1,0 +1,126 @@
+/*
+ * 标题条 `?` 帮助气泡（V2 §3.1 去说明书化）。
+ * 只作用在 .wx-win-help* 命名空间；颜色/字号/圆角/阴影一律取 --wx-* 令牌；
+ * 触控目标 ≥44px；气泡绝对定位在标题条之下，不把窗口正文挤出横向溢出。
+ */
+
+.wx-win-help {
+  position: relative;
+  flex: 0 0 auto;
+  display: inline-flex;
+}
+
+.wx-win-help-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--wx-touch);
+  height: var(--wx-touch);
+  padding: 0;
+  border: 1px solid var(--wx-line-strong);
+  border-radius: 50%;
+  background-color: var(--wx-surface);
+  color: var(--wx-ink-soft);
+  font-family: inherit;
+  font-size: var(--wx-font-lg);
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color var(--wx-dur-fast) var(--wx-ease), color var(--wx-dur-fast) var(--wx-ease),
+    border-color var(--wx-dur-fast) var(--wx-ease);
+}
+
+.wx-win-help-btn:hover,
+.wx-win-help-btn[aria-expanded="true"] {
+  border-color: var(--wx-gold);
+  background-color: var(--wx-gold-wash);
+  color: var(--wx-gold);
+}
+
+.wx-win-help-btn:focus-visible {
+  outline: 2px solid var(--wx-gold);
+  outline-offset: 2px;
+}
+
+.wx-win-help-pop {
+  position: absolute;
+  top: calc(100% + var(--wx-space-xs));
+  right: 0;
+  z-index: 3;
+  box-sizing: border-box;
+  width: min(88vw, 320px);
+  max-height: 50dvh;
+  overflow-y: auto;
+  padding: var(--wx-space-md);
+  border: 1px solid var(--wx-gold-soft);
+  border-radius: var(--wx-radius-md);
+  background-color: var(--wx-paper-light);
+  box-shadow: var(--wx-shadow);
+  color: var(--wx-ink-soft);
+  font-size: var(--wx-font-sm);
+  line-height: var(--wx-line-height);
+  animation: wx-win-help-in var(--wx-dur-fast) var(--wx-ease) both;
+}
+
+.wx-win-help-title {
+  margin: 0 0 var(--wx-space-xs);
+  color: var(--wx-ink);
+  font-family: var(--wx-font-serif);
+  font-size: var(--wx-font-md);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.wx-win-help-list {
+  margin: 0;
+  padding-left: var(--wx-space-lg);
+}
+
+.wx-win-help-list li {
+  overflow-wrap: anywhere;
+}
+
+.wx-win-help-list li + li {
+  margin-top: var(--wx-space-xs);
+}
+
+.wx-win-help-close {
+  display: block;
+  width: 100%;
+  min-height: var(--wx-touch);
+  margin-top: var(--wx-space-sm);
+  padding: var(--wx-space-xs) var(--wx-space-sm);
+  border: 1px solid var(--wx-line-strong);
+  border-radius: var(--wx-radius-md);
+  background-color: var(--wx-surface);
+  color: var(--wx-ink-soft);
+  font-family: inherit;
+  font-size: var(--wx-font-sm);
+  cursor: pointer;
+}
+
+.wx-win-help-close:hover {
+  background-color: var(--wx-paper-deep);
+}
+
+.wx-win-help-close:focus-visible {
+  outline: 2px solid var(--wx-gold);
+  outline-offset: 2px;
+}
+
+@keyframes wx-win-help-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wx-win-help-pop {
+    animation: none;
+  }
+}

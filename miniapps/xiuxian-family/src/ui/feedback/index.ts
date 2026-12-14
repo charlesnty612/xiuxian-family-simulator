@@ -3,14 +3,18 @@
  * 状态与语义见 ./store.js，组件见 ./host.js；跨线只从这里 import。
  */
 
-export type { ToastKind, ToastItem, ConfirmOptions } from "./store.js";
+export type { ToastKind, ToastItem, ConfirmOptions, CelebrateItem } from "./store.js";
 export {
   TOAST_DURATION_MS,
+  CELEBRATE_DURATION_MS,
   subscribeFeedback,
   getFeedbackVersion,
   getToasts,
   toast,
   dismissToast,
+  getCelebrates,
+  celebrate,
+  dismissCelebrate,
   getPendingConfirm,
   confirmAction,
   answerConfirm,

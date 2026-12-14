@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Glyph } from "../components/index.js";
 import { closeAnchorFor } from "../guide/closeAnchors.js";
+import { DomainTabs, type DomainTabItem } from "./DomainTabs.js";
 import type { WindowContext, WindowDescriptor, WindowInstance } from "./types.js";
 
 /**
@@ -26,6 +27,14 @@ export interface WindowLayerProps {
   stack: WindowInstance[];
   descriptorsById: ReadonlyMap<string, WindowDescriptor>;
   ctxFor: (instance: WindowInstance) => WindowContext;
+  /**
+   * 域内子系统页签条（V2 §1.1）：只渲染在窗口层最上层的窗口上；返回 null 则不渲染。
+   * 宿主按「窗口 id → 所属域」给出页签，页签切换由宿主就地替换栈顶实例。
+   */
+  domainTabsFor?: (descriptorId: string) => { domainLabel: string; tabs: DomainTabItem[]; next?: { label: string; remain: number } | null } | null;
+  onSelectDomainTab?: (windowId: string) => void;
+  /** 标题条右侧的附加槽（V2 §3.1 的 `?` 帮助气泡等），在关闭钮之前。 */
+  titleExtra?: (descriptor: WindowDescriptor, instance: WindowInstance) => React.ReactNode;
 }
 
 function renderInstance(_instance: WindowInstance, descriptor: WindowDescriptor, ctx: WindowContext): React.ReactNode {
@@ -41,7 +50,7 @@ function renderInstance(_instance: WindowInstance, descriptor: WindowDescriptor,
   }
 }
 
-export function WindowLayer({ stack, descriptorsById, ctxFor }: WindowLayerProps) {
+export function WindowLayer({ stack, descriptorsById, ctxFor, domainTabsFor, onSelectDomainTab, titleExtra }: WindowLayerProps) {
   const windowInstances = stack.filter((inst) => {
     const desc = descriptorsById.get(inst.descriptorId);
     return desc ? desc.layer !== "popup" : false;
@@ -75,7 +84,9 @@ export function WindowLayer({ stack, descriptorsById, ctxFor }: WindowLayerProps
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stack, descriptorsById]);
 
-  const renderStack = (list: WindowInstance[], popup: boolean) => (
+  const renderStack = (list: WindowInstance[], popup: boolean) => {
+    const topInstanceId = list.length > 0 ? list[list.length - 1].instanceId : -1;
+    return (
     <div
       className={popup ? "wx-win-layer wx-win-layer--popup" : "wx-win-layer"}
       data-testid={popup ? "popup-layer" : "window-layer"}
@@ -85,6 +96,8 @@ export function WindowLayer({ stack, descriptorsById, ctxFor }: WindowLayerProps
         if (!descriptor) return null;
         const ctx = ctxFor(instance);
         const closeAnchor = closeAnchorFor(descriptor.id, instance.payload);
+        const isTop = instance.instanceId === topInstanceId;
+        const domainTabs = !popup && isTop && domainTabsFor ? domainTabsFor(descriptor.id) : null;
         return (
           <div key={instance.instanceId} className="wx-win-backdrop" data-testid={"window-backdrop-" + descriptor.id}>
             <section
@@ -99,6 +112,7 @@ export function WindowLayer({ stack, descriptorsById, ctxFor }: WindowLayerProps
               <span className="wx-win-grab" aria-hidden="true" />
               <header className="wx-win-bar">
                 <h2 className="wx-win-title">{descriptor.title}</h2>
+                {titleExtra ? titleExtra(descriptor, instance) : null}
                 {/* dismissible === false 的窗口不画关闭钮（开局三页向导，对齐原作 WKaishi1 无关闭钮）。 */}
                 {descriptor.dismissible === false ? null : (
                   <button
@@ -113,6 +127,15 @@ export function WindowLayer({ stack, descriptorsById, ctxFor }: WindowLayerProps
                   </button>
                 )}
               </header>
+              {domainTabs ? (
+                <DomainTabs
+                  domainLabel={domainTabs.domainLabel}
+                  tabs={domainTabs.tabs}
+                  currentId={descriptor.id}
+                  next={domainTabs.next ?? null}
+                  onSelect={(windowId) => onSelectDomainTab?.(windowId)}
+                />
+              ) : null}
               {/* 正文容器统一提供内边距与滚动；窗口根节点只负责内容，不再自带 padding / overflow */}
               <div className="wx-win-body">{renderInstance(instance, descriptor, ctx)}</div>
             </section>
@@ -120,7 +143,8 @@ export function WindowLayer({ stack, descriptorsById, ctxFor }: WindowLayerProps
         );
       })}
     </div>
-  );
+    );
+  };
 
   return (
     <>

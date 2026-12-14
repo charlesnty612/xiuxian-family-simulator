@@ -1,0 +1,91 @@
+/**
+ * 历练窗专属样式（V2 §2.4）：候选人 Chip（头像 + 境界 + 战力）、推荐阵容、勾选缓存。
+ *
+ * 只写 .wx-lil-* 命名空间；不改 components.css / tokens.css / win-battle.css；色值一律走 --wx-* 令牌。
+ */
+
+.wx-lil-pick-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wx-space-sm);
+}
+
+/* 候选人 Chip：卡片式两行布局（头像 + 姓名 / 境界 + 战力 / 不可派原因）。 */
+.wx-lil-chip {
+  align-items: flex-start;
+  max-width: 100%;
+  min-height: var(--wx-touch);
+  padding: var(--wx-space-sm);
+  border-radius: var(--wx-radius-md);
+}
+
+.wx-lil-chip .wx-chip-label {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.wx-lil-chip-inner {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--wx-space-sm);
+  min-width: 0;
+}
+
+.wx-lil-chip-main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--wx-space-2xs);
+  min-width: 0;
+}
+
+.wx-lil-chip-name {
+  overflow: hidden;
+  color: var(--wx-ink);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wx-lil-chip-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wx-space-2xs) var(--wx-space-xs);
+  color: var(--wx-ink-faint);
+  font-size: var(--wx-font-2xs);
+}
+
+.wx-lil-realm {
+  padding: 0 var(--wx-space-xs);
+  border-radius: var(--wx-radius-sm);
+  background: var(--wx-jade-wash);
+  color: var(--wx-jade);
+  line-height: 1.6;
+}
+
+.wx-lil-power {
+  color: var(--wx-gold);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.wx-lil-reason {
+  color: var(--wx-danger);
+  font-size: var(--wx-font-2xs);
+  line-height: var(--wx-line-height);
+  overflow-wrap: anywhere;
+}
+
+/* 星标族人：金色描边 + 淡金底（与家谱金边口径一致）。 */
+.wx-lil-starred {
+  border-color: var(--wx-gold);
+  background: var(--wx-gold-wash);
+}
+
+/* 不可派：弱化底，原因红字在 chip 内可读。 */
+.wx-lil-blocked {
+  background: var(--wx-danger-wash);
+}

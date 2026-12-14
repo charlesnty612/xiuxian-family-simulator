@@ -47,6 +47,17 @@
   font-size: var(--wx-font-sm);
   color: var(--wx-ink-soft);
 }
+/* 下拉也是触控目标：高度至少 44px（V2 触控目标红线），不改变原生外观。 */
+.wx-eco-sort select {
+  min-height: var(--wx-touch);
+  min-width: var(--wx-touch);
+  padding: 0 var(--wx-space-sm);
+  border: 1px solid var(--wx-ink-line);
+  border-radius: var(--wx-radius-sm);
+  background: var(--wx-surface);
+  color: var(--wx-ink);
+  font: inherit;
+}
 .wx-eco-member-select {
   display: flex;
   flex-wrap: wrap;

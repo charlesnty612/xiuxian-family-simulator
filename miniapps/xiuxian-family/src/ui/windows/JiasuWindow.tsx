@@ -174,10 +174,6 @@ export function JiasuWindow({ ctx }: { ctx: JiasuWindowContext }) {
         {"解锁进度：" + months + " / " + ACCELERATION_UNLOCK_MONTHS + " 个月"}
       </p>
 
-      <Notice tone="info">
-        {"消耗 " + ACCELERATION_COST_DIAMOND + " 仙晶，开启后 " + Math.round(ACCELERATION_DURATION_MS / 60000) + " 分钟内日步长减半即 2 倍速；加速中重复购买会被拦截且不重复扣费。"}
-      </Notice>
-
       {locked ? (
         <LockedState
           title="时间加速尚未开启"

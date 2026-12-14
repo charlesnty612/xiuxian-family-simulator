@@ -10,11 +10,12 @@
  *   动画倍速与跳过都不改 result，横幅文案由父级用 zhandouBanner 提供，口径与旧窗一致。
  */
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { uiArt, type ArtRef } from "../assets/index.js";
+import { uiArt, type ArtRef, type AvatarRoleInput } from "../assets/index.js";
 import { playSfx } from "../audio/index.js";
 import { WxButton } from "../components/index.js";
 import type { BattleRunResult } from "../../core/battleFlow.js";
 import { battleFrames, type BattleFrame } from "./frames.js";
+import { FighterCard } from "./FighterCard.js";
 import { Skeleton, decidePose, useReducedMotion, type SkeletonPose } from "./Skeleton.js";
 
 /** 每手节奏：常规 700ms，2× 档 200ms（P3-接口与边界 §5.5 的表现节奏，不影响结算）。 */
@@ -36,6 +37,13 @@ export interface SceneRow {
   hp: number;
   hpMax: number;
   dead: boolean;
+  /**
+   * V2 §3.4：真实角色头像入参（由发起方从成员行回填）。
+   * 给了就渲染立绘卡，没给（敌方灵兽等）仍走 Skeleton。
+   */
+  avatarRole?: AvatarRoleInput;
+  /** 品阶 1..6（lz_realm.grade），决定立绘卡光环配色。 */
+  grade?: number;
 }
 
 export interface BattleSceneProps {
@@ -183,26 +191,47 @@ export function BattleScene(props: BattleSceneProps) {
   const currentTags = current
     ? current.tags.filter((tag) => tag !== "普通" && tag !== current.damageText)
     : [];
+  /** 本手是否真的打出了伤害（免疫/未破防不震屏、不红闪）。 */
+  const hurtNow = current !== undefined && current.damageText !== "" && current.damageText !== "免疫";
+  /** 暴击飘字放大加粗（段键 105 → tags 里的「暴击」）。 */
+  const critNow = current !== undefined && current.tags.includes("暴击");
+  /**
+   * 受击轻震屏：按手数奇偶交替两套等价关键帧 class，
+   * 这样每一手都会重新触发一次（同一 class 连续两帧不会重播动画）。
+   */
+  const shakeClass = hurtNow && !reducedMotion && current ? (current.action % 2 === 0 ? " is-shake-a" : " is-shake-b") : "";
 
   const renderSlot = (row: SceneRow) => {
     const pose = poseFor({ row, frame: current, done, winner: result.winner, reducedMotion });
     return (
       <div className="wx-battle-slot" key={row.id} data-pos={row.pos} data-testid="battle-slot">
-        <Skeleton
-          side={row.side}
-          pose={pose}
-          name={row.name}
-          hp={row.hp}
-          hpMax={row.hpMax}
-          beastImg={beastOf ? beastOf(row.id) : undefined}
-        />
+        {row.avatarRole ? (
+          <FighterCard
+            side={row.side}
+            pose={pose}
+            name={row.name}
+            hp={row.hp}
+            hpMax={row.hpMax}
+            avatarRole={row.avatarRole}
+            grade={row.grade}
+          />
+        ) : (
+          <Skeleton
+            side={row.side}
+            pose={pose}
+            name={row.name}
+            hp={row.hp}
+            hpMax={row.hpMax}
+            beastImg={beastOf ? beastOf(row.id) : undefined}
+          />
+        )}
       </div>
     );
   };
 
   return (
     <div className="wx-battle-scene" data-testid="battle-scene" data-phase={done ? "done" : "playing"}>
-      <div className="wx-battle-stage" style={stageStyle} data-testid="battle-stage" aria-label="战斗动画">
+      <div className={"wx-battle-stage" + shakeClass} style={stageStyle} data-testid="battle-stage" aria-label="战斗动画">
         <div className="wx-battle-hud">
           <span className="wx-battle-round" data-testid="battle-round">
             {"第 " + safeCursor + " / " + total + " 手"}
@@ -245,7 +274,7 @@ export function BattleScene(props: BattleSceneProps) {
           {current && current.damageText ? (
             <span
               key={"damage-" + current.action}
-              className="wx-battle-float wx-battle-float-damage"
+              className={"wx-battle-float wx-battle-float-damage" + (critNow ? " is-crit" : "")}
               data-testid="battle-float-damage"
               style={{
                 left: anchorOf(sideOf(current.defenderId), current.defenderId),

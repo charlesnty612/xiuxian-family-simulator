@@ -103,24 +103,21 @@
 }
 
 .wx-shell-totem:focus-visible,
-.wx-shell-more-btn:focus-visible,
+.wx-shell-top-btn:focus-visible,
 .wx-shell-btn:focus-visible,
-.wx-shell-feature-slot:focus-visible,
-.wx-shell-feature-more:focus-visible,
-.wx-shell-feature-row:focus-visible,
+.wx-shell-domain-slot:focus-visible,
 .wx-shell-map-node:focus-visible,
 .wx-shell-map-toolbar-toggle:focus-visible {
   outline: 2px solid var(--wx-gold);
   outline-offset: 1px;
 }
 
-/* ---------- 顶栏「更多」菜单 ---------- */
-.wx-shell-more {
-  position: relative;
+/* ---------- 顶栏右上角：消息/福利 + 设置（V2 §1.1，不再有「更多」下拉） ---------- */
+.wx-shell-top-actions {
   flex-wrap: nowrap;
 }
 
-.wx-shell-more-btn {
+.wx-shell-top-btn {
   border: 1px solid transparent;
   border-radius: var(--wx-radius-md);
   background: transparent;
@@ -129,70 +126,71 @@
     transform var(--wx-dur-fast) var(--wx-ease);
 }
 
-.wx-shell-more-btn:hover {
+.wx-shell-top-btn:hover {
   background-color: var(--wx-gold-wash);
   border-color: var(--wx-gold-soft);
 }
 
-.wx-shell-more-label {
+.wx-shell-top-btn:active {
+  transform: translateY(1px);
+}
+
+.wx-shell-top-label {
   color: var(--wx-ink-soft);
-  font-size: var(--wx-font-xs);
+  font-size: var(--wx-font-2xs);
   line-height: 1.15;
+  white-space: nowrap;
 }
 
-.wx-shell-more-menu {
+/* 灵石月净增率小字（V2 §1.4） */
+.wx-shell-chip-text {
+  min-width: 0;
+}
+
+.wx-shell-chip-net {
+  color: var(--wx-success);
+  font-size: var(--wx-font-2xs);
+  font-weight: 600;
+  line-height: 1.1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* V2.1：资源正向增量飘字（400ms 上浮淡出，不阻塞点击） */
+.wx-shell-resource-chip {
+  position: relative;
+}
+
+.wx-shell-chip-float {
   position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  left: auto;
-  z-index: var(--wx-z-popup);
-  display: flex;
-  flex-direction: column;
-  gap: var(--wx-space-2xs);
-  min-width: 148px;
-  max-width: min(72vw, 260px);
-  max-height: 60dvh;
-  overflow-y: auto;
-  padding: var(--wx-space-sm);
-  border: 1px solid var(--wx-line-strong);
-  border-radius: var(--wx-radius-md);
-  background-color: var(--wx-surface);
-  box-shadow: var(--wx-shadow);
+  left: 50%;
+  top: -2px;
+  transform: translate(-50%, 0);
+  padding: 0 4px;
+  border-radius: var(--wx-radius-pill);
+  background-color: color-mix(in srgb, var(--wx-surface) 92%, transparent);
+  color: var(--wx-success);
+  font-size: var(--wx-font-xs);
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: wx-shell-float-up 400ms var(--wx-ease) both;
 }
 
-/* [hidden] 的 display:flex 会盖住原生隐藏，必须显式收掉，否则收起后仍溢出屏幕左侧 */
-.wx-shell-more-menu[hidden] {
-  display: none;
-}
+@keyframes wx-shell-float-up {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
 
-.wx-shell-more-item {
-  display: flex;
-  align-items: center;
-  gap: var(--wx-space-sm);
-  min-height: var(--wx-touch);
-  padding: var(--wx-space-xs) var(--wx-space-sm);
-  border: 1px solid transparent;
-  border-radius: var(--wx-radius-sm);
-  background: transparent;
-  color: var(--wx-ink);
-  cursor: pointer;
-  font-family: inherit;
-  text-align: left;
-  transition: background-color var(--wx-dur-fast) var(--wx-ease), border-color var(--wx-dur-fast) var(--wx-ease);
-}
+  30% {
+    opacity: 1;
+  }
 
-.wx-shell-more-item:hover:not(:disabled) {
-  background-color: var(--wx-gold-wash);
-  border-color: var(--wx-gold-soft);
-}
-
-.wx-shell-more-item:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-.wx-shell-more-item-label {
-  font-size: var(--wx-font-sm);
+  to {
+    opacity: 0;
+    transform: translate(-50%, -10px);
+  }
 }
 
 /* ---------- 时间条 ---------- */
@@ -303,6 +301,8 @@
 }
 
 .wx-shell-map-node {
+  position: relative;
+  overflow: hidden;
   border: 1px solid var(--wx-line-strong);
   border-radius: var(--wx-radius-md);
   background-color: color-mix(in srgb, var(--wx-surface) 96%, transparent);
@@ -327,29 +327,49 @@
   color: var(--wx-ink-faint);
 }
 
+/* 玉简卡左侧竖条：按境界品阶（lz_realm.grade）染色（V2 §1.4） */
+.wx-shell-map-node-bar {
+  flex: 0 0 3px;
+  align-self: stretch;
+  border-radius: var(--wx-radius-sm) 0 0 var(--wx-radius-sm);
+  background-color: var(--wx-grade-1);
+}
+
+.wx-shell-map-node[data-grade="2"] .wx-shell-map-node-bar {
+  background-color: var(--wx-grade-2);
+}
+
+.wx-shell-map-node[data-grade="3"] .wx-shell-map-node-bar {
+  background-color: var(--wx-grade-3);
+}
+
+.wx-shell-map-node[data-grade="4"] .wx-shell-map-node-bar {
+  background-color: var(--wx-grade-4);
+}
+
+.wx-shell-map-node[data-grade="5"] .wx-shell-map-node-bar {
+  background-color: var(--wx-grade-5);
+}
+
+.wx-shell-map-node[data-grade="6"] .wx-shell-map-node-bar {
+  background-color: var(--wx-grade-6);
+}
+
 .wx-shell-map-node-main {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: var(--wx-space-2xs);
-  min-width: 0;
-}
-
-.wx-shell-map-node-meta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--wx-space-2xs) var(--wx-space-sm);
+  gap: 1px;
   min-width: 0;
 }
 
 .wx-shell-map-node-name {
-  flex: 1 1 100%;
   max-width: 100%;
   overflow: hidden;
   color: var(--wx-ink);
   font-size: var(--wx-font-sm);
   font-weight: 600;
+  line-height: 1.25;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -358,18 +378,63 @@
   color: var(--wx-ink-faint);
 }
 
-.wx-shell-map-node-sub {
-  display: block;
+/* 境界短名：一行省略，替代原来的多重 Tag */
+.wx-shell-map-node-realm {
+  overflow: hidden;
   color: var(--wx-ink-faint);
-  font-size: var(--wx-font-xs);
+  font-size: var(--wx-font-2xs);
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.wx-shell-map-node-status {
-  display: inline-flex;
-}
-
+/* 3px 细修为进度条 */
 .wx-shell-map-node-progress {
-  margin-top: var(--wx-space-2xs);
+  margin-top: 2px;
+}
+
+.wx-shell-map-node-progress .wx-progress-track {
+  height: 3px;
+}
+
+/* 右上角精简角标：只标异常/高价值状态 */
+.wx-shell-map-node-flag {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  padding: 0 4px;
+  border-radius: var(--wx-radius-pill);
+  background-color: var(--wx-surface);
+  box-shadow: 0 1px 2px rgba(36, 33, 28, 0.16);
+  color: var(--wx-ink-soft);
+  font-size: var(--wx-font-2xs);
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.wx-shell-map-node-flag[data-tone="danger"] {
+  background-color: var(--wx-danger-wash);
+  color: var(--wx-danger);
+}
+
+.wx-shell-map-node-flag[data-tone="warn"] {
+  background-color: var(--wx-warn-wash);
+  color: var(--wx-warn);
+}
+
+.wx-shell-map-node-flag[data-tone="success"] {
+  background-color: var(--wx-success-wash);
+  color: var(--wx-success);
+}
+
+/* V2.1：天骄星标金边 + 寿元预警 */
+.wx-shell-map-node[data-starred="true"] {
+  border-color: var(--wx-gold);
+  box-shadow: 0 0 0 1px var(--wx-gold-soft), var(--wx-shadow-soft);
+}
+
+.wx-shell-map-node[data-lifespan="warn"] .wx-shell-map-node-realm {
+  color: var(--wx-warn);
 }
 
 .wx-shell-map-avatar {
@@ -387,218 +452,195 @@
   font-size: var(--wx-font-sm);
 }
 
-/* ---------- 底部功能栏：主栏 5 槽 + 更多抽屉 ---------- */
-.wx-shell-feature-bar {
+/* ---------- 主屏：家谱 + 家族动态流（V2 §1.3） ---------- */
+.wx-shell-map-wrap {
   position: relative;
-  z-index: 3;
-  flex: 0 0 auto;
-  gap: var(--wx-space-md);
-  border-top: 1px solid var(--wx-line-strong);
-  box-shadow: 0 -6px 18px rgba(36, 33, 28, 0.12);
-}
-
-.wx-shell-feature-main {
   display: flex;
   flex: 1 1 auto;
-  flex-wrap: nowrap;
-  align-items: stretch;
-  gap: var(--wx-space-sm);
+  flex-direction: column;
+  min-height: 0;
   min-width: 0;
-  padding: var(--wx-space-sm) var(--wx-space-md) calc(var(--wx-space-sm) + env(safe-area-inset-bottom, 0px));
 }
 
-/* 主栏直出槽位：图标 + 文字，触控 ≥44px */
-.wx-shell-feature-slot {
-  display: inline-flex;
-  flex: 1 1 0;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--wx-space-2xs);
-  min-height: var(--wx-nav-h);
-  padding: var(--wx-space-xs) var(--wx-space-sm);
-  border: 1px solid var(--wx-line-strong);
-  border-radius: var(--wx-radius-md);
-  background: linear-gradient(180deg, var(--wx-surface) 0%, var(--wx-paper-light) 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 2px 4px rgba(36, 33, 28, 0.1);
-  color: var(--wx-ink);
-  cursor: pointer;
-  font-family: inherit;
-  transition: background-color var(--wx-dur-fast) var(--wx-ease), border-color var(--wx-dur-fast) var(--wx-ease),
-    transform var(--wx-dur-fast) var(--wx-ease);
-}
-
-.wx-shell-feature-slot:hover {
-  border-color: var(--wx-gold);
-  background: var(--wx-gold-wash);
-}
-
-.wx-shell-feature-slot:active {
-  transform: translateY(1px);
-}
-
-.wx-shell-feature-slot-icon {
-  flex-shrink: 0;
-}
-
-.wx-shell-feature-slot-label {
-  font-size: var(--wx-font-sm);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-}
-
-/* 「更多」槽位 */
-.wx-shell-feature-more {
-  display: inline-flex;
-  flex: 1 1 0;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--wx-space-2xs);
-  min-height: var(--wx-nav-h);
-  padding: var(--wx-space-xs) var(--wx-space-sm);
-  border: 1px dashed var(--wx-line-strong);
-  border-radius: var(--wx-radius-md);
-  background: linear-gradient(180deg, var(--wx-surface) 0%, var(--wx-paper-light) 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 2px 4px rgba(36, 33, 28, 0.1);
-  color: var(--wx-ink);
-  cursor: pointer;
-  font-family: inherit;
-  transition: background-color var(--wx-dur-fast) var(--wx-ease), border-color var(--wx-dur-fast) var(--wx-ease);
-}
-
-.wx-shell-feature-more-open {
-  border-style: solid;
-  border-color: var(--wx-gold);
-  background: var(--wx-gold-wash);
-}
-
-.wx-shell-feature-more-icon {
-  flex-shrink: 0;
-}
-
-.wx-shell-feature-more-label {
-  font-size: var(--wx-font-sm);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-}
-
-/* 更多抽屉：竖排单列分组列表；收起时整棵留在 DOM（引导锚点与测试口径不变），CSS 隐藏 */
-.wx-shell-feature-drawer {
+.wx-shell-feed {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: calc(100% + 1px);
-  /* 高于地图缩放工具条（z-index 5），抽屉展开时不被工具条压住 */
-  z-index: var(--wx-z-drawer);
+  left: var(--wx-space-sm);
+  right: var(--wx-space-sm);
+  bottom: var(--wx-space-sm);
+  z-index: 4;
+  pointer-events: none;
+}
+
+.wx-shell-feed-list {
   display: flex;
   flex-direction: column;
-  gap: var(--wx-space-md);
-  max-height: 80dvh;
-  overflow-y: auto;
-  padding: var(--wx-space-md);
-  border: 1px solid var(--wx-line-strong);
-  border-radius: var(--wx-radius-lg) var(--wx-radius-lg) 0 0;
-  background-color: color-mix(in srgb, var(--wx-surface) 98%, transparent);
-  box-shadow: var(--wx-shadow-sheet);
-  /* 细墨色滚动条：Firefox/ Safari */
-  scrollbar-width: thin;
-  scrollbar-color: var(--wx-ink-line) transparent;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.wx-shell-feature-drawer[data-open="false"] {
-  display: none;
-}
-
-/* WebKit 细滚动条 */
-.wx-shell-feature-drawer::-webkit-scrollbar {
-  width: 8px;
-}
-
-.wx-shell-feature-drawer::-webkit-scrollbar-thumb {
-  background: var(--wx-ink-line);
-  border-radius: var(--wx-radius-sm);
-}
-
-.wx-shell-feature-drawer::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.wx-shell-drawer-group-title {
-  margin: 0 0 var(--wx-space-sm);
-  color: var(--wx-ink-faint);
-  font-family: var(--wx-font-serif);
-  font-size: var(--wx-font-sm);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-}
-
-.wx-shell-drawer-rows {
-  display: flex;
-  flex-direction: column;
-  gap: var(--wx-space-2xs);
-}
-
-/* 抽屉行：图标 + 名称 + 右侧状态，整行可点，行高 ≥48px */
-.wx-shell-feature-row {
+.wx-shell-feed-row {
   display: flex;
   align-items: center;
-  gap: var(--wx-space-sm);
-  min-height: 48px;
-  padding: var(--wx-space-sm) var(--wx-space-md);
-  border: 1px solid var(--wx-ink-line);
-  border-radius: var(--wx-radius-md);
-  background-color: var(--wx-surface);
-  color: var(--wx-ink);
+  gap: var(--wx-space-xs);
+  width: 100%;
+  /* 触控目标 ≥44px：动态行是可点按钮（点开对应子系统），不能只有 30px 高 */
+  min-height: var(--wx-touch);
+  padding: 3px 8px;
+  border: 0;
+  border-left: 3px solid var(--wx-ink-line);
+  border-radius: var(--wx-radius-sm);
+  background-color: color-mix(in srgb, var(--wx-surface) 78%, transparent);
+  backdrop-filter: blur(2px);
+  color: var(--wx-ink-soft);
   cursor: pointer;
   font-family: inherit;
+  font-size: var(--wx-font-xs);
   text-align: left;
-  transition: background-color var(--wx-dur-fast) var(--wx-ease), border-color var(--wx-dur-fast) var(--wx-ease);
+  pointer-events: auto;
+  transition: background-color var(--wx-dur-fast) var(--wx-ease), color var(--wx-dur-fast) var(--wx-ease);
 }
 
-.wx-shell-feature-row:hover:not(.wx-shell-feature-row-locked) {
-  border-color: var(--wx-gold-soft);
-  background-color: var(--wx-paper-light);
-}
-
-/* 未解锁：整行灰显，右侧写可读解锁条件 */
-.wx-shell-feature-row-locked {
-  border-style: dashed;
-  background-color: var(--wx-disabled-bg);
-  color: var(--wx-disabled-ink);
+.wx-shell-feed-row:disabled {
   cursor: default;
 }
 
-.wx-shell-feature-row-icon {
-  flex-shrink: 0;
+.wx-shell-feed-row:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--wx-surface) 96%, transparent);
+  color: var(--wx-ink);
 }
 
-.wx-shell-feature-row-icon-locked {
-  opacity: 0.5;
-  filter: grayscale(1);
+.wx-shell-feed-row[data-tone="jade"] {
+  border-left-color: var(--wx-jade);
 }
 
-.wx-shell-feature-row-label {
+.wx-shell-feed-row[data-tone="gold"] {
+  border-left-color: var(--wx-gold);
+}
+
+.wx-shell-feed-row[data-tone="cinnabar"] {
+  border-left-color: var(--wx-cinnabar);
+}
+
+.wx-shell-feed-row[data-starred="true"] {
+  box-shadow: inset 0 0 0 1px var(--wx-gold-soft);
+}
+
+.wx-shell-feed-dot {
+  flex: 0 0 auto;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background-color: currentColor;
+  opacity: 0.55;
+}
+
+.wx-shell-feed-text {
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
-  font-size: var(--wx-font-sm);
-  font-weight: 600;
+  line-height: 1.35;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.wx-shell-feature-row-state {
-  flex-shrink: 0;
-  color: var(--wx-ink-faint);
-  font-size: var(--wx-font-xs);
+/* ---------- 底部一级域导航：固定 5 槽（V2 §1.1，无「更多」、无全局抽屉） ---------- */
+.wx-shell-domain-bar {
+  position: relative;
+  z-index: 3;
+  flex: 0 0 auto;
+  border-top: 1px solid var(--wx-line-strong);
+  box-shadow: 0 -6px 18px rgba(36, 33, 28, 0.12);
+}
+
+.wx-shell-domain-main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: var(--wx-space-2xs);
+  min-width: 0;
+  padding: var(--wx-space-xs) var(--wx-space-sm) calc(var(--wx-space-xs) + env(safe-area-inset-bottom, 0px));
+}
+
+/* 域槽位：图标 + 文字，触控 ≥44px */
+.wx-shell-domain-slot {
+  display: inline-flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--wx-space-2xs);
+  min-width: 0;
+  min-height: var(--wx-nav-h);
+  padding: var(--wx-space-2xs);
+  border: 1px solid transparent;
+  border-radius: var(--wx-radius-md);
+  background: transparent;
+  color: var(--wx-ink-soft);
+  cursor: pointer;
+  font-family: inherit;
+  transition: background-color var(--wx-dur-fast) var(--wx-ease), border-color var(--wx-dur-fast) var(--wx-ease),
+    color var(--wx-dur-fast) var(--wx-ease), transform var(--wx-dur-fast) var(--wx-ease);
+}
+
+.wx-shell-domain-slot:hover {
+  border-color: var(--wx-gold-soft);
+  background: var(--wx-gold-wash);
+  color: var(--wx-ink);
+}
+
+.wx-shell-domain-slot:active {
+  transform: translateY(1px);
+}
+
+.wx-shell-domain-slot-active {
+  border-color: var(--wx-gold);
+  background: linear-gradient(180deg, var(--wx-surface) 0%, var(--wx-gold-wash) 100%);
+  color: var(--wx-ink);
+}
+
+.wx-shell-domain-slot-locked {
+  color: var(--wx-disabled-ink);
+}
+
+.wx-shell-domain-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wx-shell-domain-label {
+  font-size: var(--wx-font-sm);
+  font-weight: 600;
+  letter-spacing: 0.04em;
   white-space: nowrap;
 }
 
-.wx-shell-feature-row-locked .wx-shell-feature-row-state {
-  color: var(--wx-disabled-ink);
+/* ---------- 域内子系统页签条（渲染在窗口标题条之下） ---------- */
+.wx-domain-tabs {
+  flex: 0 0 auto;
+  padding: 0 var(--wx-space-sm);
+  background-color: var(--wx-paper-light);
+  border-bottom: 1px solid var(--wx-ink-line);
+}
+
+.wx-domain-next {
+  display: flex;
+  align-items: center;
+  gap: var(--wx-space-xs);
+  margin: 0;
+  padding: var(--wx-space-2xs) 0 var(--wx-space-xs);
+  color: var(--wx-ink-faint);
+  font-size: var(--wx-font-xs);
+}
+
+.wx-domain-next-when {
+  margin-left: auto;
+  color: var(--wx-warn);
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 /* 动效偏好：不做位移/闪烁，信息读取不受影响 */

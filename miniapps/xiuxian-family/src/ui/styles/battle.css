@@ -588,10 +588,207 @@
   font-weight: 600;
 }
 
+/* ---------- 立绘战斗卡（V2 §3.4） ---------- */
+/*
+ * 有头像数据的单位（我方成员）用立绘卡替代骨骼小人：圆形头像 + 品阶光环 + 名牌血条。
+ * 对外契约与 Skeleton 一致（.wx-battle-fighter / .wx-battle-plate / .wx-battle-hpbar），
+ * 没有头像数据的单位（敌方灵兽等）继续走上面的骨骼层级。
+ */
+.wx-battle-card {
+  --f-dir: 1;
+  --wx-card-dir: 1;
+}
+
+.wx-battle-fighter-enemy.wx-battle-card {
+  --f-dir: -1;
+  --wx-card-dir: -1;
+}
+
+.wx-battle-card-art {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 58px;
+  height: 58px;
+  transform-origin: 50% 90%;
+  transition: transform var(--wx-dur-slow) var(--wx-ease), opacity var(--wx-dur-slow) var(--wx-ease);
+}
+
+/* 品阶光环：给了 grade 用 --wx-grade-N，缺省退化为阵营色 */
+.wx-battle-card-halo {
+  position: absolute;
+  inset: -3px;
+  border: 2px solid var(--wx-fighter-tone);
+  border-radius: 50%;
+  background: var(--wx-paper-light);
+  box-shadow: 0 0 8px var(--wx-gold-wash);
+}
+
+.wx-battle-card.wx-grade-1 .wx-battle-card-halo { border-color: var(--wx-grade-1); box-shadow: 0 0 8px var(--wx-grade-1-wash); }
+.wx-battle-card.wx-grade-2 .wx-battle-card-halo { border-color: var(--wx-grade-2); box-shadow: 0 0 8px var(--wx-grade-2-wash); }
+.wx-battle-card.wx-grade-3 .wx-battle-card-halo { border-color: var(--wx-grade-3); box-shadow: 0 0 8px var(--wx-grade-3-wash); }
+.wx-battle-card.wx-grade-4 .wx-battle-card-halo { border-color: var(--wx-grade-4); box-shadow: 0 0 8px var(--wx-grade-4-wash); }
+.wx-battle-card.wx-grade-5 .wx-battle-card-halo { border-color: var(--wx-grade-5); box-shadow: 0 0 10px var(--wx-grade-5-wash); }
+.wx-battle-card.wx-grade-6 .wx-battle-card-halo { border-color: var(--wx-grade-6); box-shadow: 0 0 12px var(--wx-grade-6-wash); }
+
+.wx-battle-card-avatar {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+/* 受击红闪的遮罩：平时透明，只有 is-hurt 时闪一下 */
+.wx-battle-card-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: 50%;
+  background: var(--wx-danger);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* 水墨剑气：平时不显形，出手（is-attack）时从卡前掠过 */
+.wx-battle-card-slash {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 50%;
+  width: 78px;
+  height: 6px;
+  margin-left: -39px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, transparent, var(--wx-ink), transparent);
+  opacity: 0;
+  transform: translate(calc(var(--wx-card-dir) * 10px), -50%) rotate(calc(var(--wx-card-dir) * -28deg)) scaleX(0.3);
+  transform-origin: 50% 50%;
+  pointer-events: none;
+}
+
+@keyframes wx-card-lunge {
+  0% { transform: none; }
+  35% { transform: translate(calc(var(--wx-card-dir) * 10px), -2px) scale(1.06); }
+  100% { transform: none; }
+}
+
+@keyframes wx-card-slash {
+  0% {
+    opacity: 0;
+    transform: translate(calc(var(--wx-card-dir) * -8px), -50%) rotate(calc(var(--wx-card-dir) * -28deg)) scaleX(0.2);
+  }
+  30% {
+    opacity: 0.9;
+    transform: translate(calc(var(--wx-card-dir) * 14px), -50%) rotate(calc(var(--wx-card-dir) * -28deg)) scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--wx-card-dir) * 26px), -50%) rotate(calc(var(--wx-card-dir) * -28deg)) scaleX(0.8);
+  }
+}
+
+@keyframes wx-card-flash {
+  0%, 100% { opacity: 0; }
+  50% { opacity: 0.45; }
+}
+
+.wx-battle-card.is-idle .wx-battle-card-art {
+  animation: wx-battle-breathe 3200ms var(--wx-ease) infinite;
+}
+
+.wx-battle-card.is-attack .wx-battle-card-art {
+  animation: wx-card-lunge 260ms var(--wx-ease) 1;
+}
+
+.wx-battle-card.is-attack .wx-battle-card-slash {
+  animation: wx-card-slash 320ms var(--wx-ease) 1;
+}
+
+.wx-battle-card.is-hurt .wx-battle-card-art {
+  transform: rotate(calc(var(--wx-card-dir) * -8deg)) translateX(calc(var(--wx-card-dir) * -4px));
+}
+
+.wx-battle-card.is-hurt .wx-battle-card-art::after {
+  animation: wx-card-flash 260ms steps(2, end) 1;
+}
+
+.wx-battle-card.is-dead .wx-battle-card-art {
+  transform: rotate(calc(var(--wx-card-dir) * 70deg)) translateY(10px);
+  opacity: 0.4;
+}
+
+.wx-battle-card.is-win .wx-battle-card-art {
+  transform: translateY(-4px) scale(1.04);
+}
+
+.wx-battle-card.is-lose .wx-battle-card-art {
+  transform: rotate(calc(var(--wx-card-dir) * 18deg));
+  opacity: 0.85;
+}
+
+/* 受击轻震屏：按手数奇偶交替两套等价关键帧，保证每一手都能重新触发 */
+@keyframes wx-battle-shake-a {
+  0%, 100% { transform: none; }
+  25% { transform: translate(-2px, 1px); }
+  50% { transform: translate(2px, -1px); }
+  75% { transform: translate(-1px, 0); }
+}
+
+@keyframes wx-battle-shake-b {
+  0%, 100% { transform: none; }
+  25% { transform: translate(2px, 1px); }
+  50% { transform: translate(-2px, -1px); }
+  75% { transform: translate(1px, 0); }
+}
+
+.wx-battle-stage.is-shake-a {
+  animation: wx-battle-shake-a 180ms var(--wx-ease) 1;
+}
+
+.wx-battle-stage.is-shake-b {
+  animation: wx-battle-shake-b 180ms var(--wx-ease) 1;
+}
+
+/* 暴击飘字：放大加粗 + 金色描边（比普通伤害更抢眼） */
+.wx-battle-float-damage.is-crit {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 0 var(--wx-paper-light), 0 0 6px var(--wx-gold-wash);
+  animation-name: wx-float-crit;
+}
+
+@keyframes wx-float-crit {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 8px) scale(0.9);
+  }
+  14% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1.3);
+  }
+  70% {
+    opacity: 1;
+    transform: translate(-50%, -16px) scale(1.18);
+  }
+  100% {
+    opacity: 0.35;
+    transform: translate(-50%, -24px) scale(1.18);
+  }
+}
+
 /* ---------- 响应式 ---------- */
 @media (max-width: 420px) {
   .wx-battle-fighter {
     width: 66px;
+  }
+
+  .wx-battle-card-art {
+    width: 52px;
+    height: 52px;
   }
 
   .wx-battle-figure {
@@ -709,5 +906,21 @@
     animation: none !important;
     opacity: 1;
     transform: translate(-50%, 0);
+  }
+
+  /* 立绘卡：与骨骼同口径，姿态、剑气、震屏与红闪全部关掉，静态可读 */
+  .wx-battle-card-art,
+  .wx-battle-card-slash,
+  .wx-battle-card-art::after,
+  .wx-battle-stage.is-shake-a,
+  .wx-battle-stage.is-shake-b {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+
+  .wx-battle-card-slash,
+  .wx-battle-card-art::after {
+    opacity: 0 !important;
   }
 }

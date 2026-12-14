@@ -15,11 +15,13 @@ import {
 } from "../components/index.js";
 import { playSfx } from "../audio/index.js";
 import { toast } from "../feedback/index.js";
+import { useUiPrefs } from "../shell/uiPrefs.js";
 import type { SaveData } from "../../core/types.js";
 import { defaultGameConfig, parseNeed } from "../../core/configRuntime.js";
 import type { GameConfig } from "../../core/configRuntime.js";
 import { createSeededRandom } from "../../core/random.js";
 import { checkConst, getRole1 } from "../../core/settlement.js";
+import { rosterRow } from "../../core/roster.js";
 import {
   equipGongfa, gongfaCapacity, gongfaCandidates, gongfaFenpei,
   gongfaPool, gongfaRowFor, gongfaUpRowFor, gongfaUpRows, isGongfaLocked,
@@ -79,6 +81,8 @@ export function gongfaArtOf(config: GameConfig, gongId: number): ArtRef {
 export function GongfaWindow({ ctx }: { ctx: WindowCtxLike }): ReactElement {
   const { data } = ctx;
   const deps = makeDeps();
+  const prefs = useUiPrefs();
+  const starredSet = new Set(prefs.starredRoleIds);
   const [tab, setTab] = useState<number>(3);
   const [selGong, setSelGong] = useState<number>(0);
   const [selSlot, setSelSlot] = useState<number>(0);
@@ -102,6 +106,14 @@ export function GongfaWindow({ ctx }: { ctx: WindowCtxLike }): ReactElement {
     const occ = getRole1(data, occupantOfSlot);
     if (occ) memberOptions.unshift(occ);
   }
+  // 星标族人置顶；其余保持候选原序（确定化，不引入随机）。
+  memberOptions.sort((a, b) => Number(starredSet.has(b.id)) - Number(starredSet.has(a.id)));
+  const equippedCountOf = (rid: number): number =>
+    Object.values(data.gfInfo.objs).filter((g) => Array.isArray(g.num) && g.num.includes(rid)).length;
+  const realmTextOf = (jinjie: number): string => {
+    const row = rosterRow(deps.config, "lz_realm", jinjie);
+    return row ? String(row.name) : "未知境界";
+  };
   // 已装备：该功法行任一槽位有人（原作 gfInfo.num 记录装配者）。
   const equippedIds = new Set((gf?.num ?? []).filter(Boolean));
   const upgradeReason = locked
@@ -246,6 +258,8 @@ export function GongfaWindow({ ctx }: { ctx: WindowCtxLike }): ReactElement {
                       key={m.id}
                       avatarRole={m}
                       title={m.xing + m.ming}
+                      subtitle={realmTextOf(num(m.jinjie)) + " · 已装 " + equippedCountOf(m.id) + " 部"}
+                      meta={starredSet.has(m.id) ? <Tag tone="gold">星标</Tag> : null}
                       selected={m.id === selMember}
                       onClick={() => { setSelMember(m.id); playSfx("click"); }}
                       action={occupantOfSlot === m.id ? (

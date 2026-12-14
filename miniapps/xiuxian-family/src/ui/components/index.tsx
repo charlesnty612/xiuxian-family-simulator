@@ -611,6 +611,10 @@ export interface TabItem {
   icon?: ArtProp;
   /** 逐项 testid：页签按钮各自要挂锚点时用（容器 testId 仍走 TabsProps.testId）。 */
   testId?: string;
+  /** 逐项引导锚点（data-guide-id）：域内子系统页签要承载原功能栏入口的锚点。 */
+  guideId?: string;
+  /** 未解锁灰显（仍可点，由宿主给可读解锁条件提示）。 */
+  locked?: boolean;
 }
 
 export interface TabsProps {
@@ -635,9 +639,11 @@ export function Tabs({ items, value, onChange, ariaLabel, className, testId }: T
             role="tab"
             aria-selected={selected}
             disabled={item.disabled}
-            className={mergeClass("wx-tab", selected && "wx-tab-selected")}
+            className={mergeClass("wx-tab", selected && "wx-tab-selected", item.locked && "wx-tab-locked")}
             data-tab-key={item.key}
             data-testid={item.testId}
+            data-guide-id={item.guideId}
+            data-locked={item.locked ? "true" : undefined}
             onClick={() => onChange(item.key)}
           >
             {item.icon ? <Icon art={item.icon} size={16} fallbackGlyph="star" /> : null}
@@ -868,6 +874,8 @@ export interface NoticeProps {
   icon?: GlyphName;
   className?: string;
   testId?: string;
+  /** 兼容写法：与 WxButton 一致，`data-testid` 与 `testId` 任写一个都落到 DOM。 */
+  "data-testid"?: string;
   children?: ReactNode;
 }
 
@@ -879,10 +887,10 @@ const NOTICE_GLYPH: Record<NonNullable<NoticeProps["tone"]>, GlyphName> = {
 };
 
 /** 内联提示：info / success / warn / error。禁用原因、规则说明、结算结果都用它。 */
-export function Notice({ tone = "info", title, action, icon, className, testId, children }: NoticeProps) {
+export function Notice({ tone = "info", title, action, icon, className, testId, "data-testid": dataTestId, children }: NoticeProps) {
   const urgent = tone === "warn" || tone === "error";
   return (
-    <div className={mergeClass("wx-notice", "wx-notice-" + tone, className)} role={urgent ? "alert" : "status"} data-testid={testId}>
+    <div className={mergeClass("wx-notice", "wx-notice-" + tone, className)} role={urgent ? "alert" : "status"} data-testid={testId ?? dataTestId}>
       <span className="wx-notice-icon" aria-hidden="true">
         <Glyph name={icon ?? NOTICE_GLYPH[tone]} size={18} />
       </span>

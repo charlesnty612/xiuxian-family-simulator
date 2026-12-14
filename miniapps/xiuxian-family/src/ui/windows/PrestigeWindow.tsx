@@ -7,7 +7,7 @@ import { RESOURCE_LABELS } from "../../core/resourceLabels.js";
 import type { EconomyWindowCtx } from "./EstateWindow.js";
 import { Card, DescList, Notice, StatGrid, StickyFooter, WxButton, formatNumber } from "../components/index.js";
 import { playSfx } from "../audio/index.js";
-import { toast } from "../feedback/index.js";
+import { toast, celebrate } from "../feedback/index.js";
 
 function numOf(v: unknown): number {
   return typeof v === "number" && Number.isFinite(v) ? v : 0;
@@ -38,6 +38,7 @@ export function PrestigeWindowView(props: { ctx: EconomyWindowCtx; deps: { confi
   const doPromote = () => {
     let feedback = "";
     let ok = false;
+    let promotedTitle = "";
     ctx.mutate(() => {
       const res = promotePrestige(data, st);
       ok = res.upped;
@@ -50,12 +51,19 @@ export function PrestigeWindowView(props: { ctx: EconomyWindowCtx; deps: { confi
       feedback = res.upped
         ? "评价已提升" + (gainedText ? "：" + gainedText : "，奖励已发放。")
         : (res.reason ?? "升阶失败。");
+      if (res.upped) {
+        // 升阶后重新读一次当前称号，供高光播报用（只读，不改存档）。
+        const after = currentTitleRow(data, st) as unknown as { title?: string } | undefined;
+        promotedTitle = typeof after?.title === "string" ? after.title : "";
+      }
       // 组6 第2步是动作步：确实升阶（upped）才通知宿主推进；未达门槛/已顶阶不动引导。
       if (ok) ctx.guideAction?.({ windowId: "economy.prestige", anchors: ["prestige-promote"] });
       ctx.refresh();
     });
     toast(feedback, ok ? "success" : "error");
     playSfx(ok ? "award" : "error");
+    // V2 §3.4：家族升阶/升星是全族高光，走金光印章播报（1.2 秒，不阻塞点击）。
+    if (ok) celebrate(promotedTitle ? "家族升阶 · " + promotedTitle : "家族升阶", "声势煊赫，奖励已发放");
   };
 
   const awardText = awardParts.map(([t, c]) => (RES[t] ?? ("资源" + t)) + "×" + c).join("、") || "无";
@@ -88,10 +96,6 @@ export function PrestigeWindowView(props: { ctx: EconomyWindowCtx; deps: { confi
       <StickyFooter>
         <WxButton variant="primary" disabled={!can} disabledReason={reason} guideId="prestige-promote" onClick={doPromote}>升阶领奖</WxButton>
       </StickyFooter>
-
-      <Notice tone="info">
-        声势随婚礼、事件与对外胜负增减，达标即可升阶（不扣声势）；升阶奖励直接发放，无需观看广告，按三倍等价发放。
-      </Notice>
     </section>
   );
 }

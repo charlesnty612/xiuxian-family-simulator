@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from "react";
 import type { GameConfig } from "../../core/configRuntime.js";
 import type { SaveData } from "../../core/index.js";
-import { Avatar, EmptyState, Glyph, Progress, Tag } from "../components/index.js";
+import { Avatar, EmptyState, Glyph, Progress } from "../components/index.js";
 import { uiArt } from "../assets/index.js";
 import { layoutFamilyTree, TREE_NODE_H, TREE_SLOT_W } from "./familyTree.js";
 import { pinchSfbl, pointerDistance, scaleFromSfbl, wheelSfbl } from "./gestures.js";
+import { lifespanInfoOf, lifespanWarnText } from "./lifespan.js";
 
 /**
  * 家谱地图（改造规范 §7.3）：血脉树布局（夫妇并排、子女挂其下），宣纸底图上可拖动/缩放。
@@ -15,6 +16,9 @@ import { pinchSfbl, pointerDistance, scaleFromSfbl, wheelSfbl } from "./gestures
  * 缩放只有单一事实源：存档 shijiaInfo.sfbl（0–100 整数），节点 scale 由它映射成 0.5..1.0。
  * 拖动平移；缩放四个入口：滑杆、−／＋、手机双指捏合、桌面滚轮；捏合、滚轮进行中只改本地
  * pendingSfbl 即时显示，手势结束（或停止滚动 250ms）一次性 onScaleChange 落盘。
+ *
+ * V2.1：天骄星标金边（`starredRoleIds`）、「只看在世」开关、「定位族长 / 最强族人」、
+ * 寿元预警角标（数据侧有寿元口径时才出，见 lifespan.ts）。
  */
 
 export interface FamilyMapProps {
@@ -25,6 +29,35 @@ export interface FamilyMapProps {
   config?: GameConfig;
   /** 空态下一步引导（开局向导）；不传则空态只展示文案。 */
   onEmptyAction?: () => void;
+  /** V2.1：天骄星标成员 id（节点金色描边）。 */
+  starredRoleIds?: ReadonlySet<number>;
+  /** V2.1：只看在世（隐藏已故节点）。 */
+  hideDead?: boolean;
+  /** V2.1：切换「只看在世」。 */
+  onToggleHideDead?: () => void;
+  /** V2.1：家谱回中信号（快捷键 R / 浮标用），数值变化即触发一次。 */
+  recenterSignal?: number;
+}
+
+/**
+ * 最强族人（V2.1「定位最强族人」）：在世、非胚胎里境界最高者，并列比修为，再比 id。
+ * 找不到返回 null。纯读，不碰结算。
+ */
+export function strongestMemberId(data: SaveData): number | null {
+  let bestId: number | null = null;
+  let bestJinjie = -1;
+  let bestExp = -1;
+  for (const row of Object.values(data.roleInfo1.objs)) {
+    if (row.death || Number(row.embryonic) >= 1) continue;
+    const jinjie = Number(row.jinjie) || 0;
+    const exp = Number(row.exp) || 0;
+    if (jinjie > bestJinjie || (jinjie === bestJinjie && exp > bestExp)) {
+      bestId = row.id;
+      bestJinjie = jinjie;
+      bestExp = exp;
+    }
+  }
+  return bestId;
 }
 
 const viewportStyle: CSSProperties = {
@@ -83,6 +116,18 @@ function expNeedOf(config: GameConfig | undefined, jinjie: number): number {
   }
 }
 
+/** 境界品阶（lz_realm.grade，1–6）：家谱节点竖条按它染色；查不到按 1 品。 */
+export function realmGradeOf(config: GameConfig | undefined, jinjie: number): number {
+  if (!config) return 1;
+  try {
+    const row = config.row("lz_realm", jinjie) as Record<string, unknown> | undefined;
+    const v = Math.floor(Number(row?.grade));
+    return Number.isFinite(v) && v >= 1 && v <= 6 ? v : 1;
+  } catch {
+    return 1;
+  }
+}
+
 type NodeTone = "danger" | "muted" | "warn" | "success";
 
 interface NodeStatus {
@@ -97,11 +142,38 @@ function statusOf(row: SaveData["roleInfo1"]["objs"][string]): NodeStatus {
   return { text: "修炼中", tone: "success" };
 }
 
+/**
+ * 节点右上角精简角标（V2 §1.4）：只标异常或高价值状态，普通的「修炼中」不再占一个 Tag。
+ * 返回 null 表示不画角标。
+ */
+function flagOf(row: SaveData["roleInfo1"]["objs"][string], canBreakthrough: boolean): { text: string; tone: NodeTone } | null {
+  if (Number(row?.embryonic) >= 1) return { text: "孕育", tone: "danger" };
+  if (row?.death) return null;
+  if (Number(row?.anji) > 0) return { text: "暗疾", tone: "warn" };
+  if (canBreakthrough) return { text: "可破境", tone: "success" };
+  return null;
+}
+
 function sexText(sex: number): string {
   return sex === 2 ? "女" : sex === 1 ? "男" : "—";
 }
 
-export function FamilyMap({ data, onSelectMember, onScaleChange, config, onEmptyAction }: FamilyMapProps) {
+/** 境界行（寿元预警要读它的字段；查不到返回 undefined）。 */
+function realmRowOf(config: GameConfig | undefined, jinjie: number): Record<string, unknown> | undefined {
+  if (!config) return undefined;
+  try {
+    return config.row("lz_realm", jinjie) as Record<string, unknown> | undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** 节点标题里的性别年龄摘要（title 用，不占卡片空间）。 */
+export function nodeSummaryText(age: number, sex: number): string {
+  return age + " 岁 · " + sexText(sex);
+}
+
+export function FamilyMap({ data, onSelectMember, onScaleChange, config, onEmptyAction, starredRoleIds, hideDead = false, onToggleHideDead, recenterSignal = 0 }: FamilyMapProps) {
   const layout = layoutFamilyTree(data.roleInfo1.objs, data.shijiaInfo.jzId);
   const sfbl = clampSfbl(data.shijiaInfo.sfbl);
   /** null＝跟随存档 sfbl；数字＝捏合/滚轮进行中的即时档位（手势结束一次性落盘后清空）。 */
@@ -143,6 +215,29 @@ export function FamilyMap({ data, onSelectMember, onScaleChange, config, onEmpty
     centeredRef.current = true;
     centerTree();
   }, [centerTree, layout.persons.length]);
+
+  /** 把某个成员节点移到可视区中央（V2.1「定位族长 / 最强族人」）。 */
+  const focusNode = useCallback(
+    (roleId: number): void => {
+      const el = viewportRef.current;
+      if (!el) return;
+      const person = layout.persons.find((p) => p.id === roleId);
+      if (!person) return;
+      const vw = el.clientWidth;
+      const vh = el.clientHeight;
+      if (vw <= 0 || vh <= 0) return;
+      setPan({ x: Math.round(vw / 2 - person.x * scale), y: Math.round(vh / 2 - person.y * scale) });
+    },
+    [layout.persons, scale],
+  );
+
+  /** 快捷键 R / 浮标触发的回中：信号变化一次执行一次（首次挂载不重复触发）。 */
+  const recenterSeenRef = useRef(recenterSignal);
+  useEffect(() => {
+    if (recenterSignal === recenterSeenRef.current) return;
+    recenterSeenRef.current = recenterSignal;
+    centerTree();
+  }, [recenterSignal, centerTree]);
 
   useEffect(() => () => {
     if (wheelTimerRef.current) clearTimeout(wheelTimerRef.current);
@@ -259,6 +354,15 @@ export function FamilyMap({ data, onSelectMember, onScaleChange, config, onEmpty
 
   const bg = uiArt("bg_map");
 
+  /** V2.1「只看在世」：隐藏已故节点，连线只保留两端都还看得见的那些。 */
+  const visiblePersons = hideDead
+    ? layout.persons.filter((p) => !data.roleInfo1.objs[String(p.id)]?.death)
+    : layout.persons;
+  const visibleUnits = new Set(visiblePersons.map((p) => p.unitPrimaryId));
+  const visibleEdges = hideDead
+    ? layout.edges.filter((e) => visibleUnits.has(e.fromUnitPrimaryId) && visibleUnits.has(e.toUnitPrimaryId))
+    : layout.edges;
+
   return (
     <div
       ref={viewportRef}
@@ -320,6 +424,36 @@ export function FamilyMap({ data, onSelectMember, onScaleChange, config, onEmpty
             title="把家谱移回可视区中央"
             onClick={centerTree}
           >定位</button>
+          <button
+            type="button"
+            style={locateBtnStyle}
+            data-testid="locate-patriarch"
+            aria-label="定位族长"
+            title="把族长节点移到可视区中央"
+            onClick={() => focusNode(Number(data.shijiaInfo.jzId) || Number(data.shijiaInfo.firstId) || 0)}
+          >族长</button>
+          <button
+            type="button"
+            style={locateBtnStyle}
+            data-testid="locate-strongest"
+            aria-label="定位最强族人"
+            title="把境界最高的在世族人移到可视区中央"
+            onClick={() => {
+              const id = strongestMemberId(data);
+              if (id !== null) focusNode(id);
+            }}
+          >最强</button>
+          {onToggleHideDead ? (
+            <button
+              type="button"
+              style={locateBtnStyle}
+              data-testid="toggle-hide-dead"
+              aria-pressed={hideDead}
+              aria-label="只看在世"
+              title="隐藏已故成员节点"
+              onClick={onToggleHideDead}
+            >{hideDead ? "看全部" : "只看在世"}</button>
+          ) : null}
         </div>
       </div>
 
@@ -342,22 +476,29 @@ export function FamilyMap({ data, onSelectMember, onScaleChange, config, onEmpty
           data-testid="family-canvas"
         >
           <svg width={Math.max(layout.width, TREE_SLOT_W)} height={Math.max(layout.height, TREE_NODE_H)} style={{ position: "absolute", left: 0, top: 0 }} aria-hidden="true">
-            {layout.edges.map((edge) => {
+            {visibleEdges.map((edge) => {
               const midY = edge.parentY + (edge.childY - edge.parentY) / 2;
               const d = "M " + edge.parentCenterX + " " + (edge.parentY + TREE_NODE_H / 2) + " L " + edge.parentCenterX + " " + midY + " L " + edge.childCenterX + " " + midY + " L " + edge.childCenterX + " " + (edge.childY - TREE_NODE_H / 2);
               return <path key={edge.fromUnitPrimaryId + "->" + edge.toUnitPrimaryId} d={d} fill="none" style={{ stroke: "var(--wx-line-strong)" }} strokeWidth={2} />;
             })}
           </svg>
-          {layout.persons.map((person) => {
+          {visiblePersons.map((person) => {
             const row = data.roleInfo1.objs[String(person.id)];
             const name = row ? (row.xing + row.ming) || ("成员 " + person.id) : "成员 " + person.id;
             const embryonic = !!row?.embryonic;
             const dead = !!row?.death;
             const status = statusOf(row);
-            const realm = realmName(config, Number(row?.jinjie) || 0);
+            const jinjie = Number(row?.jinjie) || 0;
+            const realm = realmName(config, jinjie);
+            const grade = realmGradeOf(config, jinjie);
             const exp = Number(row?.exp) || 0;
-            const need = expNeedOf(config, Number(row?.jinjie) || 0);
+            const need = expNeedOf(config, jinjie);
             const age = Number(row?.age) || 0;
+            const canBreakthrough = !dead && !embryonic && need > 0 && exp >= need;
+            const flag = row ? flagOf(row, canBreakthrough) : null;
+            const starred = starredRoleIds?.has(person.id) === true;
+            const life = row ? lifespanInfoOf(row, realmRowOf(config, jinjie)) : null;
+            const lifeWarn = life?.warn === true;
             return (
               <button
                 key={person.id}
@@ -367,31 +508,45 @@ export function FamilyMap({ data, onSelectMember, onScaleChange, config, onEmpty
                 data-testid={"family-node-" + person.id}
                 data-dead={dead ? "true" : "false"}
                 data-status={status.text}
+                data-grade={String(grade)}
+                data-starred={starred ? "true" : "false"}
+                data-lifespan={lifeWarn ? "warn" : undefined}
                 disabled={embryonic}
                 onClick={() => handleNodeClick(person.id)}
-                title={embryonic ? "胚胎尚未出生" : "查看成员详情"}
+                title={
+                  embryonic
+                    ? "胚胎尚未出生"
+                    : name + " · " + realm + " · " + nodeSummaryText(age, Number(row?.sex) || 0) +
+                      (lifeWarn && life ? " · " + lifespanWarnText(life) : "") +
+                      " · 点击查看成员详情"
+                }
               >
+                <span className="wx-shell-map-node-bar" aria-hidden="true" />
                 {row ? (
                   <Avatar
                     role={{ id: row.id, sex: row.sex, age: row.age, zhuyan: row.zhuyan ?? 0, embryonic: row.embryonic ?? 0 }}
-                    size={34}
+                    size={32}
                     alt={name}
                     className="wx-shell-map-avatar"
                   />
                 ) : null}
                 <span className="wx-shell-map-node-main">
                   <span className="wx-shell-map-node-name">{name}</span>
-                  <span className="wx-shell-map-node-meta">
-                    <Tag tone="jade">{realm}</Tag>
-                    <span className="wx-shell-map-node-sub">{age + " 岁 · " + sexText(Number(row?.sex) || 0)}</span>
-                  </span>
-                  <span className="wx-shell-map-node-status">
-                    <Tag tone={status.tone}>{status.text}</Tag>
-                  </span>
+                  <span className="wx-shell-map-node-realm">{realm}</span>
                   {!dead && need > 0 ? (
-                    <Progress value={exp} max={need} size="sm" showPercent tone="gold" className="wx-shell-map-node-progress" />
+                    <Progress value={exp} max={need} size="sm" tone="gold" className="wx-shell-map-node-progress" />
                   ) : null}
                 </span>
+                {flag ? (
+                  <span className="wx-shell-map-node-flag" data-tone={flag.tone}>
+                    {flag.text}
+                  </span>
+                ) : null}
+                {lifeWarn ? (
+                  <span className="wx-shell-map-node-flag wx-shell-map-node-flag-life" data-tone="warn" data-testid={"family-node-life-" + person.id}>
+                    寿元
+                  </span>
+                ) : null}
               </button>
             );
           })}

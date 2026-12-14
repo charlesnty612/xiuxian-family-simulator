@@ -17,6 +17,7 @@ import { ResourceWindowView, resourceAmounts } from "../../src/ui/windows/Resour
 import { PrestigeWindowView, prestigePromoteReason } from "../../src/ui/windows/PrestigeWindow.js";
 import { baowuArtOf, baowuImgOf } from "../../src/ui/windows/BaowuWindow.js";
 import { lianqiIconKey } from "../../src/ui/windows/LianqiWindow.js";
+import { windowHelpFor } from "../../src/ui/shell/windowHelp.js";
 import { ensureEstateRow } from "../../src/core/estate.js";
 import { addProp } from "../../src/core/propStore.js";
 import { RESOURCE_LABELS } from "../../src/core/resourceLabels.js";
@@ -176,21 +177,25 @@ describe("P3-G 产业窗 360 布局（SSR + 断点）", () => {
     expect(ECONOMY_CSS).toMatch(/\.wx-eco-toolbar \.wx-btn\s*\{[^}]*max-width:\s*100%/);
   });
 
-  it("候选成员区：网格流式，不再有 max-height 截断与内嵌纵向滚动", () => {
-    const tree = parseHtml(estateHtml());
-    const boxes = byClass(tree, "wx-eco-candidates");
-    expect(boxes.length).toBeGreaterThan(0);
-    for (const box of boxes) {
-      expect(box.attrs.style ?? "").not.toMatch(/max-height/);
-      // 6 个以上「入岗」按钮必须都在这一个容器里，且容器不带内联限制
-      expect(byClass([box], "wx-btn").length).toBeGreaterThanOrEqual(2);
+  it("候选成员区：正文不再平铺候选人按钮墙，空岗只留一枚「派人 / 换人」触发钮", () => {
+    const html = estateHtml();
+    const tree = parseHtml(html);
+    // 旧版每个空岗都把全量候选人铺成一排「入岗」按钮（V2 §2.2 已废弃）
+    expect(byClass(tree, "wx-eco-candidates")).toHaveLength(0);
+    expect(html).not.toContain("入岗");
+    // 空岗 / 在岗各只留一枚触发钮，选人走抽屉浮层
+    const triggers = byClass(tree, "wx-est-pick-btn");
+    expect(triggers.length).toBeGreaterThan(0);
+    for (const btn of triggers) {
+      expect(btn.attrs.style ?? "").not.toMatch(/max-height/);
     }
-    const rule = ECONOMY_CSS.match(/\.wx-eco-candidates\s*\{[^}]*\}/)?.[0] ?? "";
-    expect(rule).toMatch(/grid-template-columns:\s*repeat\(auto-fill,\s*minmax\(120px,\s*1fr\)\)/);
+    // 浮层列表：纵向单列，滚动由抽屉体承接，不在列表容器上做 max-height / overflow-y 截断
+    const css = readFileSync(new URL("../../src/ui/styles/win-estate.css", import.meta.url), "utf8");
+    const rule = css.match(/\.wx-est-picker-list\s*\{[^}]*\}/)?.[0] ?? "";
+    expect(rule).toMatch(/flex-direction:\s*column/);
     expect(rule).not.toMatch(/max-height/);
     expect(rule).not.toMatch(/overflow-y/);
-    // 360：内容区约 302px，minmax(120px) + 4px 间隔 → 2 列
-    expect(Math.floor((302 + 4) / (120 + 4))).toBe(2);
+    expect(css).toMatch(/\.wx-est-picker-row\s*\{[^}]*width:\s*100%/);
   });
 
   it("岗位行：标签与「扩建」按钮是两个 flex 项，不在同一行内联流里重叠", () => {
@@ -289,8 +294,11 @@ describe("P3-D ResourceWindow / PrestigeWindow 渲染", () => {
     data.shijiaInfo.impetus = 0;
     const html = render(createElement(PrestigeWindowView, { ctx: fakeCtx(data), deps }));
     expect(html).toContain('data-guide-id="prestige-promote"');
-    expect(html).toContain("无需观看广告");
-    expect(html).toContain("三倍等价发放");
+    // V2 阶段三：升阶规则说明收进标题条 `?` 帮助气泡，正文不再平铺常驻规则说明（口径不变，只换位置）。
+    const help = windowHelpFor("economy.prestige").join("");
+    expect(help).toContain("无需观看广告");
+    expect(help).toContain("三倍等价发放");
+    expect(html).not.toContain("无需观看广告");
     expect(html).toContain("还差");
     expect(html).toContain("prestige-window");
   });

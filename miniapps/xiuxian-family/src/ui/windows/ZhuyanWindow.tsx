@@ -12,7 +12,6 @@ import {
   Card,
   DescList,
   EmptyState,
-  Notice,
   StickyFooter,
   Tag,
   WxButton,
@@ -86,8 +85,6 @@ export function ZhuyanWindowView(props: { ctx: RosterWindowCtx }): ReactElement 
       </Card>
 
       <DescList items={detailItems} />
-
-      <Notice tone="info">年满三十，可考虑驻颜（驻颜后年龄段恒定，其余无额外消耗）。</Notice>
 
       <StickyFooter>
         <WxButton variant="ghost" onClick={() => { playSfx("cancel"); toast("已关窗待续：该成员仍在驻颜队列中，满足条件时可再询问（当前决定不计入驻颜/不驻颜）。", "info"); ctx.close(); }}>

@@ -2,7 +2,9 @@ import { useSyncExternalStore, type ReactElement } from "react";
 import { Glyph, WxButton, type GlyphName } from "../components/index.js";
 import {
   answerConfirm,
+  dismissCelebrate,
   dismissToast,
+  getCelebrates,
   getFeedbackVersion,
   getPendingConfirm,
   getToasts,
@@ -85,12 +87,40 @@ function ConfirmDialog(): ReactElement | null {
   );
 }
 
+/**
+ * 高光播报浮层（V2 §3.4）：居中金光印章，1.2 秒自动消失，不阻塞点击。
+ * 整层 pointer-events: none，只有印章自身可点一下收起（pointer-events: auto）。
+ */
+function CelebrateLayer(): ReactElement | null {
+  const list = getCelebrates();
+  if (list.length === 0) return null;
+  return (
+    <div className="wx-celebrate-layer" data-testid="feedback-celebrate-layer">
+      {list.map((c) => (
+        <button
+          key={c.id}
+          type="button"
+          className="wx-celebrate"
+          data-testid="feedback-celebrate"
+          aria-label={"高光播报：" + c.title}
+          onClick={() => dismissCelebrate(c.id)}
+        >
+          <span className="wx-celebrate-seal" aria-hidden="true">贺</span>
+          <span className="wx-celebrate-title">{c.title}</span>
+          {c.detail ? <span className="wx-celebrate-detail">{c.detail}</span> : null}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function FeedbackHost(): ReactElement {
   // 版本号当快照：状态一变即重渲染；SSR 读同一快照函数（无 DOM 依赖）。
   useSyncExternalStore(subscribeFeedback, getFeedbackVersion, getFeedbackVersion);
   return (
     <div className="wx-feedback-root" data-testid="feedback-host">
       <ToastStack />
+      <CelebrateLayer />
       <ConfirmDialog />
     </div>
   );

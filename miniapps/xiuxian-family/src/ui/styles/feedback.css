@@ -118,6 +118,83 @@
   }
 }
 
+/* ---------- 高光播报（V2 §3.4）：居中金光印章，不阻塞点击 ---------- */
+.wx-celebrate-layer {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--wx-space-lg);
+  pointer-events: none;
+  z-index: calc(var(--wx-z-toast) + 1);
+}
+
+.wx-celebrate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--wx-space-2xs);
+  max-width: min(88vw, 360px);
+  min-height: var(--wx-touch);
+  padding: var(--wx-space-md) var(--wx-space-xl);
+  border: 2px solid var(--wx-gold);
+  border-radius: var(--wx-radius-lg);
+  background: linear-gradient(180deg, var(--wx-gold-wash), var(--wx-paper-light));
+  box-shadow: var(--wx-shadow-sheet), 0 0 24px var(--wx-gold-wash);
+  color: var(--wx-ink);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  pointer-events: auto;
+  animation: wx-celebrate-in var(--wx-dur) var(--wx-ease) both;
+}
+
+.wx-celebrate-seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 2px solid var(--wx-cinnabar);
+  border-radius: var(--wx-radius-sm);
+  background-color: var(--wx-cinnabar-wash);
+  color: var(--wx-cinnabar);
+  font-family: var(--wx-font-serif);
+  font-size: var(--wx-font-lg);
+  font-weight: 700;
+}
+
+.wx-celebrate-title {
+  font-family: var(--wx-font-serif);
+  font-size: var(--wx-font-lg);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--wx-gold);
+}
+
+.wx-celebrate-detail {
+  color: var(--wx-ink-soft);
+  font-size: var(--wx-font-sm);
+  line-height: var(--wx-line-height);
+  overflow-wrap: anywhere;
+}
+
+@keyframes wx-celebrate-in {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 /* ---------- confirm 对话框 ---------- */
 .wx-confirm-mask {
   position: fixed;
@@ -188,7 +265,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .wx-toast,
-  .wx-confirm {
+  .wx-confirm,
+  .wx-celebrate {
     animation: none;
   }
 }

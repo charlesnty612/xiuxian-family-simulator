@@ -1,16 +1,18 @@
 import { useState } from "react";
 import type { ReactElement } from "react";
-import { eventArt } from "../assets/index.js";
-import { ArtImg, EmptyState, Tag, WxButton } from "../components/index.js";
+import { eventArt, iconForResource } from "../assets/index.js";
+import { ArtImg, Avatar, CostLabel, EmptyState, Glyph, Tag } from "../components/index.js";
 import { playSfx } from "../audio/index.js";
-import { toast } from "../feedback/index.js";
+import { toast, celebrate } from "../feedback/index.js";
 import { defaultGameConfig } from "../../core/configRuntime.js";
 import { createSeededRandom } from "../../core/random.js";
 import { getRole1 } from "../../core/settlement.js";
 import { applyEventOption, isEventPacketSettled } from "../../core/events/apply.js";
 import type { ApplyEventResult, EventPacket, EventPayload } from "../../core/events/types.js";
 import { eventDetailLines, eventImgOf, eventKindTag } from "./events/detail.js";
-import { eventDetailLabel, eventTextLabel } from "./events/labels.js";
+import { eventTextLabel } from "./events/labels.js";
+import { eventRoleIdsOf, eventSealOf, parseChoiceMeta } from "./events/choiceMeta.js";
+import { baowuStockOf, diffBaowuGains, highGradeGains } from "./events/baowuGain.js";
 
 /**
  * 结算包装（P2 接口与边界 §6.1）：结算器可以抛错（领域线表外行、脏存档等），
@@ -227,6 +229,16 @@ function feedbackFor(state: { ok: boolean; text: string; declined: boolean; exec
   playSfx("event");
 }
 
+/** 境界名（显示层只读；表里没有就留空，不影响任何结算）。 */
+function realmNameOf(jinjie: number): string {
+  try {
+    const row = defaultGameConfig.row("lz_realm", jinjie) as { name?: unknown } | undefined;
+    return typeof row?.name === "string" ? row.name : "";
+  } catch {
+    return "";
+  }
+}
+
 export function EventPopupView({ ctx }: { ctx: WindowContext }): ReactElement {
   const initial = asPacket(ctx.payload);
   // 当前事件包放进 state：多步事件用结算器返回的包替换它继续选（首次由 payload 初始化；
@@ -252,10 +264,32 @@ export function EventPopupView({ ctx }: { ctx: WindowContext }): ReactElement {
     const r = getRole1(ctx.data, id);
     return r ? (r.xing + r.ming) || ("#" + id) : ("#" + id);
   };
-  const lines = eventDetailLines(packet, roleName);
+  // 涉事族人铭牌（头像 + 姓名 + 境界）。事件明细的默认分支原本只吐一串姓名（黑点列表），
+  // 这里改画成铭牌，并把「纯姓名行」从明细里剔除——同一信息不出现两遍。
+  const plates = eventRoleIdsOf(packet)
+    .map((id) => {
+      const r = getRole1(ctx.data, id);
+      if (!r) return null;
+      return {
+        id,
+        name: (r.xing + r.ming) || ("#" + id),
+        realm: realmNameOf(Number(r.jinjie) || 0),
+        role: {
+          id: r.id,
+          sex: r.sex,
+          age: r.age,
+          zhuyan: Number(r.zhuyan ?? 0),
+          embryonic: Number(r.embryonic ?? 0),
+        },
+      };
+    })
+    .filter((p): p is NonNullable<typeof p> => p !== null);
+  const plateNames = new Set(plates.map((p) => p.name));
+  const lines = eventDetailLines(packet, roleName).filter((line) => !plateNames.has(line));
   const texts = resultTexts(payload, { applied, ok: okState, declined });
   const img = eventImgOf(packet);
   const kindTag = eventKindTag(packet);
+  const seal = eventSealOf(packet);
   const onPick = (optionId: string) => {
     // 优先走集成注入的结算器（契约 §4：随机一律走注入 rng），并把「当前包」传进去——
     // 多步事件的下一步必须用上一步返回的包结算，不能再用首包。无注入时用
@@ -264,6 +298,8 @@ export function EventPopupView({ ctx }: { ctx: WindowContext }): ReactElement {
       ? { year: ctx.data.base.year, month: ctx.data.base.month, day: ctx.data.base.day }
       : { year: 1, month: 1, day: 1 };
     const injected = payload.onApply;
+    // V2 §3.4：结算前先记一份宝物库存，结算后差分出「获得 4 品以上宝物」的高光。
+    const stockBefore = baowuStockOf(ctx.data);
     // P2-A 集成（P2 接口与边界 §6.1）：结算器抛错不得把窗口卡死。此前异常会中断本函数，
     // applied 保持 false、选项仍可点、玩家反复触发同一次崩溃，时间也因弹窗一直在而停住。
     // 现在把异常收成一条「结算失败」结果句并置为已结算态（选项收起），关闭按钮照常可用，
@@ -282,6 +318,13 @@ export function EventPopupView({ ctx }: { ctx: WindowContext }): ReactElement {
     if (settled.error !== undefined) console.error("[events.popup] settlement threw", settled.error);
     const r: ApplyEventResult = settled.result;
     ctx.mutate(() => { /* 结算已直写 data 行 */ });
+    // V2 §3.4：只有真的多出 4 品及以上的宝物才播金光（低品宝物不打扰）。
+    // 放在多步事件的中间步之前：宝物一旦入库就该立刻播，不等最后一屏。
+    const gains = highGradeGains(diffBaowuGains(stockBefore, ctx.data));
+    if (gains.length > 0) {
+      const top = gains[0];
+      celebrate("获得 " + top.name, top.pin + " 品重宝入库" + (gains.length > 1 ? "（另 " + (gains.length - 1) + " 件）" : ""));
+    }
     const view = eventStepView(packet, r);
     // 婉拒档：所有婉拒选项都带 applySpec.decline（内置 9 类与四条领域线一致），
     // 从包本身就能判定，不依赖结算器改变 ok 语义。
@@ -317,12 +360,36 @@ export function EventPopupView({ ctx }: { ctx: WindowContext }): ReactElement {
           alt={payload.title}
           className="wx-bat-event-banner"
         />
+      ) : (
+        /*
+          无图事件：水墨题头（事件类型印章 + 事件名）。原来这里只有一行 h2，
+          壳层标题栏再写一个「事件」，读起来像两个标题；现在把类型印章并进题头，
+          与有图事件的「图 + 标题」视觉重量对齐。
+        */
+        <header className="wx-bat-event-head" data-testid="event-head">
+          <span className="wx-bat-event-seal" data-tone={seal.tone}>{seal.text}</span>
+          <h2 className="wx-bat-event-title">{payload.title}</h2>
+          {kindTag ? <span className="wx-bat-event-kind"><Tag tone="gold">{kindTag}</Tag></span> : null}
+        </header>
+      )}
+      {img > 0 ? (
+        <h2 className="wx-bat-event-title">
+          {payload.title}
+          {kindTag ? <span className="wx-bat-event-kind"><Tag tone="gold">{kindTag}</Tag></span> : null}
+        </h2>
       ) : null}
-      <h2 className="wx-bat-event-title">
-        {payload.title}
-        {kindTag ? <span className="wx-bat-event-kind"><Tag tone="gold">{kindTag}</Tag></span> : null}
-      </h2>
       <p className="wx-bat-event-body">{payload.body}</p>
+      {plates.length > 0 ? (
+        <div className="wx-bat-event-roles" data-testid="event-roles" aria-label="涉事族人">
+          {plates.map((p) => (
+            <span key={p.id} className="wx-bat-event-role" data-testid={"event-role-" + p.id}>
+              <Avatar role={p.role} size={32} alt={p.name} className="wx-bat-event-role-avatar" />
+              <span className="wx-bat-event-role-name">{p.name}</span>
+              {p.realm ? <Tag tone="ink" className="wx-bat-event-role-realm">{p.realm}</Tag> : null}
+            </span>
+          ))}
+        </div>
+      ) : null}
       {lines.length > 0 ? (
         <ul aria-label="事件明细" className="wx-bat-event-lines">
           {lines.map((line, i) => (<li key={i}>{eventTextLabel(line)}</li>))}
@@ -330,21 +397,55 @@ export function EventPopupView({ ctx }: { ctx: WindowContext }): ReactElement {
       ) : null}
       {(!applied) ? (
         <div aria-label="事件选项" className="wx-bat-event-options">
-          {payload.options.map((opt) => (
-            <WxButton
-              key={opt.id}
-              className="wx-bat-event-option"
-              disabled={!!opt.disabled}
-              disabledReason={opt.disabledReason}
-              guideId={guideOptionAnchorOf(packet, opt.id)}
-              onClick={() => onPick(opt.id)}
-            >
-              {opt.label}
-              {opt.detail ? "：" + eventDetailLabel(opt.detail) : ""}
-              {opt.cost && opt.cost.length > 0 ? "（消耗 " + opt.cost.map((c) => (c.label ?? "") + " " + c.amount).join("、") + "）" : ""}
-              {opt.rewardPreview ? " — " + eventDetailLabel(opt.rewardPreview) : ""}
-            </WxButton>
-          ))}
+          {payload.options.map((opt, i) => {
+            const meta = parseChoiceMeta(opt);
+            const hasTags = meta.rate !== null || meta.costs.length > 0 || meta.gains.length > 0 || meta.notes.length > 0;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                className="wx-bat-event-choice"
+                data-tone={meta.tone}
+                data-testid={"event-option-" + opt.id}
+                data-guide-id={guideOptionAnchorOf(packet, opt.id)}
+                disabled={!!opt.disabled}
+                title={opt.disabled ? opt.disabledReason : undefined}
+                aria-disabled={opt.disabled || undefined}
+                onClick={() => onPick(opt.id)}
+              >
+                <span className="wx-bat-event-choice-main">
+                  <span className="wx-bat-event-choice-seal" aria-hidden="true">{i + 1}</span>
+                  <span className="wx-bat-event-choice-label">{opt.label}</span>
+                  <Glyph name="chevron-right" size={16} className="wx-bat-event-choice-arrow" />
+                </span>
+                {hasTags ? (
+                  <span className="wx-bat-event-choice-tags">
+                    {meta.rate !== null ? (
+                      <Tag tone={meta.rateTone}>成功率 {meta.rate}%</Tag>
+                    ) : null}
+                    {meta.costs.map((c) => (
+                      <CostLabel
+                        key={"cost-" + c.type}
+                        icon={iconForResource(c.type)}
+                        amount={c.amount}
+                        unit={c.label}
+                        className="wx-bat-event-choice-cost"
+                      />
+                    ))}
+                    {meta.gains.map((g) => (
+                      <Tag key={"gain-" + g} tone={g.includes("-") || g.includes("−") ? "warn" : "info"}>{g}</Tag>
+                    ))}
+                    {meta.notes.map((n) => (
+                      <span key={"note-" + n} className="wx-bat-event-choice-note">{n}</span>
+                    ))}
+                  </span>
+                ) : null}
+                {opt.disabled && opt.disabledReason ? (
+                  <span className="wx-bat-event-choice-reason">{opt.disabledReason}</span>
+                ) : null}
+              </button>
+            );
+          })}
         </div>
       ) : null}
       {/*

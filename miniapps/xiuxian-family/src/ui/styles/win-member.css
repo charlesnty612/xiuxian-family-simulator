@@ -61,6 +61,62 @@
   box-shadow: 0 0 0 1px var(--wx-ink-line);
 }
 
+/* 头部操作行：星标切换按钮 */
+.wx-mbr-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wx-space-xs);
+  margin-top: var(--wx-space-2xs);
+}
+
+/* ---------- 功法槽卡片（可点，直装浮层） ---------- */
+.wx-mbr-gongfa-slots {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--wx-space-sm);
+  margin-bottom: var(--wx-space-sm);
+}
+
+.wx-mbr-gongfa-slot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wx-space-2xs);
+  min-height: var(--wx-touch);
+  padding: var(--wx-space-sm);
+  border: 1px solid var(--wx-ink-line);
+  border-radius: var(--wx-radius-md);
+  background-color: var(--wx-paper-light);
+  color: var(--wx-ink);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.wx-mbr-gongfa-slot:hover {
+  border-color: var(--wx-gold-soft);
+}
+
+.wx-mbr-gongfa-slot-label {
+  font-size: var(--wx-font-sm);
+  color: var(--wx-ink-faint);
+}
+
+.wx-mbr-gongfa-slot-name {
+  font-size: var(--wx-font-md);
+  overflow-wrap: anywhere;
+}
+
+.wx-mbr-gongfa-slot-empty {
+  color: var(--wx-ink-faint);
+}
+
+/* 浮层功法列表 */
+.wx-mbr-gongfa-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wx-space-sm);
+}
+
 /* ---------- 生平 / 仙路子项列表 ---------- */
 .wx-mbr-sublines,
 .wx-mbr-life {
@@ -126,6 +182,18 @@
 }
 
 /* ---------- 字辈网格（页二） ---------- */
+/* V2 §3.3 开局提速：两条快捷入口排在字辈网格之上，窄屏自动换行、不横向溢出。 */
+.wx-mbr-gen-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wx-space-sm);
+}
+
+.wx-mbr-gen-quick .wx-btn {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
 .wx-mbr-gen-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
@@ -140,7 +208,8 @@
 }
 
 .wx-mbr-gen-field input {
-  width: 36px;
+  width: 44px;
+  min-width: var(--wx-touch);
   min-height: var(--wx-touch);
   padding: 0 var(--wx-space-2xs);
   border: 1px solid var(--wx-ink-line);

@@ -2,16 +2,19 @@ import { useState } from "react";
 import type { ReactElement } from "react";
 import type { GameConfig } from "../../core/configRuntime.js";
 import {
-  assignEstateRole, clearEstateAssignments, estateCandidates, estateHintFor, estateUnlockNeed,
+  assignEstateRole, clearEstateAssignments, estateAddOf, estateCandidates, estateHintFor, estateUnlockNeed,
   initEstateRoleset, listEstates, removeEstateRole, unlockEstateSlot,
-  type EstateHint,
+  type EstateDeps, type EstateHint,
 } from "../../core/estate.js";
 import { getRole1 } from "../../core/settlement.js";
 import type { SaveData } from "../../core/types.js";
 import { estateArt } from "../assets/index.js";
-import { ArtImg, EmptyState, Notice, ScrollRegion, StatGrid, Tag, WxButton, formatNumber } from "../components/index.js";
+import {
+  ArtImg, Drawer, EmptyState, Glyph, ListItem, Notice, ScrollRegion, StatGrid, Tag, WxButton, formatNumber,
+} from "../components/index.js";
 import { playSfx } from "../audio/index.js";
 import { toast } from "../feedback/index.js";
+import { useUiPrefs } from "../shell/uiPrefs.js";
 
 export interface EconomyWindowCtx {
   data: SaveData;
@@ -42,11 +45,72 @@ export function isEstateLocked(lock: number[], count: number): boolean {
   return count <= 0 && lock.length > 0 && lock.every((v) => v === -1);
 }
 
+/** 境界名：读 lz_realm 行 name，缺行回落「未知境界」（纯展示口径）。 */
+function realmNameOf(config: GameConfig, jinjie: number): string {
+  const row = config.row("lz_realm", jinjie) as { name?: unknown } | undefined;
+  return row && typeof row.name === "string" && row.name !== "" ? row.name : "未知境界";
+}
+
+/** 选人浮层一行的视图模型（纯读，供组件与单测共用）。 */
+export interface EstatePickerRow {
+  roleId: number;
+  name: string;
+  realm: string;
+  /** 成员境界 estate_add 百分比（core 只读函数 estateAddOf 口径）。 */
+  add: number;
+  /** 本岗视角的预计月增灵石（本人入岗/换上岗后的边际月入差，预览口径，不写盘）。 */
+  monthlyDelta: number;
+  starred: boolean;
+}
+
+export interface EstatePickerOptions {
+  /** 产业单产（listEstates.output，core 只读视图）。 */
+  output: number;
+  /** 产业份数（listEstates.count，core 只读视图）。 */
+  count: number;
+  /** 现任在岗者的 estate_add（空位为 0）；换人预览时按差额估算。 */
+  occupantAdd: number;
+  starred: ReadonlySet<number>;
+}
+
+/**
+ * 选人浮层候选行：星标置顶；其余按预计月增灵石降序（稳定序保持候选建档序）。
+ * 加成百分比只取自 core 只读函数 `estateAddOf`；月增灵石预估沿用 `listEstates.income`
+ * 同一单项公式（output×count×(1+add/100)）的边际差：output×count×(add−occupantAdd)/100，
+ * 不新增、不改写任何结算公式。
+ */
+export function estatePickerRows(
+  data: SaveData,
+  deps: EstateDeps,
+  candidates: readonly number[],
+  opts: EstatePickerOptions,
+): EstatePickerRow[] {
+  const rows = candidates.map((roleId) => {
+    const role = getRole1(data, roleId);
+    const add = estateAddOf(data, deps, roleId);
+    return {
+      roleId,
+      name: role ? role.xing + role.ming : ("#" + roleId),
+      realm: role ? realmNameOf(deps.config, Number(role.jinjie) || 0) : "未知境界",
+      add,
+      monthlyDelta: Math.round((opts.output * opts.count * (add - opts.occupantAdd)) / 100),
+      starred: opts.starred.has(roleId),
+    };
+  });
+  rows.sort((a, b) => {
+    if (a.starred !== b.starred) return a.starred ? -1 : 1;
+    return b.monthlyDelta - a.monthlyDelta;
+  });
+  return rows;
+}
+
 export function EstateWindowView(props: { ctx: EconomyWindowCtx; deps: { config: GameConfig; rng: unknown } }): ReactElement {
   const { ctx, deps } = props;
   const data = ctx.data;
   const st = deps as never;
+  const prefs = useUiPrefs();
   const [hint, setHint] = useState<EstateHint>({ text: "", isError: false });
+  const [picker, setPicker] = useState<{ estateId: number; slot: number } | null>(null);
   const applyResult = (result: ReturnType<typeof assignEstateRole>, kind: Parameters<typeof estateHintFor>[1]) => {
     const h = estateHintFor(result as never, kind);
     setHint(h);
@@ -63,6 +127,33 @@ export function EstateWindowView(props: { ctx: EconomyWindowCtx; deps: { config:
     const r = getRole1(data, id);
     return r ? r.xing + r.ming : ("#" + id);
   };
+
+  /* 选人浮层：当前打开的产业岗与候选行（按预计月增灵石降序、星标置顶）。 */
+  const pickerEstate = picker ? estates.find((e) => e.id === picker.estateId) : undefined;
+  const pickerOccupant = pickerEstate && picker ? pickerEstate.lock[picker.slot] ?? 0 : 0;
+  const pickerOccupantAdd = pickerOccupant > 0 ? estateAddOf(data, deps, pickerOccupant) : 0;
+  const pickerRows = pickerEstate
+    ? estatePickerRows(data, deps, candidates, {
+        output: pickerEstate.output,
+        count: pickerEstate.count,
+        occupantAdd: pickerOccupantAdd,
+        starred: new Set(prefs.starredRoleIds),
+      })
+    : [];
+  const pickerTitle = pickerEstate
+    ? `${pickerOccupant > 0 ? "换人" : "派人"}到「${pickerEstate.name}」岗${(picker?.slot ?? 0) + 1}`
+    : "选择成员";
+
+  const doAssign = (roleId: number) => {
+    if (!picker) return;
+    const target = picker;
+    ctx.mutate(() => {
+      applyResult(assignEstateRole(data, st, target.estateId, target.slot, roleId), "assign");
+    });
+    setPicker(null);
+    ctx.refresh();
+  };
+
   return (
     <section aria-label="产业" data-testid="estate-window" className="wx-stack">
       <StatGrid
@@ -80,7 +171,7 @@ export function EstateWindowView(props: { ctx: EconomyWindowCtx; deps: { config:
 
       <div className="wx-eco-toolbar wx-eco-toolbar-split">
         <WxButton variant="ghost" onClick={() => ctx.mutate(() => { applyResult(clearEstateAssignments(data, st), "clear"); ctx.refresh(); })}>一键取消安排</WxButton>
-        <WxButton variant="secondary" onClick={() => ctx.mutate(() => { applyResult(initEstateRoleset(data, st), "auto"); ctx.refresh(); })}>一键安排</WxButton>
+        <WxButton variant="primary" onClick={() => ctx.mutate(() => { applyResult(initEstateRoleset(data, st), "auto"); ctx.refresh(); })}>一键最优安排</WxButton>
       </div>
 
       {estates.length === 0 ? (
@@ -116,7 +207,7 @@ export function EstateWindowView(props: { ctx: EconomyWindowCtx; deps: { config:
                               <WxButton
                                 size="sm"
                                 disabled={e.count <= 0}
-                                disabledReason={e.count <= 0 ? "该产业尚未建成（count 为 0），先保证有产出再扩建岗位" : undefined}
+                                disabledReason={e.count <= 0 ? "该产业尚未建成，先保证有产出再扩建岗位" : undefined}
                                 onClick={() => ctx.mutate(() => { applyResult(unlockEstateSlot(data, st, e.id, slot), "unlock"); ctx.refresh(); })}
                               >
                                 扩建（{needText} {need[1] > 0 ? need[1] : ""}）
@@ -124,19 +215,26 @@ export function EstateWindowView(props: { ctx: EconomyWindowCtx; deps: { config:
                             </span>
                           ) : null}
                           {v === 0 ? (
-                            <span className="wx-eco-slot-action wx-eco-slot-cands">
-                              {candidates.length === 0 ? <span className="wx-muted">（暂无可派成员）</span> : (
-                                <span className="wx-eco-candidates">
-                                  {candidates.map((cid) => (
-                                    <WxButton key={cid} size="sm" onClick={() => ctx.mutate(() => { applyResult(assignEstateRole(data, st, e.id, slot, cid), "assign"); ctx.refresh(); })}>{nameOf(cid)} 入岗</WxButton>
-                                  ))}
-                                </span>
+                            <span className="wx-eco-slot-action">
+                              {candidates.length === 0 ? (
+                                <span className="wx-muted">（暂无可派成员）</span>
+                              ) : (
+                                <WxButton
+                                  size="sm"
+                                  className="wx-est-pick-btn"
+                                  disabled={e.count <= 0}
+                                  disabledReason={e.count <= 0 ? "该产业尚未建成，先保证有产出再派人" : undefined}
+                                  onClick={() => setPicker({ estateId: e.id, slot })}
+                                >
+                                  派人
+                                </WxButton>
                               )}
                             </span>
                           ) : null}
                           {v > 0 ? (
                             <span className="wx-eco-slot-action">
                               <WxButton size="sm" variant="ghost" onClick={() => ctx.mutate(() => { applyResult(removeEstateRole(data, st, e.id, slot), "remove"); ctx.refresh(); })}>撤下</WxButton>
+                              <WxButton size="sm" className="wx-est-pick-btn" onClick={() => setPicker({ estateId: e.id, slot })}>换人</WxButton>
                             </span>
                           ) : null}
                         </li>
@@ -149,6 +247,44 @@ export function EstateWindowView(props: { ctx: EconomyWindowCtx; deps: { config:
           </div>
         </ScrollRegion>
       )}
+
+      <Drawer
+        open={picker !== null}
+        title={pickerTitle}
+        onClose={() => setPicker(null)}
+        className="wx-est-picker"
+        testId="estate-picker"
+      >
+        {pickerRows.length === 0 ? (
+          <EmptyState title="暂无可派成员" description="需在世且已觉醒印记、尚未在岗的族人方可派人经营。" />
+        ) : (
+          <div className="wx-est-picker-list">
+            {pickerRows.map((row) => {
+              const role = getRole1(data, row.roleId);
+              const down = row.monthlyDelta < 0;
+              const deltaText = (row.monthlyDelta >= 0 ? "+" : "−") + formatNumber(Math.abs(row.monthlyDelta)) + " 灵石/月";
+              return (
+                <ListItem
+                  key={row.roleId}
+                  avatarRole={role ?? undefined}
+                  title={
+                    <>
+                      {row.starred ? <Glyph name="star" size={14} className="wx-est-star" /> : null}
+                      {row.name}
+                    </>
+                  }
+                  meta={<Tag tone="jade">{row.realm}</Tag>}
+                  value={<span className={"wx-est-picker-delta" + (down ? " wx-est-picker-delta-down" : " wx-est-picker-delta-up")}>{deltaText}</span>}
+                  valueHint={"境界加成 +" + row.add + "%"}
+                  className="wx-est-picker-row"
+                  testId={"estate-picker-row-" + row.roleId}
+                  onClick={() => doAssign(row.roleId)}
+                />
+              );
+            })}
+          </div>
+        )}
+      </Drawer>
     </section>
   );
 }

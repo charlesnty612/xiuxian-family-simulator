@@ -2,7 +2,7 @@ import type { ReactElement } from "react";
 import { RESOURCE_LABELS } from "../../core/resourceLabels.js";
 import type { EconomyWindowCtx } from "./EstateWindow.js";
 import { iconForResource } from "../assets/index.js";
-import { Card, DescList, EmptyState, Notice, StatGrid, formatNumber } from "../components/index.js";
+import { Card, DescList, EmptyState, StatGrid, formatNumber } from "../components/index.js";
 
 /**
  * 资源名一律取 core/resourceLabels.ts（原作 xxGoldStrgt 口径），不再写「灵石（金币）」
@@ -63,8 +63,6 @@ export function ResourceWindowView(props: { ctx: EconomyWindowCtx }): ReactEleme
           </Card>
         );
       })}
-
-      <Notice tone="info">本游戏无充值入口：仙晶仅由系统内来源直发。</Notice>
     </section>
   );
 }

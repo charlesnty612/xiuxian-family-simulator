@@ -443,6 +443,15 @@ export function skipGuideGroup(data: GuideData, group: GuideGroup): void {
 }
 
 /**
+ * 跳过全部引导（V2 §3.3）：六组一次跳完。
+ * 各组写入都是幂等的（组1 置 1000、组2..6 置 99），已完成或未触发的组再写一遍也不变，
+ * 因此本函数可以在任何时机调用，不会把已完成的引导改回未完成。
+ */
+export function skipAllGuides(data: GuideData): void {
+  for (const group of GUIDE_GROUPS) skipGuideGroup(data, group);
+}
+
+/**
  * 把「已满足触发条件但进度仍为 0」的组从 0 落到 1（宿主在 mutate 里调用；只激活最前面那一组，
  * 其余按队列顺序等待）。已有进行中组、或组1 未完成时不动。返回本次激活的组。
  */

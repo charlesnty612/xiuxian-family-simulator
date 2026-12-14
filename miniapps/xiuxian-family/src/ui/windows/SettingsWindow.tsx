@@ -5,6 +5,8 @@ import { playSfx, syncAudioSettings, unlockAudio } from "../audio/index.js";
 import { Section, DescList, WxButton, Notice, type DescItem } from "../components/index.js";
 import { confirmAction } from "../feedback/index.js";
 import { useOrientation, type Orientation, type OrientationResult } from "../shell/orientation.js";
+import { SHORTCUT_HELP } from "../shell/shortcuts.js";
+import { updateUiPrefs, useUiPrefs, type UiPrefs } from "../shell/uiPrefs.js";
 
 /**
  * 设置窗（shell.settings）：音乐/音效/表情音效三开关写 config 并立即生效；
@@ -77,6 +79,13 @@ export function SettingsWindow({ ctx }: { ctx: SettingsWindowContext }) {
   const orientation = useOrientation();
   const cfg = ctx.data.config;
   const base = ctx.data.base;
+  /** V2.1：界面偏好存 localStorage（xiuxian_ui_prefs_v1），不碰存档。 */
+  const prefs = useUiPrefs();
+
+  const togglePref = (key: "silentEvents" | "keepTimeFlow" | "hideDead") => (): void => {
+    updateUiPrefs({ [key]: !prefs[key] } as Partial<UiPrefs>);
+    playSfx("click");
+  };
 
   /**
    * 切换开关：先落盘（mutate 内部已 flush），再按新存档值同步音频。
@@ -156,6 +165,44 @@ export function SettingsWindow({ ctx }: { ctx: SettingsWindowContext }) {
             onChange={toggle("isOpenEffectEmot")}
           />
         </div>
+      </Section>
+
+      <Section title="挂机与显示" defaultOpen>
+        <div className="wx-stack-sm" data-testid="settings-prefs">
+          <ToggleRow
+            label="普通事件静默化"
+            desc="无选项的日常播报（出生公告、体能训练、古籍语录等）自动结算并写入主屏动态流，不弹窗打断；重要抉择与印记觉醒照常弹窗。"
+            testId="settings-silent-events"
+            checked={prefs.silentEvents}
+            onChange={togglePref("silentEvents")}
+          />
+          <ToggleRow
+            label="看面板时保持时间流动"
+            desc="开启后打开普通面板不再自动暂停时间；事件抉择、离线结算、新功能与开局向导照常暂停。"
+            testId="settings-keep-time-flow"
+            checked={prefs.keepTimeFlow}
+            onChange={togglePref("keepTimeFlow")}
+          />
+          <ToggleRow
+            label="家谱只看在世"
+            desc="家谱地图隐藏已故成员节点（也可在家谱右上角的工具组里随时切换）。"
+            testId="settings-hide-dead"
+            checked={prefs.hideDead}
+            onChange={togglePref("hideDead")}
+          />
+        </div>
+      </Section>
+
+      <Section title="桌面快捷键" defaultOpen>
+        <ul className="wx-sys-shortcut-list" data-testid="settings-shortcuts">
+          {SHORTCUT_HELP.map((row) => (
+            <li key={row.keys}>
+              <kbd className="wx-sys-shortcut-keys">{row.keys}</kbd>
+              <span className="wx-sys-shortcut-text">{row.text}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="wx-sys-toggle-desc">焦点在输入框或按钮上时不抢按键。</p>
       </Section>
 
       <Section title="屏幕方向" defaultOpen>
