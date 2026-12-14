@@ -362,8 +362,26 @@ describe("V2.2 主屏排版与键盘可达性（jsdom 真渲染）", () => {
       const items = focusablesWithin(win);
       // DOM 顺序：标题条关闭钮在正文之前，所以它是循环里的第一个。
       expect(items.map((el) => el.getAttribute("data-testid"))).toEqual(["window-close-t.demo", "t-a", "t-b"]);
-      // 开窗后焦点已经在窗内（送到第一个可聚焦元素＝关闭钮）。
+      // 第 40 批：开窗后焦点落窗口容器本身，不压在标题条 `?` / 关闭钮上——
+      // 空格是全局暂停键，落在按钮上会误激活（开帮助 / 直接关窗）。
+      expect(document.activeElement).toBe(win);
+
+      // 容器上按 Tab：进入第一个控件（关闭钮）。
+      const fromWinTab = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+      act(() => {
+        window.dispatchEvent(fromWinTab);
+      });
+      expect(fromWinTab.defaultPrevented).toBe(true);
       expect(document.activeElement).toBe(close);
+
+      // 容器上按 Shift+Tab：回最后一个控件。
+      win.focus();
+      const fromWinShiftTab = new KeyboardEvent("keydown", { key: "Tab", shiftKey: true, bubbles: true, cancelable: true });
+      act(() => {
+        window.dispatchEvent(fromWinShiftTab);
+      });
+      expect(fromWinShiftTab.defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(last);
 
       // 最后一个元素按 Tab：回到第一个。
       last.focus();
@@ -385,6 +403,70 @@ describe("V2.2 主屏排版与键盘可达性（jsdom 真渲染）", () => {
         window.dispatchEvent(mid);
       });
       expect(mid.defaultPrevented).toBe(false);
+    } finally {
+      act(() => root.unmount());
+      host.remove();
+    }
+  });
+
+  it("标题条带 `?` 帮助钮时开窗焦点仍落容器，Tab 先进帮助钮再进关闭钮", () => {
+    const descriptor: WindowDescriptor = {
+      id: "t.demo",
+      title: "测试窗",
+      layer: "window",
+      render: () => createElement("div", null,
+        createElement("button", { type: "button", "data-testid": "t-a" }, "甲"),
+        createElement("button", { type: "button", "data-testid": "t-b" }, "乙"),
+      ),
+    };
+    const stack: WindowInstance[] = [{ instanceId: 8, descriptorId: "t.demo", payload: undefined }];
+    const ctx = {
+      data: settledSave(),
+      mutate: () => {},
+      close: () => {},
+      open: () => {},
+      payload: undefined,
+      refresh: () => {},
+    } as unknown as WindowContext;
+    const { host, root } = render(
+      createElement(WindowLayer, {
+        stack,
+        descriptorsById: new Map([["t.demo", descriptor]]),
+        ctxFor: () => ctx,
+        titleExtra: () => createElement("button", { type: "button", "data-testid": "t-help", "aria-label": "玩法说明" }, "?"),
+      }),
+    );
+    try {
+      const win = host.querySelector('[data-instance="8"]') as HTMLElement;
+      const help = win.querySelector('[data-testid="t-help"]') as HTMLElement;
+      const close = win.querySelector('[data-testid="window-close-t.demo"]') as HTMLElement;
+      // 开窗焦点落容器，而不是 `?` 帮助钮：空格是全局暂停键，不能被按钮吃掉。
+      expect(document.activeElement).toBe(win);
+      expect(document.activeElement).not.toBe(help);
+
+      // 容器上按 Tab：进第一个控件＝帮助钮（标题条顺序：帮助钮在关闭钮之前）。
+      const firstTab = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+      act(() => {
+        window.dispatchEvent(firstTab);
+      });
+      expect(firstTab.defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(help);
+      expect(focusablesWithin(win).map((el) => el.getAttribute("data-testid"))).toEqual([
+        "t-help",
+        "window-close-t.demo",
+        "t-a",
+        "t-b",
+      ]);
+
+      // 帮助钮是中间元素：Tab 不拦，浏览器默认焦点挪到下一个控件＝关闭钮。
+      const secondTab = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+      act(() => {
+        window.dispatchEvent(secondTab);
+      });
+      expect(secondTab.defaultPrevented).toBe(false);
+      // jsdom 不实现原生 Tab 导航：按浏览器默认顺序手动补一步，确认下一个确是关闭钮。
+      close.focus();
+      expect(document.activeElement).toBe(close);
     } finally {
       act(() => root.unmount());
       host.remove();

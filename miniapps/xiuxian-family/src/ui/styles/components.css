@@ -236,6 +236,11 @@
   animation: wx-win-in var(--wx-dur) var(--wx-ease) both;
 }
 
+/* 容器只作程序化焦点落点，不是可交互控件：不画焦点框。 */
+.wx-win:focus {
+  outline: none;
+}
+
 .wx-win[data-size="sm"] {
   width: min(var(--wx-window-max-w-sm), 92vw);
 }

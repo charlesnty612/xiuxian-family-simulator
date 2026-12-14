@@ -96,8 +96,11 @@ export function WindowLayer({ stack, descriptorsById, ctxFor, domainTabsFor, onS
 
   /**
    * V2.2 焦点管理：弹窗是模态的，键盘焦点不能留在背后的主屏上。
-   * - 栈顶变化时把焦点送进窗内（已在窗内则不打扰）；
-   * - Tab / Shift+Tab 在窗内循环，到底就回到第一个，到顶就跳最后一个；
+   * - 栈顶变化时把焦点落到窗口容器本身（带 tabIndex=-1 与 aria-label），
+   *   不要停在标题条的 `?` / 关闭钮上——空格是全局暂停键，落在按钮上会被激活（误开帮助 / 误关窗）；
+   *   已在窗内则不打扰；
+   * - Tab 从容器进入第一个控件，Shift+Tab 从容器回到最后一个控件；
+   *   窗内其余循环不变：到底就回到第一个，到顶就跳最后一个；
    * - 只在捕获阶段拦 Tab，不碰 Esc 之外的按键（Esc 由上面的 effect 处理）。
    * 关闭后不强行还原焦点：窗口可能被业务链直接替换（见 switchDomainWindow），
    * 还原到已卸载节点会更糟；用户下一次 Tab/点击自然会落到主屏。
@@ -108,10 +111,7 @@ export function WindowLayer({ stack, descriptorsById, ctxFor, domainTabsFor, onS
     const el = document.querySelector<HTMLElement>('[data-instance="' + topInstanceId + '"]');
     if (!el) return;
     const active = document.activeElement as HTMLElement | null;
-    if (!active || !el.contains(active)) {
-      const first = focusablesWithin(el)[0];
-      (first ?? el).focus({ preventScroll: true });
-    }
+    if (!active || !el.contains(active)) el.focus({ preventScroll: true });
     const onKeyDown = (e: KeyboardEvent): void => {
       if (e.key !== "Tab" || e.defaultPrevented) return;
       const items = focusablesWithin(el);
@@ -119,6 +119,11 @@ export function WindowLayer({ stack, descriptorsById, ctxFor, domainTabsFor, onS
       const current = document.activeElement as HTMLElement | null;
       const first = items[0];
       const last = items[items.length - 1];
+      if (current === el) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+        return;
+      }
       if (!current || !el.contains(current)) {
         e.preventDefault();
         (e.shiftKey ? last : first).focus();
