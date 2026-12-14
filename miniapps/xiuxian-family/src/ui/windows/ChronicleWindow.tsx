@@ -1,10 +1,10 @@
-import { useMemo } from "react";
+import { useSyncExternalStore } from "react";
 import type { ReactElement } from "react";
 import { defaultGameConfig } from "../../core/configRuntime.js";
 import { createSeededRandom } from "../../core/random.js";
 import { DescList, EmptyState, Section, Tag, type DescItem } from "../components/index.js";
 import { buildChronicle } from "../shell/chronicle.js";
-import { listFeed } from "../shell/feedStore.js";
+import { listFeed, subscribeFeed } from "../shell/feedStore.js";
 import type { WindowContext } from "../shell/types.js";
 
 /**
@@ -14,12 +14,12 @@ import type { WindowContext } from "../shell/types.js";
  * 外加本次会话主屏动态流。不新增存档字段、不写任何数值。
  */
 
+const CHRONICLE_DEPS = { config: defaultGameConfig, rng: createSeededRandom(20261213) };
+
 export function ChronicleWindow({ ctx }: { ctx: WindowContext }): ReactElement {
-  const view = useMemo(
-    () => buildChronicle(ctx.data, { config: defaultGameConfig, rng: createSeededRandom(20261213) }),
-    [ctx.data],
-  );
-  const feed = listFeed();
+  // GameSession 原地修改 ctx.data，不做按引用 useMemo，保证「看面板时保持时间流动」时实时刷新。
+  const view = buildChronicle(ctx.data, CHRONICLE_DEPS);
+  const feed = useSyncExternalStore(subscribeFeed, listFeed, listFeed);
 
   const milestoneItems: DescItem[] = view.milestones.map((m) => ({ label: m.label, value: m.value }));
 

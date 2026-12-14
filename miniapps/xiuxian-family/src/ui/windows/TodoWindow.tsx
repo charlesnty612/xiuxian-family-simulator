@@ -88,6 +88,7 @@ export function TodoWindow({ ctx }: { ctx: WindowContext }): ReactElement {
 
   const actionable = items.filter((item) => planKeys.has(item.key as TodoActionKey));
   const manual = items.filter((item) => !planKeys.has(item.key as TodoActionKey));
+  const hasSafePlans = plans.some((p) => !p.destructive);
 
   return (
     <section aria-label="待办汇总" className="wx-stack" data-testid="todo-window">
@@ -123,9 +124,11 @@ export function TodoWindow({ ctx }: { ctx: WindowContext }): ReactElement {
                 )}
               </div>
             ))}
-            <WxButton variant="primary" testId="todo-run-all" onClick={runAll}>
-              全部领取 / 结算
-            </WxButton>
+            {hasSafePlans ? (
+              <WxButton variant="primary" testId="todo-run-all" onClick={runAll}>
+                全部领取 / 结算
+              </WxButton>
+            ) : null}
           </div>
         )}
         {results.length > 0 ? (
