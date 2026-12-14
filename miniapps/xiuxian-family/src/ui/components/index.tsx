@@ -347,16 +347,31 @@ function trimZero(value: number): string {
   return text.endsWith(".0") ? text.slice(0, -2) : text;
 }
 
+function round1(value: number): number {
+  return Math.round(value * 10) / 10;
+}
+
 /**
- * 统一数字展示：千分位；≥1 万用「万」、≥1 亿用「亿」（保留 1 位小数）。
+ * 统一数字展示：千分位；≥1 万用「万」、≥1 亿用「亿」、≥1 万亿用「万亿」。
+ * 先按 0.1 精度四舍五入再判断是否够到下一档，跨档自动进位（不出现「10000 万 / 10000 亿」）。
  * 非有限数一律显示 0，避免界面出现 NaN / Infinity。
  */
 export function formatNumber(value: number): string {
   if (typeof value !== "number" || !Number.isFinite(value)) return "0";
   const sign = value < 0 ? "-" : "";
   const abs = Math.abs(value);
-  if (abs >= 1e8) return sign + trimZero(abs / 1e8) + "亿";
-  if (abs >= 1e4) return sign + trimZero(abs / 1e4) + "万";
+  if (abs >= 1e12) {
+    const wanYi = round1(abs / 1e12);
+    return sign + trimZero(wanYi) + "万亿";
+  }
+  if (abs >= 1e8) {
+    const yi = round1(abs / 1e8);
+    return yi >= 10000 ? sign + trimZero(yi / 10000) + "万亿" : sign + trimZero(yi) + "亿";
+  }
+  if (abs >= 1e4) {
+    const wan = round1(abs / 1e4);
+    return wan >= 10000 ? sign + trimZero(wan / 10000) + "亿" : sign + trimZero(wan) + "万";
+  }
   return sign + Math.round(abs).toLocaleString("en-US");
 }
 
