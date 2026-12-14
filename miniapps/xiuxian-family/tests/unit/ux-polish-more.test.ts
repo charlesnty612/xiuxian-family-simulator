@@ -12,6 +12,7 @@ import { createSeededRandom } from "../../src/core/random.js";
 import { ensureEstateRow } from "../../src/core/estate.js";
 import { EstateWindowView, type EconomyWindowCtx } from "../../src/ui/windows/EstateWindow.js";
 import { PeakWindow } from "../../src/ui/windows/PeakWindow.js";
+import { GongfaWindow } from "../../src/ui/windows/GongfaWindow.js";
 import { RenameWindowView, filterRenameCandidates } from "../../src/ui/windows/RenameWindow.js";
 import type { SaveData } from "../../src/core/types.js";
 import { addMember, newSave } from "./fixture-helpers.js";
@@ -89,5 +90,30 @@ describe("改名窗：长名单姓名筛选", () => {
     expect(html).toContain("共 2 人");
     expect(html).toContain("王启明");
     expect(html).toContain("李氏");
+  });
+});
+
+describe("功法窗：安排成员默认收起，引导期间展开", () => {
+  function gongfaHtml(guideId: number): string {
+    const data = newSave();
+    data.jzttInfo.id = 201;
+    data.jzttInfo.lv = 99;
+    data.config.guideId = guideId;
+    const rows = defaultGameConfig.rows("lz_gong") as Array<{ id: number; guard_id: number; type: number }>;
+    const gongId = Number(rows.find((r) => Number(r.guard_id) === 201 && Number(r.type) === 3)?.id);
+    data.gfInfo.objs[String(gongId)] = { id: gongId, lv: 1, num: [] };
+    addMember(data, { xing: "王", ming: "一", sex: 1, jinjie: 5, age: 20, tianz: 80, stamp: 1, embryonic: 0, death: 0 } as never);
+    return renderToStaticMarkup(createElement(GongfaWindow, { ctx: fakeCtx(data) as never }));
+  }
+  it("非引导期（guideId=1000）安排成员默认收起并给摘要", () => {
+    const html = gongfaHtml(1000);
+    expect(html).toContain("安排成员");
+    expect(html).toContain("点开选人：当前槽位可派");
+    expect(html).toContain('aria-expanded="false"');
+  });
+  it("开局引导期间（guideId=5）默认展开，保证引导可圈中成员选择区", () => {
+    const html = gongfaHtml(5);
+    expect(html).toContain('data-guide-id="gongfa-member-select"');
+    expect(html).not.toContain('aria-expanded="false"');
   });
 });

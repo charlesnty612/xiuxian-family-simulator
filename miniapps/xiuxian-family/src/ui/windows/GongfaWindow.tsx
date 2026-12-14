@@ -87,6 +87,11 @@ export function GongfaWindow({ ctx }: { ctx: WindowCtxLike }): ReactElement {
   const [selGong, setSelGong] = useState<number>(0);
   const [selSlot, setSelSlot] = useState<number>(0);
   const [selMember, setSelMember] = useState<number>(0);
+  /** 开局引导（1..13 步）会圈选成员选择区（gongfa-member-select）：引导期间默认展开，其余时候默认收起免得 38 行按钮墙。 */
+  const guideOnMemberStep = (() => {
+    const id = Number(data.config.guideId);
+    return id >= 1 && id < 1000;
+  })();
   const pool = gongfaPool(data, deps, tab).sort((a, b) =>
     (a.locked === b.locked ? (a.reqLv - b.reqLv || a.id - b.id) : a.locked ? 1 : -1));
   const selId = pool.some((p) => p.id === selGong) ? selGong : (pool[0]?.id ?? 0);
@@ -248,7 +253,13 @@ export function GongfaWindow({ ctx }: { ctx: WindowCtxLike }): ReactElement {
               </div>
             </Card>
 
-            <Section title="安排成员" extra={"槽" + (slot + 1)}>
+            <Section
+              title="安排成员"
+              extra={"槽" + (slot + 1)}
+              collapsible
+              defaultOpen={guideOnMemberStep}
+              summary={"点开选人：当前槽位可派 " + memberOptions.length + " 人（需在世且已觉醒印记）"}
+            >
               <div className="wx-cul-member-grid" data-guide-id="gongfa-member-select">
                 {memberOptions.length === 0 ? (
                   <EmptyState title="暂无可选成员" description="需在世且已觉醒印记的成员方可装配。" />
