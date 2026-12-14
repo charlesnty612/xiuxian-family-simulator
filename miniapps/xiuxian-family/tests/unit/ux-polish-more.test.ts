@@ -12,7 +12,7 @@ import { createSeededRandom } from "../../src/core/random.js";
 import { ensureEstateRow } from "../../src/core/estate.js";
 import { EstateWindowView, type EconomyWindowCtx } from "../../src/ui/windows/EstateWindow.js";
 import { PeakWindow } from "../../src/ui/windows/PeakWindow.js";
-import { GongfaWindow } from "../../src/ui/windows/GongfaWindow.js";
+import { GongfaWindow, gongfaEffectSummary } from "../../src/ui/windows/GongfaWindow.js";
 import { LilianWindowView, filterLilianRows } from "../../src/ui/windows/LilianWindow.js";
 import { LiandanWindow } from "../../src/ui/windows/LiandanWindow.js";
 import { ZhifuWindow } from "../../src/ui/windows/ZhifuWindow.js";
@@ -242,5 +242,27 @@ describe("阶段达成高光播报", () => {
     expect(list[0]!.title).toContain("家族新阶段 · 立族安家");
     resetFeedback();
     session.stopAutosave();
+  });
+});
+
+describe("功法窗列表：效果与容量摘要", () => {
+  it("gongfaEffectSummary 汇总当前等级非零增量与容量", () => {
+    expect(gongfaEffectSummary({ exp: 12, att: 0, hp: 0, def: 0, speed: 0, num: 3 })).toBe("修为 +12 · 容量 3");
+    expect(gongfaEffectSummary({ exp: 0, att: 4, hp: 20, def: 0, speed: 1, num: 2 })).toBe("攻击 +4 · 气血 +20 · 步法 +1 · 容量 2");
+    expect(gongfaEffectSummary({ exp: 0, att: 0, hp: 0, def: 0, speed: 0, num: 0 })).toBe("");
+    expect(gongfaEffectSummary(undefined)).toBe("");
+  });
+  it("窗口列表行渲染效果摘要（每一项都带容量或增量）", () => {
+    const data = newSave();
+    data.jzttInfo.id = 201;
+    data.jzttInfo.lv = 99;
+    const rows = defaultGameConfig.rows("lz_gong") as Array<{ id: number; guard_id: number; type: number }>;
+    const gongId = Number(rows.find((r) => Number(r.guard_id) === 201 && Number(r.type) === 3)?.id);
+    data.gfInfo.objs[String(gongId)] = { id: gongId, lv: 1, num: [] };
+    const up = defaultGameConfig.group("lz_gong_up", gongId, "gong_id")[0] as unknown as Record<string, unknown>;
+    const expected = gongfaEffectSummary(up);
+    expect(expected.length).toBeGreaterThan(0);
+    const html = renderToStaticMarkup(createElement(GongfaWindow, { ctx: fakeCtx(data) as never }));
+    expect(html).toContain(expected);
   });
 });

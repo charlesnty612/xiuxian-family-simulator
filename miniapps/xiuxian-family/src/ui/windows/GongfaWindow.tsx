@@ -54,6 +54,19 @@ function deltaText(row: Record<string, unknown> | undefined): string {
   return "无增量";
 }
 
+/** 功法列表行的效果摘要（纯函数）：当前等级行上的非零增量 + 容量，方便不点开也能比较 35 部功法。 */
+export function gongfaEffectSummary(row: Record<string, unknown> | undefined): string {
+  if (!row) return "";
+  const parts: string[] = [];
+  for (const [k, label] of DELTA_LABELS) {
+    const v = num(row[k]);
+    if (v !== 0) parts.push(label + " +" + v);
+  }
+  const cap = num(row.num);
+  if (cap > 0) parts.push("容量 " + cap);
+  return parts.join(" · ");
+}
+
 function needText(raw: unknown): string {
   const p = parseNeed(raw);
   if (p.length >= 2) return (RES_NAMES[p[0]] ?? "资源" + p[0]) + " " + p[1];
@@ -211,6 +224,7 @@ export function GongfaWindow({ ctx }: { ctx: WindowCtxLike }): ReactElement {
                   key={p.id}
                   avatar={gongfaArtOf(deps.config, p.id)}
                   title={String(r?.name ?? p.id) + "（" + p.lv + "级）"}
+                  subtitle={gongfaEffectSummary(r as unknown as Record<string, unknown> | undefined) || undefined}
                   meta={equipped ? <Tag tone="jade">已装备</Tag> : null}
                   value={p.locked ? <Tag tone="muted">未解锁</Tag> : null}
                   selected={p.id === selId}
