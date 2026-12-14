@@ -4,6 +4,8 @@
  * 全部是纯函数/纯适配，方便在 Node 下断言，也避免把业务判断散落在 App.tsx 的渲染里。
  * 口径出处：P3-内部接口约定 §4「B 壳层接线」。
  */
+import { familyGoals } from "../../core/goals.js";
+import type { SaveData } from "../../core/types.js";
 
 /**
  * 开局判定所需的最小存档视图（结构化，测试可传真实 SaveData 或裁剪对象）。
@@ -114,6 +116,36 @@ export function shouldShowStartHint(
   if (rows.length !== 1) return false;
   const only = rows[0] as { death?: unknown; embryonic?: unknown } | undefined;
   return !!only && !Number(only.death) && !Number(only.embryonic);
+}
+
+/** 主屏「下一目标」条的只读视图（App 渲染用，不写存档）。 */
+export interface MainGoalChip {
+  stageId: string;
+  title: string;
+  /** 当前阶段未达成的要求摘要，如「在世族人 5 / 10 · 最高境界 8 / 10」。 */
+  detail: string;
+}
+
+/**
+ * 主屏「下一目标」条（体验打磨第 19 批）：
+ * 开局完成后常驻展示当前阶段与未达成要求的 cur / need，点开即看家族目标面板。
+ * 引导中、家族初立提示占位、灭族或五阶段全达成时返回 null（不占主屏）。
+ */
+export function mainGoalChip(
+  data: SaveData | null | undefined,
+  guideActive: boolean,
+  startHintVisible: boolean,
+): MainGoalChip | null {
+  if (!data || guideActive || startHintVisible) return null;
+  const goals = familyGoals(data);
+  if (goals.extinct || !goals.current) return null;
+  const unmet = goals.current.requirements.filter((r) => !r.done);
+  if (unmet.length === 0) return null;
+  return {
+    stageId: goals.current.id,
+    title: goals.current.title,
+    detail: unmet.map((r) => r.label + " " + r.cur + " / " + r.need).join(" · "),
+  };
 }
 
 /** App 注入 ctx.activateAcceleration 所需的最小宿主形状（GameSession 满足它）。 */

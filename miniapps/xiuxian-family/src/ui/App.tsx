@@ -14,7 +14,7 @@ import { TimeControls } from "./shell/TimeControls.js";
 import { WindowLayer } from "./shell/WindowLayer.js";
 import { countBlockingWindows, countModalWindows, hasOpenWindow, pushWindow, removeWindow, replaceWindow } from "./shell/windowStack.js";
 import { detectUnlocks, totalMonths } from "./shell/unlock.js";
-import { activateAccelerationVia, isOpeningCompleted, shouldAutoStartTimeAfterGuideEnd, shouldOpenStartWizard, shouldShowStartHint } from "./shell/hostRules.js";
+import { activateAccelerationVia, isOpeningCompleted, mainGoalChip, shouldAutoStartTimeAfterGuideEnd, shouldOpenStartWizard, shouldShowStartHint } from "./shell/hostRules.js";
 import { createSeededRandom } from "../core/random.js";
 import { checkWubiInfoAdd } from "../core/wubi.js";
 import type { WindowContext, WindowInstance } from "./shell/types.js";
@@ -717,6 +717,8 @@ export default function App() {
   // 栈里没有该子系统时自动打开它，保证引导圈得到、玩家点得到。
   const guideActive = session ? currentGuide(session.data, guideContext) !== null : false;
   const showStartHint = openingCompleted && !!session && shouldShowStartHint(session.data, guideActive);
+  // 体验打磨第 19 批：开局完成后主屏常驻「下一目标」条（当前阶段 + 未达成要求 cur / need）。
+  const goalChip = session ? mainGoalChip(session.data, guideActive, showStartHint) : null;
   const guideFocusAnchor = session ? (currentGuide(session.data, guideContext)?.target ?? null) : null;
   const guideAnchorWindowId = windowIdForAnchor(guideFocusAnchor);
 
@@ -888,6 +890,22 @@ export default function App() {
             <strong>{"家族初立"}</strong>
             <span>{"时间已开始流动：婚缘与生育事件会陆续到来。点右下角「收菜」领待办、看家族目标；点底部「家族」看成员与编年史。"}</span>
           </div>
+        ) : null}
+        {goalChip ? (
+          <button
+            type="button"
+            className="wx-shell-goal-chip"
+            data-testid="main-goal"
+            data-stage={goalChip.stageId}
+            aria-label={"下一目标：" + goalChip.title + "，" + goalChip.detail + "；点开看家族目标"}
+            onClick={() => {
+              playSfx("click");
+              openWindow("shell.todo");
+            }}
+          >
+            <span className="wx-shell-goal-chip-kicker">{"下一目标 · " + goalChip.title}</span>
+            <span className="wx-shell-goal-chip-detail" data-testid="main-goal-detail">{goalChip.detail}</span>
+          </button>
         ) : null}
         {/*
           V2.2：「收菜」浮标挂进动态流容器（extra 槽）：有动态时自然浮在三行之上，

@@ -787,3 +787,39 @@
   box-shadow: var(--wx-shadow);
   pointer-events: none;
 }
+
+/* ---------- 主屏「下一目标」条（常驻，点开看家族目标面板） ---------- */
+.wx-shell-goal-chip {
+  position: absolute;
+  left: 12px;
+  top: 14px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  max-width: min(440px, calc(100% - 76px));
+  min-height: 44px;
+  padding: 7px 12px;
+  border: 1px solid var(--wx-ink-line);
+  border-radius: var(--wx-radius-md);
+  background: var(--wx-paper-light);
+  color: var(--wx-ink);
+  font: inherit;
+  text-align: left;
+  line-height: 1.4;
+  box-shadow: var(--wx-shadow);
+  cursor: pointer;
+}
+
+.wx-shell-goal-chip-kicker {
+  color: var(--wx-gold, var(--wx-ink));
+  font-family: var(--wx-font-serif);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+
+.wx-shell-goal-chip-detail {
+  color: var(--wx-ink-soft);
+  font-size: 12px;
+}

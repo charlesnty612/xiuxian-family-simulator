@@ -17,7 +17,7 @@ import { LilianWindowView, filterLilianRows } from "../../src/ui/windows/LilianW
 import { LiandanWindow } from "../../src/ui/windows/LiandanWindow.js";
 import { ZhifuWindow } from "../../src/ui/windows/ZhifuWindow.js";
 import { PAIMING_TOP_N, PaimingWindowView, rankVisibleRows } from "../../src/ui/windows/PaimingWindow.js";
-import { shouldShowStartHint } from "../../src/ui/shell/hostRules.js";
+import { shouldShowStartHint, mainGoalChip } from "../../src/ui/shell/hostRules.js";
 import { featureWhereText } from "../../src/ui/shell/domains.js";
 import { NewFeatureWindow, parseNewFeaturePayload } from "../../src/ui/windows/NewFeatureWindow.js";
 import { getOpenRow } from "../../src/ui/shell/tableFallback.js";
@@ -229,6 +229,47 @@ describe("主屏「家族初立」提示判据", () => {
     expect(shouldShowStartHint(dataWith([{ death: 0, embryonic: 1 }]), false)).toBe(false);
     expect(shouldShowStartHint(dataWith([]), false)).toBe(false);
     expect(shouldShowStartHint(null, false)).toBe(false);
+  });
+});
+
+describe("主屏「下一目标」条（第 19 批）", () => {
+  const alive = (over: Record<string, unknown> = {}) => ({ xing: "承", ming: "甲", stamp: 1, embryonic: 0, death: 0, age: 20, jinjie: 1, tianz: 80, ...over }) as never;
+
+  it("新档：当前阶段「立族安家」，只列未达成要求 cur / need", () => {
+    const data = newSave();
+    addMember(data, alive());
+    expect(mainGoalChip(data, false, false)).toEqual({ stageId: "settle", title: "立族安家", detail: "在世族人 1 / 5" });
+  });
+
+  it("引导中 / 家族初立提示占位时不显示", () => {
+    const data = newSave();
+    addMember(data, alive());
+    expect(mainGoalChip(data, true, false)).toBeNull();
+    expect(mainGoalChip(data, false, true)).toBeNull();
+  });
+
+  it("进入下一阶段后只显示未达成的要求（已达成的不占字）", () => {
+    const data = newSave();
+    for (let i = 0; i < 10; i++) addMember(data, alive({ ming: "人" + i }));
+    const chip = mainGoalChip(data, false, false);
+    expect(chip?.stageId).toBe("grow");
+    expect(chip?.detail).toBe("最高境界 1 / 10");
+  });
+
+  it("灭族与五阶段全达成后不显示", () => {
+    const extinct = newSave();
+    addMember(extinct, alive({ death: 1 }));
+    expect(mainGoalChip(extinct, false, false)).toBeNull();
+
+    const allDone = newSave();
+    allDone.base.year = 100;
+    for (let i = 0; i < 39; i++) addMember(allDone, alive({ ming: "成" + i, jinjie: i === 0 ? 40 : 1 }));
+    expect(mainGoalChip(allDone, false, false)).toBeNull();
+  });
+
+  it("空存档不抛出", () => {
+    expect(mainGoalChip(null, false, false)).toBeNull();
+    expect(mainGoalChip(undefined, false, false)).toBeNull();
   });
 });
 
