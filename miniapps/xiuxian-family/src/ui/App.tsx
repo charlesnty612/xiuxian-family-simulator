@@ -42,6 +42,7 @@ import { activateTriggeredGuides, advanceCurrentGuide, advanceGuideOnAction, adv
 import { GuideLayer } from "./guide/GuideLayer.js";
 import { FeedbackHost, celebrate, toast } from "./feedback/index.js";
 import { WindowHelpButton } from "./shell/WindowHelpButton.js";
+import { clearLilianPickCache } from "./windows/LilianWindow.js";
 import { noteAudioVisibility, playSfx, syncAudioSettings, unlockAudio } from "./audio/index.js";
 import { Glyph, formatNumber } from "./components/index.js";
 
@@ -98,6 +99,8 @@ export default function App() {
   const pendingNewFeatureRef = useRef<PendingNewFeature[]>([]);
   const audioUnlockedRef = useRef(false);
   const badgeStampRef = useRef(0);
+  const badgeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const badgeStackRef = useRef<WindowInstance[]>(stack);
   const feedSnapRef = useRef<FeedSnapshot | null>(null);
   const netGoldRef = useRef<number | undefined>(undefined);
   /** V2.1：界面偏好（localStorage 键 xiuxian_ui_prefs_v1，不碰存档）。 */
@@ -199,7 +202,14 @@ export default function App() {
     offlineHandledForRef.current = null;
     hiddenAtRef.current = null;
     feedSnapRef.current = null;
+    resourcePrevRef.current = {};
+    if (floatTimerRef.current) {
+      clearTimeout(floatTimerRef.current);
+      floatTimerRef.current = null;
+    }
+    setFloats({});
     clearFeed();
+    clearLilianPickCache();
     bump();
   }, [bump]);
 
@@ -376,26 +386,47 @@ export default function App() {
   const stackEmpty = stack.length === 0;
   const accelRemainingMs = session ? session.accelerationRemainingMs() : 0;
 
-  // ---------- V2：全站红点 + 灵石月净增率（节流重算，纯只读） ----------
+  // ---------- V2：全站红点 + 灵石月净增率（带 trailing 补刷的节流重算，纯只读） ----------
   useEffect(() => {
     const s = sessionRef.current;
     if (!s || !session) return;
-    const now = Date.now();
-    if (now - badgeStampRef.current < BADGE_THROTTLE_MS) return;
-    badgeStampRef.current = now;
-    try {
-      setBadges(computeBadges(s.data, { config: s.config, rng: createSeededRandom(20261213) }));
-    } catch {
-      // 红点链路绝不把壳层打崩
+    const recompute = (): void => {
+      badgeStampRef.current = Date.now();
+      try {
+        setBadges(computeBadges(s.data, { config: s.config, rng: createSeededRandom(20261213) }));
+      } catch {
+        // 红点链路绝不把壳层打崩
+      }
+      try {
+        const net = estimateMonthlyNetGold(s.data, s.config).net;
+        netGoldRef.current = net;
+        setNetGold(net);
+      } catch {
+        // 估算失败就不显示净增率
+      }
+    };
+    const stackChanged = badgeStackRef.current !== stack;
+    badgeStackRef.current = stack;
+    const elapsed = Date.now() - badgeStampRef.current;
+    if (badgeTimerRef.current) {
+      clearTimeout(badgeTimerRef.current);
+      badgeTimerRef.current = null;
     }
-    try {
-      const net = estimateMonthlyNetGold(s.data, s.config).net;
-      netGoldRef.current = net;
-      setNetGold(net);
-    } catch {
-      // 估算失败就不显示净增率
+    // 开窗/关窗立即重算；高频 tick 节流并安排 trailing 补刷，避免暂停后红点永久滞后。
+    if (stackChanged || elapsed >= BADGE_THROTTLE_MS) {
+      recompute();
+      return;
     }
-    // 开窗 / 关窗会改变「已看过」的状态，这里随 stack 一起刷新。
+    badgeTimerRef.current = setTimeout(() => {
+      badgeTimerRef.current = null;
+      recompute();
+    }, BADGE_THROTTLE_MS - elapsed);
+    return () => {
+      if (badgeTimerRef.current) {
+        clearTimeout(badgeTimerRef.current);
+        badgeTimerRef.current = null;
+      }
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, tick, stack]);
 
@@ -630,11 +661,19 @@ export default function App() {
    * V2.1 §4 桌面快捷键（捕获阶段注册，先于窗口层自己的 Esc）：
    * 空格暂停/继续、1–5 直达五域、R 家谱回中、Esc 先关抽屉/确认框再交给窗口层关窗。
    */
+  const hasConfirmOverlay = (): boolean =>
+    typeof document !== "undefined" && document.querySelector('[data-testid="feedback-confirm-cancel"]') !== null;
+
   const closeTopOverlay = useCallback((): boolean => {
     if (typeof document === "undefined") return false;
     const confirmCancel = document.querySelector('[data-testid="feedback-confirm-cancel"]') as HTMLElement | null;
     if (confirmCancel) {
       confirmCancel.click();
+      return true;
+    }
+    const helpClose = document.querySelector('[data-testid="window-help-close"]') as HTMLElement | null;
+    if (helpClose) {
+      helpClose.click();
       return true;
     }
     const drawerBackdrop = document.querySelector(".wx-drawer-root .wx-drawer-backdrop") as HTMLElement | null;
@@ -646,14 +685,25 @@ export default function App() {
   }, []);
 
   useGlobalShortcuts({
-    onTogglePause: togglePause,
+    onTogglePause: () => {
+      if (blockingCount > 0 || hasConfirmOverlay()) return;
+      togglePause();
+    },
     onOpenDomain: (index) => {
+      if (blockingCount > 0 || hasConfirmOverlay()) return;
       const def = DOMAINS[index];
       if (def) openDomain(def.key as DomainKey);
     },
-    onRecenterMap: () => setRecenterSignal((n) => n + 1),
+    onRecenterMap: () => {
+      if (blockingCount > 0 || hasConfirmOverlay()) return;
+      setRecenterSignal((n) => n + 1);
+    },
     onEscape: closeTopOverlay,
   });
+
+  useEffect(() => () => {
+    if (floatTimerRef.current) clearTimeout(floatTimerRef.current);
+  }, []);
 
   /**
    * V2.1 §3 资源飘字：与上一帧相比只给「正向增量」起 400ms 绿色飘字；

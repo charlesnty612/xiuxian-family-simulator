@@ -79,6 +79,11 @@ function avatarOf(data: SaveData, id: number): { id: number; sex: number; age: n
 /** 模块级勾选缓存：历练 id → 已勾选成员 id（会话内保留，不写存档；派遣成功后清除该行）。 */
 const pickCache = new Map<number, number[]>();
 
+/** 重置存档时清理历练勾选缓存，避免跨档残留。 */
+export function clearLilianPickCache(): void {
+  pickCache.clear();
+}
+
 function readCachedPicks(): Record<number, number[]> {
   const out: Record<number, number[]> = {};
   for (const [k, v] of pickCache) out[k] = [...v];
