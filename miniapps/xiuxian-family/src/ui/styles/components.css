@@ -1077,8 +1077,8 @@
 }
 
 .wx-tab-selected .wx-tab-badge {
-  background-color: var(--wx-primary-wash);
-  color: var(--wx-primary);
+  background-color: var(--wx-primary);
+  color: var(--wx-primary-ink);
 }
 
 /* ================================================================== */

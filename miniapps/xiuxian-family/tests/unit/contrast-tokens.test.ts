@@ -16,6 +16,9 @@ const COMPONENTS_CSS = fileURLToPath(new URL("../../src/ui/styles/components.css
 const MIN_RATIO = 4.5;
 const WASH_ALPHA_GOLD = 0.18;
 const WASH_ALPHA_WARN = 0.16;
+const WASH_ALPHA_JADE = 0.16;
+const WASH_ALPHA_SUCCESS = 0.14;
+const WASH_ALPHA_PRIMARY = 0.14;
 
 type Rgb = readonly [red: number, green: number, blue: number];
 
@@ -360,5 +363,73 @@ describe("金色文字专用令牌与 warn 加深（第 33 批：文字 AA 收�
     expect(guardRuleBody("win-estate.css", ".wx-est-star")).toContain("color: var(--wx-gold-ink)");
     expect(guardRuleBody("win-lilian.css", ".wx-lil-power")).toContain("color: var(--wx-gold-ink)");
     expect(guardRuleBody("feedback.css", ".wx-celebrate-title")).toContain("color: var(--wx-gold-ink)");
+  });
+});
+
+describe("第 34 批：青玉/成功文字加深、深金再加深与选中态页签徽章实底", () => {
+  it("① gold-ink 对 paper-deep 与金 wash 压三档底、primary-wash 压 paper 均达标", () => {
+    expectPairAtLeastAA("gold-ink", "paper-deep");
+    const goldWash = rgbaToken("--wx-gold-wash");
+    expect(goldWash.alpha).toBe(WASH_ALPHA_GOLD);
+    for (const background of ["surface", "paper-light", "paper-deep"]) {
+      expectWashPairAtLeastAA("gold-ink", goldWash.rgb, background, goldWash.alpha);
+    }
+    const primaryWash = rgbaToken("--wx-primary-wash");
+    expect(primaryWash.alpha).toBe(WASH_ALPHA_PRIMARY);
+    expectWashPairAtLeastAA("gold-ink", primaryWash.rgb, "paper", primaryWash.alpha);
+  });
+
+  it("② jade 对 surface / paper-light / paper / surface-sunken / paper-deep 五档底达标", () => {
+    for (const background of ["surface", "paper-light", "paper", "surface-sunken", "paper-deep"]) {
+      expectPairAtLeastAA("jade", background);
+    }
+  });
+
+  it("③ success 对 surface / paper / paper-deep 三档底与 success-ink 均达标", () => {
+    for (const background of ["surface", "paper", "paper-deep"]) {
+      expectPairAtLeastAA("success", background);
+    }
+    expectPairAtLeastAA("success-ink", "success");
+  });
+
+  it("④ 复合淡底：jade/success 对真实 rgba wash 叠底达标，alpha 与声明一致", () => {
+    const jadeWash = rgbaToken("--wx-jade-wash");
+    const successWash = rgbaToken("--wx-success-wash");
+    const primaryWash = rgbaToken("--wx-primary-wash");
+    const goldWash = rgbaToken("--wx-gold-wash");
+    expect(jadeWash.alpha).toBe(WASH_ALPHA_JADE);
+    expect(successWash.alpha).toBe(WASH_ALPHA_SUCCESS);
+    expect(primaryWash.alpha).toBe(WASH_ALPHA_PRIMARY);
+    expect(goldWash.alpha).toBe(WASH_ALPHA_GOLD);
+    expectWashPairAtLeastAA("jade", jadeWash.rgb, "surface", jadeWash.alpha);
+    expectWashPairAtLeastAA("success", successWash.rgb, "surface", successWash.alpha);
+    expectWashPairAtLeastAA("success", successWash.rgb, "paper", successWash.alpha);
+    expectWashPairAtLeastAA("jade", primaryWash.rgb, "paper", primaryWash.alpha);
+    expectWashPairAtLeastAA("jade", goldWash.rgb, "paper-deep", goldWash.alpha);
+  });
+
+  it("⑤ 同步锁：--wx-jade 与 --wx-success 值相等（防只改一个）", () => {
+    expect(token("jade")).toBe(token("success"));
+  });
+
+  it("⑥ 旧值回归锁：jade 对 paper-deep 与 primary-wash 压 paper 直接 ≥4.5（回退 #4c7561 必红）", () => {
+    expect(contrast(token("jade"), token("paper-deep"))).toBeGreaterThanOrEqual(4.5);
+    const primaryWash = rgbaToken("--wx-primary-wash");
+    const wash = blendRgbOver(primaryWash.rgb, token("paper"), primaryWash.alpha);
+    expect(contrast(token("jade"), wash)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("⑦ CSS 规则守卫：选中态页签徽章改实底药丸（同 .wx-badge-primary），不再用 primary-wash", () => {
+    const selectedBadgeRule = guardRuleBody("components.css", ".wx-tab-selected .wx-tab-badge");
+    expect(selectedBadgeRule).toContain("background-color: var(--wx-primary)");
+    expect(selectedBadgeRule).toContain("color: var(--wx-primary-ink)");
+    expect(selectedBadgeRule).not.toContain("--wx-primary-wash");
+    const badgePrimaryRule = guardRuleBody("components.css", ".wx-badge-primary");
+    expect(badgePrimaryRule).toContain("background-color: var(--wx-primary)");
+    expect(badgePrimaryRule).toContain("color: var(--wx-primary-ink)");
+    const badgeBaseRule = guardRuleBody("components.css", ".wx-tab-badge");
+    expect(badgeBaseRule).toContain("background-color: var(--wx-ink-wash)");
+    expect(badgeBaseRule).toContain("color: var(--wx-ink-faint)");
+    expectPairAtLeastAA("primary-ink", "primary");
   });
 });

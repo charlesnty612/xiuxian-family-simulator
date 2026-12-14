@@ -46,12 +46,17 @@
   --wx-gold: #b8892f;
   --wx-gold-soft: #dcc07d;
   --wx-gold-wash: rgba(184, 137, 47, 0.18);
-  /* 金色作文字/图标用的深金（第 33 批）：对 --wx-surface 6.25 / --wx-paper-light 5.90 /
-   * --wx-paper 5.45 / --wx-surface-sunken 5.25；0.18 金 wash 压 surface 5.22 / 压 paper-light 4.96，
-   * 均 ≥ 4.5（AA）。--wx-gold（#b8892f）与 --wx-gold-soft / --wx-gold-wash 原样保留，
+  /* 金色作文字/图标用的深金（第 34 批再加深 #7a5a16 → #6f4f14）：对 --wx-surface 7.36 /
+   * --wx-paper-light 6.94 / --wx-paper 6.42 / --wx-surface-sunken 6.18 / --wx-paper-deep 5.51；
+   * 0.18 金 wash 压 surface 6.15 / 压 paper-light 5.84 / 压 paper-deep 4.79；primary-wash(0.14)
+   * 压 paper 5.28，均 ≥ 4.5（AA）。--wx-gold（#b8892f）与 --wx-gold-soft / --wx-gold-wash 原样保留，
    * 继续用于描边/填充/渐变/进度条。 */
-  --wx-gold-ink: #7a5a16;
-  --wx-jade: #4c7561;
+  --wx-gold-ink: #6f4f14;
+  /* 青玉作文字（第 34 批加深 #4c7561 → #325c48）：对 --wx-surface 7.48 / --wx-paper-light 7.06 /
+   * --wx-paper 6.52 / --wx-surface-sunken 6.27 / --wx-paper-deep 5.60；jade-wash(0.16) 压 surface 6.06 /
+   * success-wash(0.14) 压 paper 5.49 / primary-wash(0.14) 压 paper 5.36 / 金 wash(0.18) 压 paper-deep 4.87，
+   * 均 ≥ 4.5（AA）；旧值 #4c7561 在这些底上仅 5.13…3.34，多不达标。--wx-jade-wash 原样保留。 */
+  --wx-jade: #325c48;
   --wx-jade-wash: rgba(76, 117, 97, 0.16);
   --wx-cinnabar: #9a3a2c;
   --wx-cinnabar-wash: rgba(154, 58, 44, 0.16);
@@ -64,7 +69,9 @@
   --wx-primary: #a8402f;
   --wx-primary-ink: #fff4e2;
   --wx-primary-wash: rgba(168, 64, 47, 0.14);
-  --wx-success: #4c7561;
+  /* 第 34 批 success 与 jade 同步加深 #4c7561 → #325c48：success-ink(#f3f8f4) 压 success 7.08（旧 4.86）；
+   * --wx-success-ink / --wx-success-wash 原样保留。 */
+  --wx-success: #325c48;
   --wx-success-ink: #f3f8f4;
   --wx-success-wash: rgba(76, 117, 97, 0.14);
   /* 第 33 批加深 warn（#a8701a → #82520e）：作文字 warn on surface 6.52 / paper-light 6.16 /
