@@ -122,12 +122,11 @@ export function measureGuideTarget(target: string | null): TargetRect | null {
   return { left: r.left, top: r.top, width: r.width, height: r.height };
 }
 
+/** 仅布局骨架：定位与事件穿透；颜色/字号/圆角/阴影/边框全部走 guide.css 的令牌。 */
 const layerStyle: CSSProperties = {
   position: "fixed",
   inset: 0,
-  zIndex: 90,
   pointerEvents: "none",
-  fontFamily: "inherit",
 };
 
 export function GuideLayer({ data, guideContext, onPauseChange, onAdvance, onSkip }: GuideLayerProps) {
@@ -203,6 +202,8 @@ export function GuideLayer({ data, guideContext, onPauseChange, onAdvance, onSki
     ? { left: ringRect.left, top: ringRect.top, width: ringRect.width, height: ringRect.height }
     : null;
 
+  const steps = Array.from({ length: state.total }, (_, i) => i + 1);
+
   return (
     <div
       className="wx-guide"
@@ -233,9 +234,25 @@ export function GuideLayer({ data, guideContext, onPauseChange, onAdvance, onSki
         data-testid="guide-bubble"
         style={bubbleStyle}
       >
-        <p className="wx-guide__meta" data-testid="guide-progress">
-          {"第 " + state.step + " / " + state.total + " 步"}
-        </p>
+        <div className="wx-guide__head">
+          <p className="wx-guide__meta" data-testid="guide-progress">
+            {"第 " + state.step + " / " + state.total + " 步"}
+          </p>
+          <span className="wx-guide__group" aria-hidden="true">
+            {"第 " + state.group + " 组"}
+          </span>
+        </div>
+        <div className="wx-guide__dots" aria-hidden="true">
+          {steps.map((n) => (
+            <span
+              key={n}
+              className={
+                "wx-guide__dot" +
+                (n < state.step ? " is-done" : n === state.step ? " is-current" : "")
+              }
+            />
+          ))}
+        </div>
         <p className="wx-guide__text" data-testid="guide-text">
           {state.text}
         </p>

@@ -147,7 +147,7 @@
   align-items: center;
 }
 
-/* 顶部动作条与提示 */
+/* 顶部动作条 */
 .wx-eco-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -161,20 +161,8 @@
 .wx-eco-toolbar .wx-btn {
   max-width: 100%;
 }
-.wx-eco-hint {
-  border: 1px solid var(--wx-gold-soft);
-  border-radius: var(--wx-radius-sm);
-  padding: 6px 10px;
-  margin-top: var(--wx-space-sm);
-  background: var(--wx-gold-wash);
-}
-.wx-eco-hint-error {
-  border-color: var(--wx-cinnabar);
-  color: var(--wx-cinnabar);
-  background: var(--wx-cinnabar-wash);
-}
 
-/* 图腾：守护图 + 等级经验条 */
+/* 图腾：守护图 + 等级区 */
 .wx-eco-totem-head {
   display: flex;
   flex-wrap: wrap;
@@ -194,57 +182,6 @@
 .wx-eco-exp {
   flex: 1 1 220px;
   min-width: 180px;
-}
-.wx-eco-exp-bar {
-  height: 10px;
-  border-radius: var(--wx-radius-pill);
-  border: 1px solid var(--wx-ink-line);
-  background: var(--wx-paper-deep);
-  overflow: hidden;
-}
-.wx-eco-exp-fill {
-  height: 100%;
-  background: var(--wx-jade);
-}
-
-/* 资源表：图标列 + 说明列，窄屏不横溢 */
-.wx-eco-table {
-  width: 100%;
-  border-collapse: collapse;
-  margin-top: var(--wx-space-sm);
-  font-size: var(--wx-font-sm);
-}
-.wx-eco-table th,
-.wx-eco-table td {
-  border: 1px solid var(--wx-ink-line);
-  padding: 6px 8px;
-  text-align: left;
-  vertical-align: top;
-  line-height: var(--wx-line-height);
-}
-.wx-eco-res-cell {
-  display: flex;
-  align-items: center;
-  gap: var(--wx-space-xs);
-  white-space: nowrap;
-}
-.wx-eco-scroll {
-  max-height: 70vh;
-  overflow-y: auto;
-  padding-right: 2px;
-}
-
-/* 窗内二次确认（出售） */
-.wx-eco-confirm {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--wx-space-sm);
-  align-items: center;
-  margin-top: var(--wx-space-sm);
-  border: 1px solid var(--wx-cinnabar);
-  border-radius: var(--wx-radius-md);
-  background: var(--wx-cinnabar-wash);
-  padding: var(--wx-space-sm) var(--wx-space-md);
 }
 
 /* 移动端单列：网格收成一列，行内动作换行占满，触控 ≥44px 由按钮承接 */

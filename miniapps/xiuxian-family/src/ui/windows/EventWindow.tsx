@@ -242,11 +242,8 @@ export function EventPopupView({ ctx }: { ctx: WindowContext }): ReactElement {
   const packet = current ?? initial;
   if (!packet || !packet.payload) {
     return (
-      <div data-testid="event-empty" className="wx-mem-event">
+      <div data-testid="event-empty" className="wx-bat-event">
         <EmptyState text="暂无事件。" />
-        <div className="wx-mem-actions">
-          <WxButton onClick={() => ctx.close()}>关闭</WxButton>
-        </div>
       </div>
     );
   }
@@ -313,30 +310,30 @@ export function EventPopupView({ ctx }: { ctx: WindowContext }): ReactElement {
     feedbackFor({ ok: r.ok, text: view.result ?? "", declined: isDecline, executed, payload });
   };
   return (
-    <div data-testid="event-popup" data-event-type={packet.type} className="wx-mem-event">
+    <div data-testid="event-popup" data-event-type={packet.type} className="wx-bat-event">
       {img > 0 ? (
         <ArtImg
           art={eventArt(img)}
           alt={payload.title}
-          className="wx-mem-event-banner"
+          className="wx-bat-event-banner"
         />
       ) : null}
-      <h2 className="wx-mem-event-title">
+      <h2 className="wx-bat-event-title">
         {payload.title}
-        {kindTag ? <span className="wx-mem-event-kind"><Tag tone="gold">{kindTag}</Tag></span> : null}
+        {kindTag ? <span className="wx-bat-event-kind"><Tag tone="gold">{kindTag}</Tag></span> : null}
       </h2>
-      <p className="wx-mem-event-body">{payload.body}</p>
+      <p className="wx-bat-event-body">{payload.body}</p>
       {lines.length > 0 ? (
-        <ul aria-label="事件明细" className="wx-mem-event-lines">
+        <ul aria-label="事件明细" className="wx-bat-event-lines">
           {lines.map((line, i) => (<li key={i}>{eventTextLabel(line)}</li>))}
         </ul>
       ) : null}
       {(!applied) ? (
-        <div aria-label="事件选项" className="wx-mem-event-options">
+        <div aria-label="事件选项" className="wx-bat-event-options">
           {payload.options.map((opt) => (
             <WxButton
               key={opt.id}
-              className="wx-mem-event-option"
+              className="wx-bat-event-option"
               disabled={!!opt.disabled}
               disabledReason={opt.disabledReason}
               guideId={guideOptionAnchorOf(packet, opt.id)}
@@ -359,17 +356,9 @@ export function EventPopupView({ ctx }: { ctx: WindowContext }): ReactElement {
           但语义上不是成功，早年实现在「此事暂缓」下面挂「血脉有了延续」正是这一处错。
         - 自动型包没有失败分支，无条件渲染 failureText 会在已落盘的成功事件下面多出一行矛盾文案。
       */}
-      {texts.success ? (<p data-testid="event-success" className="wx-mem-event-result">{eventTextLabel(texts.success)}</p>) : null}
-      {texts.failure ? (<p data-testid="event-failure" className="wx-mem-event-result wx-mem-event-result-fail">{eventTextLabel(texts.failure)}</p>) : null}
-      {result ? (<p role="status" aria-live="polite" className="wx-mem-event-note">{eventTextLabel(result)}</p>) : null}
-      <div className="wx-mem-actions">
-        <WxButton
-          onClick={() => { playSfx("cancel"); ctx.close(); }}
-          guideId={guideAnchorOf(packet, "close")}
-        >
-          关闭
-        </WxButton>
-      </div>
+      {texts.success ? (<p data-testid="event-success" className="wx-bat-event-result">{eventTextLabel(texts.success)}</p>) : null}
+      {texts.failure ? (<p data-testid="event-failure" className="wx-bat-event-result wx-bat-event-result-fail">{eventTextLabel(texts.failure)}</p>) : null}
+      {result ? (<p role="status" aria-live="polite" className="wx-bat-event-note">{eventTextLabel(result)}</p>) : null}
     </div>
   );
 }

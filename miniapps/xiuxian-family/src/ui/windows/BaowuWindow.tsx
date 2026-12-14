@@ -9,7 +9,7 @@ import { resourceLabel } from "../../core/resourceLabels.js";
 import { findFamilyNoBaby } from "../../core/settlement.js";
 import type { SaveData } from "../../core/types.js";
 import { beastArt } from "../assets/index.js";
-import { ArtImg, EmptyState, WxButton } from "../components/index.js";
+import { ArtImg, EmptyState, Notice, Section, StatGrid, WxButton } from "../components/index.js";
 import { playSfx } from "../audio/index.js";
 import { confirmAction, toast } from "../feedback/index.js";
 
@@ -121,22 +121,23 @@ export function BaowuWindowView(props: { ctx: BaowuWindowCtx; deps: { config: Ga
   };
 
   return (
-    <section aria-label="宝物" data-testid="baowu-window" className="wx-eco-scroll">
-      <h2>宝物</h2>
-      <p>
-        宝库 {stock.length} 种、在装 {inUse} 件；存活成员 {members.length} 人。
-        神兵与宝甲按成员炼器系数放大四维，灵兽与神火直接加。
-      </p>
+    <section aria-label="宝物" data-testid="baowu-window" className="wx-stack">
+      <StatGrid
+        columns={3}
+        items={[
+          { label: "宝库", value: stock.length + " 种" },
+          { label: "在装", value: inUse + " 件" },
+          { label: "存活成员", value: members.length + " 人" },
+        ]}
+      />
 
-      {hint.text ? (
-        <p role="alert" aria-live="polite" style={{ color: hint.error ? "#b00020" : "#1b5e20", border: "1px solid #d8c", borderRadius: 6, padding: "6px 10px" }}>
-          {hint.text}
-        </p>
-      ) : null}
+      <Notice tone="info">神兵与宝甲按成员炼器系数放大四维，灵兽与神火直接加。</Notice>
 
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-        <label>
-          分配顺序：{" "}
+      {hint.text ? <Notice tone={hint.error ? "error" : "success"}>{hint.text}</Notice> : null}
+
+      <div className="wx-eco-toolbar">
+        <label className="wx-eco-sort">
+          分配顺序
           <select value={sortCode} onChange={(e) => setSortCode(Number(e.target.value))}>
             {SORT_OPTIONS.map((o) => (<option key={o.code} value={o.code}>{o.label}</option>))}
           </select>
@@ -150,96 +151,100 @@ export function BaowuWindowView(props: { ctx: BaowuWindowCtx; deps: { config: Ga
         >
           一键分配
         </WxButton>
-        {/* 组3 第3步（baowu-assign-close）：本仓一键分配在窗内完成、没有独立分配窗，
-            关闭就用本窗「关闭」；缺这个锚点会让引导退化成整屏遮罩，挡住本按钮导致组3 走不完。 */}
-        <WxButton guideId="baowu-assign-close" onClick={() => ctx.close()}>关闭</WxButton>
       </div>
 
-      <h3>选择成员</h3>
-      {members.length === 0 ? (
-        <EmptyState text="族中暂无存活成员，宝物只能先存入宝库。" />
-      ) : (
-        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-          <select
-            aria-label="装备目标成员"
-            value={activeId}
-            onChange={(e) => setPickedRoleId(Number(e.target.value))}
-          >
-            {members.map((m) => (
-              <option key={m.id} value={m.id}>
-                {roleNameOf(data, m.id)}（{m.jinjie} 境 · 天资 {m.tianz}）
-              </option>
-            ))}
-          </select>
-          <span>炼器系数 {coef}%（仅神兵/宝甲生效）</span>
-        </div>
-      )}
+      <Section title="选择成员" collapsible={false}>
+        {members.length === 0 ? (
+          <EmptyState title="族中暂无存活成员" description="宝物只能先存入宝库。" />
+        ) : (
+          <div className="wx-eco-member-select">
+            <select
+              aria-label="装备目标成员"
+              value={activeId}
+              onChange={(e) => setPickedRoleId(Number(e.target.value))}
+            >
+              {members.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {roleNameOf(data, m.id)}（{m.jinjie} 境 · 天资 {m.tianz}）
+                </option>
+              ))}
+            </select>
+            <span className="wx-muted">炼器系数 {coef}%（仅神兵/宝甲生效）</span>
+          </div>
+        )}
+      </Section>
 
-      <h3>宝库</h3>
-      {stock.length === 0 ? (
-        <EmptyState text="宝库空空如也；事件中获得的宝物会先入宝库，再从这里装备或出售。" />
-      ) : (
-        stock.map((item) => {
-          // roleId<=0 时按基准系数 100 展示原始差异；选中成员后显示乘系数后的实际值。
-          const preview = baowuGainPreview(data, st, item.baoId, activeId);
-          const shown = preview.filter((p) => p.value !== 0);
-          const occupied = activeId > 0 ? equippedIdOf(data, activeId, item.type) > 0 : false;
-          return (
-            <article key={item.baoId} className="wx-eco-card" style={{ marginTop: 8 }}>
-              <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-                <ArtImg art={baowuArtOf(deps.config, item)} alt={item.name} className="wx-eco-row-art" />
-                <strong>{item.name}</strong>
-                <span>{item.typeLabel} · {item.step} 阶 {item.pin} 品</span>
-                <span>库存 {item.num} 件 · 在装 {item.equipped.length} · 可分配 {item.spare}</span>
-                <span>
-                  {item.awardType > 0 ? "出售每件得 " + resourceLabel(item.awardType) + "×" + item.awardAmount : "不可出售"}
-                </span>
-              </div>
-              <p style={{ margin: "4px 0" }}>
-                {(activeId > 0 ? "对 " + roleNameOf(data, activeId) + "：" : "基准（未选成员）：")
-                  + (shown.length > 0 ? shown.map((p) => p.label + " +" + p.value).join("、") : "无属性加成")}
-              </p>
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                <WxButton
-                  onClick={() => doEquip(item.baoId)}
-                  disabled={activeId <= 0 || item.spare <= 0}
-                  disabledReason={activeId <= 0 ? "请先选择成员" : item.spare <= 0 ? "库存已全部装备" : undefined}
-                >
-                  装备给{activeId > 0 ? roleNameOf(data, activeId) : "成员"}
-                </WxButton>
-                <WxButton variant="danger" onClick={() => { void doSell(item.baoId, 1); }} disabled={item.num <= 0} disabledReason={item.num <= 0 ? "库存已空" : undefined}>
-                  出售 1 件
-                </WxButton>
-                <WxButton variant="danger" onClick={() => { void doSell(item.baoId, item.num); }} disabled={item.num <= 0} disabledReason={item.num <= 0 ? "库存已空" : undefined}>
-                  出售全部（{item.num} 件）
-                </WxButton>
-              </div>
-              {occupied ? <p style={{ color: "#9a5b3c", margin: "4px 0 0" }}>该成员的{baoTypeLabel(item.type)}槽已被占用；如要换装请先在下方卸装。</p> : null}
-            </article>
-          );
-        })
-      )}
+      <Section title="宝库" collapsible={false}>
+        {stock.length === 0 ? (
+          <EmptyState title="宝库空空如也" description="事件中获得的宝物会先入宝库，再从这里装备或出售。" />
+        ) : (
+          <div className="wx-stack-sm">
+            {stock.map((item) => {
+              // roleId<=0 时按基准系数 100 展示原始差异；选中成员后显示乘系数后的实际值。
+              const preview = baowuGainPreview(data, st, item.baoId, activeId);
+              const shown = preview.filter((p) => p.value !== 0);
+              const occupied = activeId > 0 ? equippedIdOf(data, activeId, item.type) > 0 : false;
+              return (
+                <article key={item.baoId} className="wx-eco-card">
+                  <div className="wx-eco-row">
+                    <ArtImg art={baowuArtOf(deps.config, item)} alt={item.name} className="wx-eco-row-art" />
+                    <div className="wx-eco-card-head-main">
+                      <h3 className="wx-eco-card-title">{item.name}</h3>
+                      <p className="wx-eco-card-desc">
+                        {item.typeLabel} · {item.step} 阶 {item.pin} 品 · 库存 {item.num} 件 · 在装 {item.equipped.length} · 可分配 {item.spare}
+                      </p>
+                      <p className="wx-eco-row-sub">
+                        {item.awardType > 0 ? "出售每件得 " + resourceLabel(item.awardType) + "×" + item.awardAmount : "不可出售"}
+                      </p>
+                    </div>
+                  </div>
+                  <p className="wx-muted">
+                    {(activeId > 0 ? "对 " + roleNameOf(data, activeId) + "：" : "基准（未选成员）：")
+                      + (shown.length > 0 ? shown.map((p) => p.label + " +" + p.value).join("、") : "无属性加成")}
+                  </p>
+                  <div className="wx-eco-row-actions">
+                    <WxButton
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => doEquip(item.baoId)}
+                      disabled={activeId <= 0 || item.spare <= 0}
+                      disabledReason={activeId <= 0 ? "请先选择成员" : item.spare <= 0 ? "库存已全部装备" : undefined}
+                    >
+                      装备给{activeId > 0 ? roleNameOf(data, activeId) : "成员"}
+                    </WxButton>
+                    <WxButton variant="danger" size="sm" onClick={() => { void doSell(item.baoId, 1); }} disabled={item.num <= 0} disabledReason={item.num <= 0 ? "库存已空" : undefined}>
+                      出售 1 件
+                    </WxButton>
+                    <WxButton variant="danger" size="sm" onClick={() => { void doSell(item.baoId, item.num); }} disabled={item.num <= 0} disabledReason={item.num <= 0 ? "库存已空" : undefined}>
+                      出售全部（{item.num} 件）
+                    </WxButton>
+                  </div>
+                  {occupied ? <Notice tone="warn">该成员的{baoTypeLabel(item.type)}槽已被占用；如要换装请先在下方卸装。</Notice> : null}
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </Section>
 
-      <h3>已装备（{activeMember ? roleNameOf(data, activeId) : "未选成员"}）</h3>
-      {activeId <= 0 ? (
-        <p>选择成员后在此查看并卸装。</p>
-      ) : (
-        <div>
-          {BAOWU_TYPES.map((type) => {
-            const got = equipped.find((e) => e.type === type);
-            return (
-              <div key={type} style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 4 }}>
-                <span style={{ width: 60 }}>{baoTypeLabel(type)}：</span>
-                <span>{got ? got.name : "空"}</span>
-                {got ? (
-                  <WxButton onClick={() => doUnequip(got.baoId)}>卸装</WxButton>
-                ) : null}
-              </div>
-            );
-          })}
-          {equipped.length === 0 ? <p>该成员尚未装备任何宝物。</p> : null}
-        </div>
-      )}
+      <Section title={"已装备（" + (activeMember ? roleNameOf(data, activeId) : "未选成员") + "）"} collapsible={false}>
+        {activeId <= 0 ? (
+          <p className="wx-muted">选择成员后在此查看并卸装。</p>
+        ) : (
+          <div className="wx-stack-sm">
+            {BAOWU_TYPES.map((type) => {
+              const got = equipped.find((e) => e.type === type);
+              return (
+                <div key={type} className="wx-eco-row">
+                  <span className="wx-eco-row-main">{baoTypeLabel(type)}：{got ? got.name : "空"}</span>
+                  {got ? <WxButton size="sm" variant="ghost" onClick={() => doUnequip(got.baoId)}>卸装</WxButton> : null}
+                </div>
+              );
+            })}
+            {equipped.length === 0 ? <p className="wx-muted">该成员尚未装备任何宝物。</p> : null}
+          </div>
+        )}
+      </Section>
     </section>
   );
 }

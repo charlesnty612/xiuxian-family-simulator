@@ -1,15 +1,18 @@
 /**
  * 功法窗（cultivation.gongfa）：五类页签 [3,2,1,4,5]、六槽装配、升级、图腾锁定提示、一键分配/取消。
  *
- * P3-C 表现层：功法图标走 A 素材层（`gongfaArtOf`）、槽位/成员用统一按钮与标签、空态与
- * 不可升级原因可见；引导锚点 gongfa-member-select / gongfa-close 对齐 GUIDE_TARGETS。
+ * 改造口径（UI-UX 改造规范 §1）：主信息前置到 StatGrid；成员装配与升级明细分组进 Card/Section；
+ * 锁定/禁用原因显性化；全窗唯一主操作为所选功法的「升级」；标题与关闭钮由外壳统一承载；
+ * 图标走 A 素材层与统一组件，不画 emoji、不内联色值。
  * 业务仍只调 core/gongfa.ts 的纯函数，结算与随机口径零改动。
  */
 import { useState } from "react";
 import type { ReactElement } from "react";
 import { iconForResource, totemArt } from "../assets/index.js";
 import type { ArtRef } from "../assets/index.js";
-import { Avatar, EmptyState, Icon, ScrollRegion, Tag, WxButton } from "../components/index.js";
+import {
+  Card, Chip, EmptyState, Icon, ListItem, Notice, Section, StatGrid, Tabs, Tag, WxButton,
+} from "../components/index.js";
 import { playSfx } from "../audio/index.js";
 import { toast } from "../feedback/index.js";
 import type { SaveData } from "../../core/types.js";
@@ -57,7 +60,6 @@ function needText(raw: unknown): string {
 
 /**
  * 功法图标（A 素材层）。
- *
  * 口径：P3-接口与边界 §4.1「表内 img 只作索引键」——lz_gong 当前生成表无 img 列，
  * 若将来补列则优先 iconForOpen(img)。当前按语义退两级：
  * - 图腾专属功法（lz_gong.guard_id=201/202/203）→ `totemArt(guard_id)`，即所属图腾的守护图；
@@ -134,22 +136,28 @@ export function GongfaWindow({ ctx }: { ctx: WindowCtxLike }): ReactElement {
     playSfx("cancel");
     ctx.refresh();
   };
-  return (
-    <section aria-label="功法" className="wx-mem-gongfa" data-testid="gongfa-window">
-      <header className="wx-mem-gongfa-head">
-        <Icon art={totemArt(num(data.jzttInfo.id))} size={40} alt="家族图腾" />
-        <div className="wx-mem-gongfa-head-main">
-          <h2>功法</h2>
-          <div className="wx-mem-tags">
-            <Tag tone="gold">图腾等级 {num(data.jzttInfo.lv)}</Tag>
-            <Tag tone="muted">功法池 {gongfaPool(data, deps).length} 部</Tag>
-          </div>
-        </div>
-      </header>
 
-      <div className="wx-mem-actions">
+  const poolTotal = gongfaPool(data, deps).length;
+  const stats = [
+    { label: "图腾等级", value: num(data.jzttInfo.lv) + " 级", tone: "gold" as const },
+    { label: "功法池", value: poolTotal + " 部", tone: "default" as const },
+    selId ? { label: "所选功法占用", value: equippedIds.size + " / " + cap + " 人", tone: "default" as const } : undefined,
+  ].filter((s): s is NonNullable<typeof s> => Boolean(s));
+
+  return (
+    <section aria-label="功法" className="wx-stack" data-testid="gongfa-window">
+      <StatGrid columns={3} items={stats} />
+
+      <Tabs
+        ariaLabel="功法分类"
+        value={String(tab)}
+        onChange={(k) => { const t = Number(k); setTab(t); setSelGong(0); setSelSlot(0); playSfx("click"); }}
+        items={TAB_ORDER.map((t) => ({ key: String(t), label: KIND_NAMES[t] }))}
+      />
+
+      <div className="wx-row-wrap">
         <WxButton
-          variant="primary"
+          variant="secondary"
           onClick={() => {
             ctx.mutate(() => gongfaFenpei(data, deps));
             toast("已按天资顺序一键分配。", "success");
@@ -159,6 +167,7 @@ export function GongfaWindow({ ctx }: { ctx: WindowCtxLike }): ReactElement {
           一键分配
         </WxButton>
         <WxButton
+          variant="ghost"
           onClick={() => {
             ctx.mutate(() => onekeyCancelGongfa(data, deps));
             toast("已一键取消全部装配。", "info");
@@ -167,126 +176,134 @@ export function GongfaWindow({ ctx }: { ctx: WindowCtxLike }): ReactElement {
         >
           一键取消
         </WxButton>
-        <WxButton guideId="gongfa-close" onClick={() => { playSfx("cancel"); ctx.close(); }}>
-          关闭
-        </WxButton>
-      </div>
-
-      <div className="wx-mem-tabs" role="tablist" aria-label="功法分类">
-        {TAB_ORDER.map((t) => (
-          <WxButton
-            key={t}
-            className="wx-mem-tab"
-            variant={tab === t ? "primary" : "normal"}
-            onClick={() => { setTab(t); setSelGong(0); setSelSlot(0); playSfx("click"); }}
-          >
-            {KIND_NAMES[t]}
-          </WxButton>
-        ))}
       </div>
 
       {pool.length === 0 ? (
-        <EmptyState text="该类暂无功法（需先在图腾界面解锁功法池）。" />
+        <EmptyState
+          title="该类暂无功法"
+          description="需先在图腾界面解锁功法池。"
+        />
       ) : (
-        <div className="wx-mem-gongfa-body">
-          <ScrollRegion className="wx-mem-gongfa-list" testId="gongfa-list">
+        <div className="wx-cul-split">
+          <Section title="功法列表" collapsible={false} className="wx-cul-list" testId="gongfa-list">
             {pool.map((p) => {
               const r = gongfaUpRowFor(deps.config, p.id, p.lv);
               const equipped = (data.gfInfo.objs[String(p.id)]?.num ?? []).some(Boolean);
               return (
-                <button
+                <ListItem
                   key={p.id}
-                  type="button"
-                  className={"wx-mem-gongfa-item" + (p.id === selId ? " is-active" : "")}
+                  avatar={gongfaArtOf(deps.config, p.id)}
+                  title={String(r?.name ?? p.id) + "（" + p.lv + "级）"}
+                  meta={equipped ? <Tag tone="jade">已装备</Tag> : null}
+                  value={p.locked ? <Tag tone="muted">未解锁</Tag> : null}
+                  selected={p.id === selId}
                   onClick={() => { setSelGong(p.id); setSelSlot(0); playSfx("click"); }}
-                >
-                  <Icon art={gongfaArtOf(deps.config, p.id)} size={28} />
-                  <span className="wx-mem-gongfa-item-name">{String(r?.name ?? p.id)}（{p.lv}级）</span>
-                  {equipped ? <Tag tone="jade">已装备</Tag> : null}
-                  {p.locked ? <Tag tone="muted">未解锁</Tag> : null}
-                </button>
+                />
               );
             })}
-          </ScrollRegion>
+          </Section>
 
-          <div className="wx-mem-gongfa-detail">
-            {locked && grow ? (
-              <p className="wx-mem-warn">🔒 图腾等级不足：需 {num(grow.lv)} 级，当前 {num(data.jzttInfo.lv)} 级。</p>
-            ) : null}
-            <p className="wx-mem-gongfa-summary">
-              <Icon art={gongfaArtOf(deps.config, selId)} size={24} />
-              {String(curRow?.name ?? selId)} · 当前 {deltaText(curRow as Record<string, unknown> | undefined)} · 容量 {cap} 人（已占 {equippedIds.size}）
-            </p>
+          <div className="wx-cul-detail">
+            <Card
+              title={String(curRow?.name ?? selId)}
+              icon={gongfaArtOf(deps.config, selId)}
+              extra={<Tag tone="gold">{deltaText(curRow as Record<string, unknown> | undefined)}</Tag>}
+            >
+              {locked && grow ? (
+                <Notice tone="warn" title="图腾等级不足">
+                  需图腾达到 {num(grow.lv)} 级，当前 {num(data.jzttInfo.lv)} 级。
+                </Notice>
+              ) : null}
 
-            <div className="wx-mem-slots">
-              {Array.from({ length: cap }, (_, i) => {
-                const rid = gf?.num[i] || 0;
-                const occ = rid ? getRole1(data, rid) : undefined;
-                return (
-                  <WxButton
-                    key={i}
-                    className="wx-mem-slot-btn"
-                    variant={i === slot ? "primary" : "normal"}
-                    onClick={() => { setSelSlot(i); playSfx("click"); }}
-                  >
-                    槽{i + 1}：{occ ? occ.xing + occ.ming : "空"}
-                  </WxButton>
-                );
-              })}
-            </div>
+              <div className="wx-cul-line">
+                <span>容量 {cap} 人，已占 {equippedIds.size} 人。</span>
+              </div>
 
-            <div className="wx-mem-member-pick" data-guide-id="gongfa-member-select">
-              <div className="wx-mem-subtitle">装配到槽{slot + 1}（存活、已觉醒印记成员）：</div>
-              {memberOptions.length === 0 ? <EmptyState text="暂无可选成员。" /> : (
-                <div className="wx-mem-member-grid">
-                  {memberOptions.map((m) => (
-                    <div
-                      key={m.id}
-                      className={"wx-mem-member-chip" + (m.id === selMember ? " is-active" : "")}
+              <div className="wx-cul-slot-row">
+                {Array.from({ length: cap }, (_, i) => {
+                  const rid = gf?.num[i] || 0;
+                  const occ = rid ? getRole1(data, rid) : undefined;
+                  return (
+                    <Chip
+                      key={i}
+                      selected={i === slot}
+                      onClick={() => { setSelSlot(i); playSfx("click"); }}
                     >
-                      <button
-                        type="button"
-                        className="wx-mem-member-pick-btn"
-                        onClick={() => { setSelMember(m.id); playSfx("click"); }}
-                      >
-                        <Avatar role={m} size={28} alt={m.xing + m.ming} />
-                        <span>{m.xing}{m.ming}</span>
-                      </button>
-                      {occupantOfSlot === m.id ? (
-                        <WxButton disabled={locked} disabledReason="图腾等级不足，暂不能撤装。" onClick={() => doUnequip(m.id)}>
+                      槽{i + 1}：{occ ? occ.xing + occ.ming : "空"}
+                    </Chip>
+                  );
+                })}
+              </div>
+            </Card>
+
+            <Section title="安排成员" extra={"槽" + (slot + 1)}>
+              <div className="wx-cul-member-grid" data-guide-id="gongfa-member-select">
+                {memberOptions.length === 0 ? (
+                  <EmptyState title="暂无可选成员" description="需在世且已觉醒印记的成员方可装配。" />
+                ) : (
+                  memberOptions.map((m) => (
+                    <ListItem
+                      key={m.id}
+                      avatarRole={m}
+                      title={m.xing + m.ming}
+                      selected={m.id === selMember}
+                      onClick={() => { setSelMember(m.id); playSfx("click"); }}
+                      action={occupantOfSlot === m.id ? (
+                        <WxButton
+                          size="sm"
+                          variant="ghost"
+                          disabled={locked}
+                          disabledReason="图腾等级不足，暂不能撤装。"
+                          onClick={() => doUnequip(m.id)}
+                        >
                           撤装
                         </WxButton>
                       ) : (
-                        <WxButton disabled={locked} disabledReason="图腾等级不足，暂不能装配。" onClick={() => doEquip(m.id)}>
+                        <WxButton
+                          size="sm"
+                          variant="secondary"
+                          disabled={locked}
+                          disabledReason="图腾等级不足，暂不能装配。"
+                          onClick={() => doEquip(m.id)}
+                        >
                           装配
                         </WxButton>
                       )}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {nextRow ? (
-              <div className="wx-mem-upgrade">
-                <Icon art={iconForResource(need.length >= 2 ? need[0] : 1)} size={18} />
-                <span>下一级：{String(nextRow.name)} · {deltaText(nextRow as unknown as Record<string, unknown>)} · 容量 {num(nextRow.num)} · 消耗 {needText(nextRow.need)}</span>{" "}
-                <WxButton
-                  variant="primary"
-                  disabled={locked || !canAfford}
-                  disabledReason={upgradeReason || undefined}
-                  onClick={() => {
-                    let res: string = "ok";
-                    ctx.mutate(() => { res = upgradeGongfa(data, deps, selId); });
-                    toastResult(res === "ok" ? "功法已升级。" : "升级未生效（" + res + "）。", res === "ok");
-                    ctx.refresh();
-                  }}
-                >
-                  升级
-                </WxButton>
-                {!canAfford ? <span className="wx-mem-warn">资源不足</span> : null}
+                    />
+                  ))
+                )}
               </div>
-            ) : <p>已达最高品级。</p>}
+            </Section>
+
+            <Card title="功法精进">
+              {nextRow ? (
+                <div className="wx-cul-card-rows">
+                  <div className="wx-cul-line">
+                    <Icon art={iconForResource(need.length >= 2 ? need[0] : 1)} size={18} fallbackGlyph="star" />
+                    <span>
+                      下一级：{String(nextRow.name)} · {deltaText(nextRow as unknown as Record<string, unknown>)} · 容量 {num(nextRow.num)} · 消耗 {needText(nextRow.need)}
+                    </span>
+                  </div>
+                  <div className="wx-cul-card-actions">
+                    <WxButton
+                      variant="primary"
+                      disabled={locked || !canAfford}
+                      disabledReason={upgradeReason || undefined}
+                      onClick={() => {
+                        let res: string = "ok";
+                        ctx.mutate(() => { res = upgradeGongfa(data, deps, selId); });
+                        toastResult(res === "ok" ? "功法已升级。" : "升级未生效（" + res + "）。", res === "ok");
+                        ctx.refresh();
+                      }}
+                    >
+                      升级
+                    </WxButton>
+                  </div>
+                </div>
+              ) : (
+                <p className="wx-muted">已达最高品级。</p>
+              )}
+            </Card>
           </div>
         </div>
       )}

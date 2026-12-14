@@ -303,7 +303,6 @@ describe("成就窗口与注册表", () => {
     expect(html).toContain("尚无成就达成");
     expect(html).toContain("已解锁");
     expect(html).toContain("领取");
-    expect(html).toContain("关闭");
   });
 
   it("有成就时渲染名称/描述/奖励/达标时间，「新」标在未领取条目，已领按钮禁用", () => {

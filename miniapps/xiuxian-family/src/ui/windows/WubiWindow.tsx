@@ -23,9 +23,10 @@ import {
   listWubiTitles, wubiBattlePlan, wubiUnlockText,
   type WubiMemberView, type WubiPair,
 } from "../../core/wubi.js";
-import { iconForOpen } from "../assets/index.js";
 import { playSfx } from "../audio/index.js";
-import { EmptyState, Icon, ScrollRegion, Tag, WxButton } from "../components/index.js";
+import {
+  Card, DescList, EmptyState, ListItem, Notice, Section, ScrollRegion, Tag, WxButton,
+} from "../components/index.js";
 import { toast } from "../feedback/index.js";
 import { openZhandou } from "./battleContract.js";
 
@@ -47,21 +48,28 @@ interface Hint {
 function MemberCard(props: { label: string; member: WubiMemberView }): ReactElement {
   const { label, member } = props;
   return (
-    <div className="wx-sys-duel-card" data-side={label}>
-      <div className="wx-sys-duel-head">
+    <div className="wx-bat-duel-card" data-side={label}>
+      <div className="wx-bat-row-head">
         <strong>{member.name}</strong>
         <Tag tone="gold">{label}</Tag>
         {!member.alive ? <Tag tone="muted">已故</Tag> : null}
       </div>
-      <div className="wx-sys-meta">境界：{member.realmName}（{member.jinjie} 境） · {member.age} 岁 · 天资 {member.tianz}</div>
-      <div className="wx-sys-meta">四维：攻 {member.att} · 命 {member.hp} · 防 {member.def} · 速 {member.speed}</div>
-      <div className="wx-sys-meta">
-        积分 {member.wbjf} · 称号 {member.titleName || "无"} · 族榜 {member.rank > 0 ? "第 " + member.rank + " 名" : "未上榜"}
-      </div>
+      <DescList
+        dense
+        items={[
+          { label: "境界", value: member.realmName ? member.realmName + "（" + member.jinjie + " 境）" : "境界未知" },
+          { label: "年龄", value: member.age + " 岁" },
+          { label: "天资", value: String(member.tianz) },
+          { label: "四维", value: "攻 " + member.att + " · 命 " + member.hp + " · 防 " + member.def + " · 速 " + member.speed },
+          { label: "积分", value: String(member.wbjf) },
+          { label: "称号", value: member.titleName || "无" },
+          { label: "族榜", value: member.rank > 0 ? "第 " + member.rank + " 名" : "未上榜" },
+        ]}
+      />
       {!member.rowMissing && !member.alive ? (
-        <div className="wx-sys-warn">该成员已故，但仍可完成这场已排定的武比。</div>
+        <Notice tone="warn">该成员已故，但仍可完成这场已排定的武比。</Notice>
       ) : null}
-      {member.rowMissing ? <div className="wx-sys-warn">该成员数据缺失，无法出战。</div> : null}
+      {member.rowMissing ? <Notice tone="error">该成员数据缺失，无法出战。</Notice> : null}
     </div>
   );
 }
@@ -123,137 +131,104 @@ export function WubiWindowView(props: { ctx: WubiWindowCtx; deps: SettlementDeps
   };
 
   return (
-    <section aria-label="武比" data-testid="wubi-panel" className="wx-sys-window">
-      <h2 className="wx-sys-title">
-        <Icon art={iconForOpen(100015)} size={26} className="wx-sys-title-icon" />
-        武比
-      </h2>
-      <p className="wx-sys-meta">
+    <section aria-label="武比" data-testid="wubi-panel" className="wx-bat-window">
+      <p className="wx-bat-lead">
         族人两两相较，胜者更快累积武比积分并换来称号（称号按积分段给四维百分比与修为加成）。
         每次配对固定「守擂者」与「出战者」两人，一对一；双方同食丹药，不吃符箓。
       </p>
       {unlocked ? (
-        <p className="wx-sys-meta">已解锁：每年 6 月 1 日、12 月 1 日补充配对，最多同时存在 {WUBI_MAX_PAIRS} 组。</p>
+        <Notice tone="info">已解锁：每年 6 月 1 日、12 月 1 日补充配对，最多同时存在 {WUBI_MAX_PAIRS} 组。</Notice>
       ) : (
-        <p className="wx-sys-warn" role="note">
+        <Notice tone="warn">
           武比尚未解锁：{unlockHint}。配对与族榜可以先看，解锁后才能发起对战。
-        </p>
+        </Notice>
       )}
 
       {hint.text ? (
-        <p className={hint.error ? "wx-sys-warn" : "wx-sys-ok"} role="alert" data-testid="wubi-hint">{hint.text}</p>
+        <Notice tone={hint.error ? "error" : "success"} testId="wubi-hint">{hint.text}</Notice>
       ) : null}
 
-      <h3 className="wx-sys-subtitle">当前对阵（{pairs.length} / {WUBI_MAX_PAIRS}）</h3>
-      {pairs.length === 0 ? (
-        <EmptyState
-          text={"本届暂无对阵。" + WUBI_PAIR_SCHEDULE_TEXT + "；不足 " + WUBI_MAX_PAIRS + " 组时会自动补齐。" + (unlocked ? "" : "（" + unlockHint + "）")}
-        />
-      ) : (
-        <ScrollRegion className="wx-sys-scroll" testId="wubi-pair-scroll">
-          {pairs.map((v) => (
-            <article key={v.index} className="wx-sys-duel" data-testid="wubi-pair">
-              <div className="wx-sys-row-head">
-                <strong>第 {v.index + 1} 组</strong>
-                <Tag>出战：{v.fighter.name}</Tag>
-                <Tag tone="gold">守擂：{v.opponent.name}</Tag>
-                <Tag tone="jade">胜 +{WUBI_WIN_POINTS} / 负 +{WUBI_LOSE_POINTS} 积分</Tag>
-              </div>
-              <div className="wx-sys-duel-grid">
-                <MemberCard label="守擂（敌方）" member={v.opponent} />
-                <MemberCard label="出战（我方）" member={v.fighter} />
-              </div>
-              <div className="wx-sys-row-actions">
-                <WxButton
-                  variant="primary"
-                  testId="wubi-start-battle"
-                  disabled={!v.canFight}
-                  disabledReason={v.canFight ? undefined : v.disabledReason}
-                  onClick={() => startBattle(v.pair)}
-                >
-                  开始武比
-                </WxButton>
-                <WxButton testId="wubi-cancel-pair" onClick={() => doCancel(v.pair)}>解除配对</WxButton>
-                {!v.canFight ? <span className="wx-sys-warn">无法开战：{v.disabledReason}</span> : null}
-              </div>
-            </article>
-          ))}
-        </ScrollRegion>
-      )}
+      <Section title={"当前对阵（" + pairs.length + " / " + WUBI_MAX_PAIRS + "）"} collapsible={false}>
+        {pairs.length === 0 ? (
+          <EmptyState
+            text={"本届暂无对阵。" + WUBI_PAIR_SCHEDULE_TEXT + "；不足 " + WUBI_MAX_PAIRS + " 组时会自动补齐。" + (unlocked ? "" : "（" + unlockHint + "）")}
+          />
+        ) : (
+          <ScrollRegion className="wx-bat-stack-sm" testId="wubi-pair-scroll">
+            {pairs.map((v) => (
+              <Card key={v.index} testId="wubi-pair" title={"第 " + (v.index + 1) + " 组"}>
+                <div className="wx-bat-stack-sm">
+                  <div className="wx-bat-row-head">
+                    <Tag>出战：{v.fighter.name}</Tag>
+                    <Tag tone="gold">守擂：{v.opponent.name}</Tag>
+                    <Tag tone="jade">胜 +{WUBI_WIN_POINTS} / 负 +{WUBI_LOSE_POINTS} 积分</Tag>
+                  </div>
+                  <div className="wx-bat-duel-grid">
+                    <MemberCard label="守擂（敌方）" member={v.opponent} />
+                    <MemberCard label="出战（我方）" member={v.fighter} />
+                  </div>
+                  <div className="wx-bat-actions">
+                    <WxButton
+                      variant="primary"
+                      testId="wubi-start-battle"
+                      disabled={!v.canFight}
+                      disabledReason={v.canFight ? undefined : v.disabledReason}
+                      onClick={() => startBattle(v.pair)}
+                    >
+                      开始武比
+                    </WxButton>
+                    <WxButton variant="ghost" testId="wubi-cancel-pair" onClick={() => doCancel(v.pair)}>解除配对</WxButton>
+                  </div>
+                </div>
+              </Card>
+            ))}
+          </ScrollRegion>
+        )}
+      </Section>
 
       {pairs.length > 0 && pairs.length < WUBI_MAX_PAIRS ? (
-        <p className="wx-sys-meta">还可再排 {WUBI_MAX_PAIRS - pairs.length} 组；{WUBI_PAIR_SCHEDULE_TEXT}。</p>
+        <p className="wx-bat-lead">还可再排 {WUBI_MAX_PAIRS - pairs.length} 组；{WUBI_PAIR_SCHEDULE_TEXT}。</p>
       ) : null}
 
-      <h3 className="wx-sys-subtitle">族榜</h3>
-      {rank.length === 0 ? (
-        <EmptyState text="族榜尚无记录；完成一场武比后，参赛双方会按积分上榜。" />
-      ) : (
-        <ScrollRegion className="wx-sys-scroll" testId="wubi-rank-scroll">
-          <table className="wx-sys-table">
-            <thead>
-              <tr>
-                <th>名次</th>
-                <th>姓名</th>
-                <th>年龄</th>
-                <th>积分</th>
-                <th>称号</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rank.map((r) => (
-                <tr key={r.roleId} data-testid="wubi-rank-row">
-                  <td>{r.position}</td>
-                  <td>{r.name}{r.alive ? "" : "（已故）"}</td>
-                  <td>{r.age}</td>
-                  <td>{r.wbjf}</td>
-                  <td>
-                    {r.titleName ? <Tag tone="gold">{r.titleName}（{r.titleGrade} 品）</Tag> : "无称号"}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </ScrollRegion>
-      )}
-
-      <h3 className="wx-sys-subtitle">称号段位</h3>
-      <p className="wx-sys-meta">积分落在哪一段就取得哪一段称号；族中当前持有的段位高亮显示。</p>
-      <ScrollRegion className="wx-sys-scroll" testId="wubi-title-scroll">
-        <table className="wx-sys-table">
-          <thead>
-            <tr>
-              <th>称号</th>
-              <th>积分区间</th>
-              <th>四维加成</th>
-              <th>修为加成</th>
-            </tr>
-          </thead>
-          <tbody>
-            {titles.map((t) => (
-              <tr
-                key={t.id}
-                data-testid={t.held ? "wubi-title-held" : "wubi-title-row"}
-                className={t.held ? "wx-sys-row-focus" : undefined}
-              >
-                <td>{t.name}{t.held ? "（族中持有）" : ""}</td>
-                <td>{t.points1} - {t.points2 >= 9999999 ? "以上" : t.points2}</td>
-                <td>
-                  {t.attadd === t.hpadd && t.hpadd === t.defadd && t.defadd === t.speedadd
-                    ? "+" + t.attadd + "%"
-                    : "攻 +" + t.attadd + "% · 命 +" + t.hpadd + "% · 防 +" + t.defadd + "% · 速 +" + t.speedadd + "%"}
-                </td>
-                <td>+{t.expadd}%</td>
-              </tr>
+      <Section title="族榜" collapsible={false}>
+        {rank.length === 0 ? (
+          <EmptyState text="族榜尚无记录；完成一场武比后，参赛双方会按积分上榜。" />
+        ) : (
+          <ScrollRegion className="wx-bat-stack-sm" testId="wubi-rank-scroll">
+            {rank.map((r) => (
+              <ListItem
+                key={r.roleId}
+                testId="wubi-rank-row"
+                title={r.name + (r.alive ? "" : "（已故）")}
+                subtitle={r.age + " 岁 · 积分 " + r.wbjf}
+                meta={r.titleName ? <Tag tone="gold">{r.titleName}（{r.titleGrade} 品）</Tag> : <Tag tone="muted">无称号</Tag>}
+                value={"第 " + r.position + " 名"}
+              />
             ))}
-          </tbody>
-        </table>
-      </ScrollRegion>
+          </ScrollRegion>
+        )}
+      </Section>
 
-      <div className="wx-sys-toolbar">
-        <span className="wx-sys-meta">配对节奏：{WUBI_PAIR_SCHEDULE_TEXT}。</span>
-        <WxButton onClick={() => ctx.close()}>关闭</WxButton>
-      </div>
+      <Section title="称号段位" collapsible={false}>
+        <p className="wx-bat-lead">积分落在哪一段就取得哪一段称号；族中当前持有的段位高亮显示。</p>
+        <ScrollRegion className="wx-bat-stack-sm" testId="wubi-title-scroll">
+          {titles.map((t) => (
+            <ListItem
+              key={t.id}
+              testId={t.held ? "wubi-title-held" : "wubi-title-row"}
+              title={t.name + (t.held ? "（族中持有）" : "")}
+              subtitle={"积分 " + t.points1 + " - " + (t.points2 >= 9999999 ? "以上" : t.points2)}
+              meta={
+                t.attadd === t.hpadd && t.hpadd === t.defadd && t.defadd === t.speedadd
+                  ? "四维 +" + t.attadd + "%"
+                  : "攻 +" + t.attadd + "% · 命 +" + t.hpadd + "% · 防 +" + t.defadd + "% · 速 +" + t.speedadd + "%"
+              }
+              value={"修为 +" + t.expadd + "%"}
+              selected={t.held}
+            />
+          ))}
+        </ScrollRegion>
+      </Section>
     </section>
   );
 }

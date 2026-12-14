@@ -2,7 +2,10 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import App from "./ui/App.js";
 import { restoreOrientation } from "./ui/shell/orientation.js";
-// P3 水墨国风样式入口（负责人统一）：tokens→base→components→motion→壳层→移动→成员→经济→系统→战斗→引导→反馈。
+// P3 水墨国风样式入口（负责人统一）：tokens→base→components→motion→壳层→移动→成员→经济→系统→战斗→
+// 五个域专属样式（win-*）→引导→反馈。
+// 五个 win-*.css 由基座预建、各域窗口线各写各的（.wx-mbr-* / .wx-cul-* / .wx-eco-* / .wx-btl-* / .wx-sys-*），
+// 放在 components 之后、guide/feedback 之前：既能让域样式覆盖通用组件默认值，又不压过引导与反馈层。
 // 游戏直接铺满整个宿主窗口：竖屏/横屏由窗口自身尺寸决定（见 ui/shell/orientation.ts），
 // 不再有 iframe 手机机身与分辨率工具条，因此也没有 emulator.css 入口。
 import "./ui/styles/tokens.css";
@@ -15,6 +18,11 @@ import "./ui/styles/member-cultivation.css";
 import "./ui/styles/economy.css";
 import "./ui/styles/systems.css";
 import "./ui/styles/battle.css";
+import "./ui/styles/win-member.css";
+import "./ui/styles/win-cultivation.css";
+import "./ui/styles/win-economy.css";
+import "./ui/styles/win-battle.css";
+import "./ui/styles/win-system.css";
 import "./ui/styles/guide.css";
 import "./ui/styles/feedback.css";
 

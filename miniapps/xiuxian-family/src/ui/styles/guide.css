@@ -1,21 +1,22 @@
 /*
- * 引导层样式（G 线）：遮罩 / 目标圈选 / 文案气泡。
- * 只作用在 .wx-guide* 命名空间内，不改全局选择器；触控目标 ≥44px；尊重 prefers-reduced-motion。
+ * 引导层样式（G 线）：遮罩 / 目标圈选 / 进度点阵 / 文案气泡。
+ * 只作用在 .wx-guide* 命名空间内；颜色/字号/圆角/阴影/边框一律取 --wx-* 令牌；
+ * 触控目标 ≥44px；尊重 prefers-reduced-motion；窄屏与横屏不横向溢出。
  */
 
 .wx-guide {
   position: fixed;
   inset: 0;
-  z-index: 90;
+  z-index: var(--wx-z-guide);
   pointer-events: none;
   font-family: inherit;
 }
 
-/* 全屏遮罩：吞掉点击，避免引导期间误触下层窗口（原作 zhedangBtn 同效）。 */
+/* 全屏遮罩：墨色半透明，吞掉点击避免引导期间误触下层窗口（原作 zhedangBtn 同效）。 */
 .wx-guide__mask {
   position: absolute;
   inset: 0;
-  background: rgba(26, 22, 14, 0.5);
+  background: var(--wx-ink-overlay-strong);
   pointer-events: auto;
 }
 
@@ -24,87 +25,190 @@
   inset: auto;
 }
 
-/* 目标圈选：仅作视觉高亮，不接管点击（推进靠气泡按钮，查不到目标时自动退化为居中气泡）。 */
+/* 目标圈选：金线描边 + 淡金外发光，仅作视觉高亮，不接管点击（查不到目标时退化为居中气泡）。 */
 .wx-guide__ring {
   position: absolute;
   box-sizing: border-box;
-  border: 2px solid #d9c07a;
-  border-radius: 12px;
-  box-shadow: 0 0 0 2px rgba(255, 253, 246, 0.55), 0 0 18px rgba(217, 192, 122, 0.65);
+  border: 1.5px solid var(--wx-gold);
+  border-radius: var(--wx-radius-md);
+  box-shadow:
+    0 0 0 2px var(--wx-paper-light),
+    0 0 16px var(--wx-gold-wash);
   pointer-events: none;
-  transition: left 160ms ease, top 160ms ease, width 160ms ease, height 160ms ease;
+  transition:
+    left var(--wx-dur-fast) var(--wx-ease),
+    top var(--wx-dur-fast) var(--wx-ease),
+    width var(--wx-dur-fast) var(--wx-ease),
+    height var(--wx-dur-fast) var(--wx-ease);
 }
 
+/* 文案气泡：宣纸底 + 金线描边 + 柔和投影，与窗口外壳纸面语言一致。 */
 .wx-guide__bubble {
   position: absolute;
   box-sizing: border-box;
   max-width: min(320px, calc(100vw - 24px));
-  padding: 14px 16px;
-  background: #fffdf6;
-  border: 1px solid #b8a678;
-  border-radius: 10px;
-  box-shadow: 0 10px 30px rgba(40, 32, 18, 0.38);
+  padding: var(--wx-space-md) var(--wx-space-lg);
+  background: var(--wx-surface);
+  border: 1px solid var(--wx-line-strong);
+  border-radius: var(--wx-radius-lg);
+  box-shadow: var(--wx-shadow);
   pointer-events: auto;
+  animation: wx-guide-in var(--wx-dur) var(--wx-ease) both;
+}
+
+/* 气泡顶部一道淡金发丝线，点出纸卷层次。 */
+.wx-guide__bubble::before {
+  content: "";
+  position: absolute;
+  left: var(--wx-space-md);
+  right: var(--wx-space-md);
+  top: 0;
+  height: 1px;
+  background: var(--wx-gold-soft);
+}
+
+.wx-guide__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--wx-space-sm);
+  margin-bottom: var(--wx-space-xs);
 }
 
 .wx-guide__meta {
-  margin: 0 0 6px;
-  font-size: 12px;
+  margin: 0;
+  font-family: var(--wx-font-sans);
+  font-size: var(--wx-font-xs);
   letter-spacing: 0.04em;
-  color: #8a7a52;
+  color: var(--wx-ink-faint);
+}
+
+.wx-guide__group {
+  flex: none;
+  padding: 1px var(--wx-space-xs);
+  border: 1px solid var(--wx-gold-soft);
+  border-radius: var(--wx-radius-pill);
+  background: var(--wx-gold-wash);
+  font-family: var(--wx-font-sans);
+  font-size: var(--wx-font-2xs);
+  line-height: var(--wx-line-height-tight);
+  color: var(--wx-gold);
+}
+
+/* 步骤点阵：已完成淡金、当前朱砂金并放大、未到淡墨线。 */
+.wx-guide__dots {
+  display: flex;
+  align-items: center;
+  gap: var(--wx-space-xs);
+  margin: var(--wx-space-sm) 0 var(--wx-space-md);
+}
+
+.wx-guide__dot {
+  flex: none;
+  width: var(--wx-space-xs);
+  height: var(--wx-space-xs);
+  border-radius: var(--wx-radius-pill);
+  background: var(--wx-ink-line);
+  transition:
+    width var(--wx-dur-fast) var(--wx-ease),
+    height var(--wx-dur-fast) var(--wx-ease),
+    background var(--wx-dur-fast) var(--wx-ease);
+}
+
+.wx-guide__dot.is-done {
+  background: var(--wx-gold-soft);
+}
+
+.wx-guide__dot.is-current {
+  width: var(--wx-space-sm);
+  height: var(--wx-space-sm);
+  background: var(--wx-primary);
+  box-shadow: 0 0 0 2px var(--wx-primary-wash);
 }
 
 .wx-guide__text {
-  margin: 0 0 12px;
-  font-size: 15px;
-  line-height: 1.7;
-  color: #3d3220;
+  margin: 0 0 var(--wx-space-lg);
+  font-size: var(--wx-font-md);
+  line-height: var(--wx-line-height);
+  color: var(--wx-ink);
   word-break: break-word;
 }
 
 .wx-guide__actions {
   display: flex;
-  gap: 10px;
+  gap: var(--wx-space-sm);
   justify-content: flex-end;
   flex-wrap: wrap;
 }
 
+/* 次操作：描边淡底，与主操作拉开层级。 */
 .wx-guide__btn {
-  min-width: 96px;
-  min-height: 44px;
-  padding: 10px 18px;
+  min-height: var(--wx-touch);
+  padding: var(--wx-space-sm) var(--wx-space-lg);
   font-family: inherit;
-  font-size: 15px;
-  color: #3d3220;
-  background: #fffdf6;
-  border: 1px solid #b8a678;
-  border-radius: 8px;
+  font-size: var(--wx-font-sm);
+  line-height: var(--wx-line-height-tight);
+  color: var(--wx-ink-soft);
+  background: var(--wx-paper-light);
+  border: 1px solid var(--wx-line-strong);
+  border-radius: var(--wx-radius-md);
   cursor: pointer;
 }
 
+.wx-guide__btn:hover {
+  background: var(--wx-paper-deep);
+}
+
+/* 唯一主操作：朱砂金底 + 米墨字。 */
 .wx-guide__btn--primary {
-  background: #e8d9ae;
+  background: var(--wx-primary);
+  border-color: var(--wx-primary);
+  color: var(--wx-primary-ink);
   font-weight: 600;
 }
 
+.wx-guide__btn--primary:hover {
+  background: var(--wx-primary);
+}
+
 .wx-guide__btn:focus-visible {
-  outline: 2px solid #9a7b3a;
+  outline: 2px solid var(--wx-gold);
   outline-offset: 2px;
 }
 
+/* 窄屏（≤400px）：按钮等分宽度，气泡收进安全边距内。 */
 @media (max-width: 400px) {
   .wx-guide__bubble {
     max-width: calc(100vw - 24px);
-    padding: 12px;
+    padding: var(--wx-space-md) var(--wx-space-sm);
+  }
+  .wx-guide__actions {
+    gap: var(--wx-space-xs);
   }
   .wx-guide__actions .wx-guide__btn {
-    flex: 1 1 auto;
-    min-width: 120px;
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: var(--wx-space-sm);
+  }
+}
+
+@keyframes wx-guide-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .wx-guide__ring {
+  .wx-guide__ring,
+  .wx-guide__dot {
     transition: none;
+  }
+  .wx-guide__bubble {
+    animation: none;
   }
 }

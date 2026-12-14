@@ -9,7 +9,7 @@ import {
 import { getRole1 } from "../../core/settlement.js";
 import type { SaveData } from "../../core/types.js";
 import { estateArt } from "../assets/index.js";
-import { ArtImg, EmptyState, ScrollRegion, Tag, WxButton } from "../components/index.js";
+import { ArtImg, EmptyState, Notice, ScrollRegion, StatGrid, Tag, WxButton, formatNumber } from "../components/index.js";
 import { playSfx } from "../audio/index.js";
 import { toast } from "../feedback/index.js";
 
@@ -57,28 +57,36 @@ export function EstateWindowView(props: { ctx: EconomyWindowCtx; deps: { config:
   };
   const estates = listEstates(data, deps as never);
   const candidates = estateCandidates(data);
+  const occupied = estates.reduce((n, e) => n + e.lock.filter((v) => v > 0).length, 0);
+  const totalSlots = estates.reduce((n, e) => n + e.lock.length, 0);
   const nameOf = (id: number): string => {
     const r = getRole1(data, id);
     return r ? r.xing + r.ming : ("#" + id);
   };
   return (
-    <section aria-label="产业" data-testid="estate-window">
-      <h2>产业（七处经营场所）</h2>
-      <p>家族月收入：{data.base.goldAdd} 灵石/月。点空位选人派工，点在岗成员撤下；未解锁岗位点金色锁扩建。</p>
+    <section aria-label="产业" data-testid="estate-window" className="wx-stack">
+      <StatGrid
+        columns={3}
+        items={[
+          { label: "家族月收入", value: formatNumber(data.base.goldAdd) + " 灵石/月", tone: "gold" },
+          { label: "在岗岗位", value: occupied + " / " + totalSlots },
+          { label: "可派候选", value: candidates.length + " 人" },
+        ]}
+      />
+
       {hint.text ? (
-        <p role="alert" aria-live="polite" className={"wx-eco-hint" + (hint.isError ? " wx-eco-hint-error" : "")}>{hint.text}</p>
+        <Notice tone={hint.isError ? "error" : "success"}>{hint.text}</Notice>
       ) : null}
-      {/* 窄屏三按钮放不进一行：wx-eco-toolbar-split 让「一键取消安排」独占一行、
-          「一键安排」与「关闭」并排，任何按钮都不越出内容区右边界（360/390 实测）。 */}
+
       <div className="wx-eco-toolbar wx-eco-toolbar-split">
-        <WxButton onClick={() => ctx.mutate(() => { applyResult(clearEstateAssignments(data, st), "clear"); ctx.refresh(); })}>一键取消安排</WxButton>
-        <WxButton onClick={() => ctx.mutate(() => { applyResult(initEstateRoleset(data, st), "auto"); ctx.refresh(); })}>一键安排</WxButton>
-        <WxButton onClick={() => ctx.close()}>关闭</WxButton>
+        <WxButton variant="ghost" onClick={() => ctx.mutate(() => { applyResult(clearEstateAssignments(data, st), "clear"); ctx.refresh(); })}>一键取消安排</WxButton>
+        <WxButton variant="secondary" onClick={() => ctx.mutate(() => { applyResult(initEstateRoleset(data, st), "auto"); ctx.refresh(); })}>一键安排</WxButton>
       </div>
+
       {estates.length === 0 ? (
-        <EmptyState text="尚未建置任何产业行。" />
+        <EmptyState title="尚未建置任何产业行" description="推进家族事件获得产业场所后，可在此派人经营、扩建岗位。" />
       ) : (
-        <ScrollRegion className="wx-eco-scroll" testId="estate-scroll">
+        <ScrollRegion testId="estate-scroll">
           <div className="wx-eco-grid">
             {estates.map((e) => {
               const locked = isEstateLocked(e.lock, e.count);
@@ -91,7 +99,7 @@ export function EstateWindowView(props: { ctx: EconomyWindowCtx; deps: { config:
                       <h3 className="wx-eco-card-title">{e.name}（{e.unit}×{e.count} · 品阶 {e.grade}）</h3>
                       {locked ? <Tag tone="muted">未解锁</Tag> : null}
                       {lockedSlots > 0 && !locked ? <Tag tone="gold">未解锁岗 {lockedSlots}</Tag> : null}
-                      <p style={{ margin: "4px 0 0" }}>单产 {e.output} 灵石 · 境界加成 +{e.add}% · 月入约 {e.income} 灵石</p>
+                      <p className="wx-eco-card-desc">单产 {e.output} 灵石 · 境界加成 +{e.add}% · 月入约 {e.income} 灵石</p>
                     </div>
                   </div>
                   <ol className="wx-eco-slot-list">
@@ -101,11 +109,12 @@ export function EstateWindowView(props: { ctx: EconomyWindowCtx; deps: { config:
                       const needText = need[0] === 2 ? "仙晶" : need[0] === 1 ? "灵石" : "免费";
                       return (
                         <li key={slot} className="wx-eco-slot">
-                          {/* 标签与动作拆成两个 flex 项：360 下按钮换行也不压住「未解锁」文字 */}
+                          {/* 标签与动作拆成两个 flex 项：窄屏按钮换行也不压住「未解锁」文字 */}
                           <span className="wx-eco-slot-label">岗{slot + 1}：{occupant}</span>
                           {v === -1 ? (
                             <span className="wx-eco-slot-action">
                               <WxButton
+                                size="sm"
                                 disabled={e.count <= 0}
                                 disabledReason={e.count <= 0 ? "该产业尚未建成（count 为 0），先保证有产出再扩建岗位" : undefined}
                                 onClick={() => ctx.mutate(() => { applyResult(unlockEstateSlot(data, st, e.id, slot), "unlock"); ctx.refresh(); })}
@@ -116,10 +125,10 @@ export function EstateWindowView(props: { ctx: EconomyWindowCtx; deps: { config:
                           ) : null}
                           {v === 0 ? (
                             <span className="wx-eco-slot-action wx-eco-slot-cands">
-                              {candidates.length === 0 ? "（暂无可派成员）" : (
+                              {candidates.length === 0 ? <span className="wx-muted">（暂无可派成员）</span> : (
                                 <span className="wx-eco-candidates">
                                   {candidates.map((cid) => (
-                                    <WxButton key={cid} onClick={() => ctx.mutate(() => { applyResult(assignEstateRole(data, st, e.id, slot, cid), "assign"); ctx.refresh(); })}>{nameOf(cid)} 入岗</WxButton>
+                                    <WxButton key={cid} size="sm" onClick={() => ctx.mutate(() => { applyResult(assignEstateRole(data, st, e.id, slot, cid), "assign"); ctx.refresh(); })}>{nameOf(cid)} 入岗</WxButton>
                                   ))}
                                 </span>
                               )}
@@ -127,7 +136,7 @@ export function EstateWindowView(props: { ctx: EconomyWindowCtx; deps: { config:
                           ) : null}
                           {v > 0 ? (
                             <span className="wx-eco-slot-action">
-                              <WxButton onClick={() => ctx.mutate(() => { applyResult(removeEstateRole(data, st, e.id, slot), "remove"); ctx.refresh(); })}>撤下</WxButton>
+                              <WxButton size="sm" variant="ghost" onClick={() => ctx.mutate(() => { applyResult(removeEstateRole(data, st, e.id, slot), "remove"); ctx.refresh(); })}>撤下</WxButton>
                             </span>
                           ) : null}
                         </li>

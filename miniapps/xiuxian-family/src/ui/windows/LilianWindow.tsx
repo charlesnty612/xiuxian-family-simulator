@@ -14,7 +14,7 @@
  * 本地口径（沿用 core/lilian.ts 文件头登记）：一窗合并原作的列表/选人/结算三屏；
  * 候选改为行内勾选（同一筛选口径），结算结果在窗内提示 + toast。
  *
- * P3：统一 WxButton/头像/空态/toast/音效/内滚，候选带成员头像（对应 WLilian1 的 showPren），
+ * P3：统一组件 / 头像 / 空态 / toast / 音效 / 内滚，候选带成员头像（对应 WLilian1 的 showPren），
  * 保留既有 data-testid；业务与存档口径不变。
  */
 import { useState } from "react";
@@ -30,9 +30,10 @@ import {
   type LilianRun,
 } from "../../core/lilian.js";
 import { getRole1 } from "../../core/settlement.js";
-import { iconForOpen } from "../assets/index.js";
 import { playSfx } from "../audio/index.js";
-import { Avatar, EmptyState, Icon, ScrollRegion, Tag, WxButton } from "../components/index.js";
+import {
+  Avatar, Card, Chip, EmptyState, Notice, ScrollRegion, StatGrid, Tag, WxButton,
+} from "../components/index.js";
 import { toast } from "../feedback/index.js";
 
 export interface WindowCtxLike {
@@ -163,46 +164,54 @@ export function LilianWindowView({ ctx, deps }: { ctx: WindowCtxLike; deps?: Set
   };
 
   return (
-    <section aria-label="历练" data-testid="lilian-panel" className="wx-sys-window wx-sys-window-fill">
-      <h2 className="wx-sys-title">
-        <Icon art={iconForOpen(100011)} size={26} className="wx-sys-title-icon" />
-        历练
-      </h2>
-      <p className="wx-sys-meta">
-        {"在途队伍 " + active + " 支 · 待归来结算 " + waiting + " 支。每次最多派 " + LILIAN_MAX_MEMBERS + " 人；天数每天递减，归零后可结算。"}
-      </p>
+    <section aria-label="历练" data-testid="lilian-panel" className="wx-bat-window">
+      <StatGrid
+        columns={3}
+        items={[
+          { label: "在途队伍", value: active + " 支" },
+          { label: "待归来结算", value: waiting + " 支" },
+          { label: "每队人数上限", value: LILIAN_MAX_MEMBERS + " 人" },
+        ]}
+      />
+      <p className="wx-bat-lead">历练派遣：天数每天递减，归零后归来结算；队伍出发后不能中途召回。</p>
       {msg ? (
-        <p className={bad ? "wx-sys-warn" : "wx-sys-ok"} role="status" data-testid="lilian-msg">{msg}</p>
+        <Notice tone={bad ? "error" : "success"} testId="lilian-msg">{msg}</Notice>
       ) : null}
 
-      <ScrollRegion className="wx-sys-scroll" testId="lilian-scroll">
-        <div className="wx-sys-rows">
-          {rows.map((v) => {
-            const cands = v.run && v.run.days > 0 ? [] : lilianCandidates(data, v.id);
-            const picked = selected[v.id] ?? [];
-            const reason = v.run && v.run.days > 0
-              ? null
-              : dispatchBlockReason(data, config, v.id, picked);
-            return (
-              <article key={v.id} className="wx-sys-row wx-sys-row-block" data-testid={"lilian-row-" + v.id}>
-                <div className="wx-sys-row-head">
-                  <strong>{v.name}</strong>
+      <ScrollRegion className="wx-bat-stack" testId="lilian-scroll">
+        {rows.map((v) => {
+          const cands = v.run && v.run.days > 0 ? [] : lilianCandidates(data, v.id);
+          const picked = selected[v.id] ?? [];
+          const reason = v.run && v.run.days > 0
+            ? null
+            : dispatchBlockReason(data, config, v.id, picked);
+          return (
+            <Card
+              key={v.id}
+              testId={"lilian-row-" + v.id}
+              title={v.name}
+              extra={(
+                <div className="wx-bat-row-head">
                   <Tag tone="gold">{"门槛 " + v.gateText}</Tag>
                   <Tag tone="jade">{"天数 " + v.days}</Tag>
+                </div>
+              )}
+            >
+              <div className="wx-bat-stack-sm">
+                <div className="wx-bat-row-head">
                   <Tag>{"天资 +" + v.flair}</Tag>
                   <Tag>{"宝物 " + v.baoLow + "~" + v.baoHigh + " 件"}</Tag>
                 </div>
-                {v.desc ? <div className="wx-sys-meta">{v.desc}</div> : null}
+                {v.desc ? <p className="wx-bat-lead">{v.desc}</p> : null}
 
                 {v.run && v.run.days > 0 ? (
-                  <div className="wx-sys-inline">
-                    <span>{"在途：" + v.members.map((id) => nameOf(data, id)).join("、") + "，还剩 " + v.run.days + " 天"}</span>
-                    <span className="wx-sys-meta">（队伍出发后不能中途召回，归来后自动结算）</span>
-                  </div>
+                  <p className="wx-bat-lead">
+                    {"在途：" + v.members.map((id) => nameOf(data, id)).join("、") + "，还剩 " + v.run.days + " 天（出发后不能中途召回，归来后自动结算）"}
+                  </p>
                 ) : null}
 
                 {v.returned ? (
-                  <div className="wx-sys-row-actions">
+                  <div className="wx-bat-actions">
                     <WxButton variant="primary" testId={"lilian-settle-" + v.id} onClick={() => doSettle(v.id)}>
                       {"归来结算（" + v.members.length + " 人）"}
                     </WxButton>
@@ -210,33 +219,31 @@ export function LilianWindowView({ ctx, deps }: { ctx: WindowCtxLike; deps?: Set
                 ) : null}
 
                 {(!v.run || v.run.days <= 0) ? (
-                  <div>
-                    <div className="wx-sys-meta">{"可选成员（点选，最多 " + LILIAN_MAX_MEMBERS + " 人）："}</div>
+                  <div className="wx-bat-stack-sm">
+                    <p className="wx-bat-lead">{"可选成员（点选，最多 " + LILIAN_MAX_MEMBERS + " 人）："}</p>
                     {cands.length === 0 ? (
                       <EmptyState text="暂无可派成员（境界不足或都在途中）。" />
                     ) : (
-                      <div className="wx-sys-pick-list">
+                      <div className="wx-bat-pick-list">
                         {cands.slice(0, 40).map((id) => {
                           const on = picked.includes(id);
                           return (
-                            <button
+                            <Chip
                               key={id}
-                              type="button"
-                              className={"wx-sys-pick" + (on ? " wx-sys-pick-on" : "")}
-                              aria-pressed={on}
-                              data-testid={"lilian-pick-" + id}
+                              selected={on}
+                              testId={"lilian-pick-" + id}
                               onClick={() => toggle(v.id, id)}
                             >
                               <Avatar role={avatarOf(data, id)} size={28} />
                               <span>{nameOf(data, id)}</span>
-                            </button>
+                            </Chip>
                           );
                         })}
                       </div>
                     )}
-                    <div className="wx-sys-row-actions">
+                    <div className="wx-bat-actions">
                       <WxButton
-                        variant="primary"
+                        variant="secondary"
                         onClick={() => doDispatch(v.id)}
                         disabled={!!reason}
                         disabledReason={reason ?? undefined}
@@ -244,20 +251,16 @@ export function LilianWindowView({ ctx, deps }: { ctx: WindowCtxLike; deps?: Set
                       >
                         {lilianDispatchLabel(picked.length)}
                       </WxButton>
-                      {reason ? <span className="wx-sys-warn">{reason}</span> : null}
                     </div>
                   </div>
                 ) : null}
-              </article>
-            );
-          })}
-        </div>
+              </div>
+            </Card>
+          );
+        })}
       </ScrollRegion>
 
-      <div className="wx-sys-toolbar">
-        <WxButton onClick={() => ctx.close()}>关闭</WxButton>
-      </div>
-      <p className="wx-sys-meta">
+      <p className="wx-bat-lead">
         关闭窗口后，已选但尚未派出的名单不会保留，下次进入需要重新点选；在途队伍不能中途召回，天数归零后归来结算。
       </p>
     </section>

@@ -1,284 +1,128 @@
 /**
  * 壳层移动适配（B 主壳与移动适配）——360 / 390 宽媒体查询。
  *
- * 口径出处：P3-接口与边界 §5.6「移动端可用」：资源条、时间控制、家谱触控、功能栏、窗口滚动可操作，
- * 无整页横向溢出，触控目标 ≥44px。
+ * 口径出处：P3-接口与边界 §5.6「移动端可用」：资源条、时间控制、家谱触控、功能栏、抽屉滚动可操作，
+ * 无整页横向溢出，触控目标 ≥44px。窄屏下资源条折成两行，家谱给足高度；时间条、功能栏、抽屉不挤成一排。
  *
- * 只写 .wx-shell-* 选择器；组件里的 inline style 是桌面兜底，窄屏必须覆盖的少数布局属性
- * （窗口宽度、backdrop 边距、功能栏 overflow）才加 !important，并在注释里说明原因。
+ * 本文件只写 .wx-shell-* 壳层选择器，断点与 tokens 走 styles/tokens.css，不内联色值。
  */
 
-/*
- * 平板与窄屏（≤1024）：功能栏改成「分组按钮单行横滚 + 组面板浮在上方」。
- * 主区 inline 的 flexWrap:"wrap" 在 768 会把分组折成多行，根容器 overflow:hidden，
- * 末组整行被裁。改成单行后高度固定，所有入口都能通过横向滚动到达。
- * nav 自身要允许纵向溢出（inline 写死 overflowY:hidden 会裁掉抽屉），故用 !important。
- * desktop（>1024）仍用换行，避免 1440 横滚切掉末项。
- */
-@media (max-width: 1024px) {
-  .wx-shell-feature-bar {
-    flex-wrap: wrap !important;
-    overflow: visible !important;
-    gap: 8px;
-    /*
-     * padding 要 !important：组件里 inline 的 "8px 60px" 是给桌面角花留位的，
-     * 窄屏还留 60px 会把横滚区压掉 120px，6 个组按钮一屏放不下、末组被切在视口外。
-     */
-    padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px)) !important;
-    scroll-snap-type: none;
-  }
-
-  .wx-shell-feature-main {
-    flex: 1 1 0;
-    min-width: 0;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    overflow-y: hidden;
-    -webkit-overflow-scrolling: touch;
-    scroll-snap-type: x mandatory;
-    /* 横滚区不露系统滚动条：底条只有一行高，滚动条会压住入口按钮下半截；触屏/触控板照常可滚 */
-    scrollbar-width: none;
-  }
-
-  .wx-shell-feature-main::-webkit-scrollbar {
-    display: none;
-  }
-
-  /*
-   * 分组面板：窄屏/平板浮在底栏上方（桌面同口径），左右贴齐视口只留 8px，限高内滚。
-   * 留在文档流里会把底栏撑成三行（组按钮一行 + 面板一行），家谱区直接少一半。
-   */
-  .wx-shell-feature-panel {
-    right: 8px;
-    left: 8px;
-    width: auto;
-    transform: none;
-    max-height: 38vh;
-  }
-}
-
-@media (max-width: 720px) {
-  /*
-   * 顶栏去重：时间条已经有「暂停/继续」「加速」，顶栏图标再放一份在窄屏上只是多占一行。
-   * 窄屏隐藏这两个重复入口，签到/设置/成就/邮件/排名/帮助保留。
-   * 按钮的 display 是 inline 样式（inline-flex），样式表要压过它只能加 !important。
-   */
-  .wx-shell-top-btn-duplicate {
-    display: none !important;
-  }
-
-  /* 状态行/存档状态只读且不占操作价值，窄屏让位给家谱 */
-  .wx-shell-status-row,
-  .wx-shell-status {
-    display: none;
-  }
-
-  /* 资源 chip：图标 + 数值一行五个（等分五列），标签在窄屏隐藏，高度从两行压到一行 */
-  .wx-shell-resource-bar {
-    gap: 6px;
-    padding: 6px 8px;
-  }
-
+/* ---------- 竖屏（窄屏）：资源条两行、抽屉自底部升起 ---------- */
+@media (max-width: 520px) {
   .wx-shell-resource-chips {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 5px;
+    gap: 4px;
   }
 
   .wx-shell-resource-chip {
     min-width: 0;
-    min-height: 44px;
-    padding: 4px 2px;
-    gap: 2px;
-    justify-content: center;
+    padding: 4px 6px;
   }
 
-  /* 图标尺寸是 Icon 组件的 inline 宽高（22px），窄屏要压到 16px 才放得下五位数，只能 !important */
-  .wx-shell-resource-icon {
-    width: 16px !important;
-    height: 16px !important;
-  }
-
-  .wx-shell-chip-label {
+  /* 竖屏资源 chip 只留图标 + 数值，名称标签收起以压顶栏高度 */
+  .wx-shell-resource-chip .wx-shell-chip-label {
     display: none;
   }
 
   .wx-shell-chip-value {
-    overflow: hidden;
     font-size: var(--wx-font-xs);
-    text-overflow: ellipsis;
   }
 
-  /* 图腾入口独占一行（跨满五列），值用单行省略 */
+  .wx-shell-resource-icon {
+    width: 18px;
+    height: 18px;
+  }
+
+  /* 图腾·评价在时间条行内压成紧凑 chip */
   .wx-shell-totem {
-    grid-column: 1 / -1;
-    min-height: 40px;
-    padding: 4px 10px;
-  }
-
-  .wx-shell-totem-value {
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .wx-shell-top-actions {
-    flex: 1 1 100%;
-    justify-content: space-between;
-    overflow-x: auto;
-    max-width: 100%;
-  }
-
-  .wx-shell-top-btn {
-    min-width: 44px;
-    min-height: 44px;
+    flex: 1 1 auto;
+    min-width: 0;
+    justify-content: flex-end;
+    padding: 4px 8px;
   }
 
   .wx-shell-time-bar {
+    flex-wrap: wrap;
     gap: 6px;
-    padding: 4px 8px;
+  }
+
+  .wx-shell-map {
+    min-height: 260px;
+  }
+
+  /* 主栏 5 槽在窄屏等分，槽内只留图标 + 短名 */
+  .wx-shell-feature-main {
+    gap: var(--wx-space-2xs);
+    padding-left: var(--wx-space-sm);
+    padding-right: var(--wx-space-sm);
+  }
+
+  .wx-shell-feature-slot,
+  .wx-shell-feature-more {
+    min-height: 52px;
+    padding: var(--wx-space-2xs);
+  }
+
+  .wx-shell-feature-slot-label,
+  .wx-shell-feature-more-label {
+    font-size: var(--wx-font-xs);
+  }
+
+  /* 竖屏抽屉：从底部升起，高度 ≤80dvh，内部可滚动 */
+  .wx-shell-feature-drawer {
+    max-height: 80dvh;
+    border-radius: var(--wx-radius-lg) var(--wx-radius-lg) 0 0;
+  }
+}
+
+/* ---------- 横屏：抽屉从右侧滑出，宽度 320–360px ---------- */
+@media (orientation: landscape) and (max-height: 520px) {
+  /* 横屏：资源条与时间条收成一行 */
+  .wx-shell-topbar {
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .wx-shell-resource-bar {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .wx-shell-feature-drawer {
+    left: auto;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 340px;
+    max-width: 360px;
+    max-height: none;
+    border-radius: var(--wx-radius-lg) 0 0 var(--wx-radius-lg);
+    box-shadow: var(--wx-shadow-sheet);
+  }
+
+  .wx-shell-map {
+    min-height: 180px;
+  }
+}
+
+/* ---------- 极小屏（≤360px）：压一压内边距与间距，避免横向溢出 ---------- */
+@media (max-width: 360px) {
+  .wx-shell-resource-chips {
+    gap: 2px;
+  }
+
+  .wx-shell-resource-chip {
+    gap: 4px;
+    padding: 4px;
   }
 
   .wx-shell-date {
     font-size: var(--wx-font-md);
   }
 
-  /* 流速小字在窄屏让位：时间条保持一行，日期与按钮才不会被挤换行 */
-  .wx-shell-flow {
-    display: none;
-  }
-
-  /*
-   * 功能栏：主区单行横滚（见上方 ≤1024 的口径），窄屏再收紧间距与字号。
-   */
-  .wx-shell-feature-bar {
-    gap: 6px;
-    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)) !important;
-  }
-
   .wx-shell-feature-main {
     gap: 4px;
-  }
-
-  /*
-   * 组按钮收紧到 480 竖屏一屏放得下 6 组：实测单枚 71px（2 字 26 + 计数 14 + gap 4 + padding 16 + 边框 + 字距），
-   * 6×71 + 5×4 = 446 ≤ 480-16=464，留 18px 余量。360 极窄屏仍靠横滚，不是这里要解决的。
-   */
-  .wx-shell-feature-group-btn {
-    min-width: 48px;
-    padding: 4px 8px;
-    gap: 4px;
-    font-size: 13px;
-    /* 字距归零：0.08em 在 2 字标签上会多出约 2px/枚，6 枚就是 12px，480 一屏的余量会被吃光 */
-    letter-spacing: 0;
-  }
-
-  .wx-shell-feature-group-count {
-    padding: 0 4px;
-    font-size: 10px;
-  }
-
-  .wx-shell-feature-btn {
-    min-height: 44px;
-    min-width: 52px;
-    font-size: 12px;
-    padding: 4px 8px;
-  }
-
-  .wx-shell-feature-group-btn {
-    min-height: 44px;
-    min-width: 52px;
-    padding: 4px 10px;
-    font-size: 13px;
-  }
-
-  /* 家谱区至少保留可触控高度 */
-  .wx-shell-map {
-    min-height: 180px;
-  }
-
-  /*
-   * 画布整体让出顶部缩放行。
-   * 画布的内联样式写死了 top:0/left:0（组件定位口径），样式表改 top 会被内联覆盖，
-   * 故用 margin-top 让位（内联未设 margin，能生效）。
-   */
-  .wx-shell-map > [data-testid="family-canvas"] {
-    margin-top: 54px;
-  }
-
-  /* 空态文案同样下移，避免压住工具条 */
-  .wx-shell-map > [data-testid="family-empty"] {
-    padding-top: 54px;
-  }
-
-  /*
-   * 窄屏缩放控件：由浮层改为「地图内顶栏一行」。
-   * 之前贴顶/贴底都是浮在地图上，360 下实测都会压住家谱卡片姓名（阻断①重叠）；
-   * 改成整行后由 .wx-shell-map 的 padding-top 让位，画布起点随之下移，互不覆盖。
-   */
-  .wx-shell-map-toolbar {
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: auto;
-    justify-content: flex-end;
-    border-width: 0 0 1px;
-    border-radius: 0;
-    padding: 2px 6px;
-  }
-
-  /* 家谱节点在窄屏不因 132px 固定宽挤压：视觉仍小，点击区保 44px */
-  .wx-shell-map-node {
-    min-width: 96px;
-    min-height: 44px;
-  }
-
-  /* 窗口全幅：覆盖 inline 的 min(760px, 96vw) 与 96vw，只留 4px 边距 */
-  .wx-shell-backdrop {
-    padding: 4px !important;
-  }
-
-  .wx-shell-window {
-    width: 100% !important;
-    max-width: 100% !important;
-    max-height: 100dvh !important;
-  }
-
-  .wx-shell-window-body {
-    padding: 10px;
-    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-  }
-
-  .wx-shell-window-titlebar {
-    min-height: 44px;
-    padding: 2px 6px 2px 12px;
-  }
-}
-
-@media (max-width: 360px) {
-  .wx-shell-resource-bar {
-    padding: 4px 6px;
-  }
-
-  .wx-shell-resource-chip {
-    min-width: 0;
-    padding: 2px 4px;
-  }
-
-  .wx-shell-top-btn {
-    min-width: 44px;
-  }
-
-  .wx-shell-feature-btn {
-    min-width: 48px;
-    font-size: 11px;
-  }
-
-  .wx-shell-map {
-    min-height: 160px;
-  }
-
-  .wx-shell-window-body {
-    padding: 8px;
-    padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
   }
 }

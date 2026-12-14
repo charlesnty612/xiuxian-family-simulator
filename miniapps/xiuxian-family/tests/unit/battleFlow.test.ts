@@ -365,11 +365,10 @@ describe("战斗窗 renderToString 冒烟", () => {
     expect(html).toContain("关闭");
   });
 
-  it("无 payload：显示「战斗数据不可用」与关闭按钮，不抛错", () => {
+  it("无 payload：显示「战斗数据不可用」，不抛错（关闭由外壳关闭钮承载）", () => {
     const data = newSave();
     const html = renderToString(createElement(ZhandouWindow, { ctx: fakeCtx(data, undefined), deps }));
     expect(html).toContain("战斗数据不可用");
-    expect(html).toContain("关闭");
   });
 
   it("空敌 / 空我：同样收敛为「战斗数据不可用」，不抛错", () => {
@@ -380,7 +379,6 @@ describe("战斗窗 renderToString 冒烟", () => {
     for (const payload of [noEnemy, noRole]) {
       const html = renderToString(createElement(ZhandouWindow, { ctx: fakeCtx(data, payload), deps }));
       expect(html).toContain("战斗数据不可用");
-      expect(html).toContain("关闭");
     }
   });
 
@@ -477,7 +475,7 @@ describe("主控探针三条（回归锚点）", () => {
 });
 
 describe("战斗窗对 6 人上限的兜底", () => {
-  it("名单超 6 人时显示「战斗数据不可用」+ 关闭，不把异常抛给窗口", () => {
+  it("名单超 6 人时显示「战斗数据不可用」，不把异常抛给窗口", () => {
     const data = newSave();
     const ids = [1, 2, 3, 4, 5, 6, 7].map((i) => addRole(data, { hp: 100, att: 10 }, "族", String(i)));
     const payload = {
@@ -487,6 +485,5 @@ describe("战斗窗对 6 人上限的兜底", () => {
     const html = renderToString(createElement(ZhandouWindow, { ctx: fakeCtx(data, payload), deps }));
     expect(html).toContain("战斗数据不可用");
     expect(html).toContain("超过 6");
-    expect(html).toContain("关闭");
   });
 });

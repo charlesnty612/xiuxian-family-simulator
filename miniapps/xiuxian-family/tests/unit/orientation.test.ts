@@ -131,7 +131,14 @@ describe("设置窗的屏幕方向入口", () => {
     expect(html).toContain("竖屏");
     expect(html).toContain("横屏");
     // Node 环境下没有 window.miniapp：按钮必须 disabled，且状态行据实说明，而不是假装能切。
-    expect(html).toMatch(/data-testid="settings-orientation-portrait"[^>]*disabled/);
+    // 先取出该按钮所在的标签片段再断言含 disabled，不依赖 disabled 与 data-testid 的属性顺序
+    // （WxButton 可能把 disabled 渲染在 data-testid 之前）。
+    const portraitTag = ((): string => {
+      const at = html.indexOf('data-testid="settings-orientation-portrait"');
+      expect(at).toBeGreaterThan(-1);
+      return html.slice(html.lastIndexOf("<", at), html.indexOf(">", at) + 1);
+    })();
+    expect(portraitTag).toMatch(/\bdisabled(?:="")?\b/);
     expect(html).toContain("宿主未提供窗口接口");
   });
 });

@@ -3,7 +3,7 @@ import type { GameConfig } from "../../core/configRuntime.js";
 import { listProps, resourceName, sellProp } from "../../core/propStore.js";
 import type { EconomyWindowCtx } from "./EstateWindow.js";
 import { beastArt, iconForOpen } from "../assets/index.js";
-import { ArtImg, EmptyState, ScrollRegion, WxButton } from "../components/index.js";
+import { ArtImg, EmptyState, ScrollRegion, Section, StatGrid, WxButton } from "../components/index.js";
 import { playSfx } from "../audio/index.js";
 import { confirmAction, toast } from "../feedback/index.js";
 
@@ -66,10 +66,11 @@ export function KuFangWindowView(props: { ctx: EconomyWindowCtx; deps: { config:
     <div key={r.id} className="wx-eco-row" data-testid={"kufang-row-" + r.id}>
       <ArtImg art={kufangPropArt({ type: r.type, img: tableRowOf(r.id)?.img })} alt={r.name} className="wx-eco-row-art" />
       <span className="wx-eco-row-main">{r.name}（品阶 {r.grade} · 库存 {r.num}）</span>
-      <span>出售 {r.sell ? resourceName(r.sell[0]) + "×" + r.sell[1] + "/件" : "不可售"}</span>
+      <span className="wx-eco-row-sub">{r.sell ? "出售 " + resourceName(r.sell[0]) + "×" + r.sell[1] + "/件" : "不可售"}</span>
       <span className="wx-eco-row-actions">
         <WxButton
           variant="danger"
+          size="sm"
           disabled={!r.sell}
           disabledReason={!r.sell ? "该道具不可出售（没有出售价）" : undefined}
           onClick={() => { void doSell(r, 1); }}
@@ -78,6 +79,7 @@ export function KuFangWindowView(props: { ctx: EconomyWindowCtx; deps: { config:
         </WxButton>
         <WxButton
           variant="danger"
+          size="sm"
           disabled={!r.sell || r.num <= 1}
           disabledReason={!r.sell ? "该道具不可出售（没有出售价）" : r.num <= 1 ? "库存仅 " + r.num + " 件，用「出售 1 件」即可" : undefined}
           onClick={() => { void doSell(r, r.num); }}
@@ -87,29 +89,48 @@ export function KuFangWindowView(props: { ctx: EconomyWindowCtx; deps: { config:
       </span>
     </div>
   );
+
   return (
-    <section aria-label="库房" data-testid="kufang-window">
-      <h2>库房</h2>
-      <p>奇物与猎兽尸体只能出售或供奉图腾，没有直接服用的路径。现有 {Object.keys(data.kfInfo.objs).length} 种库存。</p>
-      {/*
-        P2-C 收口：本窗文案承诺「可以供奉图腾」，但原先没有通往图腾窗的入口，玩家只能自己回功能栏找，
-        属于空承诺。这里补一个直达按钮（奇物为空时禁用并给原因），点开的是既有 economy.totem 窗口。
-      */}
+    <section aria-label="库房" data-testid="kufang-window" className="wx-stack">
+      <StatGrid
+        columns={3}
+        items={[
+          { label: "库存种类", value: String(rows.length) },
+          { label: "奇物", value: qiwu.length + " 种" },
+          { label: "猎兽尸体", value: corpses.length + " 种" },
+        ]}
+      />
+
       <div className="wx-eco-toolbar">
         <WxButton
+          variant="secondary"
           disabled={qiwu.length === 0}
           disabledReason={qiwu.length === 0 ? "库房暂无奇物可供奉" : undefined}
           onClick={() => ctx.open("economy.totem")}
         >
           去图腾供奉（{qiwu.length} 种奇物）
         </WxButton>
-        {qiwu.length === 0 ? <span style={{ color: "var(--wx-ink-faint)", fontSize: 12 }}>（库房暂无奇物可供奉）</span> : null}
-        <WxButton onClick={() => ctx.close()}>关闭</WxButton>
       </div>
-      <h3>奇物（{qiwu.length} 种）</h3>
-      {qiwu.length === 0 ? <EmptyState text="暂无奇物库存。" /> : <ScrollRegion className="wx-eco-scroll" testId="kufang-qiwu-scroll"><div className="wx-eco-rows">{qiwu.map(renderRow)}</div></ScrollRegion>}
-      <h3>尸体（{corpses.length} 种）</h3>
-      {corpses.length === 0 ? <EmptyState text="暂无尸体库存（猎兽开启后可获得）。" /> : <ScrollRegion className="wx-eco-scroll" testId="kufang-corpse-scroll"><div className="wx-eco-rows">{corpses.map(renderRow)}</div></ScrollRegion>}
+
+      <Section title="奇物" collapsible={false} extra={qiwu.length + " 种"}>
+        {qiwu.length === 0 ? (
+          <EmptyState title="暂无奇物库存" description="奇物来自家族事件与商人交易，取得后可在此供奉图腾。" />
+        ) : (
+          <ScrollRegion testId="kufang-qiwu-scroll">
+            <div className="wx-eco-rows">{qiwu.map(renderRow)}</div>
+          </ScrollRegion>
+        )}
+      </Section>
+
+      <Section title="尸体" collapsible={false} extra={corpses.length + " 种"}>
+        {corpses.length === 0 ? (
+          <EmptyState title="暂无尸体库存" description="猎兽开启后可获得尸体，带回库房后在此出售或处置。" />
+        ) : (
+          <ScrollRegion testId="kufang-corpse-scroll">
+            <div className="wx-eco-rows">{corpses.map(renderRow)}</div>
+          </ScrollRegion>
+        )}
+      </Section>
     </section>
   );
 }

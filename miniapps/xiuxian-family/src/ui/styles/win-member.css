@@ -1,0 +1,164 @@
+/**
+ * 域 A · 成员窗口专属样式（roster / MemberDetail / Rename / StartWizard / Zhuyan）
+ *
+ * 归属：本文件由「域 A 成员」Agent 独占写入；基座只预建与接线，不在这里写规则。
+ * 类名前缀：`.wx-mbr-`（不要写裸元素选择器，不要改公共组件 .wx-* 的类）。
+ * 颜色/字号/圆角/阴影/边框一律取 --wx-* 令牌（见 tokens.css）；禁止内联十六进制色值。
+ *
+ * 加载顺序：components.css 之后、guide.css / feedback.css 之前（见 src/main.tsx），
+ * 因此这里可以覆盖通用组件默认值，但不要写会压过引导/反馈层的 z-index。
+ *
+ * 提醒（改造规范 §5）：标题条与关闭钮已由窗口外壳（shell/WindowLayer.tsx）统一渲染，
+ * 窗口根节点只负责内容；正文内边距与滚动由外壳正文容器提供，窗口内不要再画第二套。
+ */
+
+/* ---------- 窗口根节点 ---------- */
+.wx-mbr-detail,
+.wx-mbr-rename,
+.wx-mbr-zhuyan,
+.wx-mbr-wizard {
+  color: var(--wx-ink);
+  font-family: inherit;
+  font-size: var(--wx-font-md);
+}
+
+/* ---------- 成员头部（头像 + 姓名 + 标签） ---------- */
+.wx-mbr-head {
+  display: flex;
+  align-items: center;
+  gap: var(--wx-space-md);
+  padding-bottom: var(--wx-space-sm);
+  border-bottom: 1px solid var(--wx-ink-line);
+  margin-bottom: var(--wx-space-sm);
+}
+
+.wx-mbr-head-main {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.wx-mbr-name {
+  margin: 0 0 var(--wx-space-2xs);
+  font-size: var(--wx-font-lg);
+  letter-spacing: 0.08em;
+  overflow-wrap: anywhere;
+}
+
+.wx-mbr-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wx-space-xs);
+  align-items: center;
+}
+
+/* 头像：胚胎图不做圆形裁切，保留整张底片 */
+.wx-mbr-avatar {
+  box-shadow: var(--wx-shadow-soft);
+}
+
+.wx-mbr-avatar-embryo {
+  border-radius: var(--wx-radius-sm);
+  box-shadow: 0 0 0 1px var(--wx-ink-line);
+}
+
+/* ---------- 生平 / 仙路子项列表 ---------- */
+.wx-mbr-sublines,
+.wx-mbr-life {
+  margin: 0;
+  padding-left: 1.2em;
+  font-size: var(--wx-font-sm);
+  line-height: 1.7;
+}
+
+.wx-mbr-sublines {
+  list-style: disc;
+}
+
+.wx-mbr-life {
+  list-style: decimal;
+}
+
+/* ---------- 仙路升阶行 ---------- */
+.wx-mbr-dan-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wx-space-sm);
+  margin-top: var(--wx-space-sm);
+}
+
+.wx-mbr-dan-cost {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wx-space-xs);
+  font-size: var(--wx-font-sm);
+  color: var(--wx-ink-soft);
+}
+
+/* ---------- 表单字段 ---------- */
+.wx-mbr-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wx-space-xs);
+}
+
+.wx-mbr-field-label {
+  font-size: var(--wx-font-sm);
+  color: var(--wx-ink-faint);
+}
+
+.wx-mbr-field input {
+  min-height: var(--wx-touch);
+  min-width: 96px;
+  padding: 0 var(--wx-space-sm);
+  border: 1px solid var(--wx-ink-line);
+  border-radius: var(--wx-radius-sm);
+  background: var(--wx-paper-light);
+  color: var(--wx-ink);
+  font: inherit;
+}
+
+.wx-mbr-name-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wx-space-sm);
+}
+
+/* ---------- 字辈网格（页二） ---------- */
+.wx-mbr-gen-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--wx-space-2xs) var(--wx-space-sm);
+}
+
+.wx-mbr-gen-field {
+  display: flex;
+  align-items: center;
+  gap: var(--wx-space-xs);
+  font-size: var(--wx-font-sm);
+}
+
+.wx-mbr-gen-field input {
+  width: 36px;
+  min-height: var(--wx-touch);
+  padding: 0 var(--wx-space-2xs);
+  border: 1px solid var(--wx-ink-line);
+  border-radius: var(--wx-radius-sm);
+  background: var(--wx-paper-light);
+  color: var(--wx-ink);
+  font: inherit;
+  text-align: center;
+}
+
+/* ---------- 步骤指示 ---------- */
+.wx-mbr-step {
+  margin: 0;
+}
+
+/* ---------- 改名选人列表 ---------- */
+.wx-mbr-pick-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wx-space-xs);
+}

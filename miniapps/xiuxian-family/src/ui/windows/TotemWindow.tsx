@@ -6,7 +6,7 @@ import {
 } from "../../core/totem.js";
 import type { EconomyWindowCtx } from "./EstateWindow.js";
 import { totemArt } from "../assets/index.js";
-import { ArtImg, EmptyState, ScrollRegion, WxButton } from "../components/index.js";
+import { ArtImg, Card, EmptyState, Notice, Progress, ScrollRegion, StickyFooter, WxButton } from "../components/index.js";
 import { playSfx } from "../audio/index.js";
 import { toast } from "../feedback/index.js";
 
@@ -14,8 +14,6 @@ import { toast } from "../feedback/index.js";
  * 图腾奇物祭窗：打开时按 autoSelectQiwu 口径预勾（冷却中或非首次打开不预勾），
  * 玩家可改勾选（手动上限 titId+3），「结算供奉」把选中多件一次传入 settleQiwuSacrifice。
  * 冷却中禁用勾选与结算。本窗只有奇物祭，无牲祭入口。
- * 表现层（P3-D）：守护图走 lz_guard.img → totemArt，等级/经验条，禁用原因，
- * guide 锚点 totem-qiwu-sacrifice / totem-close（GUIDE_TARGETS）。
  */
 
 /** 经验条进度（0..1）；已满级或无下一档返回 1，纯函数供测试。 */
@@ -88,24 +86,27 @@ export function TotemWindowView(props: { ctx: EconomyWindowCtx; deps: { config: 
   };
 
   return (
-    <section aria-label="图腾奇物祭" data-testid="totem-window">
-      <h2>家族图腾 · 奇物祭</h2>
-      <div className="wx-eco-totem-head">
-        {guardImg ? <ArtImg art={totemArt(guardImg)} alt={tname} className="wx-eco-totem-art" /> : null}
-        <div className="wx-eco-exp">
-          <p style={{ marginTop: 0 }}>{tname} · 等级 {data.jzttInfo.lv}</p>
-          <div className="wx-eco-exp-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(ratio * 100)} aria-label="图腾经验">
-            <div className="wx-eco-exp-fill" style={{ width: Math.round(ratio * 100) + "%" }} />
+    <section aria-label="图腾奇物祭" data-testid="totem-window" className="wx-stack">
+      <Card title={tname} tone="paper">
+        <div className="wx-eco-totem-head">
+          {guardImg ? <ArtImg art={totemArt(guardImg)} alt={tname} className="wx-eco-totem-art" /> : null}
+          <div className="wx-eco-exp">
+            <p className="wx-eco-exp-title">等级 {data.jzttInfo.lv}</p>
+            <Progress value={ratio * 100} max={100} label="图腾经验" showPercent />
+            <p className="wx-muted">当前经验 {data.jzttInfo.exp}{cur ? " / 下一档 " + (cur.guard_exp ?? 0) : "（已满级）"}</p>
           </div>
-          <p style={{ marginBottom: 0 }}>当前经验 {data.jzttInfo.exp}{cur ? " / 下一档 " + (cur.guard_exp ?? 0) : "（已满级）"}</p>
         </div>
-      </div>
-      <p>{cooldown > 0 ? "奇物祭冷却中，还剩 " + cooldown + " 天（每月刷新清零）。" : "奇物祭就绪：打开时已按规则预勾（库存较多的高阶奇物优先），可改勾选，本月仅一次。"}</p>
-      <p>本次最多供奉 {limit} 件（家族评价越高，可供奉越多）；已勾选 {selCount} 件。</p>
+      </Card>
+
+      <Notice tone={cooldown > 0 ? "warn" : "success"}>
+        {cooldown > 0 ? "奇物祭冷却中，还剩 " + cooldown + " 天（每月刷新清零）。" : "奇物祭就绪：打开时已按规则预勾（库存较多的高阶奇物优先），可改勾选，本月仅一次。"}
+      </Notice>
+      <p className="wx-muted">本次最多供奉 {limit} 件（家族评价越高，可供奉越多）；已勾选 {selCount} 件。</p>
+
       {items.length === 0 ? (
-        <EmptyState text="库房暂无奇物可供奉（奇物来自事件与获得途径）。" />
+        <EmptyState title="库房暂无奇物可供奉" description="奇物来自家族事件与获得途径；取得后回到本窗供奉。" />
       ) : (
-        <ScrollRegion className="wx-eco-scroll" testId="totem-scroll">
+        <ScrollRegion testId="totem-scroll">
           <div className="wx-eco-rows">
             {items.map((it) => {
               const picked = sel.filter((id) => id === it.propId).length;
@@ -120,10 +121,11 @@ export function TotemWindowView(props: { ctx: EconomyWindowCtx; deps: { config: 
                     />{" "}
                     {it.name}（品阶 {it.grade} · 库存 {it.num}）
                   </label>
-                  <span>祭产 {it.useAward ? it.useAward[1] : 0} 推演点/件 · 图腾经验 +{it.guardExp}/件</span>
-                  <span>已勾 {picked} 件</span>
+                  <span className="wx-eco-row-sub">祭产 {it.useAward ? it.useAward[1] : 0} 推演点/件 · 图腾经验 +{it.guardExp}/件</span>
+                  <span className="wx-eco-row-value">已勾 {picked} 件</span>
                   <span className="wx-eco-row-actions">
                     <WxButton
+                      size="sm"
                       disabled={cooldown > 0 || picked >= it.num || selCount >= limit}
                       disabledReason={cooldown > 0 ? "奇物祭冷却中" : picked >= it.num ? "库存已全部勾选" : "已达供奉上限 " + limit + " 件"}
                       onClick={() => toggle(it.propId, true)}
@@ -131,6 +133,8 @@ export function TotemWindowView(props: { ctx: EconomyWindowCtx; deps: { config: 
                       加勾 1 件
                     </WxButton>
                     <WxButton
+                      size="sm"
+                      variant="ghost"
                       disabled={cooldown > 0 || picked <= 0}
                       disabledReason={cooldown > 0 ? "奇物祭冷却中" : "尚未勾选该奇物"}
                       onClick={() => toggle(it.propId, false)}
@@ -144,7 +148,8 @@ export function TotemWindowView(props: { ctx: EconomyWindowCtx; deps: { config: 
           </div>
         </ScrollRegion>
       )}
-      <div className="wx-eco-toolbar">
+
+      <StickyFooter>
         <WxButton
           variant="primary"
           disabled={!canSettle}
@@ -153,10 +158,9 @@ export function TotemWindowView(props: { ctx: EconomyWindowCtx; deps: { config: 
           onClick={doSettle}
         >
           结算供奉（{selCount} 件）
-        </WxButton>{" "}
-        <WxButton guideId="totem-close" onClick={() => ctx.close()}>关闭</WxButton>
-      </div>
-      <p>注：牲祭将在猎兽开放后解锁。</p>
+        </WxButton>
+      </StickyFooter>
+      <Notice tone="info">注：牲祭将在猎兽开放后解锁。</Notice>
     </section>
   );
 }

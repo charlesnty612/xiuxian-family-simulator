@@ -4,19 +4,6 @@
  * 渲染路径不读墙钟：渲染用 nowMs 取 payload.nowMs 或 nowOverride（浏览器首帧取一次 Date.now()、
  * SSR 取 null → 0 哨兵），故 renderToString 完全确定。逐帧的真实 Date.now() 只在 onClick 回调里取。
  * 业务全部走 core/qiankun 纯函数；窗口只负责 ctx.mutate + 文案反馈。
- *
- * P3 收口（P3-接口与边界 §6.1）：P2 的取证脚本靠整窗文本猜阶段不可靠。本窗把四态各自的
- * **可见文案字段**各给一个稳定 data-testid，按钮文案与这些字段一一对应，取证脚本按字段读即可：
- * - qiankun-progress  家族历 / 解锁月数
- * - qiankun-phase     阶段（中文）+ data-phase 原始值
- * - qiankun-lock      解锁态：「宝箱尚未现世，还差 N 个月。」
- * - qiankun-ready     待开箱态：「宝箱静静悬浮，似有谜题待解……」
- * - qiankun-question  答题态的问句（lz_dati.problem 原文）
- * - qiankun-respond-1 / qiankun-respond-2  两个选项原文
- * - qiankun-cooling   冷却态剩余秒数
- * - qiankun-award     最近一次奖品
- * - qiankun-msg       上一次操作结果
- * 按钮：qiankun-open（开启宝箱）/ qiankun-answer-1|2（选项）/ qiankun-refresh（刷新状态）/ qiankun-close。
  */
 import { useState } from "react";
 import type { ReactElement } from "react";
@@ -30,7 +17,7 @@ import {
 import type { SaveData } from "../../core/types.js";
 import { iconForOpen } from "../assets/index.js";
 import { playSfx } from "../audio/index.js";
-import { Icon, ScrollRegion, WxButton } from "../components/index.js";
+import { Card, LockedState, Notice, ScrollRegion, StickyFooter, WxButton } from "../components/index.js";
 import { toast } from "../feedback/index.js";
 
 export interface QiankunWindowCtx {
@@ -140,46 +127,77 @@ export function QiankunWindow({ ctx }: { ctx: QiankunWindowCtx }): ReactElement 
   else if (status.phase === "cooling") openReason = "宝箱冷却中，还需 " + cooldownSec + " 秒（可点「刷新状态」）。";
 
   return (
-    <section aria-label="乾坤宝箱" data-testid="qiankun-panel" className="wx-sys-window">
-      <h2 className="wx-sys-title">
-        <Icon art={iconForOpen(100012)} size={26} className="wx-sys-title-icon" />
-        乾坤宝箱
-      </h2>
-      <p className="wx-sys-meta" data-testid="qiankun-progress">
-        家族历 {months} 月 · 解锁需 {QIANKUN_UNLOCK_MONTHS} 月
-      </p>
-      <p className="wx-sys-meta" data-testid="qiankun-phase" data-phase={status.phase}>
-        阶段：{PHASE_TEXT[status.phase] ?? status.phase}
-      </p>
-      {msg ? <p className="wx-sys-ok" data-testid="qiankun-msg" role="status">{msg}</p> : null}
+    <section aria-label="乾坤宝箱" data-testid="qiankun-panel" className="wx-sys-window wx-sys-window-fill">
+      <Card title="乾坤宝箱" icon={iconForOpen(100012)}>
+        <p className="wx-sys-meta" data-testid="qiankun-progress">
+          家族历 {months} 月 · 解锁需 {QIANKUN_UNLOCK_MONTHS} 月
+        </p>
+        <p className="wx-sys-meta" data-testid="qiankun-phase" data-phase={status.phase}>
+          阶段：{PHASE_TEXT[status.phase] ?? status.phase}
+        </p>
+      </Card>
+
+      {msg ? (
+        <Notice tone="success" data-testid="qiankun-msg">
+          {msg}
+        </Notice>
+      ) : null}
 
       <ScrollRegion className="wx-sys-scroll" testId="qiankun-body">
         {status.phase === "locked" ? (
-          <p data-testid="qiankun-lock">宝箱尚未现世，还差 {status.remainMonths} 个月。</p>
+          <LockedState
+            testId="qiankun-lock"
+            title="未解锁"
+            condition={"宝箱尚未现世，还差 " + status.remainMonths + " 个月。"}
+          />
         ) : null}
 
         {status.phase === "ready" ? (
-          <p data-testid="qiankun-ready">宝箱静静悬浮，似有谜题待解。开启后需作答一道问题，答对即可领取奖励。</p>
+          <Notice tone="info" testId="qiankun-ready">
+            宝箱静静悬浮，似有谜题待解。开启后需作答一道问题，答对即可领取奖励。
+          </Notice>
         ) : null}
 
         {status.phase === "question" ? (
-          <div className="wx-sys-quiz">
-            <p data-testid="qiankun-question">{row ? row.problem : "题目数据缺失，请刷新状态。"}</p>
-            {row ? (
-              <div className="wx-sys-quiz-actions">
-                <WxButton variant="primary" testId="qiankun-answer-1" onClick={() => doAnswer(1)}>{row.respond1}</WxButton>
-                <WxButton testId="qiankun-answer-2" onClick={() => doAnswer(2)}>{row.respond2}</WxButton>
-              </div>
-            ) : null}
-          </div>
+          <Card title={row ? row.problem : "题目数据缺失，请刷新状态。"}>
+            <p className="wx-sys-help-p" data-testid="qiankun-question">
+              {row ? row.problem : "题目数据缺失，请刷新状态。"}
+            </p>
+            <div className="wx-sys-quiz-actions">
+              {row ? (
+                <>
+                  <WxButton variant="primary" testId="qiankun-answer-1" onClick={() => doAnswer(1)}>
+                    {row.respond1}
+                  </WxButton>
+                  <WxButton testId="qiankun-answer-2" onClick={() => doAnswer(2)}>
+                    {row.respond2}
+                  </WxButton>
+                </>
+              ) : null}
+            </div>
+          </Card>
         ) : null}
 
         {status.phase === "cooling" ? (
-          <p data-testid="qiankun-cooling">宝箱蓄势中，剩余冷却 {cooldownSec} 秒（按真实时间计时）。</p>
+          <Notice tone="warn" testId="qiankun-cooling">
+            宝箱蓄势中，剩余冷却 {cooldownSec} 秒（按真实时间计时）。
+          </Notice>
         ) : null}
+
+        <p className="wx-sys-meta" data-testid="qiankun-award">
+          最近一次奖品：{status.lastAward ? awardLabel(status.lastAward) : "暂无（首次开启后显示）"}
+        </p>
+        <p className="wx-sys-help-p">
+          答对直接发放灵石与仙晶到家族资源；每轮奖励后有 {Math.round((data.teXing.cd || 7200))} 秒冷却。答错可重新选择，不消耗次数。
+        </p>
       </ScrollRegion>
 
-      <div className="wx-sys-toolbar">
+      <StickyFooter>
+        <WxButton testId="qiankun-refresh" onClick={doRefresh}>刷新状态</WxButton>
+        <span className="wx-grow" />
+        <WxButton testId="qiankun-close" variant="ghost" onClick={() => ctx.close()}>
+          关闭
+        </WxButton>
         <WxButton
           variant="primary"
           disabled={disabledOpen}
@@ -189,17 +207,7 @@ export function QiankunWindow({ ctx }: { ctx: QiankunWindowCtx }): ReactElement 
         >
           开启宝箱
         </WxButton>
-        <WxButton testId="qiankun-refresh" onClick={doRefresh}>刷新状态</WxButton>
-        <WxButton testId="qiankun-close" onClick={() => ctx.close()}>关闭</WxButton>
-      </div>
-      {disabledOpen && openReason ? <p className="wx-sys-warn">{openReason}</p> : null}
-
-      <p className="wx-sys-meta" data-testid="qiankun-award">
-        最近一次奖品：{status.lastAward ? awardLabel(status.lastAward) : "暂无（首次开启后显示）"}
-      </p>
-      <p className="wx-sys-meta">
-        答对直接发放灵石与仙晶到家族资源；每轮奖励后有 {Math.round((data.teXing.cd || 7200))} 秒冷却。答错可重新选择，不消耗次数。
-      </p>
+      </StickyFooter>
     </section>
   );
 }

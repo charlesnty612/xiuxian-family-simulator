@@ -1,17 +1,16 @@
-import type { CSSProperties } from "react";
-import { Icon } from "../components/index.js";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { Icon, formatNumber } from "../components/index.js";
 import { iconForResource, iconForTop } from "../assets/index.js";
-import { formatCount, resourceTypeOf, type ResourceView, type TotemView } from "./resources.js";
-import { accelActive, formatAccelRemaining } from "./hostRules.js";
+import { resourceTypeOf, type ResourceView } from "./resources.js";
 
 /**
- * 顶部资源条：五种资源（图标 + 数值）、图腾与评价入口、顶栏图标动作。
+ * 顶部资源条（改造规范 §7.1 + 实机验收 P0-2）：
+ * - 第一行：五种资源（图标 + 缩写数值，竖屏不显示名称标签），点击资源打开 `economy.resource` 说明窗；
+ *   行尾靠右放「更多」按钮；
+ * - 图腾·评价入口压缩到时间条那一行（见 TimeControls），不再单独占一行。
  *
- * P3 口径（P3-接口与边界 §4.2 / P3-内部接口约定 §4）：
- * - 资源图标走 A 的 iconForResource(1..5)，顶栏图标走 iconForTop(name)；
- * - 顶栏按钮打开既有注册表窗口（签到/设置/成就/邮件/排名/帮助/加速），暂停走壳层时间控制；
- * - 触控目标 ≥44px（--wx-touch）。
- * 新 props 全部可选，既有调用（资源条纯展示）行为不变。
+ * 暂停 / 继续 / 加速只在时间条出现，顶栏不再放重复入口。
+ * 触控目标 ≥44px（--wx-touch）；内联样式只留布局骨架，外观走 shell.css。
  */
 
 export interface TopAction {
@@ -20,125 +19,128 @@ export interface TopAction {
   /** iconForTop 的 name（top_{name}.webp）。 */
   icon: string;
   label: string;
-  /** 打开既有注册表 id；null＝壳层本地动作（暂停/继续）。 */
-  windowId: string | null;
+  /** 打开既有注册表 id。 */
+  windowId: string;
 }
 
-/** 顶栏动作顺序按原作 SJHomeh 顶部一排：签到、设置、成就、邮件、排名、帮助、加速、暂停/继续。 */
+/** 「更多」菜单顺序：签到 / 成就 / 邮件 / 排名 / 帮助 / 设置。 */
 export const TOP_ACTIONS: readonly TopAction[] = [
   { key: "qiandao", icon: "qiandao", label: "签到", windowId: "qiandao.panel" },
-  { key: "settings", icon: "shezhi", label: "设置", windowId: "shell.settings" },
   { key: "chengjiu", icon: "chengjiu", label: "成就", windowId: "chengjiu.panel" },
   { key: "youjian", icon: "youjian", label: "邮件", windowId: "youjian.panel" },
   { key: "paiming", icon: "paiming", label: "排名", windowId: "paiming.panel" },
   { key: "help", icon: "bangzhu", label: "帮助", windowId: "shell.help" },
-  { key: "jiasu", icon: "jiasu", label: "加速", windowId: "shell.jiasu" },
-  { key: "pause", icon: "zanting", label: "暂停", windowId: null },
+  { key: "settings", icon: "shezhi", label: "设置", windowId: "shell.settings" },
 ];
 
 export interface ResourceBarProps {
   resources: ResourceView[];
-  totem: TotemView;
-  onTotemEntry: () => void;
-  /** 顶栏动作打开窗口（App 注入 openWindow）；缺省时顶栏按钮只保留禁用态提示。 */
+  /** 打开窗口（App 注入 openWindow）；缺省时菜单按钮只保留禁用态提示。 */
   onOpenWindow?: (id: string) => void;
-  /** 暂停/继续（与时间条同一个 manual 暂停原因）。 */
-  onTogglePause?: () => void;
-  manualPaused?: boolean;
-  /** 加速剩余毫秒：>0 时加速图标带进行中角标。 */
-  accelRemainingMs?: number;
 }
 
-/**
- * 顶栏内联样式只保留布局骨架（display/gap/padding/flex），颜色、描边、字号、圆角与交互态
- * 全部交给 shell.css 的 .wx-shell-* 类；这样壳层色值只有 tokens 一处事实源，窄屏也能整体换排布。
- */
 const barStyle: CSSProperties = {
-  display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap",
-  padding: "6px 10px",
+  display: "flex", alignItems: "center", gap: 8,
+  padding: "4px 10px",
 };
-const chipsStyle: CSSProperties = { flex: "1 1 auto", minWidth: 0 };
+const chipsStyle: CSSProperties = { flex: "1 1 auto", minWidth: 0, display: "flex", alignItems: "center", gap: 6 };
 const chipStyle: CSSProperties = {
   display: "flex", alignItems: "center", gap: 6,
-  minHeight: 44, minWidth: 84, padding: "4px 10px",
+  minHeight: 44, minWidth: 72, padding: "4px 8px",
 };
 const chipTextStyle: CSSProperties = { display: "flex", flexDirection: "column", justifyContent: "center", minWidth: 0 };
-const totemStyle: CSSProperties = {
-  display: "flex", alignItems: "center", gap: 6,
-  minHeight: 44, padding: "4px 12px", cursor: "pointer", fontFamily: "inherit", textAlign: "left",
-};
-const actionsStyle: CSSProperties = { display: "flex", alignItems: "center", gap: 2, flexShrink: 0 };
-const actionBtnStyle: CSSProperties = {
-  position: "relative", display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
-  minWidth: 48, minHeight: 48, padding: "2px 4px", gap: 1,
+const moreStyle: CSSProperties = { display: "flex", alignItems: "center", gap: 2, flexShrink: 0 };
+const moreBtnStyle: CSSProperties = {
+  position: "relative", display: "inline-flex", alignItems: "center", justifyContent: "center",
+  minWidth: 44, minHeight: 44, padding: "2px 8px", gap: 4,
   cursor: "pointer", fontFamily: "inherit",
 };
 
-export function ResourceBar({
-  resources,
-  totem,
-  onTotemEntry,
-  onOpenWindow,
-  onTogglePause,
-  manualPaused = false,
-  accelRemainingMs = 0,
-}: ResourceBarProps) {
-  const stars = "★".repeat(Math.max(0, Math.min(5, totem.star)));
-  const accelOn = accelActive(accelRemainingMs);
+export function ResourceBar({ resources, onOpenWindow }: ResourceBarProps) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const moreRef = useRef<HTMLDivElement | null>(null);
+
+  // 点菜单外或按 Esc 收起。
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onPointerDown = (ev: PointerEvent): void => {
+      const host = moreRef.current;
+      if (host && ev.target instanceof Node && host.contains(ev.target)) return;
+      setMenuOpen(false);
+    };
+    const onKeyDown = (ev: KeyboardEvent): void => {
+      if (ev.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [menuOpen]);
+
   return (
     <div style={barStyle} className="wx-shell-resource-bar" data-testid="resource-bar" aria-label="资源条">
       <div style={chipsStyle} className="wx-shell-resource-chips">
         {resources.map((r) => (
-          <div key={r.key} style={chipStyle} className="wx-shell-resource-chip" data-testid={"resource-" + r.key}>
+          <button
+            key={r.key}
+            type="button"
+            style={chipStyle}
+            className="wx-shell-resource-chip"
+            data-testid={"resource-" + r.key}
+            onClick={() => onOpenWindow?.("economy.resource")}
+            title={r.label}
+          >
             <Icon art={iconForResource(resourceTypeOf(r.key))} size={22} className="wx-shell-resource-icon" />
             <span style={chipTextStyle}>
               <span className="wx-shell-chip-label">{r.label}</span>
-              <span className="wx-shell-chip-value">{formatCount(r.value)}</span>
+              <span className="wx-shell-chip-value">{formatNumber(r.value)}</span>
             </span>
-          </div>
+          </button>
         ))}
-        <button type="button" style={totemStyle} className="wx-shell-totem" data-testid="totem-entry" onClick={onTotemEntry} title="图腾与家族评价">
-          <span style={chipTextStyle}>
-            <span className="wx-shell-chip-label">图腾 · 评价</span>
-            <span className="wx-shell-chip-value wx-shell-totem-value">
-              {totem.guardName} Lv.{totem.lv}
-              {totem.titleName ? " · " + totem.titleName : ""}
-              {stars ? " " + stars : ""}
-            </span>
-          </span>
-        </button>
       </div>
-      <div style={actionsStyle} className="wx-shell-top-actions" role="toolbar" aria-label="顶栏功能">
-        {TOP_ACTIONS.map((action) => {
-          const isPause = action.windowId === null;
-          const disabled = !isPause && !onOpenWindow;
-          return (
+
+      <div ref={moreRef} style={moreStyle} className="wx-shell-more" data-testid="more-menu">
+        <button
+          type="button"
+          style={moreBtnStyle}
+          className="wx-shell-more-btn"
+          data-testid="more-trigger"
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
+          aria-label="更多功能"
+          onClick={() => setMenuOpen((v) => !v)}
+        >
+          <Icon art={iconForTop("gengduo")} size={26} fallbackGlyph="filter" />
+          <span className="wx-shell-more-label">更多</span>
+        </button>
+        <div
+          className="wx-shell-more-menu"
+          role="menu"
+          aria-label="更多功能"
+          data-testid="more-menu-panel"
+          data-open={menuOpen ? "true" : "false"}
+          hidden={!menuOpen}
+        >
+          {TOP_ACTIONS.map((action) => (
             <button
               key={action.key}
               type="button"
-              style={actionBtnStyle}
-              className={"wx-shell-top-btn" + (isPause || action.key === "jiasu" ? " wx-shell-top-btn-duplicate" : "")}
+              role="menuitem"
+              className="wx-shell-more-item"
               data-testid={"top-" + action.key}
-              aria-label={isPause ? (manualPaused ? "继续时间" : "暂停时间") : action.label}
-              aria-pressed={isPause ? manualPaused : undefined}
-              title={disabled ? "窗口未接入" : action.label}
-              disabled={disabled}
+              disabled={!onOpenWindow}
               onClick={() => {
-                if (isPause) {
-                  onTogglePause?.();
-                  return;
-                }
+                setMenuOpen(false);
                 if (action.windowId) onOpenWindow?.(action.windowId);
               }}
             >
-              <Icon art={iconForTop(isPause && manualPaused ? "jixu" : action.icon)} size={28} />
-              {accelOn && action.key === "jiasu" ? (
-                <span className="wx-shell-top-badge" data-testid="top-jiasu-remaining">{formatAccelRemaining(accelRemainingMs)}</span>
-              ) : null}
-              <span className="wx-shell-top-label">{isPause && manualPaused ? "继续" : action.label}</span>
+              <Icon art={iconForTop(action.icon)} size={20} fallbackGlyph="star" />
+              <span className="wx-shell-more-item-label">{action.label}</span>
             </button>
-          );
-        })}
+          ))}
+        </div>
       </div>
     </div>
   );

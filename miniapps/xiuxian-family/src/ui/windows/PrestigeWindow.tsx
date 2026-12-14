@@ -5,7 +5,7 @@ import {
 } from "../../core/prestige.js";
 import { RESOURCE_LABELS } from "../../core/resourceLabels.js";
 import type { EconomyWindowCtx } from "./EstateWindow.js";
-import { WxButton } from "../components/index.js";
+import { Card, DescList, Notice, StatGrid, StickyFooter, WxButton, formatNumber } from "../components/index.js";
 import { playSfx } from "../audio/index.js";
 import { toast } from "../feedback/index.js";
 
@@ -58,20 +58,40 @@ export function PrestigeWindowView(props: { ctx: EconomyWindowCtx; deps: { confi
     playSfx(ok ? "award" : "error");
   };
 
+  const awardText = awardParts.map(([t, c]) => (RES[t] ?? ("资源" + t)) + "×" + c).join("、") || "无";
+
   return (
-    <section aria-label="家族评价" data-testid="prestige-window">
-      <h2>家族评价</h2>
-      <p>当前：{cur?.title ?? "未定级"}（阶 {numOf(cur?.lv)} · 星 {stars} · 品阶 {numOf(cur?.grade)}）</p>
-      <p>声势：{data.shijiaInfo.impetus}{next ? "；下一阶需 " + numOf(next.impetus) : "；已至最高阶"}</p>
+    <section aria-label="家族评价" data-testid="prestige-window" className="wx-stack">
+      <StatGrid
+        columns={3}
+        items={[
+          { label: "当前评价", value: cur?.title ?? "未定级", hint: "阶 " + numOf(cur?.lv) + " · 星 " + stars + " · 品阶 " + numOf(cur?.grade) },
+          { label: "声势", value: formatNumber(data.shijiaInfo.impetus) },
+          { label: "下一阶门槛", value: next ? formatNumber(numOf(next.impetus)) + " 声势" : "已至最高阶" },
+        ]}
+      />
+
       {next ? (
-        <p>下一阶：{next.title ?? ""}（星 {numOf(next.star)}） · 升阶奖励 {awardParts.map(([t, c]) => (RES[t] ?? ("资源" + t)) + "×" + c).join("、") || "无"}</p>
+        <Card title="下一阶" tone="sunken">
+          <DescList
+            items={[
+              { label: "称号", value: next.title ?? "" },
+              { label: "星级", value: "星 " + numOf(next.star) },
+              { label: "升阶奖励", value: awardText },
+            ]}
+          />
+        </Card>
       ) : null}
-      <div className="wx-eco-toolbar">
-        <WxButton variant="primary" disabled={!can} disabledReason={reason} guideId="prestige-promote" onClick={doPromote}>升阶领奖</WxButton>{" "}
-        <WxButton onClick={() => ctx.close()} guideId="prestige-close">关闭</WxButton>
-      </div>
-      {reason ? <p style={{ color: "var(--wx-cinnabar)" }}>{reason}。</p> : null}
-      <p>声势随婚礼、事件与对外胜负增减，达标即可升阶（不扣声势）；升阶奖励直接发放，无需观看广告，按三倍等价发放。</p>
+
+      {reason ? <Notice tone="warn">{reason}。</Notice> : null}
+
+      <StickyFooter>
+        <WxButton variant="primary" disabled={!can} disabledReason={reason} guideId="prestige-promote" onClick={doPromote}>升阶领奖</WxButton>
+      </StickyFooter>
+
+      <Notice tone="info">
+        声势随婚礼、事件与对外胜负增减，达标即可升阶（不扣声势）；升阶奖励直接发放，无需观看广告，按三倍等价发放。
+      </Notice>
     </section>
   );
 }

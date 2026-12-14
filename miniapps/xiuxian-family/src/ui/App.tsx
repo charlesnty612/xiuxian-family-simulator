@@ -3,7 +3,7 @@ import { GameSession } from "../app/GameSession.js";
 import { LocalStorageAdapter, createDefaultSave } from "../core/index.js";
 import type { SaveData } from "../core/index.js";
 import { subscribeEvents } from "./shell/eventBus.js";
-import { FeatureBar } from "./shell/FeatureBar.js";
+import { FeatureBar, unlockConditionText } from "./shell/FeatureBar.js";
 import { FamilyMap } from "./shell/FamilyMap.js";
 import { computeOfflineAward, markOfflineHandled, shouldTriggerOffline } from "./shell/offline.js";
 import { buildWindowIndex, collectWindows, findWindowByEntryLabel } from "./shell/registry.js";
@@ -278,14 +278,7 @@ export default function App() {
   });
 
   // 从实际存档状态推导的派生值（不使用只在首次挂载设置的初始文案，刷新后仍与存档一致）。
-  // 状态行只留「存档 + 成员数」：日期已由时间条显示，这里再重复一遍只是多占一行高度。
   const dateNow = session ? session.getDate() : { year: 1, month: 1, day: 1 };
-  const memberCount = session ? Object.keys(session.data.roleInfo1.objs).length : 0;
-  const derivedStatus = !session
-    ? "正在载入存档…"
-    : memberCount === 0
-      ? "已载入存档（暂无成员）"
-      : "已载入存档 · 成员 " + memberCount;
   // 开局是否真的走完（有真实老祖行且三页已收口）。只看 jzId>0 会被默认档的占位值 1 骗到，
   // 改由 hostRules.isOpeningCompleted 用「jzId 指向真实成员 + guideId>=1」判定（本文件不再自算口径）。
   const openingCompleted = session ? isOpeningCompleted(session.data) : false;
@@ -390,7 +383,7 @@ export default function App() {
   if (!session) {
     return (
       <main style={rootStyle} className="wx-shell-root">
-        <div className="wx-shell-loading" data-testid="save-status">{derivedStatus}</div>
+        <div className="wx-shell-loading" data-testid="save-status">正在载入存档…</div>
         <FeedbackHost />
       </main>
     );
@@ -415,31 +408,30 @@ export default function App() {
       onPointerDown={handleAudioGesture}
       onKeyDown={handleAudioGesture}
     >
-      <ResourceBar
-        resources={getResourceView(session.data)}
-        totem={getTotemView(session.data, session.config)}
-        onTotemEntry={handleTotemEntry}
-        onOpenWindow={(id) => {
-          openWindow(id);
-        }}
-        onTogglePause={togglePause}
-        manualPaused={session.clock.getPauseReasons().includes("manual")}
-        accelRemainingMs={accelRemainingMs}
-      />
-      <TimeControls
-        date={dateNow}
-        manualPaused={session.clock.getPauseReasons().includes("manual")}
-        accelerated={accelRemainingMs > 0}
-        accelRemainingMs={accelRemainingMs}
-        sec={session.data.base.sec}
-        onTogglePause={togglePause}
-        onAccelerateOpen={() => {
-          openWindow("shell.jiasu");
-        }}
-        status={derivedStatus}
-      />
+      <header className="wx-shell-topbar" data-testid="topbar">
+        <ResourceBar
+          resources={getResourceView(session.data)}
+          onOpenWindow={(id) => {
+            openWindow(id);
+          }}
+        />
+        <TimeControls
+          date={dateNow}
+          manualPaused={session.clock.getPauseReasons().includes("manual")}
+          accelerated={accelRemainingMs > 0}
+          accelRemainingMs={accelRemainingMs}
+          onTogglePause={togglePause}
+          onAccelerateOpen={() => {
+            openWindow("shell.jiasu");
+          }}
+          totem={getTotemView(session.data, session.config)}
+          onTotemEntry={handleTotemEntry}
+        />
+      </header>
       <FamilyMap
         data={session.data}
+        config={session.config}
+        onEmptyAction={openStartWizard}
         onSelectMember={(roleId) => {
           openWindow("roster.memberDetail", { roleId });
         }}
@@ -457,7 +449,7 @@ export default function App() {
         onOpen={(id) => {
           openWindow(id);
         }}
-        onLocked={(label, remain) => toast(label + "：还需 " + remain + " 月开启", "info")}
+        onLocked={(label, remain) => toast(label + "：" + unlockConditionText(remain), "info")}
       />
       <WindowLayer stack={stack} descriptorsById={WINDOWS_BY_ID} ctxFor={ctxFor} />
       <GuideLayer

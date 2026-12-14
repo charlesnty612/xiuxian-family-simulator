@@ -1,20 +1,27 @@
-
 /**
  * 改名窗（roster.rename）：普通成员改名尾 1–2 字；
  * 血脉成员（非现任族长且有字辈）按 WGaiming2 口径只改字辈后 1 字。
  * 校验走 roster 纯函数，失败留在本窗提示，不落盘。
  *
- * P2-C 收口：原实现只认 payload.roleId，从功能栏「成员 · 改名」直接点开时没有 payload，
- * roleId=0 落到「未找到该成员」的兜底态——玩家点得到入口却做不了事。现在无 payload 时
- * 先给一族内成员选择列表（在世、非胚胎），选人后再进改名表单；带 payload（成员详情跳入）
- * 的行为不变。
+ * 无 payload 时先给一族内成员选择列表（在世、非胚胎），选人后再进改名表单；
+ * 带 payload（成员详情跳入）的行为不变。
  *
- * P3-C 表现层：候选与预览带头像、空态用 EmptyState、按钮统一 WxButton、
- * 校验失败与成功各给一条 toast（窗内文案保留）。
+ * 表现口径：候选带头像与标签，空态用 EmptyState，按钮统一 WxButton，
+ * 校验失败与成功各给一条 Notice / toast。
  */
 import { useState } from "react";
 import type { ReactElement } from "react";
-import { Avatar, EmptyState, ScrollRegion, Tag, WxButton } from "../components/index.js";
+import {
+  Avatar,
+  Card,
+  EmptyState,
+  ListItem,
+  Notice,
+  ScrollRegion,
+  StickyFooter,
+  Tag,
+  WxButton,
+} from "../components/index.js";
 import { playSfx } from "../audio/index.js";
 import { toast } from "../feedback/index.js";
 import { generationCharOf, renameRoleMing, renameRoleMingWithZibei } from "../../core/roster.js";
@@ -71,44 +78,33 @@ export function RenameWindowView(props: { ctx: RosterWindowCtx }): ReactElement 
   if (pickedId <= 0) {
     const candidates = renameCandidates(data);
     return (
-      <section aria-label="改名" data-testid="rename-picker" className="wx-mem-rename">
-        <h2>改名</h2>
-        <p className="wx-mem-note">选择一个要改名的族人（在世、未出世的胚胎不在列表内）。</p>
+      <section aria-label="改名" className="wx-stack wx-mbr-rename" data-testid="rename-picker">
+        <Notice tone="info" title="选择一位族人改名">
+          在世、尚未出世的胚胎不在列表内。
+        </Notice>
         {candidates.length === 0 ? (
-          <EmptyState text="族中暂无成员可改名。" />
+          <EmptyState title="族中暂无成员可改名" description="待有族人出世后再行改名。" />
         ) : (
-          <ScrollRegion className="wx-mem-pick-list" testId="rename-candidates">
-            <ul>
+          <ScrollRegion testId="rename-candidates">
+            <div className="wx-mbr-pick-list">
               {candidates.map((c) => (
-                <li key={c.id} className="wx-mem-pick-row">
-                  <WxButton
-                    className="wx-mem-pick-btn"
-                    onClick={() => {
-                      setPickedId(c.id);
-                      setErr("");
-                      setDone("");
-                      playSfx("click");
-                    }}
-                  >
-                    <Avatar
-                      role={{ id: c.id, sex: c.sex, age: c.age, zhuyan: c.zhuyan, embryonic: c.embryonic }}
-                      size={32}
-                      alt={c.name}
-                    />
-                    <span className="wx-mem-pick-name">{c.name}</span>
-                  </WxButton>
-                  <span className="wx-mem-pick-meta">
-                    {c.age + " 岁"}
-                    {c.isJz ? <Tag tone="gold">现任族长</Tag> : null}
-                  </span>
-                </li>
+                <ListItem
+                  key={c.id}
+                  avatarRole={{ id: c.id, sex: c.sex, age: c.age, zhuyan: c.zhuyan, embryonic: c.embryonic }}
+                  title={c.name}
+                  subtitle={c.age + " 岁"}
+                  meta={c.isJz ? <Tag tone="gold">现任族长</Tag> : null}
+                  onClick={() => {
+                    setPickedId(c.id);
+                    setErr("");
+                    setDone("");
+                    playSfx("click");
+                  }}
+                />
               ))}
-            </ul>
+            </div>
           </ScrollRegion>
         )}
-        <div className="wx-mem-actions">
-          <WxButton onClick={() => { playSfx("cancel"); ctx.close(); }}>关闭</WxButton>
-        </div>
       </section>
     );
   }
@@ -116,13 +112,13 @@ export function RenameWindowView(props: { ctx: RosterWindowCtx }): ReactElement 
   const r1 = getRole1(data, pickedId);
   if (!r1) {
     return (
-      <section aria-label="改名" className="wx-mem-rename" data-testid="rename-form">
-        <h2>改名</h2>
-        <EmptyState text="未找到该成员（可能已身故或尚未出世）。" />
-        <div className="wx-mem-actions">
-          <WxButton onClick={() => { setPickedId(0); setErr(""); setDone(""); }}>重新选择成员</WxButton>
-          <WxButton onClick={() => { playSfx("cancel"); ctx.close(); }}>关闭</WxButton>
-        </div>
+      <section aria-label="改名" className="wx-stack wx-mbr-rename" data-testid="rename-form">
+        <EmptyState title="未找到该成员" description="可能已身故或尚未出世。" />
+        <StickyFooter>
+          <WxButton variant="secondary" onClick={() => { setPickedId(0); setErr(""); setDone(""); }}>
+            重新选择成员
+          </WxButton>
+        </StickyFooter>
       </section>
     );
   }
@@ -156,44 +152,51 @@ export function RenameWindowView(props: { ctx: RosterWindowCtx }): ReactElement 
     toast("改名成功。", "success");
     playSfx("confirm");
   };
+
   return (
-    <section aria-label="改名" className="wx-mem-rename" data-testid="rename-form">
-      <h2>改名</h2>
-      <div className="wx-mem-head">
-        <Avatar role={r1} size={64} alt={r1.xing + r1.ming} />
-        <div className="wx-mem-head-main">
-          <p className="wx-mem-name" data-testid="rename-current">{r1.xing}{r1.ming}</p>
-          <div className="wx-mem-tags">
-            <Tag tone="ink">{num(r1.sex) === 2 ? "女" : "男"}</Tag>
-            <Tag tone="muted">{num(r1.age) + " 岁"}</Tag>
-            {num(r1.zhuyan) > 0 ? <Tag tone="gold">已驻颜</Tag> : null}
+    <section aria-label="改名" className="wx-stack wx-mbr-rename" data-testid="rename-form">
+      <Card tone="flat" padding="sm">
+        <div className="wx-mbr-head">
+          <Avatar role={r1} size={64} alt={r1.xing + r1.ming} />
+          <div className="wx-mbr-head-main">
+            <p className="wx-mbr-name" data-testid="rename-current">{r1.xing}{r1.ming}</p>
+            <div className="wx-mbr-tags">
+              <Tag tone="ink">{num(r1.sex) === 2 ? "女" : "男"}</Tag>
+              <Tag tone="muted">{num(r1.age) + " 岁"}</Tag>
+              {num(r1.zhuyan) > 0 ? <Tag tone="gold">已驻颜</Tag> : null}
+            </div>
           </div>
         </div>
-      </div>
-      {useZibeiMode ? (
-        <p className="wx-mem-note">该成员为血脉族人，名首字「{zi}」为字辈，只可改其后 1 字。</p>
-      ) : (
-        <p className="wx-mem-note">填写新名（1–2 个汉字；姓「{r1.xing}」不可改）。</p>
-      )}
-      <div className="wx-mem-form">
-        <label className="wx-mem-field">
-          新名{" "}
-          <input
-            aria-label="新名"
-            value={val}
-            maxLength={useZibeiMode ? 1 : 2}
-            onChange={(e) => setVal(e.target.value)}
-          />
-        </label>
-        <WxButton variant="primary" onClick={submit}>确认改名</WxButton>
+      </Card>
+
+      <Notice tone="info">
+        {useZibeiMode
+          ? <>该成员为血脉族人，名首字「{zi}」为字辈，只可改其后 1 字。</>
+          : <>填写新名（1–2 个汉字；姓「{r1.xing}」不可改）。</>}
+      </Notice>
+
+      <label className="wx-mbr-field">
+        <span className="wx-mbr-field-label">新名</span>
+        <input
+          aria-label="新名"
+          value={val}
+          maxLength={useZibeiMode ? 1 : 2}
+          onChange={(e) => setVal(e.target.value)}
+        />
+      </label>
+
+      {useZibeiMode ? <p className="wx-muted">字辈字：{zi}（不可改）</p> : null}
+      {err ? <Notice tone="error" title={err} /> : null}
+      {done ? <Notice tone="success" title={done} /> : null}
+
+      <StickyFooter>
         {payloadRoleId <= 0 ? (
-          <WxButton onClick={() => { setPickedId(0); setErr(""); setDone(""); }}>换一个人</WxButton>
+          <WxButton variant="secondary" onClick={() => { setPickedId(0); setErr(""); setDone(""); }}>
+            换一个人
+          </WxButton>
         ) : null}
-        <WxButton onClick={() => { playSfx("cancel"); ctx.close(); }}>关闭</WxButton>
-      </div>
-      {useZibeiMode ? <p className="wx-mem-note">字辈字：{zi}（不可改）</p> : null}
-      {err ? <p role="alert" className="wx-mem-warn">{err}</p> : null}
-      {done ? <p role="status" className="wx-mem-note">{done}</p> : null}
+        <WxButton variant="primary" onClick={submit}>确认改名</WxButton>
+      </StickyFooter>
     </section>
   );
 }

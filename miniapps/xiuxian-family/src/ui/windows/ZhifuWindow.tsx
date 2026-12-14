@@ -3,12 +3,11 @@ import { useState } from "react";
 import { defaultGameConfig } from "../../core/configRuntime.js";
 import { createSeededRandom } from "../../core/random.js";
 import type { SaveData } from "../../core/types.js";
-import { iconForOpen } from "../assets/index.js";
-import { EmptyState, Icon, WxButton } from "../components/index.js";
+import { Card, DescList, EmptyState, ListItem, Notice, Section, StatGrid, StickyFooter, WxButton } from "../components/index.js";
 import { playSfx } from "../audio/index.js";
 import { toast } from "../feedback/index.js";
 import {
-  ZHIFU_SLOT_MAX, canPayZhifuUp, ensureZhifu, grantZhifu, settleTally, tallyOrdered, tallyRow,
+  ZHIFU_SLOT_MAX, canPayZhifuUp, ensureZhifu, grantZhifu, settleTally, tallyCost, tallyOrdered, tallyRow,
   toggleTally, upZhifu, zhifuCandidates, zhifuRoleGroups, zhifuTier, zhifuTiers, zhifuUpCandidates,
 } from "../../core/zhifu.js";
 
@@ -24,6 +23,15 @@ export interface WindowCtxLike {
 /** 本窗所有操作都不掷随机（结算只聚合），rng 仅为统一 deps 签名。 */
 function makeDeps() {
   return { config: defaultGameConfig, rng: createSeededRandom(20261213) };
+}
+
+function numRow(v: unknown): number {
+  return typeof v === "number" && Number.isFinite(v) ? v : 0;
+}
+
+function nameOf(r: { xing: unknown; ming: unknown }): string {
+  const s = (typeof r.xing === "string" ? r.xing : "") + (typeof r.ming === "string" ? r.ming : "");
+  return s || "无名族人";
 }
 
 export function ZhifuWindow({ ctx }: { ctx: WindowCtxLike }) {
@@ -51,10 +59,6 @@ export function ZhifuWindow({ ctx }: { ctx: WindowCtxLike }) {
     const row = tallyRow(deps, id);
     return row ? { id: numRow(row.id), name: row.name } : undefined;
   });
-
-  function numRow(v: unknown): number {
-    return typeof v === "number" && Number.isFinite(v) ? v : 0;
-  }
 
   const doToggle = (tallyId: number) => {
     let text = "";
@@ -99,110 +103,135 @@ export function ZhifuWindow({ ctx }: { ctx: WindowCtxLike }) {
   };
 
   return (
-    <div className="wx-eco-scroll" data-testid="zhifu-window" style={{ padding: 12, maxWidth: 760 }}>
-      <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-        <Icon art={iconForOpen(100006)} size={28} alt="制符" />
-        <strong>制符</strong>
-        <span>符力 {state.fuli}</span>
-        <span>已用 {ordered.filter((r) => state.pos.includes(numRow(r.id))).reduce((s, r) => s + numRow(r.need_fuli), 0)}</span>
-        <span>符箓 {state.pos.length}/{ZHIFU_SLOT_MAX}</span>
-        <span>累计入门 {state.fuNum}</span>
-        <WxButton variant="primary" onClick={doSettle}>结算符箓</WxButton>
-        <WxButton onClick={() => ctx.close()}>关闭</WxButton>
-      </div>
-      {!unlocked ? <p style={{ color: "#b26a00", margin: "6px 0" }}>制符尚未解锁：需先开启功能 100006（图腾/月数达标后自动解锁）。窗口可查看，入门与晋升仍可操作。</p> : null}
-      {msg ? <p role="alert" aria-live="polite" className={"wx-eco-hint" + (isError ? " wx-eco-hint-error" : "")}>{msg}</p> : null}
+    <div className="wx-stack" data-testid="zhifu-window" aria-label="制符">
+      <StatGrid
+        columns={4}
+        items={[
+          { label: "符力", value: String(state.fuli) },
+          { label: "符箓", value: state.pos.length + "/" + ZHIFU_SLOT_MAX },
+          { label: "符力占用", value: String(tallyCost(data, deps)) },
+          { label: "累计入门", value: String(state.fuNum) },
+        ]}
+      />
 
-      <div style={{ display: "flex", gap: 16, marginTop: 10, alignItems: "flex-start", flexWrap: "wrap" }}>
-        <div style={{ flex: "1 1 300px", maxHeight: 320, overflowY: "auto", border: "1px solid #ddd", padding: 6 }}>
-          <div style={{ fontWeight: "bold", marginBottom: 4 }}>符箓（点选 / 再点撤下）</div>
-          {ordered.length === 0 ? <EmptyState text="符箓表为空，无法选符。" /> : ordered.map((r) => {
-            const id = numRow(r.id);
-            const chosen = state.pos.includes(id);
-            return (
-              <button
-                key={id}
-                onClick={() => doToggle(id)}
-                style={{ display: "block", width: "100%", minHeight: 44, textAlign: "left", marginBottom: 2, fontWeight: chosen ? "bold" : "normal" }}
-                title={r.des}
-              >
-                {chosen ? "✔ " : ""}{r.name} · 符力 {numRow(r.need_fuli)} · 削弱 {numRow(r.add)}% · {r.des}
-              </button>
-            );
-          })}
-        </div>
+      {!unlocked ? <Notice tone="warn">制符尚未解锁：需先开启功能 100006（图腾/月数达标后自动解锁）。窗口可查看，入门与晋升仍可操作。</Notice> : null}
+      {msg ? <Notice tone={isError ? "error" : "success"}>{msg}</Notice> : null}
 
-        <div style={{ flex: "1 1 280px" }}>
-          <div style={{ fontWeight: "bold" }}>符阵（六槽）{state.pos.length}/{ZHIFU_SLOT_MAX}</div>
-          {slots.map((s, i) => (
-            <div key={i} style={{ display: "flex", gap: 6, alignItems: "center", marginBottom: 2 }}>
-              <span style={{ width: 54 }}>槽 {i + 1}</span>
-              {s ? (
-                <>
-                  <span>{s.name}</span>
-                  <WxButton onClick={() => doToggle(s.id)}>撤下</WxButton>
-                </>
-              ) : <span style={{ color: "#888" }}>空</span>}
+      <div className="wx-eco-cols">
+        <Card title="符箓" tone="paper" extra="点选 / 再点撤下">
+          {ordered.length === 0 ? (
+            <EmptyState title="符箓表为空" description="暂无可选符箓。" />
+          ) : (
+            <div className="wx-eco-rows">
+              {ordered.map((r) => {
+                const id = numRow(r.id);
+                const chosen = state.pos.includes(id);
+                return (
+                  <ListItem
+                    key={id}
+                    selected={chosen}
+                    title={r.name}
+                    subtitle={r.des}
+                    meta={"符力 " + numRow(r.need_fuli) + " · 削弱 " + numRow(r.add) + "%"}
+                    onClick={() => doToggle(id)}
+                  />
+                );
+              })}
             </div>
-          ))}
-          <div style={{ marginTop: 8 }}>
-            <div style={{ fontWeight: "bold" }}>对敌削弱（已结算）</div>
-            <div>生命 -{state.hpDes}% · 攻击 -{state.attDes}% · 防御 -{state.defDes}% · 速度 -{state.spDes}%</div>
-            <div style={{ color: "#555", fontSize: 12 }}>选好符箓后点「结算符箓」写入；削弱在战斗时对敌生效。</div>
+          )}
+        </Card>
+
+        <Card title="符阵（六槽）" tone="sunken" extra={state.pos.length + "/" + ZHIFU_SLOT_MAX}>
+          <div className="wx-stack-sm">
+            {slots.map((s, i) => (
+              <div key={i} className="wx-eco-slot">
+                <span className="wx-eco-slot-label">槽 {i + 1}</span>
+                {s ? (
+                  <>
+                    <span>{s.name}</span>
+                    <WxButton size="sm" variant="ghost" onClick={() => doToggle(s.id)}>撤下</WxButton>
+                  </>
+                ) : <span className="wx-muted">空</span>}
+              </div>
+            ))}
           </div>
-        </div>
+          <div className="wx-stack-sm">
+            <div className="wx-eco-section-label">对敌削弱（已结算）</div>
+            <DescList
+              dense
+              items={[
+                { label: "生命", value: "-" + state.hpDes + "%" },
+                { label: "攻击", value: "-" + state.attDes + "%" },
+                { label: "防御", value: "-" + state.defDes + "%" },
+                { label: "速度", value: "-" + state.spDes + "%" },
+              ]}
+            />
+            <p className="wx-muted">选好符箓后点「结算符箓」写入；削弱在战斗时对敌生效。</p>
+          </div>
+        </Card>
       </div>
 
-      <div style={{ marginTop: 12 }}>
-        <div style={{ fontWeight: "bold" }}>符师分布（十品）</div>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+      <Section title="符师分布（十品）" collapsible={false}>
+        <div className="wx-eco-tags">
           {tiers.map((t) => {
             const n = (groups.get(numRow(t.id)) ?? []).length;
             return (
-              <span key={numRow(t.id)} style={{ border: "1px solid #ddd", padding: "2px 6px", fontSize: 12 }}>
+              <span key={numRow(t.id)} className="wx-eco-tag">
                 {t.name}：{n} 人 · 符力 {numRow(t.fuli)} · 出售成功 {numRow(t.rate)}%
               </span>
             );
           })}
         </div>
-      </div>
+      </Section>
 
-      <div style={{ marginTop: 12 }}>
-        <div style={{ fontWeight: "bold" }}>符道入门</div>
-        {entrants.length === 0 ? <EmptyState text="暂无可入符道之人（需已觉醒印记、未入品、未在胎中）。" /> : (
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+      <Section title="符道入门" collapsible={false}>
+        {entrants.length === 0 ? (
+          <EmptyState title="暂无可入符道之人" description="需已觉醒印记、未入品、未在胎中。" />
+        ) : (
+          <div className="wx-eco-candidates">
             {entrants.map((r) => (
-              <span key={r.id}><WxButton onClick={() => doBegin(r.id)}>{nameOf(r)} 入门</WxButton></span>
+              <WxButton key={r.id} size="sm" variant="secondary" onClick={() => doBegin(r.id)}>{nameOf(r)} 入门</WxButton>
             ))}
           </div>
         )}
-      </div>
+      </Section>
 
-      <div style={{ marginTop: 12 }}>
-        <div style={{ fontWeight: "bold" }}>符道晋升</div>
-        {uppers.length === 0 ? <EmptyState text="暂无满足境界条件的符师可晋升。" /> : (
-          <div>
+      <Section title="符道晋升" collapsible={false}>
+        {uppers.length === 0 ? (
+          <EmptyState title="暂无满足境界条件的符师可晋升" />
+        ) : (
+          <div className="wx-stack-sm">
             {uppers.map((r) => {
               const level = numRow(r.zhifu);
               const cur = zhifuTier(deps, level);
               const next = zhifuTier(deps, level + 1);
               const canPay = canPayZhifuUp(data, deps, level);
               return (
-                <div key={r.id} style={{ marginBottom: 4 }}>
-                  <span>{nameOf(r)}（{cur ? cur.name : level + " 品符箓师"} → {next ? next.name : "已至顶"}）</span>{" "}
-                  <WxButton onClick={() => doUp(r.id, false)}>免费晋升</WxButton>{" "}
-                  <WxButton onClick={() => doUp(r.id, true)} disabled={!canPay} disabledReason={!canPay ? "资源不足，无法付费晋升" : undefined}>{canPay ? "付费晋升" : "付费晋升（资源不足）"}</WxButton>
+                <div key={r.id} className="wx-eco-row">
+                  <span className="wx-eco-row-main">
+                    {nameOf(r)}（{cur ? cur.name : level + " 品符箓师"} → {next ? next.name : "已至顶"}）
+                  </span>
+                  <span className="wx-eco-row-actions">
+                    <WxButton size="sm" variant="secondary" onClick={() => doUp(r.id, false)}>免费晋升</WxButton>
+                    <WxButton
+                      size="sm"
+                      disabled={!canPay}
+                      disabledReason={!canPay ? "资源不足，无法付费晋升" : undefined}
+                      onClick={() => doUp(r.id, true)}
+                    >
+                      付费晋升
+                    </WxButton>
+                  </span>
                 </div>
               );
             })}
           </div>
         )}
-      </div>
+      </Section>
+
+      <StickyFooter>
+        <WxButton variant="primary" onClick={doSettle}>结算符箓</WxButton>
+      </StickyFooter>
     </div>
   );
-}
-
-function nameOf(r: { xing: unknown; ming: unknown }): string {
-  const s = (typeof r.xing === "string" ? r.xing : "") + (typeof r.ming === "string" ? r.ming : "");
-  return s || "无名族人";
 }

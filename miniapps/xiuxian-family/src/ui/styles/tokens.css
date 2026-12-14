@@ -1,34 +1,42 @@
 /**
- * P3 设计令牌（A 素材与视觉基座）
+ * P3 设计令牌（A 素材与视觉基座）· UI/UX 改造版
  *
  * 口径出处：
  * - `P3-接口与边界.md` §4.2「组件与样式」：统一色值与触控目标，各线不得重复造全局色值；
  *   §5.6「移动端与可访问性」：触控目标 ≥ 44×44 CSS px。
  * - `P3-素材清单与规范.md` §1「风格」：水墨国风，宣纸米底、淡墨云雾山石、克制淡彩与金箔点缀。
  * - `P3-内部接口约定.md` §1：tokens 定义 --wx-*（宣纸/墨/淡彩/金）。
+ * - `UI-UX改造规范.md` §3：补齐语义色、字号/间距缺口、布局常量与 z 层级。
  *
  * 只放变量，不写选择器样式；全部以 --wx- 前缀，避免与其它线的类名、变量冲突。
+ *
+ * 兼容口径：改造前已存在的 --wx-* 变量名与取值**一个都不改**（其它线仍在用），
+ * 本轮只做「补齐」：语义色、字号 2xs、间距 2xs/2xl、布局常量、分层 z 值。
  */
 :root {
-  /* 宣纸：底色由浅到深，保持米黄，不用纯白/冷灰 */
+  /* ---------- 宣纸：底色由浅到深，保持米黄，不用纯白/冷灰 ---------- */
   --wx-paper: #f5edda;
   --wx-paper-light: #fbf6ea;
   --wx-paper-deep: #e9dcbe;
   --wx-paper-shade: #ded0a9;
 
-  /* 墨：正文、次要、弱提示、发丝线与淡墨晕染 */
+  /* ---------- 墨：正文、次要、弱提示、发丝线与淡墨晕染 ---------- */
   --wx-ink: #24211c;
   --wx-ink-soft: #4c463c;
   --wx-ink-faint: #7b7365;
   --wx-ink-line: rgba(36, 33, 28, 0.18);
   --wx-ink-wash: rgba(36, 33, 28, 0.06);
+  /* 遮罩用墨色半透明：给老 WebView 兜底，各线不要再写 color-mix / 自己的 rgba */
+  --wx-ink-overlay: rgba(36, 33, 28, 0.46);
+  --wx-ink-overlay-soft: rgba(36, 33, 28, 0.42);
+  --wx-ink-overlay-strong: rgba(36, 33, 28, 0.58);
 
-  /* 纸面与描边：卡片/按钮/浮层的统一底色与边线，壳层不再各写各的十六进制 */
+  /* ---------- 纸面与描边：卡片/按钮/浮层的统一底色与边线 ---------- */
   --wx-surface: #fffdf6;
   --wx-surface-sunken: #efe9d8;
   --wx-line-strong: #b8a678;
 
-  /* 淡彩与金箔：金色只做点缀与焦点，不做大面积底色 */
+  /* ---------- 淡彩与金箔：金色只做点缀与焦点，不做大面积底色 ---------- */
   --wx-gold: #b8892f;
   --wx-gold-soft: #dcc07d;
   --wx-gold-wash: rgba(184, 137, 47, 0.18);
@@ -38,9 +46,33 @@
   --wx-cinnabar-wash: rgba(154, 58, 44, 0.16);
   --wx-azure: #45657d;
 
-  /* 字体：优先国风宋/明体，缺失时退回系统衬线，不引外网字体 */
+  /* ---------- 语义色（改造规范 §3）：组件与窗口只按语义取色，不再自造十六进制 ----------
+   * primary＝朱砂金（主操作，唯一且突出）；danger＝深绯描边（危险操作，单独配色，不与主操作抢红）；
+   * success＝青玉；warn＝赭黄；info＝靛青。*_ink 是写在语义底色上的文字色，*_wash 是淡底。
+   */
+  --wx-primary: #a8402f;
+  --wx-primary-ink: #fff4e2;
+  --wx-primary-wash: rgba(168, 64, 47, 0.14);
+  --wx-success: #4c7561;
+  --wx-success-ink: #f3f8f4;
+  --wx-success-wash: rgba(76, 117, 97, 0.14);
+  --wx-warn: #a8701a;
+  --wx-warn-ink: #fff8ea;
+  --wx-warn-wash: rgba(168, 112, 26, 0.16);
+  --wx-danger: #8c2f22;
+  --wx-danger-ink: #fff1ec;
+  --wx-danger-wash: rgba(140, 47, 34, 0.12);
+  --wx-info: #45657d;
+  --wx-info-ink: #f2f6f9;
+  --wx-info-wash: rgba(69, 101, 125, 0.13);
+  /* 禁用态：底与字成对出现，禁用原因另由 WxButton 的 disabledReason 以小字显示 */
+  --wx-disabled-bg: #e6dcc3;
+  --wx-disabled-ink: #8d8474;
+
+  /* ---------- 字体：优先国风宋/明体，缺失时退回系统衬线，不引外网字体 ---------- */
   --wx-font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
   --wx-font-sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --wx-font-2xs: 11px;
   --wx-font-xs: 12px;
   --wx-font-sm: 13px;
   --wx-font-md: 15px;
@@ -48,28 +80,50 @@
   --wx-font-xl: 22px;
   --wx-font-title: 26px;
   --wx-line-height: 1.6;
+  --wx-line-height-tight: 1.35;
 
-  /* 圆角与间距 */
+  /* ---------- 圆角与间距 ---------- */
   --wx-radius-sm: 6px;
   --wx-radius-md: 10px;
   --wx-radius-lg: 16px;
   --wx-radius-pill: 999px;
+  --wx-space-2xs: 2px;
   --wx-space-xs: 4px;
   --wx-space-sm: 8px;
   --wx-space-md: 12px;
   --wx-space-lg: 18px;
   --wx-space-xl: 26px;
+  --wx-space-2xl: 34px;
 
-  /* 触控：P3-接口与边界 §5.6 要求 ≥44×44 CSS px */
+  /* ---------- 触控：P3-接口与边界 §5.6 要求 ≥44×44 CSS px ---------- */
   --wx-touch: 44px;
 
-  /* 投影、动效与层 */
+  /* ---------- 布局常量（改造规范 §3）：壳层与窗口外壳共用，避免各写各的 ---------- */
+  --wx-topbar-h: 56px;
+  --wx-nav-h: 60px;
+  --wx-window-radius: 16px;
+  --wx-sheet-max-h: 88dvh;
+  --wx-dialog-max-h: 92dvh;
+  --wx-window-max-w: 760px;
+  --wx-window-max-w-sm: 520px;
+  --wx-window-max-w-lg: 920px;
+  --wx-popup-max-w: 480px;
+  --wx-drawer-max-h: 76dvh;
+  --wx-drawer-w: 320px;
+  --wx-safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  /* ---------- 投影、动效与层 ---------- */
   --wx-shadow: 0 12px 32px rgba(36, 33, 28, 0.16);
   --wx-shadow-soft: 0 4px 14px rgba(36, 33, 28, 0.1);
+  --wx-shadow-sheet: 0 -10px 30px rgba(36, 33, 28, 0.22);
   --wx-dur-fast: 120ms;
   --wx-dur: 220ms;
   --wx-dur-slow: 420ms;
   --wx-ease: cubic-bezier(0.22, 0.8, 0.22, 1);
   --wx-z-overlay: 40;
+  --wx-z-window: 40;
+  --wx-z-popup: 50;
+  --wx-z-drawer: 55;
   --wx-z-toast: 60;
+  --wx-z-guide: 90;
 }

@@ -278,6 +278,15 @@ export function audioUrl(key: string): string {
   return ART_BASE + "audio/" + raw + ".mp3";
 }
 
+/**
+ * 该引用是否是「缺图兜底」（统一回落 frame_popup）。
+ * 组件层用它决定要不要改画统一占位图标（`<Icon fallbackGlyph="…" />`），
+ * 素材层本身的兜底口径一个字都没改。
+ */
+export function isFallbackArt(ref: ArtRef | null | undefined): boolean {
+  return !ref || ref.key === FALLBACK_ART_KEY;
+}
+
 /** 精确取键，缺项直接 fallback（不额外尝试 aa 后缀）。 */
 function refOrFallback(key: string): ArtRef {
   const hit = resolve(key);

@@ -34,9 +34,10 @@ import {
   type PaimingTabKey,
 } from "../../core/paiming.js";
 import type { SaveData } from "../../core/types.js";
-import { iconForTop } from "../assets/index.js";
 import { playSfx } from "../audio/index.js";
-import { EmptyState, Icon, ScrollRegion, WxButton } from "../components/index.js";
+import {
+  EmptyState, ListItem, Notice, ScrollRegion, Section, Tabs, Tag, WxButton,
+} from "../components/index.js";
 
 /** 窗口上下文：契约 §3 形状照抄（各线不从 shell 导入类型）。 */
 export interface PaimingCtx {
@@ -263,32 +264,25 @@ export function PaimingWindowView({ ctx, deps }: { ctx: PaimingCtx; deps: Paimin
   };
 
   return (
-    <section aria-label="排名" data-testid="paiming-panel" className="wx-sys-window">
-      <h2 className="wx-sys-title">
-        <Icon art={iconForTop("paiming")} size={26} className="wx-sys-title-icon" />
-        排名
-      </h2>
-      <p>
+    <section aria-label="排名" data-testid="paiming-panel" className="wx-bat-window">
+      <p className="wx-bat-lead">
         家族成员五榜：境界、天资、四维（战力）、灵根、印记。每榜最多 {PAIMING_TAB_LIMIT} 名，点姓名可查看该成员详情。
       </p>
-      <p role="note" className="wx-sys-hint">{PAIMING_NOTE_TEXT}</p>
+      <Notice tone="info">{PAIMING_NOTE_TEXT}</Notice>
 
-      <div role="tablist" aria-label="排名榜单" className="wx-sys-tabs">
-        {PAIMING_TABS.map((t) => (
-          <WxButton
-            key={t.key}
-            variant={tab === t.key ? "primary" : "normal"}
-            className="wx-sys-tab"
-            testId="paiming-tab"
-            ariaLabel={t.label + "榜（" + summary.byTab[t.key] + " 人）"}
-            onClick={() => pickTab(t.key)}
-          >
-            {t.label}（{summary.byTab[t.key]}）
-          </WxButton>
-        ))}
-      </div>
+      <Tabs
+        ariaLabel="排名榜单"
+        testId="paiming-tab"
+        value={tab}
+        onChange={(key) => pickTab(key as PaimingTabKey)}
+        items={PAIMING_TABS.map((t) => ({
+          key: t.key,
+          label: t.label,
+          badge: summary.byTab[t.key],
+        }))}
+      />
 
-      <p className="wx-sys-meta">
+      <p className="wx-bat-lead">
         {TAB_RULE[tab]} 族内成员 {summary.total} 人，本榜 {rows.length} 人。
       </p>
 
@@ -297,85 +291,60 @@ export function PaimingWindowView({ ctx, deps }: { ctx: PaimingCtx; deps: Paimin
           <EmptyState text={TAB_EMPTY[tab]} />
         </div>
       ) : (
-        <ScrollRegion className="wx-sys-scroll" testId="paiming-scroll">
-          <table className="wx-sys-table">
-            <thead>
-              <tr>
-                <th>名次</th>
-                <th>姓名</th>
-                <th>年龄</th>
-                <th>辈分</th>
-                <th>{TAB_COLUMN[tab]}</th>
-                <th>说明</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row: PaimingRankRow) => (
-                <tr key={row.id} data-testid="paiming-row">
-                  <td>{row.rank}</td>
-                  <td>
-                    <button
-                      type="button"
-                      className="wx-sys-link"
-                      data-testid="paiming-open-member"
-                      onClick={() => openMemberDetail(ctx, row.id)}
-                      title={"查看 " + row.name + " 的成员详情"}
-                    >
-                      {row.name}
-                    </button>
-                  </td>
-                  <td>{row.age}</td>
-                  <td>{row.tabId > 0 ? "第 " + row.tabId + " 辈" : "—"}</td>
-                  <td>
-                    <span className="wx-sys-grade" data-grade={row.grade ?? 0} title={row.grade ? "品阶 " + row.grade : undefined}>
-                      {row.valueText}
-                    </span>
-                  </td>
-                  <td>
-                    <WxButton
-                      className="wx-sys-inline-btn"
-                      testId="paiming-info-open"
-                      disabled={!paimingInfoSupported(tab)}
-                      disabledReason={TAB_NO_INFO_REASON}
-                      onClick={() => openInfo(row)}
-                    >
-                      说明
-                    </WxButton>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <ScrollRegion className="wx-bat-stack-sm" testId="paiming-scroll">
+          {rows.map((row: PaimingRankRow) => (
+            <ListItem
+              key={row.id}
+              testId="paiming-row"
+              title={
+                <button
+                  type="button"
+                  data-testid="paiming-open-member"
+                  title={"查看 " + row.name + " 的成员详情"}
+                  onClick={() => openMemberDetail(ctx, row.id)}
+                >
+                  {row.name}
+                </button>
+              }
+              subtitle={row.age + " 岁 · " + (row.tabId > 0 ? "第 " + row.tabId + " 辈" : "—")}
+              meta={<Tag tone="muted">{TAB_COLUMN[tab]}</Tag>}
+              value={"第 " + row.rank + " 名 · " + row.valueText}
+              action={
+                <WxButton
+                  variant="ghost"
+                  testId="paiming-info-open"
+                  disabled={!paimingInfoSupported(tab)}
+                  disabledReason={TAB_NO_INFO_REASON}
+                  onClick={() => openInfo(row)}
+                >
+                  说明
+                </WxButton>
+              }
+            />
+          ))}
         </ScrollRegion>
       )}
 
       {infoText ? (
-        <div className="wx-sys-modal" role="dialog" aria-label={infoText.title} data-testid="paiming-info">
-          <div className="wx-sys-modal-body">
-            <h3 className="wx-sys-modal-title">{infoText.title}</h3>
-            <ul className="wx-sys-note-list">
+        <div className="wx-bat-info" role="dialog" aria-label={infoText.title} data-testid="paiming-info">
+          <Section title={infoText.title} collapsible={false}>
+            <ul className="wx-bat-info-list">
               {infoText.lines.map((line, i) => (
                 <li key={i} data-source={line.source}>
                   <span>{line.text}</span>
                 </li>
               ))}
             </ul>
-            <p className="wx-sys-modal-actions">
-              <WxButton variant="primary" testId="paiming-info-close" onClick={closeInfo}>知道了</WxButton>
-            </p>
+          </Section>
+          <div className="wx-bat-actions">
+            <WxButton variant="secondary" testId="paiming-info-close" onClick={closeInfo}>知道了</WxButton>
           </div>
         </div>
       ) : null}
 
-      <p className="wx-sys-meta">
-        榜单只显示族内前 100 名，名次 1 为最高；同值时按成员编号先后排序。
+      <p className="wx-bat-lead">
+        榜单只显示族内前 100 名，名次 1 为最高；同值时按成员编号先后排序。主数值列用六档品阶配色（1 最深～6 最亮）。
       </p>
-      <p className="wx-sys-meta">
-        主数值列用六档品阶配色（1 最深～6 最亮），光标悬停可看到品阶数字。
-      </p>
-      <div className="wx-sys-toolbar">
-        <WxButton onClick={() => { closeInfo(); ctx.close(); }}>关闭</WxButton>
-      </div>
     </section>
   );
 }

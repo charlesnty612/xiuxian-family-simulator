@@ -1,0 +1,80 @@
+/**
+ * 域 C · 经营/装备 窗口补充样式（改造后）。
+ * 类名前缀 .wx-eco-；颜色 / 字号 / 圆角 / 间距只走 --wx-* 令牌，不写内联十六进制色值。
+ * 旧 economy.css / systems.css 保持不动，本文件只承载改造后新增的布局骨架与补充规则。
+ */
+
+/* 双栏：桌面左右并排，窄屏收成单列（丹方/槽位、符箓/符阵） */
+.wx-eco-cols {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wx-space-md);
+  align-items: flex-start;
+}
+.wx-eco-cols > * {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+/* 标签流式组：丹师 / 符师分布的品级条目 */
+.wx-eco-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wx-space-xs);
+}
+.wx-eco-tag {
+  border: 1px solid var(--wx-ink-line);
+  border-radius: var(--wx-radius-pill);
+  background: var(--wx-paper-deep);
+  color: var(--wx-ink-soft);
+  font-size: var(--wx-font-sm);
+  padding: var(--wx-space-xs) var(--wx-space-sm);
+}
+
+/* 分组内小标题（次一级说明） */
+.wx-eco-section-label {
+  font-size: var(--wx-font-sm);
+  color: var(--wx-ink-faint);
+  margin: 0 0 var(--wx-space-xs);
+}
+
+/* 排序下拉 / 成员选择行 */
+.wx-eco-sort {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wx-space-sm);
+  font-size: var(--wx-font-sm);
+  color: var(--wx-ink-soft);
+}
+.wx-eco-member-select {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wx-space-sm);
+  align-items: center;
+}
+
+/* 图腾经验标题 */
+.wx-eco-exp-title {
+  margin: 0 0 var(--wx-space-xs);
+  font-size: var(--wx-font-md);
+}
+
+/* 行内次要文字 */
+.wx-eco-row-sub {
+  flex: 1 1 100%;
+  color: var(--wx-ink-faint);
+  font-size: var(--wx-font-sm);
+}
+.wx-eco-row-value {
+  flex: none;
+  color: var(--wx-ink-soft);
+  font-size: var(--wx-font-sm);
+}
+
+/* 窄屏：双栏单列，动作行整行换行 */
+@media (max-width: 540px) {
+  .wx-eco-cols > * {
+    flex: 1 1 100%;
+  }
+}

@@ -9,14 +9,15 @@
  * - `WZhandou.fun(isWin, {enemy, role})`：终局只回传我方胜负与死亡列表，不写业务存档。
  *
  * 本地差异（登记进回传）：原作在 checkisOver 终局时立刻调 fun；本实现按 P2 契约改为
- * 「玩家点关闭时」回调 onFinish，且只回调一次（重复点击 / 无回调都安全）。
+ * 「玩家关闭时」回调 onFinish，且只回调一次（重复点击 / 无回调都安全）；窗口卸载时兜底
+ * 再走一次同一道一次性闸门，确保经外壳关闭钮收尾也能结算。
  *
  * 窗口本身不写业务存档：收服 / 剿灭 / 掉宝 / 称号积分一律由发起方的 onFinish 闭包落盘。
  * 交互逻辑抽成导出的纯函数（zhandouModel / battleSnapshot / actionLine / createFinishGate），
  * 组件只负责把它们接到按钮上——本仓无 jsdom，单测直接测纯函数。
  */
-import { useMemo, useState } from "react";
-import type { CSSProperties, ReactElement } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { ReactElement } from "react";
 import { defaultGameConfig } from "../../core/configRuntime.js";
 import { createSeededRandom } from "../../core/random.js";
 import type { SettlementDeps } from "../../core/settlement.js";
@@ -28,6 +29,7 @@ import {
 } from "../../core/battleFlow.js";
 import { asZhandouPayload, type ZhandouFinish, type ZhandouPayload } from "./battleContract.js";
 import { BattleScene } from "../battle/BattleScene.js";
+import { ListItem, Notice, Section, Tag, WxButton } from "../components/index.js";
 
 // 窗口上下文：契约 §3 形状照抄（各线不从 shell 导入类型）。
 export interface ZhandouCtx {
@@ -43,12 +45,6 @@ export interface ZhandouCtx {
 const fallbackDeps: SettlementDeps = { config: defaultGameConfig, rng: createSeededRandom(20261213) };
 
 const UNAVAILABLE = "战斗数据不可用";
-
-const box: CSSProperties = { fontFamily: "system-ui, sans-serif", padding: 12, maxWidth: 720 };
-const warn: CSSProperties = { color: "#a33" };
-const table: CSSProperties = { borderCollapse: "collapse", width: "100%", marginTop: 6 };
-const cell: CSSProperties = { borderTop: "1px solid #ddd", padding: "3px 6px", textAlign: "left", fontSize: 13 };
-const deadCell: CSSProperties = { ...cell, color: "#999", textDecoration: "line-through" };
 
 /** 展示行：战斗前为初始四维快照，回放中为当前 hp。 */
 export interface ZhandouRow {
@@ -238,6 +234,47 @@ export function createFinishGate(
   };
 }
 
+/** 战前成员行：姓名 + 状态标签，副标题给四维与血量，右侧给站位。 */
+function RosterRow({
+  row, withPosPicker, phase, onPickPos,
+}: {
+  row: ZhandouRow;
+  withPosPicker: boolean;
+  phase: "pre" | "fight" | "error";
+  onPickPos: (seq: number, roleId: number) => void;
+}): ReactElement {
+  const subtitle = (
+    <>
+      {"HP " + row.hp + "/" + row.hpMax + " · 攻 " + row.att + " · 防 " + row.def + " · 速 " + row.speed}
+      {withPosPicker && row.side === "role" && phase === "pre" ? (
+        <span className="wx-bat-row-head wx-bat-row-head--tight">
+          <select
+            aria-label={"阵位-" + row.name}
+            value={row.pos}
+            disabled={phase !== "pre"}
+            onChange={(e) => onPickPos(Number(e.target.value), row.id)}
+          >
+            {Array.from({ length: MAX_BATTLE_UNITS }, (_, i) => i + 1).map((seq) => (
+              <option key={seq} value={seq}>
+                {"阵位 " + seq + "（站位 " + ROLE_FORMATION[seq] + "）"}
+              </option>
+            ))}
+          </select>
+        </span>
+      ) : null}
+    </>
+  );
+  return (
+    <ListItem
+      title={row.name}
+      meta={row.dead ? <Tag tone="muted">阵亡</Tag> : <Tag tone="jade">存活</Tag>}
+      subtitle={subtitle}
+      value={"站位 " + row.pos}
+      disabled={row.dead}
+    />
+  );
+}
+
 export function ZhandouWindow({ ctx, deps }: { ctx: ZhandouCtx; deps?: SettlementDeps }): ReactElement {
   const activeDeps = deps ?? fallbackDeps;
   const [posOverride, setPosOverride] = useState<Record<number, number> | null>(null);
@@ -253,13 +290,12 @@ export function ZhandouWindow({ ctx, deps }: { ctx: ZhandouCtx; deps?: Settlemen
     () => createFinishGate(model.payload?.onFinish, result),
     [model.payload, result],
   );
-  const closeAll = () => {
-    const fired = gate();
-    if (fired) ctx.mutate(() => {});
-    ctx.close();
-  };
+  // 卸载兜底：经外壳关闭钮收尾时也走同一道一次性闸门（门自身幂等，重复调用安全）。
+  const gateRef = useRef(gate);
+  gateRef.current = gate;
+  useEffect(() => () => { gateRef.current(); }, []);
 
-  const start = () => {
+  const start = (): void => {
     if (!model.payload) return;
     try {
       const res = runBattle(ctx.data, activeDeps, zhandouSpec(model.payload, model.posSeq), activeDeps.rng);
@@ -273,24 +309,22 @@ export function ZhandouWindow({ ctx, deps }: { ctx: ZhandouCtx; deps?: Settlemen
     }
   };
 
-  const headline = <h2 className="wx-battle-headline">{model.title}</h2>;
+  const pickPos = (seq: number, roleId: number): void => {
+    setPosOverride(assignRolePosition(model.roleIds, model.posSeq, roleId, seq));
+  };
 
   if (!model.ok) {
     return (
-      <section aria-label="战斗" style={box}>
-        {headline}
-        <p style={warn}>{model.reason}</p>
-        <p><button onClick={closeAll}>关闭</button></p>
+      <section aria-label="战斗" className="wx-bat-window">
+        <Notice tone="error" title={UNAVAILABLE}>{model.reason}</Notice>
       </section>
     );
   }
 
   if (phase === "error") {
     return (
-      <section aria-label="战斗" style={box}>
-        {headline}
-        <p style={warn}>{UNAVAILABLE}：{errText || "战斗结算失败"}</p>
-        <p><button onClick={closeAll}>关闭</button></p>
+      <section aria-label="战斗" className="wx-bat-window">
+        <Notice tone="error" title={UNAVAILABLE}>{errText || "战斗结算失败"}</Notice>
       </section>
     );
   }
@@ -298,75 +332,39 @@ export function ZhandouWindow({ ctx, deps }: { ctx: ZhandouCtx; deps?: Settlemen
   const rows = result ? battleSnapshot(initial, result.log, cursor) : initial;
   const roleRows = rows.filter((r) => r.side === "role");
   const enemyRows = rows.filter((r) => r.side === "enemy");
-
-  const tableOf = (title: string, list: ZhandouRow[], withPosPicker: boolean) => (
-    <div>
-      <h3>{title}</h3>
-      <table style={table}>
-        <thead>
-          <tr>
-            <th style={cell}>姓名</th>
-            <th style={cell}>站位</th>
-            <th style={cell}>HP</th>
-            <th style={cell}>攻</th>
-            <th style={cell}>防</th>
-            <th style={cell}>速</th>
-            <th style={cell}>状态</th>
-          </tr>
-        </thead>
-        <tbody>
-          {list.map((r) => (
-            <tr key={r.side + "-" + r.id}>
-              <td style={r.dead ? deadCell : cell}>{r.name}</td>
-              <td style={r.dead ? deadCell : cell}>
-                {r.pos}
-                {withPosPicker && r.side === "role" ? (
-                  <select
-                    aria-label={"阵位-" + r.name}
-                    value={model.posSeq[r.id] ?? 1}
-                    disabled={phase !== "pre"}
-                    onChange={(e) => setPosOverride(assignPos(model, Number(e.target.value), r.id))}
-                  >
-                    {Array.from({ length: MAX_BATTLE_UNITS }, (_, i) => i + 1).map((seq) => (
-                      <option key={seq} value={seq}>
-                        {"阵位 " + seq + "（站位 " + ROLE_FORMATION[seq] + "）"}
-                      </option>
-                    ))}
-                  </select>
-                ) : null}
-              </td>
-              <td style={r.dead ? deadCell : cell}>{r.hp + "/" + r.hpMax}</td>
-              <td style={r.dead ? deadCell : cell}>{r.att}</td>
-              <td style={r.dead ? deadCell : cell}>{r.def}</td>
-              <td style={r.dead ? deadCell : cell}>{r.speed}</td>
-              <td style={r.dead ? deadCell : cell}>{r.dead ? "阵亡" : "存活"}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
+  const wubiRule = model.kind === "wubi" || model.payload?.wubi;
 
   return (
-    <section aria-label="战斗" className="wx-battle-window" style={box}>
-      {headline}
-      {model.subtitle ? <p className="wx-battle-lead">{model.subtitle}</p> : null}
-      <p className="wx-battle-lead">
-        {"规则：" + (model.kind === "wubi" || model.payload?.wubi ? "武比（双方同吃丹药，敌方不吃符箓）" : "常规（我方吃丹药，敌方吃符箓削弱）")}
+    <section aria-label="战斗" className="wx-bat-window" data-testid="zhandou-window">
+      <p className="wx-bat-battle-lead">
+        <strong>{model.title}</strong>
+        {model.subtitle ? " · " + model.subtitle : ""}
+      </p>
+      <p className="wx-bat-battle-lead">
+        {"规则：" + (wubiRule ? "武比（双方同吃丹药，敌方不吃符箓）" : "常规（我方吃丹药，敌方吃符箓削弱）")}
         {" · 出手上限 " + MAX_BATTLE_ACTIONS + " 次，超限判我方负"}
       </p>
+
       {phase === "pre" ? (
         <>
-          {tableOf("我方", roleRows, true)}
-          {tableOf("敌方", enemyRows, false)}
+          <Section title="我方出战" collapsible={false}>
+            {roleRows.map((r) => (
+              <RosterRow key={"role-" + r.id} row={r} withPosPicker phase={phase} onPickPos={pickPos} />
+            ))}
+          </Section>
+          <Section title="敌方" collapsible={false}>
+            {enemyRows.map((r) => (
+              <RosterRow key={"enemy-" + r.id} row={r} withPosPicker={false} phase={phase} onPickPos={pickPos} />
+            ))}
+          </Section>
+          <Notice tone="info">阵位可先调整：阵位 1..6 对应站位 4/5/6/1/2/3。</Notice>
         </>
       ) : null}
 
       {phase === "pre" ? (
-        <p style={{ marginTop: 10 }}>
-          <button onClick={start}>开战</button>{" "}
-          <span>阵位可先调整：阵位 1..6 对应站位 4/5/6/1/2/3。</span>
-        </p>
+        <div className="wx-bat-actions">
+          <WxButton variant="primary" testId="battle-start" onClick={start}>开战</WxButton>
+        </div>
       ) : null}
 
       {result ? (
@@ -384,19 +382,10 @@ export function ZhandouWindow({ ctx, deps }: { ctx: ZhandouCtx; deps?: Settlemen
         />
       ) : null}
 
-      {/* 窗口尾部（关闭 + 结算说明）：与 BattleScene 同级，落在战场滚动区之外，
-          360 下不靠滚动就能看到；空 payload / 结算失败两个分支的关闭按钮同理。 */}
-      <p className="wx-battle-footer" style={{ marginTop: 12 }}>
-        <button onClick={closeAll}>关闭</button>
-        <span style={{ marginLeft: 8, color: "#666" }}>关闭后自动结算战果，奖励与积分会记入家族。</span>
-      </p>
+      {/* 窗口尾部：结算说明。关闭钮由外壳统一渲染；关闭后自动结算战果，奖励与积分记入家族。 */}
+      <p className="wx-bat-battle-footer">关闭后自动结算战果，奖励与积分会记入家族。</p>
     </section>
   );
-}
-
-/** 下拉改阵位：写回 spec.rolePos（交换语义，见 battleFlow.assignRolePosition）。 */
-function assignPos(model: ZhandouModel, seq: number, roleId: number): Record<number, number> {
-  return assignRolePosition(model.roleIds, model.posSeq, roleId, seq);
 }
 
 export default ZhandouWindow;

@@ -1,0 +1,88 @@
+/**
+ * 域 B · 修炼窗口专属样式（功法 / 仙峰 / 地脉 / 灵纹 / 大阵 / 加速）
+ *
+ * 归属：本文件由「域 B 修炼」Agent 独占写入；基座只预建与接线，不在这里写规则。
+ * 类名前缀：`.wx-cul-`（不要写裸元素选择器，不要改公共组件 .wx-* 的类）。
+ * 颜色/字号/圆角/阴影/边框一律取 --wx-* 令牌（见 tokens.css）；禁止内联十六进制色值。
+ *
+ * 加载顺序：components.css 之后、guide.css / feedback.css 之前（见 src/main.tsx）。
+ *
+ * 提醒（改造规范 §5）：标题条与关闭钮已由窗口外壳统一渲染，窗口内容不得重复；
+ * 正文内边距与滚动由外壳提供，窗口根节点只负责内容。
+ */
+
+/* ---------- 通用：列表 + 详情双栏（横屏左右，竖屏上下堆叠） ---------- */
+.wx-cul-split {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--wx-space-md);
+}
+
+@media (orientation: landscape) and (min-width: 720px) {
+  .wx-cul-split {
+    grid-template-columns: minmax(240px, 320px) 1fr;
+    align-items: start;
+  }
+}
+
+.wx-cul-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wx-space-sm);
+}
+
+.wx-cul-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wx-space-md);
+}
+
+/* ---------- 槽位选择片 ---------- */
+.wx-cul-slot-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wx-space-sm);
+}
+
+/* ---------- 成员装配网格 ---------- */
+.wx-cul-member-grid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wx-space-sm);
+}
+
+/* ---------- 单行信息（图标 + 文案） ---------- */
+.wx-cul-line {
+  display: flex;
+  align-items: center;
+  gap: var(--wx-space-sm);
+  color: var(--wx-ink-soft);
+  font-size: var(--wx-font-sm);
+}
+
+.wx-cul-line .wx-icon {
+  flex: 0 0 auto;
+}
+
+/* ---------- 设施四型列表 ---------- */
+.wx-cul-facility-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wx-space-md);
+}
+
+/* ---------- 设施卡片内的行 ---------- */
+.wx-cul-card-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wx-space-sm);
+}
+
+/* ---------- 卡片底部操作：次操作靠左、主操作贴右 ---------- */
+.wx-cul-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--wx-space-sm);
+  margin-top: var(--wx-space-md);
+}

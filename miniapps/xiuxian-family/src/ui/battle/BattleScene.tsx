@@ -12,6 +12,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { uiArt, type ArtRef } from "../assets/index.js";
 import { playSfx } from "../audio/index.js";
+import { WxButton } from "../components/index.js";
 import type { BattleRunResult } from "../../core/battleFlow.js";
 import { battleFrames, type BattleFrame } from "./frames.js";
 import { Skeleton, decidePose, useReducedMotion, type SkeletonPose } from "./Skeleton.js";
@@ -207,25 +208,25 @@ export function BattleScene(props: BattleSceneProps) {
             {"第 " + safeCursor + " / " + total + " 手"}
           </span>
           <span className="wx-battle-hud-actions">
-            <button
-              type="button"
-              className="wx-battle-btn"
-              data-testid="battle-speed"
+            <WxButton
+              size="sm"
+              variant="secondary"
+              testId="battle-speed"
               onClick={() => setSpeed((prev) => (prev === 1 ? 2 : 1))}
               disabled={done}
-              aria-label={"切换播放倍速，当前 " + speed + " 倍"}
+              ariaLabel={"切换播放倍速，当前 " + speed + " 倍"}
             >
               {"倍速 " + speed + "×"}
-            </button>
-            <button
-              type="button"
-              className="wx-battle-btn wx-battle-btn-skip"
-              data-testid="battle-skip"
+            </WxButton>
+            <WxButton
+              size="sm"
+              variant="ghost"
+              testId="battle-skip"
               onClick={skip}
               disabled={done}
             >
               跳过
-            </button>
+            </WxButton>
           </span>
         </div>
 

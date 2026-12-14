@@ -5,7 +5,9 @@
  * 页二 字辈（20 代一字，逐字可改，可随机、可跳过）
  * 页三 图腾三选一（201/202/203），选定后落初始功法池并置 guideId=1000。
  * 全部经 roster.ts 纯函数落盘；窗口层负责 paused/close 等横切面，本组件不碰存储。
- * P3-G：只加表现层类名（wx-*，由 A 线样式提供）与 data-guide-id 锚点，三页业务与 data-testid 不变。
+ *
+ * 表现口径：首屏立绘与关键属性前置，次要项进分组；按钮统一 WxButton；
+ * 标题条由外壳承载，正文不自绘标题与关闭钮。
  */
 import { useMemo, useState } from "react";
 import type { ReactElement } from "react";
@@ -24,7 +26,15 @@ import {
   type AncestorPreview,
 } from "../../core/roster.js";
 import { getRole1, findFlairByTianz } from "../../core/settlement.js";
-import { Avatar } from "../components/index.js";
+import {
+  Avatar,
+  Card,
+  DescList,
+  Notice,
+  StickyFooter,
+  WxButton,
+  type DescItem,
+} from "../components/index.js";
 import type { AvatarRoleInput } from "../assets/index.js";
 
 export interface RosterWindowCtx {
@@ -67,11 +77,6 @@ export function generationCharsFromInputs(gen: readonly string[]): string[] {
  * 把它塞进 `showPren("Pren", {buwei:P,…})` 换装的。本地没有部位槽位，只把十格之和折成
  * v1–v3 三档，仍由「这个角色自己的 buwei」决定，与成员 id 无关。
  *
- * 这样三件事同时成立：
- * ① 换一批 → `rollAncestor` 重抽 buwei → 变体换（不必等性别/年龄档变）；
- * ② 确认老祖 → `createAncestor` 把同一份 `preview.buwei` 写进成员行 → 家谱与成员详情同脸，不换脸；
- * ③ 其他成员（婚育 / 演武 / 对手）本来就各自 `rollBuwei`，各按自己的 buwei 出图。
- *
  * 注意：预览必须把本批抽到的 buwei 一并传进来（只传 sex/age 会退化成 id 口径而与成员行不一致）。
  */
 export function previewAvatarRole(
@@ -86,6 +91,8 @@ export function previewAvatarRole(
     buwei: preview.buwei,
   };
 }
+
+const STEP_LABELS: Record<number, string> = { 1: "老祖", 2: "字辈", 3: "图腾" };
 
 export function StartWizardView(props: { ctx: RosterWindowCtx }): ReactElement {
   const { ctx } = props;
@@ -159,72 +166,81 @@ export function StartWizardView(props: { ctx: RosterWindowCtx }): ReactElement {
     ctx.close();
   };
 
+  const page1Items: DescItem[] = [
+    { label: "姓名", value: effXing + effMing + "（姓式：" + (FORM_NAMES[preview.form] ?? "—") + "）" },
+    { label: "年龄", value: preview.age + " 岁" },
+    { label: "天资", value: num(preview.tianz) },
+    { label: "修为速度", value: num(flair ? flair.exp : 0) },
+    { label: "灵根", value: preview.bodyRow ? str(preview.bodyRow.name) : preview.body > 0 ? "灵根（暂无资料）" : "暂无灵根" },
+    { label: "境界", value: preview.realmRow ? str(preview.realmRow.name) : "境界#" + preview.jinjie },
+    { label: "印记", value: preview.stampRow ? str(preview.stampRow.name) : "印记#" + preview.stampId },
+    { label: "初始仙峰", value: preview.peakRow ? str(preview.peakRow.name) : "仙峰#" + preview.peakId },
+  ];
+
   return (
-    <section aria-label="开局建族" className="wx-wizard" data-guide-id="wizard-root">
-      <h2>开局建族</h2>
-      <p>第 {page} / 3 页{page === 1 ? " · 老祖" : page === 2 ? " · 字辈" : " · 图腾"}</p>
-      {err ? <p role="alert" style={{ color: "#9a3b2e" }}>{err}</p> : null}
+    <section aria-label="开局建族" className="wx-stack wx-mbr-wizard" data-guide-id="wizard-root">
+      <p className="wx-mbr-step wx-muted">第 {page} / 3 页 · {STEP_LABELS[page]}</p>
+      {err ? <Notice tone="error" title={err} /> : null}
+
       {page === 1 ? (
-        <div>
-          <div className="wx-wizard-p1">
-            <div className="wx-wizard-portrait">
-              <Avatar
-                role={avatarRole}
-                size={140}
-                alt={effXing + effMing}
-                className="wx-wizard-portrait-img"
-                style={{ borderRadius: "var(--wx-radius-md)", width: "100%", height: "auto", aspectRatio: "1 / 1" }}
-              />
+        <>
+          <Card tone="flat" padding="sm">
+            <div className="wx-wizard-p1">
+              <div className="wx-wizard-portrait">
+                <Avatar
+                  role={avatarRole}
+                  size={140}
+                  alt={effXing + effMing}
+                  className="wx-wizard-portrait-img"
+                />
+              </div>
+              <DescList dense items={page1Items} className="wx-wizard-facts" />
             </div>
-            <dl className="wx-wizard-facts" style={{ display: "grid", gridTemplateColumns: "110px 1fr", rowGap: 4 }}>
-              <dt>姓名</dt>
-              <dd>
-                {effXing}
-                {effMing}
-                <span>（姓式：{FORM_NAMES[preview.form] ?? "—"}）</span>
-              </dd>
-              <dt>年龄</dt><dd>{preview.age} 岁</dd>
-              <dt>天资</dt><dd>{preview.tianz}</dd>
-              <dt>修为速度</dt><dd>{flair ? num(flair.exp) : 0}</dd>
-              <dt>灵根</dt><dd>{preview.bodyRow ? str(preview.bodyRow.name) : preview.body > 0 ? "灵根（暂无资料）" : "暂无灵根"}</dd>
-              <dt>境界</dt><dd>{preview.realmRow ? str(preview.realmRow.name) : "境界#" + preview.jinjie}</dd>
-              <dt>印记</dt><dd>{preview.stampRow ? str(preview.stampRow.name) : "印记#" + preview.stampId}</dd>
-              <dt>初始仙峰</dt><dd>{preview.peakRow ? str(preview.peakRow.name) : "仙峰#" + preview.peakId}</dd>
-            </dl>
+          </Card>
+
+          <div className="wx-mbr-name-row">
+            <label className="wx-mbr-field">
+              <span className="wx-mbr-field-label">姓</span>
+              <input aria-label="老祖姓" value={xing} placeholder={preview.xing} onChange={(e) => setXing(e.target.value)} maxLength={2} />
+            </label>
+            <label className="wx-mbr-field">
+              <span className="wx-mbr-field-label">名</span>
+              <input aria-label="老祖名" value={ming} placeholder={preview.ming} onChange={(e) => setMing(e.target.value)} maxLength={3} />
+            </label>
+            <WxButton variant="secondary" onClick={reroll}>换一批</WxButton>
           </div>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>
-            <label>姓 <input aria-label="老祖姓" value={xing} placeholder={preview.xing} onChange={(e) => setXing(e.target.value)} maxLength={2} /></label>
-            <label>名 <input aria-label="老祖名" value={ming} placeholder={preview.ming} onChange={(e) => setMing(e.target.value)} maxLength={3} /></label>
-            <button type="button" className="wx-btn" onClick={reroll}>换一批</button>
-          </div>
-          {!nameCheck.ok ? <p style={{ color: "#9a3b2e" }}>{nameCheck.message}</p> : null}
-          {existingAncestor ? <p>存档已有老祖：{existingAncestor.xing}{existingAncestor.ming}（确认将复用现有老祖，不会重复建人）。</p> : null}
-          <p>
-            <button
-              type="button"
-              className="wx-btn wx-btn-primary"
+
+          {!nameCheck.ok ? <Notice tone="error" title={nameCheck.message} /> : null}
+          {existingAncestor ? (
+            <Notice tone="info">存档已有老祖：{existingAncestor.xing}{existingAncestor.ming}（确认将复用现有老祖，不会重复建人）。</Notice>
+          ) : null}
+
+          <StickyFooter>
+            <WxButton
+              variant="primary"
               data-guide-id="wizard-next"
               data-testid="wizard-next"
               disabled={!nameCheck.ok}
+              disabledReason={nameCheck.ok ? undefined : nameCheck.message}
               onClick={confirmAncestor}
             >
               确认老祖，立字辈
-            </button>
-          </p>
-        </div>
+            </WxButton>
+          </StickyFooter>
+        </>
       ) : null}
+
       {page === 2 ? (
-        <div>
-          <p>为后世二十代各取一字作字辈（可逐字改；跳过则子嗣不带字辈）。</p>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 6 }}>
+        <>
+          <Notice tone="info">为后世二十代各取一字作字辈（可逐字改；跳过则子嗣不带字辈）。</Notice>
+          <div className="wx-mbr-gen-grid">
             {DAI_NAMES.map((dai, i) => (
-              <label key={dai} style={{ display: "flex", gap: 4, alignItems: "center" }}>
+              <label key={dai} className="wx-mbr-gen-field">
                 <span>{dai}</span>
                 <input
                   aria-label={dai + "字辈"}
                   value={gen[i] ?? ""}
                   maxLength={1}
-                  style={{ width: 36 }}
                   onChange={(e) => {
                     const next = [...gen];
                     next[i] = e.target.value;
@@ -235,28 +251,31 @@ export function StartWizardView(props: { ctx: RosterWindowCtx }): ReactElement {
               </label>
             ))}
           </div>
-          <div style={{ display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
-            <button type="button" className="wx-btn" onClick={() => { setGen(rollGeneration(cfg, createSeededRandom(seed + 31))); setGenTouched(true); }}>换一页字辈</button>
-            <button type="button" className="wx-btn wx-btn-primary" data-guide-id="wizard-next-gen" onClick={() => confirmGen(false)}>确认字辈</button>
-            <button type="button" className="wx-btn" onClick={() => confirmGen(true)}>跳过字辈</button>
-          </div>
-          {genTouched ? <p>字辈预览：{gen.join(" · ") || "（空）"}</p> : null}
-        </div>
+          {genTouched ? <p className="wx-muted">字辈预览：{gen.join(" · ") || "（空）"}</p> : null}
+          <StickyFooter>
+            <WxButton variant="secondary" onClick={() => { setGen(rollGeneration(cfg, createSeededRandom(seed + 31))); setGenTouched(true); }}>换一页字辈</WxButton>
+            <WxButton variant="ghost" onClick={() => confirmGen(true)}>跳过字辈</WxButton>
+            <WxButton variant="primary" data-guide-id="wizard-next-gen" onClick={() => confirmGen(false)}>确认字辈</WxButton>
+          </StickyFooter>
+        </>
       ) : null}
+
       {page === 3 ? (
-        <div>
-          <p>选一座家族图腾（选定后按该池预解锁初始功法）。</p>
+        <>
+          <Notice tone="info">选一座家族图腾（选定后按该池预解锁初始功法）。</Notice>
           <div className="wx-wizard-totems" data-testid="wizard-totems">
             {totemPool.map((t) => (
               <article key={num(t.id)} className="wx-wizard-totem" data-testid={"wizard-totem-" + num(t.id)}>
                 <h3>{str(t.name)}</h3>
                 <p>{str(t.des1)}</p>
                 <p>{str(t.des2)}</p>
-                <button type="button" className="wx-btn wx-btn-primary" data-guide-id="wizard-totem" onClick={() => pickTotem(num(t.id))}>选定{str(t.name)}</button>
+                <WxButton variant="secondary" data-guide-id="wizard-totem" onClick={() => pickTotem(num(t.id))}>
+                  选定{str(t.name)}
+                </WxButton>
               </article>
             ))}
           </div>
-        </div>
+        </>
       ) : null}
     </section>
   );

@@ -159,13 +159,14 @@ describe("P3-G 产业窗 360 布局（SSR + 断点）", () => {
     return render(createElement(EstateWindowView, { ctx: fakeCtx(data), deps }));
   }
 
-  it("工具条：带窄屏分行类，三个按钮都在工具条里", () => {
+  it("工具条：带窄屏分行类，两个操作按钮都在工具条里", () => {
     const tree = parseHtml(estateHtml());
     const bar = byClass(tree, "wx-eco-toolbar-split");
     expect(bar).toHaveLength(1);
     expect(bar[0].cls).toContain("wx-eco-toolbar");
     const btns = byClass([bar[0]], "wx-btn");
-    expect(btns).toHaveLength(3);
+    // 关闭钮已由外壳承载，正文工具条只留「一键取消安排 / 一键安排」两枚。
+    expect(btns).toHaveLength(2);
   });
 
   it("390 断点：一键安排占满一行，其余两枚并排（按钮不会越出右边界）", () => {
@@ -241,7 +242,7 @@ describe("P3-D TotemWindow 渲染", () => {
     expect(html).toContain("progressbar");
     expect(html).toContain("结算供奉");
     expect(html).toContain('data-guide-id="totem-qiwu-sacrifice"');
-    expect(html).toContain('data-guide-id="totem-close"');
+    // totem-close 锚点已由外壳关闭钮统一承载（guide/closeAnchors.ts），正文不再自绘关闭钮。
   });
   it("冷却中：供奉禁用原因含剩余天数", () => {
     const data = newSave();

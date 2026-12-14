@@ -4,12 +4,9 @@
  * 对应原文 WqianWeek.shouWqiandao / jiangLi 的七天格三态与领取/双倍两档：
  * - 每格显示天序、两份奖励（表 lz_qian）与状态；
  * - 「领取」仅基础礼可领（claimable）时可用；「双倍」仅 double 时可用（本地免费，原作走激励视频，已登记差异）；
- * - 不可用按钮保留并禁用，title 与状态标记给出原因；
+ * - 不可用按钮保留并禁用，disabledReason 在按钮内第二行给出原因；
  * - 原作领奖另开 WqianWeek2 小窗展示，本地改为窗内一行结果提示 + toast（已登记差异）；
  * - 日期推进（dayy 跨自然日 +1、满 8 回卷）由 timeSettlement.eveDayCz 落实，本窗只读 qiandaoInfo。
- *
- * P3：表现统一（WxButton/格子/空态/toast/音效/≥44px/内滚），顶栏补签到图标 iconForTop("qiandao")；
- * 组件只用 core/qiandao.ts 纯函数取数/发奖，不碰 DOM、不读存储；保留既有 data-testid。
  */
 import type { ReactElement } from "react";
 import { useState } from "react";
@@ -20,7 +17,7 @@ import type { QiandaoDayState, QiandaoDeps } from "../../core/qiandao.js";
 import type { SaveData } from "../../core/types.js";
 import { iconForTop } from "../assets/index.js";
 import { playSfx } from "../audio/index.js";
-import { Icon, ScrollRegion, Tag, WxButton } from "../components/index.js";
+import { Card, Notice, ScrollRegion, Tag, WxButton } from "../components/index.js";
 import { toast } from "../feedback/index.js";
 
 export interface QiandaoWindowCtx {
@@ -95,27 +92,32 @@ export function QiandaoWindowView(props: { ctx: QiandaoWindowCtx; deps: QiandaoD
 
   return (
     <section aria-label="福利签到" data-testid="qiandao-panel" className="wx-sys-window wx-sys-window-fill">
-      <h2 className="wx-sys-title">
-        <Icon art={iconForTop("qiandao")} size={26} className="wx-sys-title-icon" />
-        福利
-      </h2>
-      <p className="wx-sys-meta">
-        七天签到循环：到达某天即可领取当日礼，领过基础礼后还可再领一份同样的双倍礼。跨过自然日后天序推进，满一轮自动重开。
-      </p>
-
-      <div className="wx-sys-panel" data-testid="qiandao-progress">
-        <div>{"本轮进度 " + summary.dayy + "/" + summary.total}</div>
-        <div className="wx-sys-meta">
-          {"已领基础礼 " + summary.claimed + " 天 · 双倍礼 " + summary.doubled + " 天（共 " + summary.total + " 天）"}
+      <Card
+        title="七日福利签到"
+        icon={iconForTop("qiandao")}
+        extra={
+          <span className="wx-sys-meta">
+            {"本轮进度 " + summary.dayy + "/" + summary.total}
+          </span>
+        }
+      >
+        <p className="wx-sys-help-p">
+          七天签到循环：到达某天即可领取当日礼，领过基础礼后还可再领一份同样的双倍礼。跨过自然日后天序推进，满一轮自动重开。
+        </p>
+        <div className="wx-sys-panel" data-testid="qiandao-progress">
+          <div className="wx-sys-meta">
+            {"已领基础礼 " + summary.claimed + " 天 · 双倍礼 " + summary.doubled + " 天（共 " + summary.total + " 天）"}
+          </div>
+          {roundDone ? <div className="wx-sys-ok" data-testid="qiandao-round-done">本轮已完成，跨日重开。</div> : null}
         </div>
-        {roundDone ? <div className="wx-sys-ok" data-testid="qiandao-round-done">本轮已完成，跨日重开。</div> : null}
-      </div>
+      </Card>
 
       {msg ? (
-        <p className={bad ? "wx-sys-warn" : "wx-sys-ok"} role="alert" data-testid="qiandao-msg">{msg}</p>
+        <Notice tone={bad ? "error" : "success"} data-testid="qiandao-msg">
+          {msg}
+        </Notice>
       ) : null}
 
-      <h3 className="wx-sys-subtitle">七日签到</h3>
       <ScrollRegion className="wx-sys-scroll" testId="qiandao-grid-scroll">
         <div className="wx-sys-grid">
           {days.map((d) => {
@@ -152,16 +154,11 @@ export function QiandaoWindowView(props: { ctx: QiandaoWindowCtx; deps: QiandaoD
                     双倍
                   </WxButton>
                 </div>
-                {cReason ? <div className="wx-sys-meta">{cReason}</div> : null}
               </div>
             );
           })}
         </div>
       </ScrollRegion>
-
-      <div className="wx-sys-toolbar">
-        <WxButton onClick={() => ctx.close()}>关闭</WxButton>
-      </div>
     </section>
   );
 }

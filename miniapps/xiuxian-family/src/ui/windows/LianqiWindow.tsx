@@ -2,7 +2,7 @@
 import { useState } from "react";
 import type { SaveData } from "../../core/types.js";
 import { iconForOpen } from "../assets/index.js";
-import { EmptyState, Icon, WxButton } from "../components/index.js";
+import { Card, DescList, EmptyState, Notice, Section, StatGrid, WxButton } from "../components/index.js";
 import { playSfx } from "../audio/index.js";
 import { toast } from "../feedback/index.js";
 import { defaultGameConfig } from "../../core/configRuntime.js";
@@ -94,43 +94,33 @@ export function LianqiWindow({ ctx }: { ctx: WindowCtxLike }) {
   };
 
   return (
-    <div className="wx-eco-scroll" data-testid="lianqi-window" style={{ padding: 12, maxWidth: 720 }}>
-      <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-        <Icon art={iconForOpen(100008)} size={28} alt="炼器" />
-        <strong>炼器</strong>
-        <span>家族系数 {familyValue}%（装备注入按成员本人品阶结算）</span>
-        <span>在世炼器师 {masters.length} 人 · 待入门 {rookies.length} 人</span>
-        <WxButton onClick={() => ctx.close()}>关闭</WxButton>
-      </div>
-      {msg ? <p role="alert" aria-live="polite" className={"wx-eco-hint" + (isError ? " wx-eco-hint-error" : "")}>{msg}</p> : null}
+    <section aria-label="炼器" data-testid="lianqi-window" className="wx-stack">
+      <StatGrid
+        columns={3}
+        items={[
+          { label: "家族系数", value: familyValue + "%", hint: "装备注入按成员本人品阶结算" },
+          { label: "在世炼器师", value: masters.length + " 人" },
+          { label: "待入门", value: rookies.length + " 人" },
+        ]}
+      />
 
-      <table style={{ marginTop: 10, fontSize: 13, borderCollapse: "collapse" }}>
-        <thead>
-          <tr>
-            <th style={{ textAlign: "left", paddingRight: 10 }}>品阶</th>
-            <th style={{ textAlign: "right", paddingRight: 10 }}>系数</th>
-            <th style={{ textAlign: "right", paddingRight: 10 }}>人数</th>
-            <th style={{ textAlign: "left" }}>付费精进</th>
-          </tr>
-        </thead>
-        <tbody>
-          {tiers.map((t) => (
-            <tr key={t.id} style={{ fontWeight: t.value === familyValue ? "bold" : "normal" }}>
-              <td style={{ paddingRight: 10 }}>{t.name}</td>
-              <td style={{ textAlign: "right", paddingRight: 10 }}>{t.value}%</td>
-              <td style={{ textAlign: "right", paddingRight: 10 }}>{t.count}</td>
-              <td>{t.need.length > 0 ? t.need[0].label + " " + t.need[0].amount : "—"}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {msg ? <Notice tone={isError ? "error" : "success"}>{msg}</Notice> : null}
 
-      {masters.length === 0 ? (
-        <EmptyState text="族中尚无炼器师：需在「初入炼器」事件中让带印记的族人入门。" />
-      ) : (
-        <div style={{ marginTop: 12 }}>
-          <div style={{ marginBottom: 6 }}>炼器师（按品阶降序）：</div>
-          <div style={{ maxHeight: 420, overflowY: "auto", paddingRight: 4 }}>
+      <Card title="品级分布" tone="paper">
+        <DescList
+          dense
+          items={tiers.map((t) => ({
+            label: t.name,
+            value: t.value + "% · " + t.count + " 人" + (t.need.length > 0 ? " · 付费精进 " + t.need[0].label + " " + t.need[0].amount : ""),
+          }))}
+        />
+      </Card>
+
+      <Section title="现任炼器师" collapsible={false}>
+        {masters.length === 0 ? (
+          <EmptyState title="族中尚无炼器师" description="需在「初入炼器」事件中让带印记的族人入门。" />
+        ) : (
+          <div className="wx-stack-sm">
             {masters.map((m) => {
               const tier = num(m.lianqi);
               const nextRow = lianqiTierRow(deps, tier + 1);
@@ -141,61 +131,49 @@ export function LianqiWindow({ ctx }: { ctx: WindowCtxLike }) {
               const paidHasTier = !!lianqiTierRow(deps, paidTo);
               const afford = paidNeed.length > 0 && checkConst(data, [paidNeed[0].type, paidNeed[0].amount]);
               const realm = deps.config.row("lz_realm", m.jinjie);
+              const equippedNames = freePreview && freePreview.items.length > 0
+                ? freePreview.items.map((i) => i.name).join("、")
+                : "无（type1/type2 槽位为空）";
               return (
-                <div key={m.id} style={{ borderTop: "1px solid #ddd", padding: "6px 0" }}>
-                  <div>
-                    <strong>{roleName(m)}</strong>
-                    {" · "}{realmName(realm)}
-                    {" · "}{str(lianqiTierRow(deps, tier)?.name) || (tier + "品炼器师")}
-                    {" · 系数 "}{lianqiTierValue(deps, tier)}%
-                  </div>
-                  <div style={{ fontSize: 13, color: "#555" }}>
-                    已装备神兵/宝甲：
-                    {freePreview && freePreview.items.length > 0
-                      ? freePreview.items.map((i) => i.name).join("、")
-                      : "无（type1/type2 槽位为空）"}
+                <article key={m.id} className="wx-eco-card">
+                  <div className="wx-eco-card-head-main">
+                    <h3 className="wx-eco-card-title">
+                      {roleName(m)} · {realmName(realm)} · {str(lianqiTierRow(deps, tier)?.name) || (tier + "品炼器师")} · 系数 {lianqiTierValue(deps, tier)}%
+                    </h3>
+                    <p className="wx-eco-card-desc">已装备神兵/宝甲：{equippedNames}</p>
                   </div>
                   {canUp ? (
-                    <div style={{ marginTop: 4 }}>
-                      <div style={{ fontSize: 13 }}>
-                        升入{str(nextRow?.name) || ((tier + 1) + "品")}后四维补差：{freePreview ? statText(freePreview.stats) : "—"}
-                      </div>
-                      <WxButton onClick={() => promote(m.id, false)}>免费晋升</WxButton>
-                      {paidNeed.length > 0 && paidHasTier ? (
-                        <span style={{ marginLeft: 6 }}>
+                    <div className="wx-stack-sm">
+                      <p className="wx-muted">升入{str(nextRow?.name) || ((tier + 1) + "品")}后四维补差：{freePreview ? statText(freePreview.stats) : "—"}</p>
+                      <div className="wx-eco-row-actions">
+                        <WxButton size="sm" variant="secondary" onClick={() => promote(m.id, false)}>免费晋升</WxButton>
+                        {paidNeed.length > 0 && paidHasTier ? (
                           <WxButton
+                            size="sm"
                             disabled={!afford}
                             disabledReason={!afford ? "资源不足：需 " + paidNeed[0].label + " " + paidNeed[0].amount : undefined}
                             onClick={() => promote(m.id, true)}
                           >
                             付 {paidNeed[0].label} {paidNeed[0].amount} 再升一阶
                           </WxButton>
-                          {!afford ? (
-                            <span style={{ marginLeft: 6, color: "#a00" }}>
-                              资源不足（需 {paidNeed[0].label} {paidNeed[0].amount}）
-                            </span>
-                          ) : null}
-                        </span>
-                      ) : null}
+                        ) : null}
+                      </div>
                     </div>
                   ) : (
-                    <div style={{ marginTop: 4, fontSize: 13, color: "#777" }}>
-                      {nextRow ? "境界未达下一阶要求（需 " + realmName(deps.config.row("lz_realm", num(nextRow.realm_id))) + "）" : "已达最高品阶"}
-                    </div>
+                    <p className="wx-muted">{nextRow ? "境界未达下一阶要求（需 " + realmName(deps.config.row("lz_realm", num(nextRow.realm_id))) + "）" : "已达最高品阶"}</p>
                   )}
-                </div>
+                </article>
               );
             })}
           </div>
-        </div>
-      )}
+        )}
+      </Section>
 
       {rookies.length > 0 ? (
-        <div style={{ marginTop: 10, fontSize: 13 }}>
-          待入门（有印记、尚未炼器）：{rookies.slice(0, 8).map(roleName).join("、")}
-          {rookies.length > 8 ? " 等 " + rookies.length + " 人" : ""}
-        </div>
+        <Section title="待入门" collapsible={false} extra={rookies.length + " 人"}>
+          <p className="wx-muted">有印记、尚未炼器：{rookies.slice(0, 8).map(roleName).join("、")}{rookies.length > 8 ? " 等 " + rookies.length + " 人" : ""}</p>
+        </Section>
       ) : null}
-    </div>
+    </section>
   );
 }

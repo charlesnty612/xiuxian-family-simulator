@@ -138,7 +138,8 @@ describe("MemberDetail 头像档位与状态文案（avatarForRole 口径）", (
     const html = memberHtml(data, id);
     expect(html).toContain('class="wx-btn');
     expect(html).toContain("仙路");
-    expect(html).toContain("关闭");
+    // 关闭钮由外壳 WindowLayer 统一承载，窗口正文不再自绘关闭钮与「关闭」文案。
+    expect(html).not.toContain("关闭");
     expect(html).toContain('data-testid="member-detail-scroll"');
   });
 });
@@ -177,7 +178,7 @@ describe("EventWindow 事件插图（lz_event_rate.img → eventArt）", () => {
     const html = render(createElement(EventPopupView, { ctx: ctxOf(data, pkt) as never }));
     expect(html).toContain('data-testid="event-popup"');
     expect(html).toContain("/assets/art/event/event_512aa.webp");
-    expect(html).toContain("wx-mem-event-banner");
+    expect(html).toContain("wx-bat-event-banner");
     // 选项仍走 button（WxButton），保留事件选项容器
     expect(html).toContain('aria-label="事件选项"');
     expect(html).toContain('class="wx-btn');
@@ -188,7 +189,7 @@ describe("EventWindow 事件插图（lz_event_rate.img → eventArt）", () => {
     const pkt = packetOf(data, { type: 9, kind: undefined });
     const html = render(createElement(EventPopupView, { ctx: ctxOf(data, pkt) as never }));
     expect(html).toContain('data-testid="event-popup"');
-    expect(html).not.toContain("wx-mem-event-banner");
+    expect(html).not.toContain("wx-bat-event-banner");
     expect(html).not.toContain("/assets/art/event/event_");
   });
 
@@ -220,7 +221,8 @@ describe("EventWindow 事件插图（lz_event_rate.img → eventArt）", () => {
     });
     const wedHtml = render(createElement(EventPopupView, { ctx: ctxOf(data, wed) as never }));
     expect(wedHtml).toContain('data-guide-id="marriage-hold"');
-    expect(wedHtml).toContain('data-guide-id="marriage-close"');
+    // 关闭锚点 marriage-close 已由外壳关闭钮统一承载（guide/closeAnchors.ts），正文不再渲染关闭钮。
+    expect(wedHtml).not.toContain('data-guide-id="marriage-close"');
   });
 });
 
@@ -233,8 +235,8 @@ describe("GongfaWindow 空态与结构", () => {
     expect(html).toContain('data-testid="gongfa-window"');
     expect(html).toContain('class="wx-empty');
     expect(html).toContain("该类暂无功法");
-    // 引导锚点：成员选择位不渲染（无功法池），但关闭按钮锚点仍在
-    expect(html).toContain('data-guide-id="gongfa-close"');
+    // 关闭锚点 gongfa-close 已由外壳关闭钮统一承载（guide/closeAnchors.ts），窗口正文不再自绘关闭钮。
+    expect(html).not.toContain('data-guide-id="gongfa-close"');
   });
 
   it("有功法时不渲染空态，并给出功法条目与一键分配按钮", () => {
@@ -280,12 +282,13 @@ describe("不可用按钮保留并写清原因", () => {
     expect(html.split("升级").length - 1).toBe(4);
   });
 
-  it("驻颜窗：队列为空时给空态与关闭按钮", () => {
+  it("驻颜窗：队列为空时给空态，关闭钮由外壳承载", () => {
     const data = newSave();
     data.infoOt.zyArr = [];
     const html = render(createElement(ZhuyanWindowView, { ctx: ctxOf(data) as never }));
     expect(html).toContain('data-testid="zhuyan-window"');
     expect(html).toContain("队列已空");
-    expect(html).toContain("关闭");
+    // 关闭钮由外壳 WindowLayer 统一承载，窗口正文不再自绘关闭钮与「关闭」文案。
+    expect(html).not.toContain("关闭");
   });
 });

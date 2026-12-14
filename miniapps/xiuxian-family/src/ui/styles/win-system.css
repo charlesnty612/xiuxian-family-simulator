@@ -1,0 +1,298 @@
+/**
+ * E 域 · 系统窗口样式（win-system.css）：设置 / 帮助 / 新功能 / 离线 / 签到 / 成就 / 邮件 / 乾坤宝箱。
+ *
+ * 口径：只吃 --wx-* 令牌；不写裸元素选择器、不内联十六进制；布局骨架类在本文件内闭环。
+ * 旧 systems.css 改造期保持不动，同名类以本文件为准（main.tsx 中本文件后于 systems.css 加载）。
+ */
+
+/* ---------- 窗体骨架 ---------- */
+.wx-sys-window {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wx-space-sm);
+  min-width: 0;
+  color: var(--wx-ink);
+  font-size: var(--wx-font-sm);
+  line-height: var(--wx-line-height);
+}
+
+.wx-sys-window-fill {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.wx-sys-scroll {
+  max-height: 58vh;
+  border-radius: var(--wx-radius-sm);
+}
+
+/* ---------- 文案 ---------- */
+.wx-sys-meta {
+  color: var(--wx-ink-faint);
+  font-size: var(--wx-font-xs);
+}
+
+.wx-sys-help-p {
+  margin: 0;
+  color: var(--wx-ink-soft);
+  font-size: var(--wx-font-sm);
+  line-height: var(--wx-line-height);
+}
+
+.wx-sys-ok {
+  color: var(--wx-success);
+}
+
+.wx-sys-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wx-space-xs);
+  padding: var(--wx-space-sm) var(--wx-space-md);
+  border: 1px solid var(--wx-ink-line);
+  border-radius: var(--wx-radius-md);
+  background: var(--wx-surface-sunken);
+}
+
+/* ---------- 开关行（设置） ---------- */
+.wx-sys-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wx-space-md);
+  padding: var(--wx-space-sm) 0;
+}
+
+.wx-sys-toggle-label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wx-space-2xs);
+  min-width: 0;
+}
+
+.wx-sys-toggle-title {
+  font-family: var(--wx-font-serif);
+  font-size: var(--wx-font-md);
+  color: var(--wx-ink);
+}
+
+.wx-sys-toggle-desc {
+  color: var(--wx-ink-faint);
+  font-size: var(--wx-font-xs);
+  line-height: var(--wx-line-height-tight);
+}
+
+.wx-sys-switch {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.wx-sys-switch input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.wx-sys-switch-track {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 26px;
+  border-radius: var(--wx-radius-pill);
+  border: 1px solid var(--wx-line-strong);
+  background: var(--wx-disabled-bg);
+  transition: background var(--wx-dur-fast) var(--wx-ease);
+}
+
+.wx-sys-switch-track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--wx-radius-pill);
+  background: var(--wx-surface);
+  box-shadow: var(--wx-shadow-soft);
+  transition: transform var(--wx-dur-fast) var(--wx-ease);
+}
+
+.wx-sys-switch input:checked + .wx-sys-switch-track {
+  background: var(--wx-primary);
+  border-color: var(--wx-primary);
+}
+
+.wx-sys-switch input:checked + .wx-sys-switch-track::after {
+  transform: translateX(18px);
+}
+
+.wx-sys-switch input:focus-visible + .wx-sys-switch-track {
+  outline: 2px solid var(--wx-info);
+  outline-offset: 2px;
+}
+
+/* ---------- 列表与条目（成就 / 邮件） ---------- */
+.wx-sys-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wx-space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wx-sys-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--wx-space-md);
+  padding: var(--wx-space-sm) var(--wx-space-md);
+  border: 1px solid var(--wx-ink-line);
+  border-radius: var(--wx-radius-md);
+  background: var(--wx-surface);
+}
+
+.wx-sys-row-new {
+  border-color: var(--wx-gold-soft);
+  background: var(--wx-gold-wash);
+}
+
+.wx-sys-row-focus {
+  outline: 2px solid var(--wx-info);
+  outline-offset: -2px;
+}
+
+.wx-sys-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wx-space-2xs);
+  min-width: 0;
+}
+
+.wx-sys-row-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--wx-space-sm);
+}
+
+/* ---------- 横幅（成就播报 / 邮件附件 / 乾坤提示） ---------- */
+.wx-sys-banner-main {
+  display: block;
+  color: var(--wx-ink-soft);
+  font-size: var(--wx-font-sm);
+}
+
+.wx-sys-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wx-space-sm);
+  margin-top: var(--wx-space-sm);
+}
+
+/* ---------- 签到格 ---------- */
+.wx-sys-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--wx-space-sm);
+}
+
+.wx-sys-grid-cell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wx-space-xs);
+  padding: var(--wx-space-sm) var(--wx-space-md);
+  border: 1px solid var(--wx-ink-line);
+  border-radius: var(--wx-radius-md);
+  background: var(--wx-surface);
+}
+
+.wx-sys-grid-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wx-space-sm);
+}
+
+.wx-sys-grid-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wx-space-sm);
+}
+
+.wx-sys-grid-claimable {
+  border-color: var(--wx-gold-soft);
+}
+
+.wx-sys-grid-double {
+  border-color: var(--wx-gold-soft);
+  background: var(--wx-gold-wash);
+}
+
+.wx-sys-grid-done {
+  background: var(--wx-jade-wash);
+}
+
+.wx-sys-grid-locked {
+  background: var(--wx-surface-sunken);
+}
+
+/* ---------- 离线结算 ---------- */
+.wx-sys-offline-award {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wx-space-md);
+  padding: var(--wx-space-xs) 0;
+  font-size: var(--wx-font-sm);
+}
+
+.wx-sys-offline-award span {
+  color: var(--wx-ink-soft);
+}
+
+.wx-sys-offline-award strong {
+  font-family: var(--wx-font-serif);
+  font-size: var(--wx-font-md);
+  color: var(--wx-ink);
+}
+
+/* ---------- 邮件附件 ---------- */
+.wx-sys-enclosure-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wx-space-sm);
+}
+
+/* ---------- 新功能开放 ---------- */
+.wx-sys-newfeature-name {
+  font-family: var(--wx-font-serif);
+  font-size: var(--wx-font-lg);
+  letter-spacing: 0.06em;
+  color: var(--wx-ink);
+  margin-bottom: var(--wx-space-xs);
+}
+
+/* ---------- 乾坤答题 ---------- */
+.wx-sys-quiz-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wx-space-sm);
+}
+
+/* ---------- 窄屏收窄 ---------- */
+@media (max-width: 480px) {
+  .wx-sys-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wx-sys-row {
+    flex-direction: column;
+  }
+
+  .wx-sys-row-actions {
+    align-self: stretch;
+    justify-content: flex-end;
+  }
+}

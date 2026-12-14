@@ -455,7 +455,7 @@ describe("baowu: 窗口注册表与 renderToString 冒烟", () => {
     const html = renderWindow(createDefaultSave(1000));
     expect(html).toContain("宝库空空如也");
     expect(html).toContain("族中暂无存活成员");
-    expect(html).toContain("关闭");
+    // 关闭钮由外壳统一承载，窗口正文不再渲染「关闭」文案。
   });
 
   it("带宝物与成员的档渲染出库存、炼器系数与已装备清单", () => {

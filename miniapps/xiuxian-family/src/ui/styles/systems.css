@@ -1,12 +1,16 @@
 /**
  * E 对外与系统窗口样式（P3-接口与边界 §3 E 行、§5.6）：
- * 列表 / 详情 / 签到格 / 排名榜 / 邮件行；类名统一 .wx-sys- 前缀，只吃 A 的 tokens（--wx-*），
+ * 列表 / 详情 / 签到格；类名统一 .wx-sys- 前缀，只吃 A 的 tokens（--wx-*），
  * 不重造色值、不写裸元素选择器，避免与 shell/其它窗口线互相覆盖。
- * 触控目标由 WxButton 的 min-height: var(--wx-touch)=44px 承接；自绘按钮（邮件行、排名姓名、
- * 候选成员、名单）显式 min-height 44px。窄屏单列 + 正文内滚，窗口不撑出视口。
+ * 触控目标由 WxButton 的 min-height: var(--wx-touch)=44px 承接。窄屏单列 + 正文内滚，窗口不撑出视口。
+ *
+ * P2-11 死规则清理：旧邮件行 / 排名姓名 / 候选成员 / 名单 / 神物播报 / 武比对阵 / 对手家族等
+ * 选择器在 src 中已无元素命中，随重构迁入 win-system.css（.wx-sys-* 保留部分与组件线）；
+ * 本文件仅保留仍被窗口线命中的规则。签到格状态类由 "wx-sys-grid-" + state 动态拼接，
+ * 四个状态规则（claimable / double / done / locked）保守保留。
  */
 
-/* ---------- 窗体与标题 ---------- */
+/* ---------- 窗体 ---------- */
 .wx-sys-window {
   display: flex;
   flex-direction: column;
@@ -15,27 +19,6 @@
   color: var(--wx-ink);
   font-size: var(--wx-font-sm);
   line-height: var(--wx-line-height);
-}
-
-.wx-sys-title {
-  display: flex;
-  align-items: center;
-  gap: var(--wx-space-sm);
-  margin: 0;
-  font-family: var(--wx-font-serif);
-  font-size: var(--wx-font-xl);
-  letter-spacing: 0.08em;
-}
-
-.wx-sys-title-icon {
-  flex: none;
-}
-
-.wx-sys-subtitle {
-  margin: var(--wx-space-md) 0 var(--wx-space-xs);
-  font-family: var(--wx-font-serif);
-  font-size: var(--wx-font-md);
-  letter-spacing: 0.06em;
 }
 
 /* ---------- 文案 ---------- */
@@ -48,42 +31,8 @@
   color: var(--wx-jade);
 }
 
-.wx-sys-warn {
-  color: var(--wx-cinnabar);
-}
-
-.wx-sys-hint {
-  margin: 0;
-  padding: 6px 10px;
-  border: 1px solid var(--wx-gold-soft);
-  border-radius: var(--wx-radius-sm);
-  background: var(--wx-gold-wash);
-  color: var(--wx-ink-soft);
-}
-
-/* ---------- 页签与工具条 ---------- */
-.wx-sys-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--wx-space-sm);
-  margin: var(--wx-space-xs) 0;
-}
-
-.wx-sys-tab {
-  flex: 0 1 auto;
-}
-
-.wx-sys-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--wx-space-sm);
-  align-items: center;
-  margin-top: var(--wx-space-sm);
-}
-
 /*
- * 长表窗口（神物 / 成就 / 历练）：整窗占满窗体内高，正文滚动区吃剩余高度。
- * 这样底部工具栏与脚注始终完整可见，不会被窗体内沿裁掉一半（P3 终验阻断项）。
+ * 整窗占满窗体内高：正文滚动区吃剩余高度，底部操作区始终完整可见（P3 终验阻断项）。
  */
 .wx-sys-window-fill {
   flex: 1 1 auto;
@@ -96,88 +45,13 @@
   min-height: 0;
 }
 
-.wx-sys-window-fill > .wx-sys-toolbar {
-  flex: 0 0 auto;
-  margin-top: 0;
-}
-
-/* ---------- 滚动区与表格 ---------- */
+/* ---------- 滚动区 ---------- */
 .wx-sys-scroll {
   max-height: 58vh;
   border-radius: var(--wx-radius-sm);
 }
 
-.wx-sys-scroll-short {
-  max-height: 30vh;
-}
-
-.wx-sys-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--wx-font-sm);
-}
-
-.wx-sys-table th,
-.wx-sys-table td {
-  border-bottom: 1px solid var(--wx-ink-line);
-  padding: 6px 8px;
-  text-align: left;
-  vertical-align: middle;
-}
-
-.wx-sys-table th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  background: var(--wx-paper-deep);
-  color: var(--wx-ink-soft);
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-/* 品阶配色沿用原作六档（1 最深 ~ 6 最亮）。 */
-.wx-sys-grade[data-grade="1"] { color: #342d2b; }
-.wx-sys-grade[data-grade="2"] { color: #33aa23; }
-.wx-sys-grade[data-grade="3"] { color: #1364cc; }
-.wx-sys-grade[data-grade="4"] { color: #b613cc; }
-.wx-sys-grade[data-grade="5"] { color: #d68f11; }
-.wx-sys-grade[data-grade="6"] { color: #c32727; }
-.wx-sys-grade[data-grade="1"],
-.wx-sys-grade[data-grade="2"],
-.wx-sys-grade[data-grade="3"],
-.wx-sys-grade[data-grade="4"],
-.wx-sys-grade[data-grade="5"],
-.wx-sys-grade[data-grade="6"] {
-  font-weight: 600;
-}
-
-/* 行内文字按钮（排名姓名列）：保留按钮语义与 44px 触控高度。 */
-.wx-sys-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--wx-touch);
-  padding: 0 2px;
-  border: 0;
-  background: none;
-  color: var(--wx-azure);
-  font: inherit;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  cursor: pointer;
-}
-
-.wx-sys-inline-btn {
-  min-width: 64px;
-  padding: 4px 12px;
-}
-
-/* ---------- 行式列表（成就 / 历练 / 大阵需求 / 对手成员） ---------- */
-.wx-sys-rows {
-  display: flex;
-  flex-direction: column;
-  gap: var(--wx-space-sm);
-}
-
+/* ---------- 行式列表（成就 / 邮件列表） ---------- */
 .wx-sys-list {
   list-style: none;
   margin: 0;
@@ -197,18 +71,6 @@
   border: 1px solid var(--wx-ink-line);
   border-radius: var(--wx-radius-md);
   background: var(--wx-paper-light);
-}
-
-.wx-sys-row-block {
-  align-items: stretch;
-  flex-direction: column;
-}
-
-.wx-sys-row-head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--wx-space-xs) var(--wx-space-sm);
-  align-items: center;
 }
 
 .wx-sys-row-main {
@@ -234,54 +96,7 @@
   outline-offset: 1px;
 }
 
-.wx-sys-inline {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--wx-space-sm);
-  align-items: center;
-}
-
-.wx-sys-inline-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--wx-space-xs) var(--wx-space-sm);
-  margin: 0;
-  padding-left: var(--wx-space-lg);
-}
-
-.wx-sys-note {
-  padding: var(--wx-space-sm) var(--wx-space-md);
-  border: 1px solid var(--wx-ink-line);
-  border-radius: var(--wx-radius-md);
-  background: var(--wx-paper-light);
-}
-
-/* ---------- 横幅（成就播报 / 天降神物） ---------- */
-.wx-sys-banner {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--wx-space-sm);
-  align-items: center;
-  padding: var(--wx-space-sm) var(--wx-space-md);
-  border: 1px solid var(--wx-jade);
-  border-radius: var(--wx-radius-md);
-  background: var(--wx-jade-wash);
-}
-
-.wx-sys-banner-gold {
-  border-color: var(--wx-gold-soft);
-  background: var(--wx-gold-wash);
-}
-
-.wx-sys-banner-art {
-  width: 56px;
-  height: 56px;
-  flex: none;
-  object-fit: cover;
-  border-radius: var(--wx-radius-sm);
-  border: 1px solid var(--wx-gold-soft);
-}
-
+/* ---------- 播报 / 附件横幅 ---------- */
 .wx-sys-banner-main {
   flex: 1 1 220px;
   min-width: 0;
@@ -299,155 +114,6 @@
   border: 1px solid var(--wx-ink-line);
   border-radius: var(--wx-radius-md);
   background: var(--wx-paper-light);
-}
-
-.wx-sys-group {
-  margin-bottom: var(--wx-space-md);
-}
-
-.wx-sys-group-title {
-  margin: 0 0 var(--wx-space-xs);
-  font-size: var(--wx-font-md);
-  letter-spacing: 0.04em;
-}
-
-/* ---------- 说明小窗（排名天资/灵根/印记）与通用弹层 ---------- */
-.wx-sys-modal {
-  position: fixed;
-  inset: 0;
-  z-index: var(--wx-z-overlay);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--wx-space-md);
-  box-sizing: border-box;
-  background: rgba(36, 33, 28, 0.42);
-}
-
-.wx-sys-modal-body {
-  width: min(420px, 96vw);
-  max-height: 80vh;
-  overflow: auto;
-  padding: var(--wx-space-lg);
-  border: 1px solid var(--wx-gold-soft);
-  border-radius: var(--wx-radius-md);
-  background: var(--wx-paper-light);
-  box-shadow: var(--wx-shadow);
-}
-
-.wx-sys-modal-title {
-  margin: 0 0 var(--wx-space-sm);
-  font-family: var(--wx-font-serif);
-  font-size: var(--wx-font-lg);
-}
-
-.wx-sys-note-list {
-  margin: 0;
-  padding-left: var(--wx-space-lg);
-  display: flex;
-  flex-direction: column;
-  gap: var(--wx-space-xs);
-}
-
-.wx-sys-note-list li {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--wx-space-xs);
-  align-items: baseline;
-}
-
-.wx-sys-modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  margin: var(--wx-space-md) 0 0;
-}
-
-/* ---------- 邮件 ---------- */
-.wx-sys-mail-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--wx-space-xs);
-}
-
-.wx-sys-mail-row {
-  border: 1px solid var(--wx-ink-line);
-  border-radius: var(--wx-radius-sm);
-  background: var(--wx-paper-light);
-}
-
-.wx-sys-mail-btn {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  width: 100%;
-  min-height: var(--wx-touch);
-  padding: var(--wx-space-sm);
-  border: 0;
-  border-radius: var(--wx-radius-sm);
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.wx-sys-mail-btn:hover {
-  background: var(--wx-gold-wash);
-}
-
-.wx-sys-mail-head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--wx-space-xs);
-  align-items: center;
-}
-
-.wx-sys-mail-title {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.wx-sys-unread {
-  width: 8px;
-  height: 8px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--wx-cinnabar);
-}
-
-.wx-sys-dot {
-  margin-left: var(--wx-space-xs);
-}
-
-.wx-sys-letter {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  padding: var(--wx-space-sm) var(--wx-space-md);
-  border-radius: var(--wx-radius-sm);
-  background: var(--wx-paper-light);
-  min-height: 48px;
-}
-
-.wx-sys-pairs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--wx-space-sm);
-  margin-top: var(--wx-space-sm);
-}
-
-.wx-sys-pair {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  min-width: 110px;
-  padding: var(--wx-space-sm);
-  border: 1px solid var(--wx-gold-soft);
-  border-radius: var(--wx-radius-sm);
-  background: var(--wx-gold-wash);
 }
 
 /* ---------- 乾坤答题 ---------- */
@@ -507,222 +173,10 @@
   gap: var(--wx-space-xs);
 }
 
-/* ---------- 成员候选与名单 ---------- */
-.wx-sys-pick-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--wx-space-xs);
-  margin: var(--wx-space-xs) 0;
-  max-height: 168px;
-  overflow-y: auto;
-}
-
-.wx-sys-pick {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--wx-space-xs);
-  min-height: var(--wx-touch);
-  padding: 2px 10px 2px 4px;
-  border: 1px solid var(--wx-ink-line);
-  border-radius: var(--wx-radius-pill);
-  background: var(--wx-paper-light);
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-
-.wx-sys-pick-on {
-  border-color: var(--wx-gold);
-  background: var(--wx-gold-wash);
-  box-shadow: inset 0 0 0 1px var(--wx-gold-soft);
-}
-
-.wx-sys-pick-static {
-  cursor: default;
-}
-
-/* ---------- 天降神物 ---------- */
-.wx-sys-offers {
-  display: flex;
-  flex-direction: column;
-  gap: var(--wx-space-sm);
-}
-
-.wx-sys-offer {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--wx-space-md);
-  align-items: flex-start;
-  padding: var(--wx-space-sm) var(--wx-space-md);
-  border: 1px solid var(--wx-ink-line);
-  border-radius: var(--wx-radius-md);
-  background: var(--wx-paper-light);
-}
-
-.wx-sys-offer-art {
-  width: 64px;
-  height: 64px;
-  flex: none;
-  object-fit: cover;
-  border-radius: var(--wx-radius-sm);
-  border: 1px solid var(--wx-gold-soft);
-  background: var(--wx-paper-deep);
-}
-
-.wx-sys-offer-main {
-  flex: 1 1 220px;
-  min-width: 0;
-}
-
-.wx-sys-offer-head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--wx-space-xs);
-  align-items: center;
-}
-
-.wx-sys-offer-actions {
-  display: flex;
-  flex-direction: column;
-  gap: var(--wx-space-xs);
-  align-items: flex-start;
-}
-
-/* ---------- 对手家族：左页列表 + 右详情 ---------- */
-.wx-sys-split {
-  display: grid;
-  grid-template-columns: minmax(240px, 1fr) minmax(280px, 1.4fr);
-  gap: var(--wx-space-md);
-  align-items: start;
-}
-
-.wx-sys-split-col {
-  min-width: 0;
-}
-
-.wx-sys-clan-art {
-  width: 40px;
-  height: 40px;
-  flex: none;
-  object-fit: cover;
-  border-radius: var(--wx-radius-sm);
-  border: 1px solid var(--wx-ink-line);
-  background: var(--wx-paper-deep);
-}
-
-.wx-sys-clan-btn {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: var(--wx-space-xs);
-  align-items: baseline;
-  flex: 1 1 140px;
-  min-height: var(--wx-touch);
-  padding: 4px 8px;
-  border: 1px solid transparent;
-  border-radius: var(--wx-radius-sm);
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.wx-sys-clan-btn-on {
-  border-color: var(--wx-gold-soft);
-  background: var(--wx-gold-wash);
-}
-
-.wx-sys-detail {
-  padding: var(--wx-space-md);
-  border: 1px solid var(--wx-ink-line);
-  border-radius: var(--wx-radius-md);
-  background: var(--wx-paper-light);
-}
-
-.wx-sys-facts {
-  margin: 0;
-  padding-left: var(--wx-space-lg);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.wx-sys-actions {
-  display: flex;
-  flex-direction: column;
-  gap: var(--wx-space-xs);
-}
-
-.wx-sys-action {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--wx-space-sm);
-  align-items: center;
-  padding: var(--wx-space-xs) 0;
-  border-top: 1px dashed var(--wx-ink-line);
-}
-
-.wx-sys-action:first-child {
-  border-top: 0;
-}
-
-/* ---------- 武比对阵 ---------- */
-.wx-sys-duel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--wx-space-sm);
-  margin-top: var(--wx-space-sm);
-  padding: var(--wx-space-sm) var(--wx-space-md);
-  border: 1px solid var(--wx-ink-line);
-  border-radius: var(--wx-radius-md);
-  background: var(--wx-paper-light);
-}
-
-.wx-sys-duel-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--wx-space-sm);
-}
-
-.wx-sys-duel-card {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  padding: var(--wx-space-sm);
-  border: 1px solid var(--wx-ink-line);
-  border-radius: var(--wx-radius-sm);
-  background: var(--wx-paper);
-}
-
-.wx-sys-duel-head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--wx-space-xs);
-  align-items: center;
-}
-
 /* ---------- 移动端：单列 + 单元格铺满，窗口高度不超视口 ---------- */
 @media (max-width: 720px) {
-  .wx-sys-split {
-    grid-template-columns: 1fr;
-  }
-
-  .wx-sys-duel-grid {
-    grid-template-columns: 1fr;
-  }
-
   .wx-sys-scroll {
     max-height: 52vh;
-  }
-
-  .wx-sys-scroll-short {
-    max-height: 26vh;
-  }
-
-  .wx-sys-table th,
-  .wx-sys-table td {
-    padding: 5px 6px;
   }
 
   .wx-sys-row-actions {
@@ -735,28 +189,5 @@
 
   .wx-sys-grid {
     grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 420px) {
-  .wx-sys-title {
-    font-size: var(--wx-font-lg);
-  }
-
-  .wx-sys-offer-art {
-    width: 52px;
-    height: 52px;
-  }
-
-  .wx-sys-banner-art {
-    width: 44px;
-    height: 44px;
-  }
-}
-
-/* 减少动态效果：本文件不含位移动画，仅关掉行/格的过渡与高亮闪烁。 */
-@media (prefers-reduced-motion: reduce) {
-  .wx-sys-mail-btn:hover {
-    background: none;
   }
 }

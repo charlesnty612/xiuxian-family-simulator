@@ -35,7 +35,9 @@ import {
 import type { SaveData } from "../../core/types.js";
 import { iconForOpen, inferArt } from "../assets/index.js";
 import { playSfx } from "../audio/index.js";
-import { ArtImg, EmptyState, Icon, ScrollRegion, Tag, WxButton } from "../components/index.js";
+import {
+  ArtImg, EmptyState, Notice, ScrollRegion, StatGrid, Tag, WxButton,
+} from "../components/index.js";
 import { toast } from "../feedback/index.js";
 
 /** 契约 §3 窗口上下文（照抄进本文件，不从 shell 导入）。 */
@@ -81,9 +83,9 @@ export function ShenwuBeneficiaries(props: { data: SaveData; members: number[] }
   const { data, members } = props;
   if (members.length === 0) return null;
   return (
-    <div data-testid="shenwu-beneficiaries" className="wx-sys-note">
-      <p>福泽所及（{members.length} 人）：</p>
-      <ul className="wx-sys-inline-list">
+    <div data-testid="shenwu-beneficiaries" className="wx-bat-beneficiaries">
+      <p className="wx-bat-lead">福泽所及（{members.length} 人）：</p>
+      <ul>
         {members.map((id) => (<li key={id}>{roleNameOf(data, id)}</li>))}
       </ul>
     </div>
@@ -122,83 +124,78 @@ export function ShenwuWindowView(props: { ctx: ShenwuWindowCtx; deps: ShenwuDeps
   };
 
   return (
-    <section aria-label="天降神物" data-testid="shenwu-window" className="wx-sys-window wx-sys-window-fill">
-      <h2 className="wx-sys-title">
-        <Icon art={iconForOpen(100012)} size={26} className="wx-sys-title-icon" />
-        天降神物
-      </h2>
-
-      <div className="wx-sys-banner wx-sys-banner-gold" role="status" data-testid="shenwu-banner">
-        <ArtImg art={iconForOpen(100012)} alt="" className="wx-sys-banner-art" />
-        <span className="wx-sys-banner-main">
-          天降神物 · 本年 {offers.length} 件 · 已迎请 {claimedCount} 件。
-          {unlocked ? "" : "（神物尚未降临此界：需先解锁「天降神物」。）"}
+    <section aria-label="天降神物" data-testid="shenwu-window" className="wx-bat-window">
+      <div className="wx-bat-row-head" data-testid="shenwu-banner" role="status">
+        <ArtImg art={iconForOpen(100012)} alt="" className="wx-bat-offer-art" />
+        <span className="wx-bat-stack-sm">
+          <strong>天降神物 · 本年 {offers.length} 件 · 已迎请 {claimedCount} 件。</strong>
+          {unlocked ? null : <span className="wx-bat-lead">神物尚未降临此界：需先解锁「天降神物」。</span>}
         </span>
       </div>
 
-      <p className="wx-sys-meta">
-        本年累积：修炼增益 +{speed}% · 修为定额 +{expFix} · 天资福泽 {tianzPool}
-        （修炼增益与修为定额在当月结算生效；天资福泽迎请时已即时派发给族人，此计数仅供查看）。
+      <StatGrid
+        columns={3}
+        items={[
+          { label: "修炼增益", value: "+" + speed + "%" },
+          { label: "修为定额", value: "+" + expFix },
+          { label: "天资福泽", value: String(tianzPool) },
+        ]}
+      />
+      <p className="wx-bat-lead">
+        修炼增益与修为定额在当月结算生效；天资福泽迎请时已即时派发给族人，此计数仅供查看。
       </p>
 
       {hint.text ? (
-        <p className={hint.error ? "wx-sys-warn" : "wx-sys-ok"} role="alert" data-testid="shenwu-hint">{hint.text}</p>
+        <Notice tone={hint.error ? "error" : "success"} testId="shenwu-hint">{hint.text}</Notice>
       ) : null}
 
       {offers.length === 0 ? (
         <EmptyState text="本年神物尚未显现。每年正月初一，天降神物才会降临族中。" />
       ) : (
-        <ScrollRegion className="wx-sys-scroll" testId="shenwu-scroll">
-          <div className="wx-sys-offers">
-            {offers.map(({ row, you }) => {
-              const cost = shenwuCost(data, deps, row.id);
-              const affordable = cost === null || checkConst(data, [cost.type, cost.amount]);
-              const claimed = you > 0;
-              const held = cost ? heldOf(data, cost.type) : 0;
-              const reason = claimed
-                ? "本年已迎请，不可重复"
-                : !affordable && cost
-                  ? resourceLabel(cost.type) + "不足：现有 " + held + "，需 " + cost.amount
-                  : undefined;
-              return (
-                <article key={row.id} className="wx-sys-offer" data-testid={"shenwu-offer-" + row.id}>
-                  <ArtImg art={shenwuOfferArt(row)} alt={row.name} className="wx-sys-offer-art" />
-                  <div className="wx-sys-offer-main">
-                    <div className="wx-sys-offer-head">
-                      <strong>{row.name}</strong>
-                      <Tag tone="gold">{shenwuGradeLabel(row.grade)}</Tag>
-                      <Tag tone="jade">{shenwuTypeLabel(row.type)}</Tag>
-                      {claimed ? <Tag tone="muted">已迎请</Tag> : null}
-                    </div>
-                    <p>{shenwuEffectText(row)}</p>
-                    <p className="wx-sys-meta">
-                      消耗：{cost ? resourceLabel(cost.type) + " " + cost.amount : "免费（六品天赐，必定成功）"}
-                    </p>
+        <ScrollRegion className="wx-bat-offers" testId="shenwu-scroll">
+          {offers.map(({ row, you }) => {
+            const cost = shenwuCost(data, deps, row.id);
+            const affordable = cost === null || checkConst(data, [cost.type, cost.amount]);
+            const claimed = you > 0;
+            const held = cost ? heldOf(data, cost.type) : 0;
+            const reason = claimed
+              ? "本年已迎请，不可重复"
+              : !affordable && cost
+                ? resourceLabel(cost.type) + "不足：现有 " + held + "，需 " + cost.amount
+                : undefined;
+            return (
+              <article key={row.id} className="wx-bat-offer" data-testid={"shenwu-offer-" + row.id}>
+                <ArtImg art={shenwuOfferArt(row)} alt={row.name} className="wx-bat-offer-art" />
+                <div className="wx-bat-offer-main">
+                  <div className="wx-bat-row-head">
+                    <strong>{row.name}</strong>
+                    <Tag tone="gold">{shenwuGradeLabel(row.grade)}</Tag>
+                    <Tag tone="jade">{shenwuTypeLabel(row.type)}</Tag>
+                    {claimed ? <Tag tone="muted">已迎请</Tag> : null}
                   </div>
-                  <div className="wx-sys-offer-actions">
-                    <WxButton
-                      variant={claimed ? "normal" : "primary"}
-                      disabled={claimed || !affordable}
-                      disabledReason={reason}
-                      testId={"shenwu-receive-" + row.id}
-                      onClick={() => doReceive(row.id)}
-                    >
-                      {claimed ? "已迎请" : "迎请"}
-                    </WxButton>
-                    {reason ? <span className="wx-sys-meta">{reason}</span> : null}
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+                  <p className="wx-bat-lead">{shenwuEffectText(row)}</p>
+                  <p className="wx-bat-lead">
+                    消耗：{cost ? resourceLabel(cost.type) + " " + cost.amount : "免费（六品天赐，必定成功）"}
+                  </p>
+                </div>
+                <div className="wx-bat-offer-actions">
+                  <WxButton
+                    variant={claimed ? "secondary" : "primary"}
+                    disabled={claimed || !affordable}
+                    disabledReason={reason}
+                    testId={"shenwu-receive-" + row.id}
+                    onClick={() => doReceive(row.id)}
+                  >
+                    {claimed ? "已迎请" : "迎请"}
+                  </WxButton>
+                </div>
+              </article>
+            );
+          })}
         </ScrollRegion>
       )}
 
       <ShenwuBeneficiaries data={data} members={lastMembers} />
-
-      <div className="wx-sys-toolbar">
-        <WxButton onClick={() => ctx.close()}>关闭</WxButton>
-      </div>
     </section>
   );
 }

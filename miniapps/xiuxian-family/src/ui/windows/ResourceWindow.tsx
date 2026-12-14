@@ -2,7 +2,7 @@ import type { ReactElement } from "react";
 import { RESOURCE_LABELS } from "../../core/resourceLabels.js";
 import type { EconomyWindowCtx } from "./EstateWindow.js";
 import { iconForResource } from "../assets/index.js";
-import { EmptyState, Icon, ScrollRegion, WxButton } from "../components/index.js";
+import { Card, DescList, EmptyState, Notice, StatGrid, formatNumber } from "../components/index.js";
 
 /**
  * 资源名一律取 core/resourceLabels.ts（原作 xxGoldStrgt 口径），不再写「灵石（金币）」
@@ -33,35 +33,38 @@ export function resourceAmounts(data: EconomyWindowCtx["data"]): Array<{ type: n
 export function ResourceWindowView(props: { ctx: EconomyWindowCtx }): ReactElement {
   const { ctx } = props;
   const amounts = resourceAmounts(ctx.data);
+  const allZero = amounts.every((a) => a.amount <= 0);
   return (
-    <section aria-label="资源说明" data-testid="resource-window">
-      <h2>资源说明</h2>
-      <p>
-        当前：
-        {amounts.map((a) => (
-          <span key={a.type} className="wx-eco-res-cell" style={{ display: "inline-flex", marginRight: 12 }}>
-            <Icon art={iconForResource(a.type)} size={20} alt={a.label} />
-            {a.label} {a.amount}
-          </span>
-        ))}
-      </p>
-      {amounts.every((a) => a.amount <= 0) ? <EmptyState text="五类资源当前均为 0，推进时间或完成事件后将有产出。" /> : null}
-      <ScrollRegion className="wx-eco-scroll" testId="resource-scroll">
-        <table className="wx-eco-table">
-          <thead><tr><th>资源</th><th>来源</th><th>用途</th></tr></thead>
-          <tbody>
-            {ROWS.map((r) => (
-              <tr key={r.type}>
-                <td><span className="wx-eco-res-cell"><Icon art={iconForResource(r.type)} size={20} alt={RESOURCE_LABELS[r.type] ?? ("资源" + r.type)} />{RESOURCE_LABELS[r.type] ?? ("资源" + r.type)}</span></td>
-                <td>{r.obtain}</td>
-                <td>{r.use}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </ScrollRegion>
-      <p>本游戏无充值入口：仙晶仅由系统内来源直发。</p>
-      <WxButton onClick={() => ctx.close()}>关闭</WxButton>
+    <section aria-label="资源说明" data-testid="resource-window" className="wx-stack">
+      <StatGrid
+        columns={3}
+        items={amounts.map((a) => ({
+          label: a.label,
+          value: formatNumber(a.amount),
+          icon: iconForResource(a.type),
+        }))}
+      />
+
+      {allZero ? <EmptyState title="五类资源当前均为 0" description="推进时间或完成事件后将有产出。" /> : null}
+
+      {ROWS.map((r) => {
+        const label = RESOURCE_LABELS[r.type] ?? ("资源" + r.type);
+        const amount = amounts.find((a) => a.type === r.type)?.amount ?? 0;
+        return (
+          <Card key={r.type} title={label} icon={iconForResource(r.type)}>
+            <DescList
+              dense
+              items={[
+                { label: "来源", value: r.obtain },
+                { label: "用途", value: r.use },
+                { label: "当前持有", value: formatNumber(amount) },
+              ]}
+            />
+          </Card>
+        );
+      })}
+
+      <Notice tone="info">本游戏无充值入口：仙晶仅由系统内来源直发。</Notice>
     </section>
   );
 }

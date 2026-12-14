@@ -3,14 +3,11 @@
  *
  * 原文依据：WChengJiuxx.load（分组与 id 逆序）/ initChengjiu（只有已达标条目可见、
  * 组标题＝type_name＋已解锁/总数、空态）/ WChengJiuxx1.getAward（领取走 addConst，成功播 award 音）。
- * WChengJiuxx2 是「新达成广播窗」（单条 name/des/时间 + 「查看」进主窗，SJHomeh.showChengjiuxx 从
- * cjInfo.zhibo 逐条 shift 后 `xxOpenWsj(WChengJiuxx2, id)`）。
+ * WChengJiuxx2 是「新达成广播窗」（单条 name/des/时间 + 「查看」进主窗）。
  *
- * P3 补表现层缺口（P3-接口与边界 §6.2 第 2 项）：原作确有广播入口，但本仓不另开业务窗
- * （避免新增窗口样式与注册表入口），改为两种本地播报：
- * 1) 领取时 toast + award 音效（原文 WChengJiuxx1.getAward 的 `o.play("award")`）；
- * 2) 窗顶「新达成 N 条」播报条：点「播报最新」用 toast 朗读一条（等价 WChengJiuxx2 的单条展示），
- *    点「查看」定位到该条目（等价 WChengJiuxx2 的 YMButton1 → 主窗）。
+ * 本地播报口径：
+ * 1) 领取时 toast + award 音效；
+ * 2) 窗顶「新达成 N 条」播报条：点「播报最新」用 toast 朗读一条；点「查看」定位到该条目。
  * 另导出 announceChengjiu(newIds, deps) 供宿主在 checkChengjiu 产出新 id 后调用（同一条播报口径）。
  *
  * 约束：render 纯 Node renderToString 可渲染，无 useEffect／墙钟／DOM 访问；
@@ -27,9 +24,8 @@ import {
   type ChengjiuItem,
 } from "../../core/chengjiu.js";
 import type { SaveData } from "../../core/types.js";
-import { iconForTop } from "../assets/index.js";
 import { playSfx } from "../audio/index.js";
-import { EmptyState, Icon, ScrollRegion, Tag, WxButton } from "../components/index.js";
+import { EmptyState, Notice, ScrollRegion, Section, StatGrid, Tag, WxButton, type StatItem } from "../components/index.js";
 import { toast } from "../feedback/index.js";
 
 // 窗口上下文：契约 §3 形状照抄（各线不从 shell 导入类型）。
@@ -134,31 +130,33 @@ export function ChengjiuWindow({ ctx, deps }: { ctx: ChengjiuCtx; deps: Chengjiu
     setFocusId(newestPending.id);
   };
 
+  const stats: StatItem[] = [
+    { label: "已解锁", value: unlocked + " / " + total, tone: "gold" },
+    { label: "新达成", value: pending + " 条", tone: pending > 0 ? "good" : "muted" },
+    { label: "福利领取", value: counters.welfare + " 次" },
+    { label: "族人 / 传承", value: counters.members + " 人 · " + counters.years + " 年" },
+  ];
+
   return (
     <section aria-label="成就" data-testid="chengjiu-window" className="wx-sys-window wx-sys-window-fill">
-      <h2 className="wx-sys-title">
-        <Icon art={iconForTop("chengjiu")} size={26} className="wx-sys-title-icon" />
-        成就
-      </h2>
-      <p className="wx-sys-meta">
-        已解锁 {unlocked} / {total} · 新达成 {pending} 条 · 当前进度：福利领取 {counters.welfare} 次 · 家族{" "}
-        {counters.day} 天 · 族人 {counters.members} 人 · 传承 {counters.years} 年
-      </p>
+      <StatGrid columns={2} items={stats} />
 
       {pending > 0 ? (
-        <div className="wx-sys-banner" role="status" data-testid="chengjiu-broadcast">
+        <Notice tone="success" testId="chengjiu-broadcast">
           <span className="wx-sys-banner-main">
             新达成 {pending} 条成就，可领取奖励。点「播报最新」会在这里显示最新一条。
           </span>
           <span className="wx-sys-banner-actions">
-            <WxButton testId="chengjiu-broadcast-play" onClick={onBroadcast} disabledReason={newestPending ? undefined : "没有可播报的条目"}>播报最新</WxButton>
+            <WxButton testId="chengjiu-broadcast-play" onClick={onBroadcast} disabledReason={newestPending ? undefined : "没有可播报的条目"}>
+              播报最新
+            </WxButton>
             {newestPending ? (
               <WxButton testId="chengjiu-broadcast-find" onClick={() => setFocusId(newestPending.id)}>查看</WxButton>
             ) : null}
           </span>
-        </div>
+        </Notice>
       ) : (
-        <p className="wx-sys-ok">标「新」的是刚达成、还没领取的成就，领取后会从新达成列表里移除。</p>
+        <Notice tone="info">标「新」的是刚达成、还没领取的成就，领取后会从新达成列表里移除。</Notice>
       )}
 
       {shown.length === 0 ? (
@@ -166,10 +164,12 @@ export function ChengjiuWindow({ ctx, deps }: { ctx: ChengjiuCtx; deps: Chengjiu
       ) : (
         <ScrollRegion className="wx-sys-scroll" testId="chengjiu-scroll">
           {shown.map((group) => (
-            <div key={group.type} className="wx-sys-group">
-              <h3 className="wx-sys-group-title">
-                {group.typeName}（{group.unlocked}/{group.total}）
-              </h3>
+            <Section
+              key={group.type}
+              title={group.typeName}
+              extra={group.unlocked + "/" + group.total}
+              collapsible={false}
+            >
               <ul className="wx-sys-list">
                 {group.items.map((item) => (
                   <li
@@ -197,15 +197,16 @@ export function ChengjiuWindow({ ctx, deps }: { ctx: ChengjiuCtx; deps: Chengjiu
                   </li>
                 ))}
               </ul>
-            </div>
+            </Section>
           ))}
         </ScrollRegion>
       )}
 
-      {msg ? <p className={msg.ok ? "wx-sys-ok" : "wx-sys-warn"} role="status">{msg.text}</p> : null}
-      <div className="wx-sys-toolbar">
-        <WxButton onClick={() => ctx.close()}>关闭</WxButton>
-      </div>
+      {msg ? (
+        <Notice tone={msg.ok ? "success" : "error"} data-testid="chengjiu-msg">
+          {msg.text}
+        </Notice>
+      ) : null}
     </section>
   );
 }

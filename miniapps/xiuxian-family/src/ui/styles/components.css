@@ -1,17 +1,32 @@
 /**
- * P3 基础组件样式（A 素材与视觉基座）
+ * 统一组件样式（A 素材与视觉基座 · UI/UX 改造版）
  *
  * 口径出处：
  * - `P3-接口与边界.md` §4.2：底框/按钮按九宫格（border-image）使用，边角不拉花，中段平直；
  *   图上文字全部由 DOM 叠加；统一按钮、图标、标签、空态、滚动容器。
  * - `P3-素材清单与规范.md` §2.11：frame_window 四角 48px；frame_popup、btn_* 等同规格。
- * - `P3-内部接口约定.md` §1：.wx-btn/.wx-btn-primary/.wx-btn:disabled/.wx-icon/.wx-tag/.wx-empty/
- *   .wx-scroll/.wx-frame（slice 48 fill）/.wx-popup-frame（slice 32）。
+ * - `UI-UX改造规范.md` §3/§4/§5：颜色、字号、圆角、阴影、边框一律走 --wx-* 令牌；
+ *   窗口外壳的标题条与关闭钮由外壳统一渲染。
  *
  * 类名全部 .wx- 前缀；不写裸元素选择器，避免与 shell/窗口线的样式互相覆盖。
+ * 内联样式只允许写布局骨架（display / flex / gap / padding / grid），外观一律走这里。
  */
 
-/* ---------- 按钮 ---------- */
+/* ================================================================== */
+/* 线性图标（assets/glyphs.tsx）                                       */
+/* ================================================================== */
+
+.wx-glyph {
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+  color: inherit;
+}
+
+/* ================================================================== */
+/* 按钮                                                                */
+/* ================================================================== */
+
 .wx-btn {
   position: relative;
   display: inline-flex;
@@ -20,8 +35,8 @@
   gap: var(--wx-space-sm);
   min-width: var(--wx-touch);
   min-height: var(--wx-touch);
-  padding: 8px 18px;
-  border: 0;
+  padding: var(--wx-space-sm) var(--wx-space-lg);
+  border: 1px solid transparent;
   border-radius: var(--wx-radius-sm);
   /* 按钮底图 320×96，文字由 DOM 叠加；按调用尺寸拉伸，保持中段平直 */
   background-color: var(--wx-paper-deep);
@@ -49,31 +64,106 @@
   transform: translateY(1px) scale(0.995);
 }
 
+/* 主操作：朱砂金底，全窗唯一 */
 .wx-btn-primary {
   background-image: url("/assets/art/ui/btn_primary.webp");
-  color: #fdf7e8;
+  color: var(--wx-primary-ink);
   text-shadow: 0 1px 2px rgba(48, 32, 12, 0.55);
 }
 
+/* 次操作：宣纸底 + 墨线（normal 变体映射到这里） */
+.wx-btn-secondary {
+  border-color: var(--wx-line-strong);
+  color: var(--wx-ink);
+}
+
+/* 最轻操作：不出底图，只留墨线与文字 */
+.wx-btn-ghost {
+  border-color: var(--wx-ink-line);
+  background-color: transparent;
+  background-image: none;
+  color: var(--wx-ink-soft);
+  text-shadow: none;
+}
+
+.wx-btn-ghost:hover:not(:disabled) {
+  background-color: var(--wx-gold-wash);
+  border-color: var(--wx-gold-soft);
+}
+
+/*
+ * 危险操作：单独配色——朱砂描边 + 淡朱砂底 + 深朱砂字，
+ * 刻意**不**用实心红，避免和主操作（实心朱砂金）抢焦点。
+ */
 .wx-btn-danger {
-  /* 没有单独的朱砂按钮图：在 primary 图上叠一层半透明朱砂，保持同一套边框 */
-  background-image:
-    linear-gradient(rgba(154, 58, 44, 0.62), rgba(112, 32, 24, 0.72)),
-    url("/assets/art/ui/btn_primary.webp");
-  background-size: 100% 100%, 100% 100%;
-  color: #fff3ea;
-  text-shadow: 0 1px 2px rgba(40, 12, 8, 0.6);
+  border-color: var(--wx-danger);
+  background-color: var(--wx-danger-wash);
+  background-image: none;
+  color: var(--wx-danger);
+  font-weight: 600;
+  text-shadow: none;
+}
+
+.wx-btn-danger:hover:not(:disabled) {
+  background-color: var(--wx-danger-wash);
+  box-shadow: inset 0 0 0 1px var(--wx-danger);
 }
 
 .wx-btn:disabled {
+  border-color: transparent;
+  background-color: var(--wx-disabled-bg);
   background-image: url("/assets/art/ui/btn_disabled.webp");
-  color: var(--wx-ink-faint);
+  color: var(--wx-disabled-ink);
   filter: grayscale(0.35);
   cursor: not-allowed;
   text-shadow: none;
 }
 
-/* ---------- 窗口底框：九宫格 slice 48 + fill（中心平直区域给 DOM 铺内容） ---------- */
+.wx-btn-ghost:disabled,
+.wx-btn-danger:disabled {
+  background-image: none;
+}
+
+/* 尺寸：触控目标一律 ≥44px，sm 只收字号与内边距 */
+.wx-btn-sm {
+  padding: var(--wx-space-xs) var(--wx-space-md);
+  font-size: var(--wx-font-sm);
+  letter-spacing: 0.04em;
+}
+
+.wx-btn-lg {
+  min-height: 52px;
+  padding: var(--wx-space-md) var(--wx-space-xl);
+  font-size: var(--wx-font-lg);
+}
+
+.wx-btn-block {
+  display: flex;
+  width: 100%;
+}
+
+/* 禁用原因：按钮内的一行小字（触屏也看得到，不只靠 title）；根节点仍是 button */
+.wx-btn {
+  flex-wrap: wrap;
+}
+
+.wx-btn-reason {
+  flex: 1 0 100%;
+  max-width: 100%;
+  color: var(--wx-danger);
+  font-size: var(--wx-font-2xs);
+  letter-spacing: 0;
+  line-height: 1.35;
+  text-align: center;
+  text-shadow: none;
+  overflow-wrap: anywhere;
+}
+
+/* ================================================================== */
+/* 窗口底框（九宫格）与窗口外壳                                        */
+/* ================================================================== */
+
+/* 旧类名保留：仍被反馈层与个别窗口引用 */
 .wx-frame {
   border: 20px solid transparent;
   border-image: url("/assets/art/ui/frame_window.webp") 48 fill stretch;
@@ -84,7 +174,6 @@
   box-shadow: var(--wx-shadow);
 }
 
-/* 弹窗 / 提示底框：源图 640×400，四角 slice 32 */
 .wx-popup-frame {
   border: 16px solid transparent;
   border-image: url("/assets/art/ui/frame_popup.webp") 32 fill stretch;
@@ -94,7 +183,258 @@
   box-shadow: var(--wx-shadow);
 }
 
-/* ---------- 图标与插图 ---------- */
+/* ---------- 窗口层 ---------- */
+.wx-win-layer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--wx-z-window);
+  pointer-events: none;
+}
+
+.wx-win-layer--popup {
+  z-index: var(--wx-z-popup);
+}
+
+.wx-win-backdrop {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--wx-space-md);
+  pointer-events: auto;
+  background-color: var(--wx-ink-overlay);
+  backdrop-filter: blur(3px) saturate(0.9);
+  animation: wx-fade-in var(--wx-dur) var(--wx-ease) both;
+}
+
+/* ---------- 窗口面板 ---------- */
+.wx-win {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(var(--wx-window-max-w), 92vw);
+  max-width: 100%;
+  max-height: var(--wx-dialog-max-h);
+  overflow: hidden;
+  color: var(--wx-ink);
+  animation: wx-win-in var(--wx-dur) var(--wx-ease) both;
+}
+
+.wx-win[data-size="sm"] {
+  width: min(var(--wx-window-max-w-sm), 92vw);
+}
+
+.wx-win[data-size="lg"] {
+  width: min(var(--wx-window-max-w-lg), 94vw);
+}
+
+/* 横屏 / 桌面：居中对话框，九宫格底框 */
+.wx-win--window {
+  border: 18px solid transparent;
+  border-image: url("/assets/art/ui/frame_window.webp") 48 fill stretch;
+  background-color: var(--wx-paper);
+  background-clip: padding-box;
+  box-shadow: var(--wx-shadow);
+}
+
+.wx-win--popup {
+  width: min(var(--wx-popup-max-w), 92vw);
+  border: 14px solid transparent;
+  border-image: url("/assets/art/ui/frame_popup.webp") 32 fill stretch;
+  background-color: var(--wx-paper-light);
+  background-clip: padding-box;
+  box-shadow: var(--wx-shadow);
+}
+
+/* 竖屏：贴底全宽的 bottom sheet */
+@media (orientation: portrait) {
+  .wx-win-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .wx-win,
+  .wx-win[data-size],
+  .wx-win--popup {
+    width: 100%;
+    max-width: 100%;
+    max-height: var(--wx-sheet-max-h);
+    border: 0;
+    border-image: none;
+    border-radius: var(--wx-window-radius) var(--wx-window-radius) 0 0;
+    background-color: var(--wx-paper);
+    box-shadow: var(--wx-shadow-sheet);
+  }
+}
+
+@keyframes wx-win-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 抓手：只在竖屏 bottom sheet 出现，纯装饰 */
+.wx-win-grab {
+  display: none;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 4px;
+  margin: var(--wx-space-xs) auto 0;
+  border-radius: var(--wx-radius-pill);
+  background-color: var(--wx-ink-line);
+}
+
+@media (orientation: portrait) {
+  .wx-win-grab {
+    display: block;
+  }
+}
+
+/* ---------- 标题条：标题与关闭钮由外壳统一渲染，窗口内容不得重复 ---------- */
+.wx-win-bar {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--wx-space-sm);
+  min-height: 48px;
+  padding: var(--wx-space-xs) var(--wx-space-sm) var(--wx-space-xs) var(--wx-space-lg);
+  border-bottom: 1px solid var(--wx-gold-soft);
+  background: linear-gradient(180deg, var(--wx-paper-light) 0%, var(--wx-paper) 100%);
+}
+
+.wx-win-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  color: var(--wx-ink);
+  font-family: var(--wx-font-serif);
+  font-size: var(--wx-font-lg);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: var(--wx-line-height-tight);
+  overflow-wrap: anywhere;
+}
+
+.wx-win-close {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--wx-touch);
+  height: var(--wx-touch);
+  padding: 0;
+  border: 1px solid var(--wx-line-strong);
+  border-radius: 50%;
+  background-color: var(--wx-surface);
+  color: var(--wx-ink-soft);
+  font-family: inherit;
+  font-size: var(--wx-font-lg);
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color var(--wx-dur-fast) var(--wx-ease), color var(--wx-dur-fast) var(--wx-ease),
+    border-color var(--wx-dur-fast) var(--wx-ease);
+}
+
+.wx-win-close:hover {
+  border-color: var(--wx-danger);
+  background-color: var(--wx-danger-wash);
+  color: var(--wx-danger);
+}
+
+.wx-win-close:focus-visible {
+  outline: 2px solid var(--wx-gold);
+  outline-offset: 2px;
+}
+
+/* ---------- 正文容器：统一提供内边距与滚动；窗口根节点不再自带 padding / overflow ---------- */
+.wx-win-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  /* 底部不留内边距：否则 sticky 的底部操作区会停在 padding 之上、下面露出正文 */
+  padding: var(--wx-space-md) var(--wx-space-lg) 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  color: var(--wx-ink-soft);
+  line-height: var(--wx-line-height);
+}
+
+.wx-win-error {
+  padding: var(--wx-space-md);
+  color: var(--wx-danger);
+  font-size: var(--wx-font-sm);
+}
+
+/* 正文底部留白改由「窗口根节点里最后一个非底部操作区的子元素」承担；
+   底部操作区（.wx-sticky-footer）自己满宽贴底，不参与留白。
+   注意：窗口内容都包在 .wx-win-body > <窗口根节点> 里，所以要往下取一层。 */
+.wx-win-body > * > :last-child:not(.wx-sticky-footer) {
+  margin-bottom: calc(var(--wx-space-lg) + var(--wx-safe-bottom));
+}
+
+/* ================================================================== */
+/* 布局工具类（窗口 Agent 直接用，不自写 flex）                        */
+/* ================================================================== */
+
+.wx-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wx-space-md);
+  min-width: 0;
+}
+
+.wx-stack-sm {
+  gap: var(--wx-space-sm);
+}
+
+.wx-stack-lg {
+  gap: var(--wx-space-lg);
+}
+
+.wx-row {
+  display: flex;
+  align-items: center;
+  gap: var(--wx-space-sm);
+  min-width: 0;
+}
+
+.wx-row-between {
+  justify-content: space-between;
+}
+
+.wx-row-wrap {
+  flex-wrap: wrap;
+}
+
+.wx-grow {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.wx-muted {
+  color: var(--wx-ink-faint);
+  font-size: var(--wx-font-xs);
+}
+
+.wx-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ================================================================== */
+/* 图标与插图                                                          */
+/* ================================================================== */
+
 .wx-icon {
   display: inline-block;
   flex: none;
@@ -118,7 +458,10 @@
   box-shadow: inset 0 0 0 1px var(--wx-ink-line);
 }
 
-/* ---------- 标签 ---------- */
+/* ================================================================== */
+/* 标签                                                                */
+/* ================================================================== */
+
 .wx-tag {
   display: inline-flex;
   align-items: center;
@@ -140,16 +483,29 @@
   color: var(--wx-gold);
 }
 
-.wx-tag-jade {
-  border-color: var(--wx-jade);
-  background: var(--wx-jade-wash);
-  color: var(--wx-jade);
+.wx-tag-jade,
+.wx-tag-success {
+  border-color: var(--wx-success);
+  background: var(--wx-success-wash);
+  color: var(--wx-success);
 }
 
 .wx-tag-danger {
-  border-color: var(--wx-cinnabar);
-  background: var(--wx-cinnabar-wash);
-  color: var(--wx-cinnabar);
+  border-color: var(--wx-danger);
+  background: var(--wx-danger-wash);
+  color: var(--wx-danger);
+}
+
+.wx-tag-warn {
+  border-color: var(--wx-warn);
+  background: var(--wx-warn-wash);
+  color: var(--wx-warn);
+}
+
+.wx-tag-info {
+  border-color: var(--wx-info);
+  background: var(--wx-info-wash);
+  color: var(--wx-info);
 }
 
 .wx-tag-muted {
@@ -158,7 +514,715 @@
   color: var(--wx-ink-faint);
 }
 
-/* ---------- 空态 ---------- */
+/* ================================================================== */
+/* 角标                                                                */
+/* ================================================================== */
+
+.wx-badge-host {
+  position: relative;
+  display: inline-flex;
+}
+
+.wx-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--wx-radius-pill);
+  background-color: var(--wx-danger);
+  color: var(--wx-danger-ink);
+  font-size: var(--wx-font-2xs);
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.wx-badge-dot {
+  min-width: 10px;
+  width: 10px;
+  height: 10px;
+  padding: 0;
+}
+
+.wx-badge-float {
+  position: absolute;
+  top: -6px;
+  right: -8px;
+}
+
+.wx-badge-primary {
+  background-color: var(--wx-primary);
+  color: var(--wx-primary-ink);
+}
+
+.wx-badge-gold {
+  background-color: var(--wx-gold);
+  color: var(--wx-surface);
+}
+
+.wx-badge-success {
+  background-color: var(--wx-success);
+  color: var(--wx-success-ink);
+}
+
+.wx-badge-muted {
+  background-color: var(--wx-ink-faint);
+  color: var(--wx-surface);
+}
+
+/* ================================================================== */
+/* 消耗展示                                                            */
+/* ================================================================== */
+
+.wx-cost {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wx-space-xs);
+  color: var(--wx-ink-soft);
+  font-size: var(--wx-font-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.wx-cost-label {
+  color: var(--wx-ink-faint);
+}
+
+.wx-cost-amount {
+  font-weight: 600;
+}
+
+.wx-cost-unit {
+  color: var(--wx-ink-faint);
+  font-size: var(--wx-font-xs);
+}
+
+.wx-cost-lack,
+.wx-cost-lack .wx-cost-amount,
+.wx-cost-lack .wx-cost-label {
+  color: var(--wx-danger);
+}
+
+.wx-cost-lacktext {
+  padding: 0 6px;
+  border-radius: var(--wx-radius-pill);
+  background-color: var(--wx-danger-wash);
+  font-size: var(--wx-font-2xs);
+}
+
+/* ================================================================== */
+/* 纸面卡片                                                            */
+/* ================================================================== */
+
+.wx-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wx-space-sm);
+  min-width: 0;
+  border: 1px solid var(--wx-ink-line);
+  border-radius: var(--wx-radius-md);
+}
+
+.wx-card-paper {
+  background-color: var(--wx-surface);
+  box-shadow: var(--wx-shadow-soft);
+}
+
+.wx-card-sunken {
+  background-color: var(--wx-surface-sunken);
+}
+
+.wx-card-flat {
+  border-color: transparent;
+  background-color: transparent;
+}
+
+.wx-card-pad-sm {
+  padding: var(--wx-space-sm);
+}
+
+.wx-card-pad-md {
+  padding: var(--wx-space-md);
+}
+
+.wx-card-pad-lg {
+  padding: var(--wx-space-lg);
+}
+
+.wx-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wx-space-sm);
+  min-width: 0;
+}
+
+.wx-card-title {
+  display: flex;
+  align-items: center;
+  gap: var(--wx-space-xs);
+  min-width: 0;
+  margin: 0;
+  color: var(--wx-ink);
+  font-family: var(--wx-font-serif);
+  font-size: var(--wx-font-md);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.wx-card-extra {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--wx-space-xs);
+}
+
+.wx-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wx-space-sm);
+  min-width: 0;
+}
+
+.wx-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wx-space-sm);
+}
+
+/* ================================================================== */
+/* 分组（可折叠）                                                      */
+/* ================================================================== */
+
+.wx-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wx-space-sm);
+  min-width: 0;
+}
+
+.wx-section-head {
+  display: flex;
+  align-items: center;
+  gap: var(--wx-space-xs);
+  width: 100%;
+  min-height: var(--wx-touch);
+  padding: var(--wx-space-xs) var(--wx-space-sm);
+  border: 0;
+  border-bottom: 1px solid var(--wx-ink-line);
+  border-radius: var(--wx-radius-sm);
+  background-color: transparent;
+  color: var(--wx-ink);
+  font-family: inherit;
+  font-size: var(--wx-font-md);
+  text-align: left;
+  cursor: pointer;
+}
+
+.wx-section-head-static {
+  cursor: default;
+}
+
+.wx-section-head:hover:not(.wx-section-head-static) {
+  background-color: var(--wx-ink-wash);
+}
+
+.wx-section-head:focus-visible {
+  outline: 2px solid var(--wx-gold);
+  outline-offset: 1px;
+}
+
+.wx-section-caret {
+  color: var(--wx-ink-faint);
+}
+
+.wx-section-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.wx-section-extra {
+  flex: 0 0 auto;
+  color: var(--wx-ink-faint);
+  font-size: var(--wx-font-xs);
+}
+
+.wx-section-summary {
+  margin: 0;
+  padding: 0 var(--wx-space-sm);
+  color: var(--wx-ink-faint);
+  font-size: var(--wx-font-sm);
+}
+
+.wx-section-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wx-space-sm);
+  min-width: 0;
+}
+
+.wx-section-body[hidden] {
+  display: none;
+}
+
+/* ================================================================== */
+/* 描述列表                                                            */
+/* ================================================================== */
+
+.wx-desc {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wx-space-xs);
+  margin: 0;
+  min-width: 0;
+}
+
+.wx-desc-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--wx-space-sm);
+  min-width: 0;
+}
+
+.wx-desc-label {
+  flex: 0 0 auto;
+  min-width: 5em;
+  color: var(--wx-ink-faint);
+  font-size: var(--wx-font-sm);
+}
+
+.wx-desc-value {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--wx-space-2xs);
+  min-width: 0;
+  margin: 0;
+  color: var(--wx-ink);
+  font-size: var(--wx-font-sm);
+  overflow-wrap: anywhere;
+}
+
+.wx-desc-hint {
+  color: var(--wx-ink-faint);
+  font-size: var(--wx-font-2xs);
+  line-height: 1.4;
+}
+
+/* dense：两列紧凑排布，属性表用 */
+.wx-desc-dense {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--wx-space-xs) var(--wx-space-md);
+}
+
+.wx-desc-dense .wx-desc-row {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--wx-space-2xs);
+}
+
+.wx-desc-dense .wx-desc-label {
+  min-width: 0;
+  font-size: var(--wx-font-2xs);
+}
+
+.wx-desc-muted .wx-desc-value {
+  color: var(--wx-ink-faint);
+}
+
+.wx-desc-good .wx-desc-value {
+  color: var(--wx-success);
+}
+
+.wx-desc-warn .wx-desc-value {
+  color: var(--wx-warn);
+}
+
+.wx-desc-danger .wx-desc-value {
+  color: var(--wx-danger);
+}
+
+.wx-desc-info .wx-desc-value {
+  color: var(--wx-info);
+}
+
+.wx-desc-gold .wx-desc-value {
+  color: var(--wx-gold);
+}
+
+/* ================================================================== */
+/* 关键指标                                                            */
+/* ================================================================== */
+
+.wx-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--wx-space-sm);
+  min-width: 0;
+}
+
+.wx-stats-cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.wx-stats-cols-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.wx-stat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wx-space-2xs);
+  min-width: 0;
+  padding: var(--wx-space-sm);
+  border: 1px solid var(--wx-ink-line);
+  border-radius: var(--wx-radius-sm);
+  background-color: var(--wx-surface);
+}
+
+.wx-stat-head {
+  display: flex;
+  align-items: center;
+  gap: var(--wx-space-xs);
+  color: var(--wx-ink-faint);
+  font-size: var(--wx-font-xs);
+}
+
+.wx-stat-value {
+  color: var(--wx-ink);
+  font-size: var(--wx-font-xl);
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.wx-stat-hint {
+  color: var(--wx-ink-faint);
+  font-size: var(--wx-font-2xs);
+}
+
+.wx-stat-good .wx-stat-value {
+  color: var(--wx-success);
+}
+
+.wx-stat-warn .wx-stat-value {
+  color: var(--wx-warn);
+}
+
+.wx-stat-danger .wx-stat-value {
+  color: var(--wx-danger);
+}
+
+.wx-stat-gold .wx-stat-value {
+  color: var(--wx-gold);
+}
+
+.wx-stat-muted .wx-stat-value {
+  color: var(--wx-ink-faint);
+}
+
+/* ================================================================== */
+/* 进度条                                                              */
+/* ================================================================== */
+
+.wx-progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wx-space-2xs);
+  min-width: 0;
+}
+
+.wx-progress-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--wx-space-sm);
+  font-size: var(--wx-font-xs);
+}
+
+.wx-progress-label {
+  color: var(--wx-ink-faint);
+}
+
+.wx-progress-text {
+  color: var(--wx-ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.wx-progress-track {
+  position: relative;
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--wx-radius-pill);
+  background-color: var(--wx-ink-wash);
+  box-shadow: inset 0 0 0 1px var(--wx-ink-line);
+}
+
+.wx-progress-sm .wx-progress-track {
+  height: 5px;
+}
+
+.wx-progress-fill {
+  height: 100%;
+  border-radius: var(--wx-radius-pill);
+  background-color: var(--wx-primary);
+  transition: width var(--wx-dur) var(--wx-ease);
+}
+
+.wx-progress-fill-success {
+  background-color: var(--wx-success);
+}
+
+.wx-progress-fill-warn {
+  background-color: var(--wx-warn);
+}
+
+.wx-progress-fill-danger {
+  background-color: var(--wx-danger);
+}
+
+.wx-progress-fill-gold {
+  background-color: var(--wx-gold);
+}
+
+/* ================================================================== */
+/* 页签                                                                */
+/* ================================================================== */
+
+.wx-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: var(--wx-space-2xs);
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  border-bottom: 1px solid var(--wx-ink-line);
+}
+
+.wx-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.wx-tab {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wx-space-xs);
+  min-height: var(--wx-touch);
+  padding: var(--wx-space-xs) var(--wx-space-md);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background-color: transparent;
+  color: var(--wx-ink-faint);
+  font-family: inherit;
+  font-size: var(--wx-font-sm);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.wx-tab:hover:not(:disabled) {
+  color: var(--wx-ink);
+}
+
+.wx-tab-selected {
+  border-bottom-color: var(--wx-primary);
+  color: var(--wx-ink);
+  font-weight: 700;
+}
+
+.wx-tab:disabled {
+  color: var(--wx-disabled-ink);
+  cursor: not-allowed;
+}
+
+.wx-tab-badge {
+  padding: 0 5px;
+  border-radius: var(--wx-radius-pill);
+  background-color: var(--wx-ink-wash);
+  color: var(--wx-ink-faint);
+  font-size: var(--wx-font-2xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.wx-tab-selected .wx-tab-badge {
+  background-color: var(--wx-primary-wash);
+  color: var(--wx-primary);
+}
+
+/* ================================================================== */
+/* 筛选片                                                              */
+/* ================================================================== */
+
+.wx-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wx-space-xs);
+  min-height: var(--wx-touch);
+  padding: var(--wx-space-xs) var(--wx-space-md);
+  border: 1px solid var(--wx-ink-line);
+  border-radius: var(--wx-radius-pill);
+  background-color: var(--wx-surface);
+  color: var(--wx-ink-soft);
+  font-family: inherit;
+  font-size: var(--wx-font-sm);
+  cursor: pointer;
+}
+
+.wx-chip:hover:not(:disabled) {
+  border-color: var(--wx-gold-soft);
+}
+
+.wx-chip-selected {
+  border-color: var(--wx-gold);
+  background-color: var(--wx-gold-wash);
+  color: var(--wx-ink);
+  font-weight: 600;
+}
+
+.wx-chip:disabled {
+  background-color: var(--wx-disabled-bg);
+  color: var(--wx-disabled-ink);
+  cursor: not-allowed;
+}
+
+.wx-chip-count {
+  color: var(--wx-ink-faint);
+  font-size: var(--wx-font-2xs);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ================================================================== */
+/* 列表行                                                              */
+/* ================================================================== */
+
+.wx-listitem {
+  display: flex;
+  align-items: center;
+  gap: var(--wx-space-sm);
+  width: 100%;
+  min-height: var(--wx-touch);
+  padding: var(--wx-space-sm) var(--wx-space-md);
+  border: 1px solid var(--wx-ink-line);
+  border-radius: var(--wx-radius-md);
+  background-color: var(--wx-surface);
+  color: var(--wx-ink);
+  font-family: inherit;
+  font-size: var(--wx-font-md);
+  text-align: left;
+  cursor: default;
+}
+
+button.wx-listitem {
+  cursor: pointer;
+}
+
+button.wx-listitem:hover:not(:disabled) {
+  border-color: var(--wx-gold-soft);
+}
+
+.wx-listitem-selected {
+  border-color: var(--wx-gold);
+  background-color: var(--wx-gold-wash);
+  box-shadow: inset 0 0 0 1px var(--wx-gold-soft);
+}
+
+.wx-listitem-disabled {
+  border-style: dashed;
+  background-color: var(--wx-surface-sunken);
+  color: var(--wx-ink-faint);
+  cursor: not-allowed;
+}
+
+.wx-listitem-avatar {
+  flex: 0 0 auto;
+  border: 1px solid var(--wx-line-strong);
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.wx-listitem-icon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--wx-radius-pill);
+  background-color: var(--wx-ink-wash);
+  color: var(--wx-ink-soft);
+}
+
+.wx-listitem-main {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--wx-space-2xs);
+  min-width: 0;
+}
+
+.wx-listitem-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--wx-space-xs);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.wx-listitem-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wx-space-2xs);
+}
+
+.wx-listitem-sub {
+  color: var(--wx-ink-faint);
+  font-size: var(--wx-font-xs);
+  overflow-wrap: anywhere;
+}
+
+.wx-listitem-reason {
+  color: var(--wx-danger);
+  font-size: var(--wx-font-2xs);
+}
+
+.wx-listitem-value {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--wx-space-2xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.wx-listitem-value-text {
+  font-weight: 600;
+}
+
+.wx-listitem-value-hint {
+  color: var(--wx-ink-faint);
+  font-size: var(--wx-font-2xs);
+}
+
+.wx-listitem-action {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+}
+
+/* ================================================================== */
+/* 空态 / 锁定态                                                       */
+/* ================================================================== */
+
 .wx-empty {
   display: flex;
   flex-direction: column;
@@ -169,26 +1233,307 @@
   padding: var(--wx-space-lg);
   border: 1px dashed var(--wx-ink-line);
   border-radius: var(--wx-radius-md);
-  background: rgba(251, 246, 234, 0.45);
+  background-color: var(--wx-paper-light);
   color: var(--wx-ink-faint);
   font-size: var(--wx-font-sm);
   text-align: center;
 }
 
-.wx-empty::before {
-  content: "";
-  width: 26px;
-  height: 26px;
-  border: 1px solid var(--wx-ink-line);
-  border-radius: 50%;
-  background: radial-gradient(circle at 50% 45%, var(--wx-ink-wash) 0%, transparent 70%);
+.wx-empty-icon {
+  color: var(--wx-ink-faint);
+  opacity: 0.7;
 }
 
-.wx-empty-text {
+.wx-empty-title {
+  color: var(--wx-ink);
+  font-family: var(--wx-font-serif);
+  font-size: var(--wx-font-md);
+  font-weight: 700;
+}
+
+.wx-empty-text,
+.wx-empty-desc {
   max-width: 26em;
+  overflow-wrap: anywhere;
 }
 
-/* ---------- 滚动区 ---------- */
+.wx-locked {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--wx-space-sm);
+  padding: var(--wx-space-lg);
+  border: 1px dashed var(--wx-line-strong);
+  border-radius: var(--wx-radius-md);
+  background-color: var(--wx-surface-sunken);
+  color: var(--wx-ink-faint);
+  font-size: var(--wx-font-sm);
+  text-align: center;
+}
+
+.wx-locked-icon {
+  color: var(--wx-ink-faint);
+}
+
+.wx-locked-title {
+  color: var(--wx-ink);
+  font-family: var(--wx-font-serif);
+  font-size: var(--wx-font-md);
+  font-weight: 700;
+}
+
+.wx-locked-condition {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wx-space-2xs);
+  max-width: 26em;
+  padding: var(--wx-space-sm) var(--wx-space-md);
+  border-radius: var(--wx-radius-sm);
+  background-color: var(--wx-surface);
+  box-shadow: inset 0 0 0 1px var(--wx-ink-line);
+}
+
+.wx-locked-condition-label {
+  color: var(--wx-ink-faint);
+  font-size: var(--wx-font-2xs);
+  letter-spacing: 0.08em;
+}
+
+.wx-locked-condition-text {
+  color: var(--wx-ink);
+  font-size: var(--wx-font-sm);
+  overflow-wrap: anywhere;
+}
+
+/* ================================================================== */
+/* 内联提示                                                            */
+/* ================================================================== */
+
+.wx-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--wx-space-sm);
+  padding: var(--wx-space-sm) var(--wx-space-md);
+  border: 1px solid var(--wx-ink-line);
+  border-left-width: 3px;
+  border-radius: var(--wx-radius-sm);
+  background-color: var(--wx-info-wash);
+  color: var(--wx-ink-soft);
+  font-size: var(--wx-font-sm);
+}
+
+.wx-notice-icon {
+  flex: 0 0 auto;
+  padding-top: 1px;
+  color: var(--wx-info);
+}
+
+.wx-notice-main {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--wx-space-2xs);
+  min-width: 0;
+}
+
+.wx-notice-title {
+  color: var(--wx-ink);
+  font-weight: 700;
+}
+
+.wx-notice-body {
+  overflow-wrap: anywhere;
+}
+
+.wx-notice-action {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+}
+
+.wx-notice-success {
+  border-color: var(--wx-success);
+  background-color: var(--wx-success-wash);
+}
+
+.wx-notice-success .wx-notice-icon {
+  color: var(--wx-success);
+}
+
+.wx-notice-warn {
+  border-color: var(--wx-warn);
+  background-color: var(--wx-warn-wash);
+}
+
+.wx-notice-warn .wx-notice-icon {
+  color: var(--wx-warn);
+}
+
+.wx-notice-error {
+  border-color: var(--wx-danger);
+  background-color: var(--wx-danger-wash);
+}
+
+.wx-notice-error .wx-notice-icon {
+  color: var(--wx-danger);
+}
+
+/* ================================================================== */
+/* 底部操作区                                                          */
+/* ================================================================== */
+
+.wx-sticky-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--wx-space-sm);
+  margin-top: auto;
+  padding: var(--wx-space-sm) 0 calc(var(--wx-space-sm) + var(--wx-safe-bottom));
+  border-top: 1px solid var(--wx-ink-line);
+  background-color: var(--wx-paper);
+  box-shadow: 0 -6px 10px -6px var(--wx-ink-line);
+}
+
+/* 在窗口正文里（.wx-win-body > 窗口根节点 > 底部操作区）：负 margin 满宽，左右与正文内边距对齐 */
+.wx-win-body > * > .wx-sticky-footer {
+  margin-left: calc(var(--wx-space-lg) * -1);
+  margin-right: calc(var(--wx-space-lg) * -1);
+  padding-right: var(--wx-space-lg);
+  padding-left: var(--wx-space-lg);
+}
+
+.wx-sticky-footer-hint {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--wx-ink-faint);
+  font-size: var(--wx-font-xs);
+  overflow-wrap: anywhere;
+}
+
+.wx-sticky-footer-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--wx-space-sm);
+  margin-left: auto;
+}
+
+/* 最后一个主操作永远贴右 */
+.wx-sticky-footer-actions > .wx-btn-primary:last-child {
+  margin-left: auto;
+}
+
+/* ================================================================== */
+/* 抽屉                                                                */
+/* ================================================================== */
+
+.wx-drawer-root {
+  position: fixed;
+  inset: 0;
+  z-index: var(--wx-z-drawer);
+}
+
+.wx-drawer-backdrop {
+  position: absolute;
+  inset: 0;
+  background-color: var(--wx-ink-overlay-soft);
+  animation: wx-fade-in var(--wx-dur) var(--wx-ease) both;
+}
+
+.wx-drawer {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  max-height: var(--wx-drawer-max-h);
+  overflow: hidden;
+  background-color: var(--wx-paper);
+  box-shadow: var(--wx-shadow);
+  animation: wx-win-in var(--wx-dur) var(--wx-ease) both;
+}
+
+/* 竖屏：底部抽屉 */
+.wx-drawer-auto,
+.wx-drawer-bottom {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  border-top: 1px solid var(--wx-line-strong);
+  border-radius: var(--wx-window-radius) var(--wx-window-radius) 0 0;
+}
+
+/* 横屏：右侧面板 */
+.wx-drawer-right {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(var(--wx-drawer-w), 86vw);
+  max-height: none;
+  border-left: 1px solid var(--wx-line-strong);
+}
+
+@media (orientation: landscape) {
+  .wx-drawer-auto {
+    top: 0;
+    left: auto;
+    bottom: 0;
+    width: min(var(--wx-drawer-w), 86vw);
+    max-height: none;
+    border-top: 0;
+    border-left: 1px solid var(--wx-line-strong);
+    border-radius: 0;
+  }
+}
+
+.wx-drawer-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--wx-space-sm);
+  min-height: 48px;
+  padding: var(--wx-space-xs) var(--wx-space-sm) var(--wx-space-xs) var(--wx-space-lg);
+  border-bottom: 1px solid var(--wx-gold-soft);
+  background: linear-gradient(180deg, var(--wx-paper-light) 0%, var(--wx-paper) 100%);
+}
+
+.wx-drawer-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  color: var(--wx-ink);
+  font-family: var(--wx-font-serif);
+  font-size: var(--wx-font-lg);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.wx-drawer-close {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--wx-touch);
+  height: var(--wx-touch);
+  padding: 0;
+  border: 1px solid var(--wx-line-strong);
+  border-radius: 50%;
+  background-color: var(--wx-surface);
+  color: var(--wx-ink-soft);
+  cursor: pointer;
+}
+
+.wx-drawer-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: var(--wx-space-md) var(--wx-space-lg) calc(var(--wx-space-lg) + var(--wx-safe-bottom));
+  overflow-y: auto;
+}
+
+/* ================================================================== */
+/* 滚动区                                                              */
+/* ================================================================== */
+
 .wx-scroll {
   overflow: auto;
   overscroll-behavior: contain;
@@ -197,11 +1542,39 @@
   min-height: 0;
 }
 
-/* ---------- 开局页一：老祖立绘 + 属性表 ----------
- * 依据：原作 WKaishi1.showPage1 先 this.showPren("Pren", …) 画立绘，再往 YMLayout1 里填
- * node_1..node_7 的属性标签，立绘与属性是同一页两块，不是只有文字。
- * 立绘固定正方比例、不参与压缩；属性表吃掉剩余宽度，窄屏改上下堆叠（§5.6 无横向溢出）。
- */
+/* ================================================================== */
+/* 键盘焦点：金线描边，不只靠 hover 表达                               */
+/* ================================================================== */
+
+:where(.wx-btn, .wx-scroll, .wx-avatar, .wx-chip, .wx-tab, .wx-listitem):focus-visible {
+  outline: 2px solid var(--wx-gold);
+  outline-offset: 2px;
+}
+
+/* ================================================================== */
+/* 动效偏好：关闭位移与动画，信息读取不受影响                          */
+/* ================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .wx-btn,
+  .wx-win,
+  .wx-win-backdrop,
+  .wx-drawer,
+  .wx-drawer-backdrop,
+  .wx-progress-fill {
+    transition: none;
+    animation: none;
+  }
+
+  .wx-btn:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* ================================================================== */
+/* 开局页一：老祖立绘 + 属性表（域 A 改造前保持可用）                  */
+/* ================================================================== */
+
 .wx-wizard-p1 {
   display: flex;
   gap: var(--wx-space-md);
@@ -241,7 +1614,6 @@
 }
 
 @media (max-width: 390px) {
-  /* 窄屏：立绘居中独占一行，属性表占满宽度，避免 140px 立绘把 110px 属性列挤到换行 */
   .wx-wizard-portrait {
     flex: 0 0 auto;
     width: 112px;
@@ -254,10 +1626,10 @@
   }
 }
 
-/* ---------- 开局页三：图腾三选一 ----------
- * 原先卡片写死 maxWidth 220：正文区 440 宽时每张卡只占左半幅，右半边整片留白（竖屏实测）。
- * 改成按可用宽度铺开的网格——窄窗单列满宽，桌面宽窗自动两列，卡片等宽拉伸。
- */
+/* ================================================================== */
+/* 开局页三：图腾三选一                                                */
+/* ================================================================== */
+
 .wx-wizard-totems {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));

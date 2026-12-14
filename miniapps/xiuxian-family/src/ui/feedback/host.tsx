@@ -1,4 +1,5 @@
 import { useSyncExternalStore, type ReactElement } from "react";
+import { Glyph, WxButton, type GlyphName } from "../components/index.js";
 import {
   answerConfirm,
   dismissToast,
@@ -10,13 +11,17 @@ import {
 } from "./store.js";
 
 /**
- * 反馈宿主（P3-接口与边界.md §5.4）：toast 栈置顶居中，不遮挡窗口关闭按钮；
- * 确认框用 .wx-popup-frame 九宫格底框，danger 变体红色标题、按钮 ≥44px，
- * role="alertdialog" + aria-label。样式在 src/ui/styles/feedback.css。
- * B 线在 App 挂载一次即可；本组件只吃模块级状态，不碰存档。
+ * 反馈宿主（P3-接口与边界.md §5.4 · UI/UX 改造版）
+ *
+ * 口径：
+ * - toast 栈置顶居中，容器不拦截点击（绝不遮挡窗口右上角的关闭钮）；
+ * - 确认框用 .wx-popup-frame 九宫格底框，danger 变体单独配色，按钮 ≥44px，
+ *   role="alertdialog" + aria-label；
+ * - 视觉全部走 --wx-* 令牌与统一组件（图标用 Glyph，按钮用 WxButton），不再自绘色值；
+ * - 样式在 src/ui/styles/feedback.css；本组件只吃模块级状态，不碰存档。
  */
 
-const TOAST_GLYPH: Record<ToastKind, string> = { info: "·", success: "✓", error: "!" };
+const TOAST_GLYPH: Record<ToastKind, GlyphName> = { info: "info", success: "check", error: "error" };
 
 function ToastStack(): ReactElement | null {
   const toasts = getToasts();
@@ -31,7 +36,9 @@ function ToastStack(): ReactElement | null {
           data-testid="feedback-toast"
           data-kind={t.kind}
         >
-          <span className="wx-toast-glyph" aria-hidden="true">{TOAST_GLYPH[t.kind]}</span>
+          <span className="wx-toast-glyph" aria-hidden="true">
+            <Glyph name={TOAST_GLYPH[t.kind]} size={16} />
+          </span>
           <span className="wx-toast-text">{t.message}</span>
           <button
             type="button"
@@ -40,7 +47,7 @@ function ToastStack(): ReactElement | null {
             data-testid="feedback-toast-close"
             onClick={() => dismissToast(t.id)}
           >
-            ×
+            <Glyph name="close" size={16} />
           </button>
         </div>
       ))}
@@ -65,23 +72,13 @@ function ConfirmDialog(): ReactElement | null {
         <div className={"wx-confirm-title" + (opts.danger ? " is-danger" : "")}>{title}</div>
         <div className="wx-confirm-body">{opts.body}</div>
         <div className="wx-confirm-actions">
-          <button
-            type="button"
-            className="wx-btn wx-confirm-btn"
-            data-testid="feedback-confirm-cancel"
-            onClick={() => answerConfirm(false)}
-          >
+          {/* 次操作在左、主操作在右；danger 时主操作换成危险配色，不与普通确认混淆 */}
+          <WxButton variant="secondary" testId="feedback-confirm-cancel" onClick={() => answerConfirm(false)}>
             {cancelLabel}
-          </button>
-          <button
-            type="button"
-            className={"wx-btn wx-confirm-btn " + (opts.danger ? "wx-btn-danger" : "wx-btn-primary")}
-            data-testid="feedback-confirm-ok"
-            data-danger={opts.danger ? "1" : undefined}
-            onClick={() => answerConfirm(true)}
-          >
+          </WxButton>
+          <WxButton variant={opts.danger ? "danger" : "primary"} testId="feedback-confirm-ok" onClick={() => answerConfirm(true)}>
             {confirmLabel}
-          </button>
+          </WxButton>
         </div>
       </div>
     </div>

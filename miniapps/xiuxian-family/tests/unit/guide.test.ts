@@ -33,6 +33,7 @@ import type { EventPacket } from "../../src/core/events/types.js";
 import { FeatureBar } from "../../src/ui/shell/FeatureBar.js";
 import { GUIDE_ANCHOR_PAIRS } from "../../src/ui/shell/guideAnchors.js";
 import { TimeControls } from "../../src/ui/shell/TimeControls.js";
+import { WindowLayer } from "../../src/ui/shell/WindowLayer.js";
 import type { WindowDescriptor } from "../../src/ui/shell/types.js";
 import { windows as cultivationWindows } from "../../src/ui/windows/cultivation.registry.js";
 import { windows as baowuWindows } from "../../src/ui/windows/baowu.registry.js";
@@ -612,6 +613,40 @@ describe("GUIDE_TARGETS 全表可命中（锚点清单）", () => {
     );
   }
 
+  /**
+   * 外壳关闭钮锚点（UI/UX 改造）：标题条与关闭钮改由 WindowLayer 统一渲染，窗口内容不再画关闭钮，
+   * 关闭类 target（gongfa-close / xianfeng-close / baowu-assign-close / totem-close / prestige-close /
+   * marriage-close / linggen-close）由外壳关闭钮承载，这里把外壳渲染出来的锚点并入清单。
+   */
+  function shellCloseAnchors(): string[] {
+    const data = createDefaultSave(0);
+    const eventWindow: WindowDescriptor = {
+      id: "events.popup",
+      title: "事件",
+      layer: "popup",
+      render: () => createElement("div"),
+    };
+    const descriptors: WindowDescriptor[] = [...REAL_WINDOWS, eventWindow];
+    const byId = new Map(descriptors.map((d) => [d.id, d]));
+    const packets = [
+      { type: 1, payload: { details: { stage: "wedding" } } },
+      { type: 3, payload: { details: { stage: "birth" } } },
+    ];
+    const stack = [
+      ...REAL_WINDOWS.map((d, i) => ({ instanceId: i + 1, descriptorId: d.id, payload: undefined })),
+      ...packets.map((p, i) => ({ instanceId: 100 + i, descriptorId: "events.popup", payload: p })),
+    ];
+    return anchorsIn(
+      renderToStaticMarkup(
+        createElement(WindowLayer, {
+          stack,
+          descriptorsById: byId,
+          ctxFor: (inst: { payload?: unknown }) => ctxOf(data, inst.payload),
+        }),
+      ),
+    );
+  }
+
   function timeAnchors(): string[] {
     const html = renderToStaticMarkup(
       createElement(TimeControls, {
@@ -635,6 +670,7 @@ describe("GUIDE_TARGETS 全表可命中（锚点清单）", () => {
     ...totemAnchors(),
     ...prestigeAnchors(),
     ...eventAnchors(),
+    ...shellCloseAnchors(),
     ...timeAnchors(),
   ]);
 
@@ -851,9 +887,10 @@ describe("EventWindow 动作锚点归属（SSR）", () => {
     expect(anchors.filter((a) => a === "marriage-hold")).toHaveLength(1);
     // 锚点紧贴大宴档的按钮文案（同一 <button> 内），不是挂在选项容器 div 上
     expect(html).toContain('data-guide-id="marriage-hold">大宴宾朋（引导期本次免费，0 仙晶）</button>');
-    expect(html).toContain('data-guide-id="marriage-close"');
+    // 关闭锚点 marriage-close 已由外壳关闭钮承载（guide/closeAnchors.ts），正文不再渲染关闭钮。
+    expect(html).not.toContain('data-guide-id="marriage-close"');
     // 选项容器不再带锚点
-    expect(html).not.toContain('class="wx-mem-event-options" data-guide-id');
+    expect(html).not.toContain('class="wx-bat-event-options" data-guide-id');
     expect(guideActionAnchorsOf(wedding)).toEqual(["marriage-hold"]);
     // 只有大宴档算动作选项
     expect(guideOptionAnchorOf(wedding, "wed:3")).toBe("marriage-hold");
@@ -895,7 +932,8 @@ describe("EventWindow 动作锚点归属（SSR）", () => {
     const anchors = anchorsIn(html);
     expect(anchors.filter((a) => a === "linggen-strengthen")).toHaveLength(1);
     expect(html).toContain('data-guide-id="linggen-strengthen">祈求更好的根基（本次免费，0 神源）</button>');
-    expect(html).toContain('data-guide-id="linggen-close"');
+    // 关闭锚点 linggen-close 已由外壳关闭钮承载（guide/closeAnchors.ts），正文不再渲染关闭钮。
+    expect(html).not.toContain('data-guide-id="linggen-close"');
     expect(guideActionAnchorsOf(conceive)).toEqual(["linggen-strengthen"]);
   });
 
@@ -959,12 +997,12 @@ describe("引导圈选遮挡判定：命中自身/祖先/后代才算可见", ()
 /**
  * 事件选项按钮（长文案溢出按钮底色）的 CSS 不变量
  *
- * 修法落在样式层：.wx-mem-event-option 必须「高度自适应（height:auto + min-height）+ 顶部对齐 +
+ * 修法落在样式层：.wx-bat-event-option 必须「高度自适应（height:auto + min-height）+ 顶部对齐 +
  * 允许任意断词 + 上下内边距足以让出底图边框带的厚度」，不能出现固定 height。
  * 断言读的是真实 CSS 文本（与 battlePresentation.test.ts 的既有写法同口径）。
  */
 describe("事件选项按钮：长文案换行时高度自适应、不压边框（CSS 不变量）", () => {
-  const MEMBER_CSS = readFileSync(new URL("../../src/ui/styles/member-cultivation.css", import.meta.url), "utf8");
+  const BAT_CSS = readFileSync(new URL("../../src/ui/styles/win-battle.css", import.meta.url), "utf8");
   const noop = (): void => undefined;
 
   /** 与上一个 describe 同口径的窗口上下文／事件包构造（本块独立，不跨 describe 借 helper）。 */
@@ -985,7 +1023,7 @@ describe("事件选项按钮：长文案换行时高度自适应、不压边框�
     return m ? m[1] : "";
   }
 
-  const option = ruleBody(MEMBER_CSS, ".wx-mem-event-option");
+  const option = ruleBody(BAT_CSS, ".wx-bat-event-option");
 
   it("规则存在，且没有固定 height（只有 height:auto）", () => {
     expect(option).not.toBe("");
@@ -1021,9 +1059,9 @@ describe("事件选项按钮：长文案换行时高度自适应、不压边框�
       { id: "wed:2", label: "大宴宾朋（引导期本次免费，0 仙晶）：无需花费 — 声势 +30" },
     ]);
     const html = renderToStaticMarkup(createElement(EventPopupView, { ctx: ctxOf(createDefaultSave(0), wedding) }));
-    expect(html).toMatch(/class="wx-btn[^"]*wx-mem-event-option[^"]*"/);
+    expect(html).toMatch(/class="wx-btn[^"]*wx-bat-event-option[^"]*"/);
     // 选项按钮不写内联 height（高度由 CSS 的 auto + min-height 决定）
-    const optionTag = html.match(/<button[^>]*wx-mem-event-option[^>]*>/);
+    const optionTag = html.match(/<button[^>]*wx-bat-event-option[^>]*>/);
     expect(optionTag).not.toBeNull();
     expect(String(optionTag && optionTag[0])).not.toMatch(/style="[^"]*height/);
   });

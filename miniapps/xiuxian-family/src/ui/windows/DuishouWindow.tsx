@@ -25,9 +25,12 @@ import {
   type DuishouActionKey, type DuishouDeps,
 } from "../../core/duishou.js";
 import type { SaveData } from "../../core/types.js";
-import { beastArt, iconForOpen } from "../assets/index.js";
+import { beastArt } from "../assets/index.js";
 import { playSfx } from "../audio/index.js";
-import { ArtImg, EmptyState, Icon, ScrollRegion, Tag, WxButton } from "../components/index.js";
+import {
+  Card, DescList, EmptyState, ListItem, Notice, Section, StatGrid,
+  Tabs, Tag, WxButton,
+} from "../components/index.js";
 import { toast } from "../feedback/index.js";
 import { openZhandou } from "./battleContract.js";
 
@@ -46,10 +49,6 @@ export interface DuishouWindowProps {
 }
 
 interface Hint { text: string; isError: boolean }
-
-function numText(v: number): string {
-  return String(Math.round(v));
-}
 
 /**
  * 家族守护图（纯函数）：lz_enmity_clan.guard 是守护名（如「狼牙」），并非素材编号，
@@ -76,7 +75,9 @@ export function DuishouWindowView(props: DuishouWindowProps): ReactElement {
   const [clanId, setClanId] = useState<number>(initialClan);
 
   const rangeView = overview.ranges.find((r) => r.range === range) ?? firstOpen;
+  const lockedRanges = overview.ranges.filter((r) => !r.unlocked);
   const detail = clanId > 0 ? clanDetail(data, deps, clanId) : null;
+  const frontierCount = rangeView?.clans.filter((c) => c.frontier).length ?? 0;
 
   const pickRange = (next: number): void => {
     playSfx("click");
@@ -131,7 +132,7 @@ export function DuishouWindowView(props: DuishouWindowProps): ReactElement {
       enemies,
       onFinish: (finish) => {
         let text = "";
-        let won = finish.win;
+        const won = finish.win;
         ctx.mutate(() => {
           const settled = settleDuishouBattle(data, deps, clanId, mode, finish.win, defenders);
           text = settled.text;
@@ -144,149 +145,152 @@ export function DuishouWindowView(props: DuishouWindowProps): ReactElement {
     });
   };
 
+  const defenderNames = detail
+    ? detail.defenders.map((id) => {
+        const r = data.roleInfo1.objs[String(id)];
+        return r ? (r.xing || "") + (r.ming || "") : "#" + id;
+      })
+    : [];
+
   return (
-    <section aria-label="对手家族" data-testid="duishou-panel" className="wx-sys-window">
-      <h2 className="wx-sys-title">
-        <Icon art={iconForOpen(100003)} size={26} className="wx-sys-title-icon" />
-        {"对手家族（已了结 " + overview.settled + " / " + overview.total + " 家）"}
-      </h2>
-      <p className="wx-sys-meta">
-        当前声望门槛：已了结 {overview.duisNum} 家。各页按地域解锁，页内先了结前序家族方可继续交涉。
-      </p>
+    <section aria-label="对手家族" data-testid="duishou-panel" className="wx-bat-window">
+      <StatGrid
+        columns={3}
+        items={[
+          { label: "已了结", value: overview.settled + " / " + overview.total + " 家" },
+          { label: "声望门槛", value: overview.duisNum + " 家" },
+          { label: "当前可交涉", value: frontierCount + " 家" },
+        ]}
+      />
 
-      <div className="wx-sys-tabs" role="tablist" aria-label="对手家族地域分页">
-        {overview.ranges.map((r) => (
-          <WxButton
-            key={r.range}
-            variant={r.range === range ? "primary" : "normal"}
-            className="wx-sys-tab"
-            testId="duishou-range"
-            disabled={!r.unlocked}
-            disabledReason={r.reason ?? undefined}
-            onClick={() => pickRange(r.range)}
-          >
-            {r.label}
-            {r.unlocked ? "" : "（锁）"}
-          </WxButton>
-        ))}
-      </div>
+      {/* 地域分页：6 页每页一个锚点（data-testid="duishou-range"）；容器不挂该 testId。 */}
+      <Tabs
+        ariaLabel="对手家族地域分页"
+        value={String(range)}
+        onChange={(key) => pickRange(Number(key))}
+        items={overview.ranges.map((r) => ({
+          key: String(r.range),
+          label: r.unlocked ? r.label : r.label + "（锁）",
+          disabled: !r.unlocked,
+          testId: "duishou-range",
+        }))}
+      />
 
-      {rangeView && !rangeView.unlocked ? (
-        <p className="wx-sys-warn" role="status" data-testid="duishou-range-lock">
-          {rangeView.label}：{rangeView.reason}（已了结 {rangeView.have} / 需 {rangeView.need}）
-        </p>
+      {/* Tabs 禁用态只把原因写进 title，触屏看不到：未解锁地域的可读原因在此列出。 */}
+      {lockedRanges.length > 0 ? (
+        <Notice tone="warn" testId="duishou-range-lock" title="未解锁地域">
+          <ul className="wx-bat-range-lock-list">
+            {lockedRanges.map((r) => (
+              <li key={r.range}>
+                {r.label}：{r.reason ?? "尚未解锁"}（已了结 {r.have} / 需 {r.need}）
+              </li>
+            ))}
+          </ul>
+        </Notice>
       ) : null}
       {hint.text ? (
-        <p className={hint.isError ? "wx-sys-warn" : "wx-sys-ok"} role="alert" data-testid="duishou-hint">
-          {hint.text}
-        </p>
+        <Notice tone={hint.isError ? "error" : "success"} testId="duishou-hint">{hint.text}</Notice>
       ) : null}
 
-      <div className="wx-sys-split">
-        <div className="wx-sys-split-col">
-          <h3 className="wx-sys-subtitle">
-            第 {rangeView?.range ?? range} 页 · {rangeView?.label ?? "地域"}（{rangeView?.clans.length ?? 0} 家）
-          </h3>
+      <div className="wx-bat-split">
+        <Section title={"第 " + (rangeView?.range ?? range) + " 页 · " + (rangeView?.label ?? "地域")} extra={(rangeView?.clans.length ?? 0) + " 家"} collapsible={false}>
           {rangeView && rangeView.clans.length > 0 ? (
-            <ScrollRegion className="wx-sys-scroll" testId="duishou-clan-scroll">
-              <ol className="wx-sys-list">
-                {rangeView.clans.map((c) => (
-                  <li key={c.id} className="wx-sys-row" data-testid="duishou-clan-row">
-                    <ArtImg art={duishouClanArt(c.id)} alt="" className="wx-sys-clan-art" />
-                    <button
-                      type="button"
-                      className={"wx-sys-clan-btn" + (c.id === clanId ? " wx-sys-clan-btn-on" : "")}
-                      data-testid="duishou-clan-pick"
-                      onClick={() => pickClan(c.id)}
-                      aria-pressed={c.id === clanId}
-                    >
-                      <strong>{c.name}</strong>
-                      <span className="wx-sys-meta">（品阶 {c.grade}·等级 {c.lv}）</span>
-                    </button>
-                    <Tag tone={c.frontier ? "gold" : c.listed ? "ink" : "muted"}>{c.stateText}</Tag>
-                    {c.frontier ? <Tag tone="jade">当前可交涉</Tag> : null}
-                    {!c.listed ? <span className="wx-sys-meta">待前序家族了结</span> : null}
-                  </li>
-                ))}
-              </ol>
-            </ScrollRegion>
+            <div className="wx-bat-clan-list" data-testid="duishou-clan-scroll">
+              {rangeView.clans.map((c) => (
+                <ListItem
+                  key={c.id}
+                  avatar={duishouClanArt(c.id)}
+                  testId="duishou-clan-row"
+                  selected={c.id === clanId}
+                  title={c.name}
+                  subtitle={"品阶 " + c.grade + " · 等级 " + c.lv}
+                  meta={<Tag tone={c.frontier ? "gold" : c.listed ? "ink" : "muted"}>{c.stateText}</Tag>}
+                  value={c.frontier ? <Tag tone="jade">当前可交涉</Tag> : undefined}
+                  onClick={() => pickClan(c.id)}
+                />
+              ))}
+            </div>
           ) : (
             <EmptyState text="本页暂无可交涉家族。" />
           )}
-        </div>
+        </Section>
 
-        <div className="wx-sys-split-col">
+        <div className="wx-bat-stack-sm">
           {detail ? (
-            <article className="wx-sys-detail" data-testid="duishou-detail">
-              <h3 className="wx-sys-subtitle">
-                {detail.clan.name}（品阶 {detail.clan.grade}·等级 {detail.clan.lv}·{detail.clan.modeText}）
-              </h3>
-              <ul className="wx-sys-facts">
-                <li>守护：{detail.guard || "无"}</li>
-                <li>品阶：{detail.clan.grade}{detail.tierName ? "（称号 " + detail.tierName + (detail.tierStar ? "·" + detail.tierStar + "星" : "") + "）" : ""}</li>
-                <li>模式：{detail.clan.modeText}（{detail.clan.mode === 1 ? "收服后占其峰" : "剿灭后岁入归我"}）</li>
-                <li>占据峰：{detail.peakName || "无"}</li>
-                <li>岁入：{numText(detail.output)} 灵石/月</li>
-                <li>状态：{detail.clan.stateText} · 存活成员 {detail.aliveMembers} / {detail.members.length}</li>
-                <li>交涉胜算：约 {detail.clan.successRate}%（花 10 神源可翻倍）</li>
-              </ul>
+            <>
+            <Card testId="duishou-detail" title={detail.clan.name}>
+              <DescList
+                dense
+                items={[
+                  { label: "守护", value: detail.guard || "无" },
+                  {
+                    label: "品阶",
+                    value: detail.clan.grade + (detail.tierName ? "（称号 " + detail.tierName + (detail.tierStar ? "·" + detail.tierStar + "星" : "") + "）" : ""),
+                  },
+                  { label: "模式", value: detail.clan.modeText, hint: detail.clan.mode === 1 ? "收服后占其峰" : "剿灭后岁入归我" },
+                  { label: "占据峰", value: detail.peakName || "无" },
+                  { label: "岁入", value: detail.output + " 灵石/月" },
+                  { label: "存活成员", value: detail.aliveMembers + " / " + detail.members.length },
+                  { label: "交涉胜算", value: "约 " + detail.clan.successRate + "%", hint: "花 10 神源可翻倍" },
+                ]}
+              />
+            </Card>
 
-              <h4 className="wx-sys-subtitle">成员</h4>
+            <Section title="成员" collapsible defaultOpen={false}>
               {detail.members.length === 0 ? (
-                <p className="wx-sys-meta">其族中已无可战之人。</p>
+                <p className="wx-bat-lead">其族中已无可战之人。</p>
               ) : (
-                <ScrollRegion className="wx-sys-scroll wx-sys-scroll-short" testId="duishou-member-scroll">
-                  <ol className="wx-sys-list">
-                    {detail.members.map((m) => (
-                      <li key={m.id} className="wx-sys-row" data-dead={m.dead ? "1" : "0"}>
-                        <span className="wx-sys-row-main">
-                          {m.name}（{m.age} 岁·{m.realmGrade > 0 ? m.realmGrade + "品 " : ""}{m.realmName || "境界未知"}）
-                          四维 {m.att}/{m.hp}/{m.def}/{m.speed}
-                          {m.rangeText ? "（区间 " + m.rangeText + "）" : ""}
-                          {m.traits ? "· 特性 " + m.traits : ""}
-                          {m.zhuyan ? <Tag tone="jade">驻颜</Tag> : null}
-                          {m.dead ? <Tag tone="muted">已阵亡</Tag> : null}
-                        </span>
-                      </li>
-                    ))}
-                  </ol>
-                </ScrollRegion>
+                <div className="wx-bat-clan-list" data-testid="duishou-member-scroll">
+                  {detail.members.map((m) => (
+                    <ListItem
+                      key={m.id}
+                      title={m.name}
+                      subtitle={m.age + " 岁 · " + (m.realmGrade > 0 ? m.realmGrade + "品 " : "") + (m.realmName || "境界未知") + " · 四维 " + m.att + "/" + m.hp + "/" + m.def + "/" + m.speed}
+                      meta={m.zhuyan ? <Tag tone="jade">驻颜</Tag> : null}
+                      value={m.dead ? <Tag tone="muted">已阵亡</Tag> : undefined}
+                      disabled={m.dead}
+                    />
+                  ))}
+                </div>
               )}
+            </Section>
 
-              <h4 className="wx-sys-subtitle">四行动</h4>
-              <div className="wx-sys-actions">
+            <Section title="四行动" collapsible defaultOpen={false}>
+              <div className="wx-bat-stack-sm">
                 {detail.actions.map((a) => (
-                  <div key={a.key} className="wx-sys-action">
-                    <WxButton
-                      disabled={!a.enabled}
-                      disabledReason={a.reason ?? undefined}
-                      testId={"duishou-action-" + a.key}
-                      onClick={() => runAction(a.key, false)}
-                    >
-                      {ACTION_LABEL[a.key]}（胜算约 {a.rate}%）
-                    </WxButton>
-                    <WxButton
-                      variant="primary"
-                      disabled={!a.enabled || !a.cost.affordable}
-                      disabledReason={a.reason ?? (!a.cost.affordable ? "神源不足" : undefined)}
-                      testId={"duishou-action-double-" + a.key}
-                      onClick={() => runAction(a.key, true)}
-                    >
-                      {ACTION_LABEL[a.key]}·加倍（{a.cost.amount} {a.cost.label}，胜算约 {a.doubleRate}%）
-                    </WxButton>
-                    <span className="wx-sys-meta">收益预期：{a.preview} · 本计：{a.stateText}</span>
-                    {!a.enabled && a.reason ? <span className="wx-sys-warn">不可行：{a.reason}</span> : null}
-                    {a.enabled && !a.cost.affordable ? <span className="wx-sys-warn">神源不足（普通档仍可行）</span> : null}
+                  <div key={a.key} className="wx-bat-action-block">
+                    <div className="wx-bat-row-head">
+                      <WxButton
+                        variant="secondary"
+                        disabled={!a.enabled}
+                        disabledReason={a.reason ?? undefined}
+                        testId={"duishou-action-" + a.key}
+                        onClick={() => runAction(a.key, false)}
+                      >
+                        {ACTION_LABEL[a.key]}（胜算约 {a.rate}%）
+                      </WxButton>
+                      <WxButton
+                        variant="secondary"
+                        disabled={!a.enabled || !a.cost.affordable}
+                        disabledReason={a.reason ?? (!a.cost.affordable ? "神源不足" : undefined)}
+                        testId={"duishou-action-double-" + a.key}
+                        onClick={() => runAction(a.key, true)}
+                      >
+                        {ACTION_LABEL[a.key]}·加倍（{a.cost.amount} {a.cost.label}，胜算约 {a.doubleRate}%）
+                      </WxButton>
+                    </div>
+                    <p className="wx-bat-lead">收益预期：{a.preview} · 本计：{a.stateText}</p>
                   </div>
                 ))}
               </div>
+            </Section>
 
-              <h4 className="wx-sys-subtitle">征讨</h4>
+            <Section title="征讨" collapsible={false}>
               {detail.battle ? (
-                <div>
-                  <div className="wx-sys-row-actions">
+                <div className="wx-bat-stack-sm">
+                  <div className="wx-bat-actions">
                     <WxButton
-                      variant="primary"
+                      variant="danger"
                       disabled={!detail.battle.enabled}
                       disabledReason={detail.battle.reason ?? undefined}
                       testId="duishou-battle"
@@ -294,32 +298,23 @@ export function DuishouWindowView(props: DuishouWindowProps): ReactElement {
                     >
                       {detail.battle.label}{detail.clan.name}
                     </WxButton>
-                    <span className="wx-sys-meta">{detail.battle.note}</span>
+                    <span className="wx-bat-lead">{detail.battle.note}</span>
                   </div>
-                  {!detail.battle.enabled && detail.battle.reason ? (
-                    <p className="wx-sys-warn">不可行：{detail.battle.reason}</p>
-                  ) : null}
                   {detail.battle.enabled ? (
-                    <p className="wx-sys-meta">
-                      出战 6 人：{detail.defenders.map((id) => {
-                        const r = data.roleInfo1.objs[String(id)];
-                        return r ? (r.xing || "") + (r.ming || "") : "#" + id;
-                      }).join("、") || "（无）"}
+                    <p className="wx-bat-lead">
+                      {"出战 6 人：" + (defenderNames.join("、") || "（无）")}
                     </p>
                   ) : null}
                 </div>
               ) : (
-                <p className="wx-sys-meta">该家族不在对手名册。</p>
+                <p className="wx-bat-lead">该家族不在对手名册。</p>
               )}
-            </article>
+            </Section>
+            </>
           ) : (
             <EmptyState text="请选择一侧家族查看详情。" />
           )}
         </div>
-      </div>
-
-      <div className="wx-sys-toolbar">
-        <WxButton onClick={() => ctx.close()}>关闭</WxButton>
       </div>
     </section>
   );

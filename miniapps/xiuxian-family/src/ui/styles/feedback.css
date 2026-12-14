@@ -1,61 +1,63 @@
 /*
- * 通用反馈样式（P3-接口与边界.md §5.4；H 线独占文件）。
- * 宣纸米底 + 墨色文字 + 金边标题；danger 用淡红。只作用于 .wx-feedback-root 下的
- * toast/confirm，不覆盖 A 的全局按钮/底框（--wx-* 变量缺失时用同色系兜底）。
+ * 通用反馈样式（P3-接口与边界.md §5.4 · UI/UX 改造版；基座独占文件）。
+ *
+ * 统一纸面语言：宣纸底 + 墨色字 + 金线描边 + 柔和投影；
+ * danger 用深绯（--wx-danger）单独配色，不与主操作（实心朱砂金）抢焦点。
+ * 全部取 --wx-* 令牌，不再写十六进制兜底（tokens.css 已提供完整令牌）；
+ * 按钮与图标走统一组件（WxButton / Glyph），这里只管 toast 与确认框的容器与排版。
  * 触控目标 ≥44px；prefers-reduced-motion 下关闭位移与动画。
  */
 
 .wx-feedback-root {
   position: relative;
-  z-index: 60;
+  z-index: var(--wx-z-toast);
   pointer-events: none;
 }
 
 /* ---------- toast：顶部居中，避开右上关闭按钮 ---------- */
 .wx-toast-stack {
   position: fixed;
-  top: calc(env(safe-area-inset-top, 0px) + 10px);
+  top: calc(env(safe-area-inset-top, 0px) + var(--wx-space-sm));
   left: 50%;
-  transform: translateX(-50%);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: var(--wx-space-sm);
   width: min(92vw, 420px);
   /* 容器不拦截点击：只有气泡本身可点，绝不挡住窗口的关闭按钮 */
   pointer-events: none;
-  z-index: 61;
+  transform: translateX(-50%);
+  z-index: calc(var(--wx-z-toast) + 1);
 }
 
 .wx-toast {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--wx-space-sm);
   max-width: 100%;
-  padding: 8px 10px 8px 12px;
-  border-radius: 8px;
-  border: 1px solid var(--wx-gold, #b8a678);
-  background: var(--wx-paper, #fffdf6);
-  box-shadow: 0 2px 10px rgba(61, 50, 32, 0.16);
-  color: var(--wx-ink, #3d3220);
-  font-size: 14px;
-  line-height: 1.5;
+  padding: var(--wx-space-sm) var(--wx-space-sm) var(--wx-space-sm) var(--wx-space-md);
+  border: 1px solid var(--wx-gold-soft);
+  border-left: 3px solid var(--wx-info);
+  border-radius: var(--wx-radius-md);
+  background-color: var(--wx-surface);
+  box-shadow: var(--wx-shadow-soft);
+  color: var(--wx-ink);
+  font-size: var(--wx-font-sm);
+  line-height: var(--wx-line-height);
   pointer-events: auto;
-  animation: wx-toast-in 180ms ease-out;
+  animation: wx-toast-in var(--wx-dur) var(--wx-ease) both;
 }
 
 .wx-toast-glyph {
   flex: none;
-  width: 20px;
-  height: 20px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--wx-paper, #fffdf6);
-  background: var(--wx-gold, #b8a678);
+  width: 24px;
+  height: 24px;
+  border-radius: var(--wx-radius-pill);
+  background-color: var(--wx-info-wash);
+  color: var(--wx-info);
 }
 
 .wx-toast-text {
@@ -66,38 +68,43 @@
 
 .wx-toast-close {
   flex: none;
-  width: 44px;
-  height: 44px;
-  margin: -8px -6px -8px 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--wx-touch);
+  height: var(--wx-touch);
+  margin: calc(var(--wx-space-sm) * -1) calc(var(--wx-space-xs) * -1) calc(var(--wx-space-sm) * -1) 0;
+  padding: 0;
   border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--wx-ink-soft, #8a7a52);
-  font-size: 18px;
-  line-height: 1;
+  border-radius: var(--wx-radius-sm);
+  background-color: transparent;
+  color: var(--wx-ink-faint);
   cursor: pointer;
-  font-family: inherit;
 }
 
 .wx-toast-close:hover,
 .wx-toast-close:focus-visible {
-  background: rgba(184, 166, 120, 0.18);
-  color: var(--wx-ink, #3d3220);
+  background-color: var(--wx-ink-wash);
+  color: var(--wx-ink);
 }
 
 .wx-toast-success {
-  border-color: #8ea86a;
+  border-left-color: var(--wx-success);
 }
+
 .wx-toast-success .wx-toast-glyph {
-  background: #6f8c4a;
+  background-color: var(--wx-success-wash);
+  color: var(--wx-success);
 }
 
 .wx-toast-error {
-  border-color: #c08a7a;
-  background: var(--wx-danger-bg, #fdf3ee);
+  border-left-color: var(--wx-danger);
+  background-color: var(--wx-paper-light);
 }
+
 .wx-toast-error .wx-toast-glyph {
-  background: #a5553f;
+  background-color: var(--wx-danger-wash);
+  color: var(--wx-danger);
 }
 
 @keyframes wx-toast-in {
@@ -118,89 +125,54 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
-  background: rgba(38, 31, 20, 0.42);
+  padding: var(--wx-space-lg);
+  background-color: var(--wx-ink-overlay);
   pointer-events: auto;
-  z-index: 62;
+  z-index: calc(var(--wx-z-toast) + 2);
 }
 
+/* 底框由 components.css 的 .wx-popup-frame 提供九宫格；这里只管尺寸与排版，不再覆盖 border/background */
 .wx-confirm {
   width: min(92vw, 380px);
-  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - var(--wx-space-xl));
   overflow-y: auto;
-  padding: 18px 18px 14px;
-  /* 底框由 A 的 .wx-popup-frame 提供九宫格；缺失时退化为宣纸底 + 金边 */
-  border: 1px solid var(--wx-gold, #b8a678);
-  border-radius: 10px;
-  background: var(--wx-paper, #fffdf6);
-  box-shadow: 0 10px 30px rgba(38, 31, 20, 0.28);
-  color: var(--wx-ink, #3d3220);
-  animation: wx-confirm-in 160ms ease-out;
+  padding: var(--wx-space-lg) var(--wx-space-lg) var(--wx-space-md);
+  color: var(--wx-ink);
+  animation: wx-confirm-in var(--wx-dur) var(--wx-ease) both;
 }
 
 .wx-confirm-title {
-  padding-bottom: 8px;
-  margin-bottom: 10px;
-  border-bottom: 1px solid var(--wx-gold-soft, #e5dcc2);
-  font-size: 16px;
+  padding-bottom: var(--wx-space-sm);
+  margin-bottom: var(--wx-space-md);
+  border-bottom: 1px solid var(--wx-gold-soft);
+  font-family: var(--wx-font-serif);
+  font-size: var(--wx-font-lg);
   font-weight: 700;
   letter-spacing: 0.04em;
 }
 
-/* danger：淡红标题，与普通确认区分 */
+/* danger：深绯标题 + 深绯描边，与普通确认区分 */
 .wx-confirm-danger {
-  border-color: #c08a7a;
+  border-color: var(--wx-danger);
 }
+
 .wx-confirm-title.is-danger {
-  color: #8f3b28;
-  border-bottom-color: #e2c4bb;
+  border-bottom-color: var(--wx-danger);
+  color: var(--wx-danger);
 }
 
 .wx-confirm-body {
-  font-size: 14px;
-  line-height: 1.7;
-  color: var(--wx-ink-soft, #4d4230);
+  color: var(--wx-ink-soft);
+  font-size: var(--wx-font-md);
+  line-height: var(--wx-line-height);
   overflow-wrap: anywhere;
 }
 
 .wx-confirm-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 10px;
-  margin-top: 16px;
-}
-
-.wx-confirm-btn {
-  min-width: 88px;
-  min-height: 44px;
-  padding: 10px 16px;
-  border-radius: 8px;
-  border: 1px solid var(--wx-gold, #b8a678);
-  background: var(--wx-paper, #fffdf6);
-  color: var(--wx-ink, #3d3220);
-  font-family: inherit;
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.wx-confirm-btn:hover {
-  background: rgba(184, 166, 120, 0.16);
-}
-
-.wx-confirm-btn:focus-visible {
-  outline: 2px solid #7a5c2e;
-  outline-offset: 2px;
-}
-
-/* 只有确认框内的 danger 按钮被染红，不覆盖全局 .wx-btn */
-.wx-confirm .wx-btn-danger {
-  border-color: #a5553f;
-  background: #f1d7cf;
-  color: #7a3b2e;
-  font-weight: 600;
-}
-.wx-confirm .wx-btn-danger:hover {
-  background: #eac6bb;
+  gap: var(--wx-space-sm);
+  margin-top: var(--wx-space-lg);
 }
 
 @keyframes wx-confirm-in {
@@ -225,7 +197,8 @@
   .wx-confirm-actions {
     flex-direction: column-reverse;
   }
-  .wx-confirm-btn {
+
+  .wx-confirm-actions .wx-btn {
     width: 100%;
   }
 }

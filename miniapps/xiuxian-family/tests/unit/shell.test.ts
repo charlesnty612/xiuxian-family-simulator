@@ -17,6 +17,7 @@ import { FamilyMap, baseScaleFromSfbl, clampSfbl } from "../../src/ui/shell/Fami
 import { ResourceBar, TOP_ACTIONS } from "../../src/ui/shell/ResourceBar.js";
 import { TimeControls } from "../../src/ui/shell/TimeControls.js";
 import { WindowLayer } from "../../src/ui/shell/WindowLayer.js";
+import { closeAnchorFor } from "../../src/ui/guide/closeAnchors.js";
 import { HelpWindow } from "../../src/ui/windows/HelpWindow.js";
 import { NewFeatureWindow } from "../../src/ui/windows/NewFeatureWindow.js";
 import { OfflineWindow, creditOfflineAward } from "../../src/ui/windows/OfflineWindow.js";
@@ -453,13 +454,13 @@ describe("shell components render in Node (smoke)", () => {
     const html = renderToString(
       createElement(FeatureBar, { descriptors, totalMonths: 15, config: cfg, onOpen: () => undefined, onLocked: () => undefined }),
     );
-    expect(html).toContain("还需 75 月开启");
+    expect(html).toContain("约 7 年后开启");
     expect(html).not.toContain("时间加速");
     expect(html).toContain("feature-x.settings");
     expect(html).toContain("feature-group-系统");
   });
 
-  it("collects entries into their own group panel instead of a global locked drawer", () => {
+  it("collects remaining entries into a vertical drawer grouped by group; unlocked slots go to the main bar", () => {
     const cfg = makeConfig(OPEN_ROWS);
     const descriptors: WindowDescriptor[] = [
       { id: "x.open", title: "功法", render: () => createElement("div"), entry: { group: "修炼", label: "功法", order: 1 } },
@@ -469,31 +470,30 @@ describe("shell components render in Node (smoke)", () => {
     const html = renderToString(
       createElement(FeatureBar, { descriptors, totalMonths: 15, config: cfg, onOpen: () => undefined, onLocked: () => undefined }),
     );
-    // 主栏只剩组按钮；未解锁入口不再被抽到全局抽屉
-    expect(html).toContain('data-testid="feature-group-btn-修炼"');
-    expect(html).toContain('data-testid="feature-group-btn-系统"');
-    expect(html).not.toContain("feature-locked");
-    expect(html).toContain('data-testid="feature-group-count-修炼"');
+    // 主栏直出已解锁槽位；抽屉竖排分组收纳其余入口（含未解锁）
+    expect(html).toContain("feature-x.open");
+    expect(html).toContain("feature-x.locked");
+    expect(html).toContain("feature-x.settings");
+    expect(html).toContain('data-testid="feature-group-修炼"');
+    expect(html).toContain('data-testid="feature-group-系统"');
 
-    const panelOf = (group: string): string => {
-      const start = html.indexOf('data-testid="feature-group-panel-' + group + '"');
+    const sectionOf = (group: string): string => {
+      const start = html.indexOf('data-testid="feature-group-' + group + '"');
       expect(start).toBeGreaterThan(-1);
-      const next = html.indexOf('data-testid="feature-group-panel-', start + 1);
+      const next = html.indexOf('data-testid="feature-group-', start + 1);
       return html.slice(start, next === -1 ? undefined : next);
     };
 
-    // 折叠是默认态：面板留在 DOM 里但收起，展开靠组按钮
-    expect(panelOf("修炼")).toContain('data-open="false"');
-    expect(html).toContain('aria-expanded="false"');
+    // 抽屉默认收起：整棵留在 DOM（锚点与引导可用），CSS 隐藏
+    expect(html).toContain('data-open="false"');
 
-    // 未解锁的地脉留在「修炼」组内，带锁与剩余月数；不跑到别的组
-    const cultivate = panelOf("修炼");
-    expect(cultivate).toContain("feature-x.open");
+    // 未解锁的地脉留在「修炼」组内，整行灰显并写可读解锁条件；不跑到别的组
+    const cultivate = sectionOf("修炼");
     expect(cultivate).toContain("feature-x.locked");
-    expect(cultivate).toContain("还需 75 月开启");
+    expect(cultivate).toContain("约 7 年后开启");
     expect(cultivate).not.toContain("feature-x.settings");
 
-    const system = panelOf("系统");
+    const system = sectionOf("系统");
     expect(system).toContain("feature-x.settings");
     expect(system).not.toContain("feature-x.locked");
   });
@@ -529,11 +529,25 @@ describe("shell components render in Node (smoke)", () => {
     data.jzttInfo.lv = 12;
     data.shijiaInfo.titId = 6;
     const barHtml = renderToString(
-      createElement(ResourceBar, { resources: getResourceView(data), totem: getTotemView(data, makeConfig(OPEN_ROWS)), onTotemEntry: () => undefined }),
+      createElement(ResourceBar, { resources: getResourceView(data) }),
     );
-    expect(barHtml).toContain("12,345");
-    expect(barHtml).toContain("神柳");
-    expect(barHtml).toContain("小家族");
+    expect(barHtml).toContain("1.2万");
+
+    // 图腾·评价入口压缩到时间条行内（P0-2）
+    const timeHtml = renderToString(
+      createElement(TimeControls, {
+        date: { year: 2, month: 3, day: 4 },
+        manualPaused: false,
+        accelerated: false,
+        totem: getTotemView(data, makeConfig(OPEN_ROWS)),
+        onTotemEntry: () => undefined,
+        onTogglePause: () => undefined,
+        onAccelerateOpen: () => undefined,
+      }),
+    );
+    expect(timeHtml).toContain("totem-entry");
+    expect(timeHtml).toContain("神柳");
+    expect(timeHtml).toContain("小家族");
   });
 
   it("renders the window layer for both window and popup descriptors", () => {
@@ -822,7 +836,6 @@ describe("P3-B 壳层表现：时间条/资源条/功能栏/窗口层/家谱", (
         manualPaused: false,
         accelerated: true,
         accelRemainingMs: 1_800_000,
-        sec: 1000,
         onTogglePause: () => undefined,
         onAccelerateOpen: () => undefined,
       }),
@@ -835,13 +848,13 @@ describe("P3-B 壳层表现：时间条/资源条/功能栏/窗口层/家谱", (
     // 不再出现旧的免费无限切换文案
     expect(html).not.toContain("加速：开");
     expect(html).not.toContain("加速：关");
-    // P3 收尾：小字原为「步长 sec：15」（存档厘秒按秒标注，量纲与名字都不对），改为玩家能懂的时间流速
-    expect(html).toContain("时间流速：每天 10.00 秒");
+    // 时间流速、存档成员数等调试读数已移出顶栏（移入设置页，由 E 域承接）
+    expect(html).not.toContain("时间流速");
     expect(html).not.toContain("步长 sec");
-    expect(html).toContain('data-sec="1000"');
+    expect(html).not.toContain('data-sec="1000"');
   });
 
-  it("资源条加点顶栏动作：既有窗口 id、图标键与加速角标", () => {
+  it("资源条挂「更多」菜单：签到 / 成就 / 邮件 / 排名 / 帮助 / 设置", () => {
     const data = createDefaultSave(0);
     const byKey = new Map(TOP_ACTIONS.map((action) => [action.key, action]));
     expect(byKey.get("settings")?.windowId).toBe("shell.settings");
@@ -849,26 +862,25 @@ describe("P3-B 壳层表现：时间条/资源条/功能栏/窗口层/家谱", (
     expect(byKey.get("chengjiu")?.windowId).toBe("chengjiu.panel");
     expect(byKey.get("paiming")?.windowId).toBe("paiming.panel");
     expect(byKey.get("help")?.windowId).toBe("shell.help");
-    expect(byKey.get("jiasu")?.windowId).toBe("shell.jiasu");
     expect(byKey.get("qiandao")?.windowId).toBe("qiandao.panel");
-    expect(byKey.get("pause")?.windowId).toBeNull();
 
     const html = renderToString(
       createElement(ResourceBar, {
         resources: getResourceView(data),
-        totem: getTotemView(data, makeConfig(OPEN_ROWS)),
-        onTotemEntry: () => undefined,
         onOpenWindow: () => undefined,
-        onTogglePause: () => undefined,
-        manualPaused: false,
-        accelRemainingMs: 61_000,
       }),
     );
     expect(html).toContain("top-settings");
-    expect(html).toContain("top-jiasu-remaining");
-    expect(html).toContain("01:01");
-    expect(html).toContain("res_1");
-    expect(html).toContain("res_5");
+    expect(html).toContain("top-qiandao");
+    expect(html).toContain("top-chengjiu");
+    expect(html).toContain("top-youjian");
+    expect(html).toContain("top-paiming");
+    expect(html).toContain("top-help");
+    // 顶栏不再放重复的暂停/加速入口
+    expect(html).not.toContain("top-jiasu-remaining");
+    expect(html).not.toContain("top-pause");
+    expect(html).toContain("resource-gold");
+    expect(html).toContain("resource-dazhen");
   });
 
   it("功能栏按 openId 出图标并带引导锚点；无 openId 的入口只有文字", () => {
@@ -883,30 +895,51 @@ describe("P3-B 壳层表现：时间条/资源条/功能栏/窗口层/家谱", (
     expect(html).toContain(`data-guide-id="feature-xianfeng"`);
     expect(html).toContain("open_100004aa");
     expect(html).toContain("feature-x.plain");
-    // x.plain 没有 openId：不画图标，只有 label
+    // x.plain 没有 openId：用兜底图标，不产生 open_undefined 素材键
     expect(html).not.toContain("open_undefined");
   });
 
-  it("窗口层带九宫格底框/标题条/100dvh，弹窗用 frame_popup", () => {
+  it("窗口外壳统一渲染标题条与关闭钮：窗口/弹窗分层、size 档位、关闭钮带引导锚点", () => {
     const data = createDefaultSave(0);
     const descriptors: WindowDescriptor[] = [
       { id: "t.frame", title: "普通窗", render: () => createElement("div", null, "BODY") },
       { id: "t.pop2", title: "弹窗2", layer: "popup", render: () => createElement("div", null, "POP") },
+      { id: "cultivation.gongfa", title: "功法", size: "lg", render: () => createElement("div", null, "GF") },
     ];
     const byId = new Map(descriptors.map((d) => [d.id, d]));
     let stack = pushWindow([], "t.frame", undefined);
     stack = pushWindow(stack, "t.pop2", undefined);
+    stack = pushWindow(stack, "cultivation.gongfa", undefined);
     const html = renderToString(
       createElement(WindowLayer, { stack, descriptorsById: byId, ctxFor: (inst) => fakeCtx(data, inst.payload) }),
     );
-    expect(html).toContain("wx-frame");
-    expect(html).toContain("frame_window.webp");
-    // 返工①：标题条不再整图拉伸 panel_title（边角装饰会裁切标题文字），改纯纸面标题条保证完整可读；断言同步登记
-    expect(html).toContain("wx-shell-window-titlebar");
-    expect(html).toContain("100dvh");
-    expect(html).toContain("wx-popup-frame");
-    expect(html).toContain("frame_popup.webp");
+    // 外壳类名：横屏居中对话框 / 弹窗 / 标题条 / 正文容器
+    expect(html).toContain("wx-win--window");
+    expect(html).toContain("wx-win--popup");
+    expect(html).toContain("wx-win-bar");
+    expect(html).toContain("wx-win-title");
+    expect(html).toContain("wx-win-body");
+    expect(html).toContain('data-layer="popup"');
+    // size 档位：未声明＝md，声明即透传
+    expect(html).toContain('data-size="md"');
+    expect(html).toContain('data-size="lg"');
+    // 标题条与关闭钮只由外壳渲染；关闭类引导锚点由外壳关闭钮承载
     expect(html).toContain("window-close-t.frame");
+    expect(html).toContain('data-guide-id="gongfa-close"');
+    expect(html).toContain("window-layer");
+    expect(html).toContain("popup-layer");
+  });
+
+  it("closeAnchorFor：关闭窗口的引导锚点按窗口 id / 事件包阶段解析", () => {
+    expect(closeAnchorFor("cultivation.gongfa", undefined)).toBe("gongfa-close");
+    expect(closeAnchorFor("cultivation.peak", undefined)).toBe("xianfeng-close");
+    expect(closeAnchorFor("baowu.baowu", undefined)).toBe("baowu-assign-close");
+    expect(closeAnchorFor("economy.totem", undefined)).toBe("totem-close");
+    expect(closeAnchorFor("economy.prestige", undefined)).toBe("prestige-close");
+    expect(closeAnchorFor("events.popup", { type: 3 })).toBe("linggen-close");
+    expect(closeAnchorFor("events.popup", { type: 1, payload: { details: { stage: "wedding" } } })).toBe("marriage-close");
+    expect(closeAnchorFor("events.popup", { type: 1, payload: { details: { stage: "meet" } } })).toBeUndefined();
+    expect(closeAnchorFor("t.unknown", undefined)).toBeUndefined();
   });
 
   it("dismissible:false 的窗口不画关闭钮（开局三页向导），其余窗口照旧有关闭钮", () => {

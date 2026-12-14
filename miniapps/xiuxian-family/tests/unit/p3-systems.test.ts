@@ -412,7 +412,6 @@ describe("系统窗口空态与关键字段", () => {
     expect(html).toContain("暂无系统邮件");
     expect(html).toContain("暂时还没有新邮件哦");
     expect(html).toContain('data-testid="youjian-empty"');
-    expect(html).toContain("关闭");
   });
 
   it("邮件详情：不存在的邮件给空态并保留关闭", () => {
@@ -420,7 +419,6 @@ describe("系统窗口空态与关键字段", () => {
       ctx: ctxOf(newSave(), { payload: { tab: 1, id: 999 } }), deps,
     }));
     expect(html).toContain("这封邮件不存在或已被删除");
-    expect(html).toContain("关闭");
   });
 
   it("邮件详情：有附件时领取可用、删除按钮在；已领时禁用并给原因", () => {

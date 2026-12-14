@@ -1,10 +1,13 @@
 import { useState } from "react";
-import type { CSSProperties } from "react";
 import type { SaveData } from "../../core/types.js";
+import { iconForResource } from "../assets/index.js";
+import {
+  Icon, LockedState, Notice, StatGrid, StickyFooter, WxButton,
+} from "../components/index.js";
 import { totalMonthsOf } from "../shell/unlock.js";
 
 /**
- * 时间加速卡（shell.jiasu，原作 WJiasu：openId 100010、总月数 20 解锁、
+ * 时间加速窗（shell.jiasu，原作 WJiasu：openId 100010、总月数 20 解锁、
  * 耗 10 仙晶（资源 2）、infoOt.qTime=1,800,000ms＝30 分钟、期间日步长减半即 2 倍速）。
  *
  * - 成本/时长常量与 GameSession 的原作口径导出（同名）保持一致；此处先本地声明，原因是
@@ -15,6 +18,9 @@ import { totalMonthsOf } from "../shell/unlock.js";
  *   只扣费与置 qTime（不做 qTime 递减，倍率与到期恢复由 GameSession 负责）；
  *   回调存在但返回 false 时只提示失败，不另行扣费。
  * - 总月数口径复用 shell/unlock.totalMonthsOf，与功能栏解锁同一套算法。
+ *
+ * 改造口径（UI-UX 改造规范 §1）：状态/剩余/余额前置到 StatGrid；未解锁给可读解锁条件；
+ * 主操作「开启加速」唯一；标题与关闭钮由外壳承载；图标走 A 素材层，不内联色值。
  */
 
 export interface JiasuWindowContext {
@@ -42,9 +48,8 @@ export const ACCELERATION_COST_DIAMOND = 10;
 export const ACCELERATION_DURATION_MS = 1_800_000;
 
 /**
- * A 素材线（src/ui/assets/index.ts）尚未落地：先给与 iconForResource(2) 等价的本地地址
- * （manifest: res_2 → icon/res_2.webp，ART_BASE=/assets/art/）。
- * A 交付后改为 import { iconForResource } from "../assets/index.js" 取 .url 即可（路径以内部约定 §1 为准）。
+ * 仙晶图标地址（兼容旧导出）。表现层统一走 `iconForResource(2)`，这里保留常量仅为不破坏
+ * 其它线可能的引用；素材键 res_2 由 A 素材层统一解析。
  */
 export const RESOURCE_DIAMOND_ICON = "/assets/art/icon/res_2.webp";
 
@@ -107,13 +112,6 @@ export function accelerationStateLabel(check: AccelerationCheck): string {
   return "仙晶不足";
 }
 
-const pStyle: CSSProperties = { fontSize: 14, lineHeight: 1.7, color: "#4d4230", margin: "0 0 10px" };
-const rowStyle: CSSProperties = { display: "flex", alignItems: "center", gap: 8, padding: "8px 12px", border: "1px solid #eee3c8", borderRadius: 6, marginBottom: 8, background: "#fffdf6" };
-const btnStyle: CSSProperties = { minHeight: 44, minWidth: 44, padding: "10px 18px", borderRadius: 8, border: "1px solid #b8a678", background: "#fffdf6", cursor: "pointer", fontFamily: "inherit", fontSize: 15 };
-const primaryStyle: CSSProperties = { ...btnStyle, background: "#e8d9ae", fontWeight: 600 };
-const disabledStyle: CSSProperties = { ...btnStyle, opacity: 0.55, cursor: "default" };
-const iconStyle: CSSProperties = { display: "block", width: 22, height: 22, objectFit: "contain" };
-
 export function JiasuWindow({ ctx }: { ctx: JiasuWindowContext }) {
   const data = ctx.data;
   const [message, setMessage] = useState<string>("");
@@ -121,6 +119,7 @@ export function JiasuWindow({ ctx }: { ctx: JiasuWindowContext }) {
   const qTime = num(data.infoOt.qTime);
   const check = canActivateAcceleration(data, months);
   const state = accelerationStateLabel(check);
+  const locked = state === "未解锁";
 
   const buy = (): void => {
     // 用最新数据再判一次，避免渲染到点击之间状态已变（如别处已扣费）时重复扣。
@@ -150,45 +149,56 @@ export function JiasuWindow({ ctx }: { ctx: JiasuWindowContext }) {
   };
 
   return (
-    <section aria-label="时间加速" data-testid="jiasu-window">
-      <p style={pStyle} data-testid="jiasu-state">
-        {"状态：" + state + "。" + check.reason.replace(/^[^：]*：/, "")}
-      </p>
-      <div style={rowStyle}>
-        <img src={RESOURCE_DIAMOND_ICON} alt="仙晶" width={22} height={22} style={iconStyle} data-testid="jiasu-icon" />
+    <section aria-label="时间加速" className="wx-stack" data-testid="jiasu-window">
+      <StatGrid
+        columns={3}
+        items={[
+          { label: "状态", value: state, tone: check.ok ? "good" : "warn" },
+          { label: "剩余加速", value: qTime > 0 ? formatRemaining(qTime) : "未开启" },
+          {
+            label: "仙晶",
+            value: <span data-testid="jiasu-diamond">{groupAmount(data.base.diamond)}</span>,
+          },
+        ]}
+      />
+
+      <div className="wx-cul-line">
+        <span data-testid="jiasu-icon">
+          <Icon art={iconForResource(2)} size={22} alt="仙晶" />
+        </span>
         <span>仙晶</span>
-        <b data-testid="jiasu-diamond">{groupAmount(data.base.diamond)}</b>
-        <span style={{ color: "#8a7a52" }}>{"（本次消耗 " + ACCELERATION_COST_DIAMOND + "）"}</span>
+        <span className="wx-muted">（本次消耗 {ACCELERATION_COST_DIAMOND}）</span>
       </div>
-      <div style={rowStyle}>
-        <span>剩余加速</span>
-        <b data-testid="jiasu-remaining">{qTime > 0 ? formatRemaining(qTime) : "未开启"}</b>
-      </div>
-      <p style={pStyle} data-testid="jiasu-unlock">
+
+      <p className="wx-muted" data-testid="jiasu-unlock">
         {"解锁进度：" + months + " / " + ACCELERATION_UNLOCK_MONTHS + " 个月"}
       </p>
-      <p style={pStyle}>
+
+      <Notice tone="info">
         {"消耗 " + ACCELERATION_COST_DIAMOND + " 仙晶，开启后 " + Math.round(ACCELERATION_DURATION_MS / 60000) + " 分钟内日步长减半即 2 倍速；加速中重复购买会被拦截且不重复扣费。"}
-      </p>
-      <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, flexWrap: "wrap" }}>
-        <button type="button" style={btnStyle} data-testid="jiasu-close" onClick={() => ctx.close()}>
-          关闭
-        </button>
-        <button
-          type="button"
-          style={check.ok ? primaryStyle : disabledStyle}
-          data-testid="jiasu-buy"
+      </Notice>
+
+      {locked ? (
+        <LockedState
+          title="时间加速尚未开启"
+          reason={check.reason}
+          condition={"家族总月数达到 " + ACCELERATION_UNLOCK_MONTHS + " 个月后开启（当前 " + months + " 个月）"}
+        />
+      ) : null}
+
+      {message ? <Notice tone={check.ok ? "success" : "error"}>{message}</Notice> : null}
+
+      <StickyFooter>
+        <WxButton
+          testId="jiasu-buy"
+          variant="primary"
           disabled={!check.ok}
+          disabledReason={check.ok ? undefined : check.reason}
           onClick={buy}
         >
           {"开启加速（" + ACCELERATION_COST_DIAMOND + " 仙晶）"}
-        </button>
-      </div>
-      {message ? (
-        <p style={{ ...pStyle, marginTop: 10, color: "#3f6b45" }} data-testid="jiasu-msg" role="status">
-          {message}
-        </p>
-      ) : null}
+        </WxButton>
+      </StickyFooter>
     </section>
   );
 }

@@ -385,12 +385,12 @@ describe("战斗窗尾部：逐手战报/关闭/结算说明不在战场滚动�
     const toolbarDeps = depsWith(20261213);
     const html = renderToStaticMarkup(createElement(ZhandouWindow, { ctx, deps: toolbarDeps }));
     const tree = parseHtml(html);
-    const footer = byClass(tree, "wx-battle-footer");
+    const footer = byClass(tree, "wx-bat-battle-footer");
     expect(footer).toHaveLength(1);
     const node = footer[0];
     expect(node.tag).toBe("p");
     expect(node.parent?.tag).toBe("section");
-    expect(node.parent?.cls).toContain("wx-battle-window");
+    expect(node.parent?.cls).toContain("wx-bat-window");
     // 收尾段是 section 的最后一个元素子节点，且祖先链里没有任何战场滚动容器
     const siblings = node.parent?.children ?? [];
     expect(siblings[siblings.length - 1]).toBe(node);

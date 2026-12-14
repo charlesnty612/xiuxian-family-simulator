@@ -20,6 +20,7 @@ export function validateWindowDescriptor(raw: unknown): WindowDescriptor | null 
   if (raw.layer !== undefined && raw.layer !== "window" && raw.layer !== "popup") return null;
   if (raw.modal !== undefined && typeof raw.modal !== "boolean") return null;
   if (raw.dismissible !== undefined && typeof raw.dismissible !== "boolean") return null;
+  if (raw.size !== undefined && raw.size !== "sm" && raw.size !== "md" && raw.size !== "lg") return null;
   if (raw.entry !== undefined) {
     if (!isRecord(raw.entry)) return null;
     const e = raw.entry;

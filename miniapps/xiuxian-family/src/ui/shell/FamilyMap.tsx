@@ -1,28 +1,30 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from "react";
+import type { GameConfig } from "../../core/configRuntime.js";
 import type { SaveData } from "../../core/index.js";
-import { Avatar } from "../components/index.js";
+import { Avatar, EmptyState, Glyph, Progress, Tag } from "../components/index.js";
 import { uiArt } from "../assets/index.js";
 import { layoutFamilyTree, TREE_NODE_H, TREE_SLOT_W } from "./familyTree.js";
 import { pinchSfbl, pointerDistance, scaleFromSfbl, wheelSfbl } from "./gestures.js";
 
 /**
- * 家谱地图：血脉树布局（夫妇并排、子女挂其下），宣纸底图上可拖动/缩放。
+ * 家谱地图（改造规范 §7.3）：血脉树布局（夫妇并排、子女挂其下），宣纸底图上可拖动/缩放。
  *
- * 缩放只有单一事实源：存档 shijiaInfo.sfbl（0–100 整数），节点 scale 由它映射成 0.5..1.0
- * （对齐原作 SJHomehMap 的 minNum=50 / maxNum=100）。
- * - 拖动平移；缩放四个入口：滑杆、−／＋、手机双指捏合、桌面滚轮；
- * - 滑杆/−／＋ 立即 onScaleChange；捏合、滚轮进行中只改本地 pendingSfbl 即时显示，
- *   手势结束（或停止滚动 250ms）一次性 onScaleChange 落盘，避免每帧写存档；
- * - 不新增存档字段，也不改 shijiaInfo.sfbl 的类型；节点用 Avatar 头像 + 姓名/年龄，触控区 ≥44px。
+ * 节点卡片：头像 + 姓名 + 境界标签 + 年龄/性别 + 状态角标（修炼中 / 受伤 / 已故 / 孕育中）
+ * + 修为进度条；已故褪色。空态给出下一步引导按钮；缩放工具条收进角落可展开按钮组，不常驻遮挡。
  *
- * 本轮优化：首次挂载按容器实际尺寸把整棵树居中（原先固定贴左上角 16/12，单人小家族看起来像贴边空白）；
- * 工具条加「定位」钮随时回到居中；节点外观交给 shell.css（头像描边、已故褪色、悬停抬升阴影）。
+ * 缩放只有单一事实源：存档 shijiaInfo.sfbl（0–100 整数），节点 scale 由它映射成 0.5..1.0。
+ * 拖动平移；缩放四个入口：滑杆、−／＋、手机双指捏合、桌面滚轮；捏合、滚轮进行中只改本地
+ * pendingSfbl 即时显示，手势结束（或停止滚动 250ms）一次性 onScaleChange 落盘。
  */
 
 export interface FamilyMapProps {
   data: SaveData;
   onSelectMember: (roleId: number) => void;
   onScaleChange: (sfbl: number) => void;
+  /** 注册表配置（用于境界名 / 升境阈值）；缺省时境界回退「—」。 */
+  config?: GameConfig;
+  /** 空态下一步引导（开局向导）；不传则空态只展示文案。 */
+  onEmptyAction?: () => void;
 }
 
 const viewportStyle: CSSProperties = {
@@ -32,7 +34,6 @@ const viewportStyle: CSSProperties = {
 };
 const toolbarStyle: CSSProperties = {
   position: "absolute", top: 8, right: 8, zIndex: 5, display: "flex", alignItems: "center", gap: 6,
-  padding: "3px 8px",
 };
 const smallBtnStyle: CSSProperties = {
   minWidth: 44, minHeight: 44, cursor: "pointer", fontFamily: "inherit", fontSize: 18,
@@ -41,9 +42,9 @@ const locateBtnStyle: CSSProperties = {
   minHeight: 44, padding: "0 12px", cursor: "pointer", fontFamily: "inherit", fontSize: 13, fontWeight: 600,
 };
 const nodeStyle: CSSProperties = {
-  position: "absolute", width: 132, minHeight: 44, transform: "translate(-50%, -50%)",
-  padding: "6px 4px", textAlign: "center", cursor: "pointer", fontFamily: "inherit",
-  display: "flex", flexDirection: "column", alignItems: "center", gap: 2,
+  position: "absolute", width: 140, minHeight: 44, transform: "translate(-50%, -50%)",
+  padding: "6px 8px", textAlign: "left", cursor: "pointer", fontFamily: "inherit",
+  display: "flex", alignItems: "center", gap: 8,
 };
 /** 树比容器还宽时不做居中（会把根挤出左边），退回左上贴边。 */
 const EDGE_PAD = 16;
@@ -59,7 +60,48 @@ export function baseScaleFromSfbl(sfbl: number): number {
   return scaleFromSfbl(sfbl);
 }
 
-export function FamilyMap({ data, onSelectMember, onScaleChange }: FamilyMapProps) {
+function realmName(config: GameConfig | undefined, jinjie: number): string {
+  if (!config) return "—";
+  try {
+    const row = config.row("lz_realm", jinjie) as Record<string, unknown> | undefined;
+    const name = row && typeof row.name === "string" ? row.name : "";
+    return name || "—";
+  } catch {
+    return "—";
+  }
+}
+
+/** 升境所需修为：下一层 lz_realm.exp；无下一层返回 0（已至顶境）。 */
+function expNeedOf(config: GameConfig | undefined, jinjie: number): number {
+  if (!config) return 0;
+  try {
+    const row = config.row("lz_realm", jinjie + 1) as Record<string, unknown> | undefined;
+    const v = Number(row?.exp);
+    return Number.isFinite(v) && v > 0 ? v : 0;
+  } catch {
+    return 0;
+  }
+}
+
+type NodeTone = "danger" | "muted" | "warn" | "success";
+
+interface NodeStatus {
+  text: string;
+  tone: NodeTone;
+}
+
+function statusOf(row: SaveData["roleInfo1"]["objs"][string]): NodeStatus {
+  if (Number(row?.embryonic) >= 1) return { text: "孕育中", tone: "danger" };
+  if (row?.death) return { text: "已故", tone: "muted" };
+  if (Number(row?.anji) > 0) return { text: "暗疾", tone: "warn" };
+  return { text: "修炼中", tone: "success" };
+}
+
+function sexText(sex: number): string {
+  return sex === 2 ? "女" : sex === 1 ? "男" : "—";
+}
+
+export function FamilyMap({ data, onSelectMember, onScaleChange, config, onEmptyAction }: FamilyMapProps) {
   const layout = layoutFamilyTree(data.roleInfo1.objs, data.shijiaInfo.jzId);
   const sfbl = clampSfbl(data.shijiaInfo.sfbl);
   /** null＝跟随存档 sfbl；数字＝捏合/滚轮进行中的即时档位（手势结束一次性落盘后清空）。 */
@@ -75,6 +117,8 @@ export function FamilyMap({ data, onSelectMember, onScaleChange }: FamilyMapProp
   const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
   const movedRef = useRef(false);
   const viewportRef = useRef<HTMLDivElement | null>(null);
+  /** 工具条是否展开（默认收起，不常驻遮挡家谱）。 */
+  const [toolbarOpen, setToolbarOpen] = useState(false);
   /** 是否已经做过首次自动居中：只在挂载后做一次，之后玩家拖动/缩放的位置一律不动。 */
   const centeredRef = useRef(false);
 
@@ -232,41 +276,62 @@ export function FamilyMap({ data, onSelectMember, onScaleChange }: FamilyMapProp
       <div style={toolbarStyle} className="wx-shell-map-toolbar" data-testid="family-scale-toolbar">
         <button
           type="button"
-          style={smallBtnStyle}
-          data-testid="scale-minus"
-          aria-label="缩小"
-          onClick={() => commit(shownSfbl - 2)}
-        >−</button>
-        <input
-          type="range"
-          min={0}
-          max={100}
-          step={1}
-          value={shownSfbl}
-          data-testid="scale-slider"
-          aria-label="家谱缩放"
-          style={{ width: 88, minHeight: 44 }}
-          onChange={(e) => commit(Number(e.target.value))}
-        />
-        <button
-          type="button"
-          style={smallBtnStyle}
-          data-testid="scale-plus"
-          aria-label="放大"
-          onClick={() => commit(shownSfbl + 2)}
-        >+</button>
-        <span data-testid="scale-value" className="wx-shell-map-node-sub" style={{ minWidth: 32, textAlign: "center" }}>{String(shownSfbl)}</span>
-        <button
-          type="button"
-          style={locateBtnStyle}
-          data-testid="scale-locate"
-          aria-label="定位到家谱中心"
-          title="把家谱移回可视区中央"
-          onClick={centerTree}
-        >定位</button>
+          className="wx-shell-map-toolbar-toggle"
+          data-testid="scale-toggle"
+          aria-expanded={toolbarOpen}
+          aria-label="展开缩放控件"
+          title="缩放家谱"
+          onClick={() => setToolbarOpen((v) => !v)}
+        >
+          <Glyph name="filter" size={20} />
+        </button>
+        <div className="wx-shell-map-toolbar-body" data-open={toolbarOpen ? "true" : "false"}>
+          <button
+            type="button"
+            style={smallBtnStyle}
+            data-testid="scale-minus"
+            aria-label="缩小"
+            onClick={() => commit(shownSfbl - 2)}
+          >−</button>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={1}
+            value={shownSfbl}
+            data-testid="scale-slider"
+            aria-label="家谱缩放"
+            style={{ width: 88, minHeight: 44 }}
+            onChange={(e) => commit(Number(e.target.value))}
+          />
+          <button
+            type="button"
+            style={smallBtnStyle}
+            data-testid="scale-plus"
+            aria-label="放大"
+            onClick={() => commit(shownSfbl + 2)}
+          >+</button>
+          <span data-testid="scale-value" className="wx-shell-map-node-sub" style={{ minWidth: 32, textAlign: "center" }}>{String(shownSfbl)}</span>
+          <button
+            type="button"
+            style={locateBtnStyle}
+            data-testid="scale-locate"
+            aria-label="定位到家谱中心"
+            title="把家谱移回可视区中央"
+            onClick={centerTree}
+          >定位</button>
+        </div>
       </div>
+
       {layout.persons.length === 0 ? (
-        <div className="wx-shell-map-empty" data-testid="family-empty">暂无族谱成员。</div>
+        <div className="wx-shell-map-empty" data-testid="family-empty">
+          <EmptyState
+            title="暂无族谱成员"
+            description="完成开局向导，立起家族第一代先祖。"
+            icon="empty"
+            action={onEmptyAction ? { label: "开始开局", testId: "family-empty-action", onClick: onEmptyAction } : undefined}
+          />
+        </div>
       ) : (
         <div
           style={{
@@ -280,7 +345,7 @@ export function FamilyMap({ data, onSelectMember, onScaleChange }: FamilyMapProp
             {layout.edges.map((edge) => {
               const midY = edge.parentY + (edge.childY - edge.parentY) / 2;
               const d = "M " + edge.parentCenterX + " " + (edge.parentY + TREE_NODE_H / 2) + " L " + edge.parentCenterX + " " + midY + " L " + edge.childCenterX + " " + midY + " L " + edge.childCenterX + " " + (edge.childY - TREE_NODE_H / 2);
-              return <path key={edge.fromUnitPrimaryId + "->" + edge.toUnitPrimaryId} d={d} fill="none" stroke="#b8a678" strokeWidth={2} />;
+              return <path key={edge.fromUnitPrimaryId + "->" + edge.toUnitPrimaryId} d={d} fill="none" style={{ stroke: "var(--wx-line-strong)" }} strokeWidth={2} />;
             })}
           </svg>
           {layout.persons.map((person) => {
@@ -288,7 +353,11 @@ export function FamilyMap({ data, onSelectMember, onScaleChange }: FamilyMapProp
             const name = row ? (row.xing + row.ming) || ("成员 " + person.id) : "成员 " + person.id;
             const embryonic = !!row?.embryonic;
             const dead = !!row?.death;
-            const sub = embryonic ? "胚胎中" : dead ? "已故 · " + (row?.age ?? 0) + "岁" : (row?.age ?? 0) + "岁";
+            const status = statusOf(row);
+            const realm = realmName(config, Number(row?.jinjie) || 0);
+            const exp = Number(row?.exp) || 0;
+            const need = expNeedOf(config, Number(row?.jinjie) || 0);
+            const age = Number(row?.age) || 0;
             return (
               <button
                 key={person.id}
@@ -297,6 +366,7 @@ export function FamilyMap({ data, onSelectMember, onScaleChange }: FamilyMapProp
                 className="wx-shell-map-node"
                 data-testid={"family-node-" + person.id}
                 data-dead={dead ? "true" : "false"}
+                data-status={status.text}
                 disabled={embryonic}
                 onClick={() => handleNodeClick(person.id)}
                 title={embryonic ? "胚胎尚未出生" : "查看成员详情"}
@@ -309,8 +379,19 @@ export function FamilyMap({ data, onSelectMember, onScaleChange }: FamilyMapProp
                     className="wx-shell-map-avatar"
                   />
                 ) : null}
-                <span className="wx-shell-map-node-name">{name}</span>
-                <span className="wx-shell-map-node-sub">{sub}</span>
+                <span className="wx-shell-map-node-main">
+                  <span className="wx-shell-map-node-name">{name}</span>
+                  <span className="wx-shell-map-node-meta">
+                    <Tag tone="jade">{realm}</Tag>
+                    <span className="wx-shell-map-node-sub">{age + " 岁 · " + sexText(Number(row?.sex) || 0)}</span>
+                  </span>
+                  <span className="wx-shell-map-node-status">
+                    <Tag tone={status.tone}>{status.text}</Tag>
+                  </span>
+                  {!dead && need > 0 ? (
+                    <Progress value={exp} max={need} size="sm" showPercent tone="gold" className="wx-shell-map-node-progress" />
+                  ) : null}
+                </span>
               </button>
             );
           })}
