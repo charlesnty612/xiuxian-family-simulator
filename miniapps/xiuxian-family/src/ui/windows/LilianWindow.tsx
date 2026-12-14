@@ -224,6 +224,34 @@ export function LilianWindowView({ ctx, deps }: { ctx: WindowCtxLike; deps?: Set
         <Notice tone={bad ? "error" : "success"} testId="lilian-msg">{msg}</Notice>
       ) : null}
 
+      {(() => {
+        const returnedRows = rows.filter((r) => r.returned);
+        const activeRows = rows.filter((r) => r.run && r.run.days > 0);
+        if (returnedRows.length === 0 && activeRows.length === 0) return null;
+        return (
+          <div className="wx-stack-sm" data-testid="lilian-summary">
+            {returnedRows.length > 0 ? (
+              <div className="wx-bat-stack-sm" data-testid="lilian-returned">
+                {returnedRows.map((v) => (
+                  <div key={v.id} className="wx-bat-row-head" data-testid={"lilian-returned-row-" + v.id}>
+                    <Tag tone="gold">{v.name}</Tag>
+                    <span className="wx-muted">{v.members.length + " 人 · 天资 +" + v.flair + " · 宝物 " + v.baoLow + "~" + v.baoHigh + " 件"}</span>
+                    <WxButton size="sm" variant="primary" testId={"lilian-quick-settle-" + v.id} onClick={() => doSettle(v.id)}>
+                      {"归来结算"}
+                    </WxButton>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+            {activeRows.length > 0 ? (
+              <p className="wx-muted" data-testid="lilian-active-line">
+                {"在途：" + activeRows.map((v) => v.name + "（剩 " + (v.run?.days ?? 0) + " 天）").join("、")}
+              </p>
+            ) : null}
+          </div>
+        );
+      })()}
+
       <ScrollRegion className="wx-bat-stack" testId="lilian-scroll">
         {rows.map((v) => {
           const cands = v.run && v.run.days > 0 ? [] : lilianCandidates(data, v.id);

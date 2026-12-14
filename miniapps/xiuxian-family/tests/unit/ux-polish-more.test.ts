@@ -13,6 +13,7 @@ import { ensureEstateRow } from "../../src/core/estate.js";
 import { EstateWindowView, type EconomyWindowCtx } from "../../src/ui/windows/EstateWindow.js";
 import { PeakWindow } from "../../src/ui/windows/PeakWindow.js";
 import { GongfaWindow } from "../../src/ui/windows/GongfaWindow.js";
+import { LilianWindowView } from "../../src/ui/windows/LilianWindow.js";
 import { RenameWindowView, filterRenameCandidates } from "../../src/ui/windows/RenameWindow.js";
 import type { SaveData } from "../../src/core/types.js";
 import { addMember, newSave } from "./fixture-helpers.js";
@@ -115,5 +116,33 @@ describe("功法窗：安排成员默认收起，引导期间展开", () => {
     const html = gongfaHtml(5);
     expect(html).toContain('data-guide-id="gongfa-member-select"');
     expect(html).not.toContain('aria-expanded="false"');
+  });
+});
+
+describe("历练窗：待结算/在途速览", () => {
+  function withRun(days: number): ReturnType<typeof newSave> {
+    const data = newSave();
+    const id = addMember(data, { xing: "探", ming: "甲", stamp: 1, embryonic: 0, death: 0, age: 25, jinjie: 10, tianz: 80 } as never);
+    const row = defaultGameConfig.rows("lz_lilian")[0] as { id: number };
+    (data.lilianInfo.objs as Record<string, unknown>)[String(row.id)] = { id: row.id, pos: [id, 0, 0, 0, 0, 0], days, finish: 0 };
+    return data;
+  }
+  it("已归来队伍：顶部出速览卡与快捷结算钮，不显示在途行", () => {
+    const data = withRun(0);
+    const row = defaultGameConfig.rows("lz_lilian")[0] as { id: number };
+    const html = renderToStaticMarkup(createElement(LilianWindowView, { ctx: fakeCtx(data) as never, deps: deps as never }));
+    expect(html).toContain('data-testid="lilian-returned"');
+    expect(html).toContain('data-testid="lilian-quick-settle-' + row.id + '"');
+    expect(html).toContain("归来结算");
+    expect(html).not.toContain('data-testid="lilian-active-line"');
+  });
+  it("在途队伍：顶部写在途地名与剩余天数；无队伍时不出速览", () => {
+    const data = withRun(5);
+    const html = renderToStaticMarkup(createElement(LilianWindowView, { ctx: fakeCtx(data) as never, deps: deps as never }));
+    expect(html).toContain('data-testid="lilian-active-line"');
+    expect(html).toContain("剩 5 天");
+    expect(html).not.toContain('data-testid="lilian-returned"');
+    const empty = renderToStaticMarkup(createElement(LilianWindowView, { ctx: fakeCtx(newSave()) as never, deps: deps as never }));
+    expect(empty).not.toContain('data-testid="lilian-summary"');
   });
 });
