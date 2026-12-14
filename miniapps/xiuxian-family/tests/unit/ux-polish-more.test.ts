@@ -12,6 +12,7 @@ import { createSeededRandom } from "../../src/core/random.js";
 import { ensureEstateRow } from "../../src/core/estate.js";
 import { EstateWindowView, type EconomyWindowCtx } from "../../src/ui/windows/EstateWindow.js";
 import { PeakWindow } from "../../src/ui/windows/PeakWindow.js";
+import { RenameWindowView, filterRenameCandidates } from "../../src/ui/windows/RenameWindow.js";
 import type { SaveData } from "../../src/core/types.js";
 import { addMember, newSave } from "./fixture-helpers.js";
 
@@ -67,5 +68,26 @@ describe("仙峰窗：安排成员默认收起 + 升级门槛提示归位", () =
     expect(html).toContain('data-testid="peak-title-lock-hint"');
     expect(html).toContain("升级下一级需评价阶达到");
     expect(html).toContain("当前等级的容量与加成不受影响");
+  });
+});
+
+describe("改名窗：长名单姓名筛选", () => {
+  it("filterRenameCandidates 按姓名包含关键字筛选，空关键字原样返回", () => {
+    const list = [{ name: "王启明" }, { name: "王族12" }, { name: "李氏" }];
+    expect(filterRenameCandidates(list, "").map((x) => x.name)).toEqual(["王启明", "王族12", "李氏"]);
+    expect(filterRenameCandidates(list, " 王族 ").map((x) => x.name)).toEqual(["王族12"]);
+    expect(filterRenameCandidates(list, "无此人")).toEqual([]);
+  });
+
+  it("选人页渲染筛选框、人数计数与成员列表", () => {
+    const data = newSave();
+    addMember(data, { xing: "王", ming: "启明", sex: 1, age: 30, jinjie: 5 } as never);
+    addMember(data, { xing: "李", ming: "氏", sex: 2, age: 22, jinjie: 3 } as never);
+    const html = renderToStaticMarkup(createElement(RenameWindowView, { ctx: fakeCtx(data) as never }));
+    expect(html).toContain('data-testid="rename-filter"');
+    expect(html).toContain('data-testid="rename-filter-count"');
+    expect(html).toContain("共 2 人");
+    expect(html).toContain("王启明");
+    expect(html).toContain("李氏");
   });
 });

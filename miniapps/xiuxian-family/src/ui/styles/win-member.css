@@ -231,3 +231,15 @@
   flex-direction: column;
   gap: var(--wx-space-xs);
 }
+
+/* 改名选人：姓名筛选行（长名单 >1 屏时的筛选入口） */
+.wx-mbr-filter-row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--wx-space-sm);
+  flex-wrap: wrap;
+}
+
+.wx-mbr-filter-field {
+  flex: 1 1 200px;
+}

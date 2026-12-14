@@ -64,6 +64,13 @@ function renameCandidates(data: RosterWindowCtx["data"]): Candidate[] {
   return list;
 }
 
+/** 成员筛选：姓名包含关键字即命中（关键字为空返回全部）。纯函数，窗口与单测共用。 */
+export function filterRenameCandidates<T extends { name: string }>(list: readonly T[], keyword: string): T[] {
+  const k = keyword.trim();
+  if (k === "") return [...list];
+  return list.filter((c) => c.name.includes(k));
+}
+
 export function RenameWindowView(props: { ctx: RosterWindowCtx }): ReactElement {
   const { ctx } = props;
   const data = ctx.data;
@@ -74,33 +81,59 @@ export function RenameWindowView(props: { ctx: RosterWindowCtx }): ReactElement 
   const [val, setVal] = useState<string>("");
   const [err, setErr] = useState<string>("");
   const [done, setDone] = useState<string>("");
+  /** 选人列表筛选关键字（成员多时一屏放不下，按姓名筛选）。 */
+  const [query, setQuery] = useState<string>("");
 
   if (pickedId <= 0) {
     const candidates = renameCandidates(data);
+    const keyword = query.trim();
+    const shown = filterRenameCandidates(candidates, keyword);
     return (
       <section aria-label="改名" className="wx-stack wx-mbr-rename" data-testid="rename-picker">
         {candidates.length === 0 ? (
           <EmptyState title="族中暂无成员可改名" description="待有族人出世后再行改名。" />
         ) : (
-          <ScrollRegion testId="rename-candidates">
-            <div className="wx-mbr-pick-list">
-              {candidates.map((c) => (
-                <ListItem
-                  key={c.id}
-                  avatarRole={{ id: c.id, sex: c.sex, age: c.age, zhuyan: c.zhuyan, embryonic: c.embryonic }}
-                  title={c.name}
-                  subtitle={c.age + " 岁"}
-                  meta={c.isJz ? <Tag tone="gold">现任族长</Tag> : null}
-                  onClick={() => {
-                    setPickedId(c.id);
-                    setErr("");
-                    setDone("");
-                    playSfx("click");
-                  }}
+          <>
+            <div className="wx-mbr-filter-row">
+              <label className="wx-mbr-field wx-mbr-filter-field">
+                <span className="wx-mbr-field-label">筛选族人</span>
+                <input
+                  type="search"
+                  aria-label="按姓名筛选族人"
+                  data-testid="rename-filter"
+                  placeholder="输入名字里的字"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
                 />
-              ))}
+              </label>
+              <span className="wx-muted" data-testid="rename-filter-count">
+                {keyword === "" ? "共 " + candidates.length + " 人" : "筛出 " + shown.length + " / " + candidates.length + " 人"}
+              </span>
             </div>
-          </ScrollRegion>
+            {shown.length === 0 ? (
+              <EmptyState title="没有匹配的族人" description={"没有名字包含「" + keyword + "」的成员，换个字试试。"} />
+            ) : (
+              <ScrollRegion testId="rename-candidates">
+                <div className="wx-mbr-pick-list">
+                  {shown.map((c) => (
+                    <ListItem
+                      key={c.id}
+                      avatarRole={{ id: c.id, sex: c.sex, age: c.age, zhuyan: c.zhuyan, embryonic: c.embryonic }}
+                      title={c.name}
+                      subtitle={c.age + " 岁"}
+                      meta={c.isJz ? <Tag tone="gold">现任族长</Tag> : null}
+                      onClick={() => {
+                        setPickedId(c.id);
+                        setErr("");
+                        setDone("");
+                        playSfx("click");
+                      }}
+                    />
+                  ))}
+                </div>
+              </ScrollRegion>
+            )}
+          </>
         )}
       </section>
     );
