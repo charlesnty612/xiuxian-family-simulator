@@ -33,7 +33,8 @@ export const DOMAINS: readonly DomainDef[] = [
     key: "family",
     label: "家族",
     glyph: "user",
-    windowIds: ["roster.memberDetail", "roster.rename", "economy.totem", "economy.prestige", "paiming.panel"],
+    // V2.1 §4：家族编年史是只读子页签（无 entry，始终可见）。
+    windowIds: ["roster.memberDetail", "roster.rename", "economy.totem", "economy.prestige", "paiming.panel", "family.chronicle"],
   },
   {
     key: "cultivation",

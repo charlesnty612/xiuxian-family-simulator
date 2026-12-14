@@ -12,7 +12,7 @@ import { ResourceBar } from "./shell/ResourceBar.js";
 import { getResourceView, getTotemView } from "./shell/resources.js";
 import { TimeControls } from "./shell/TimeControls.js";
 import { WindowLayer } from "./shell/WindowLayer.js";
-import { countModalWindows, hasOpenWindow, pushWindow, removeWindow, replaceWindow } from "./shell/windowStack.js";
+import { countBlockingWindows, countModalWindows, hasOpenWindow, pushWindow, removeWindow, replaceWindow } from "./shell/windowStack.js";
 import { detectUnlocks, totalMonths } from "./shell/unlock.js";
 import { activateAccelerationVia, isOpeningCompleted, shouldOpenStartWizard } from "./shell/hostRules.js";
 import { createSeededRandom } from "../core/random.js";
@@ -33,13 +33,17 @@ import {
 } from "./shell/domains.js";
 import { badgeForDomain, badgeForWindow, computeBadges, type BadgeCounts } from "./shell/badges.js";
 import { deriveFeedItems, deriveMajorBreakthroughs, snapshotOf, type FeedSnapshot } from "./shell/feedDerive.js";
-import { clearFeed, pushFeedAll } from "./shell/feedStore.js";
+import { clearFeed, pushFeed, pushFeedAll } from "./shell/feedStore.js";
+import { shouldSilenceEvent, silentFeedItem } from "./shell/eventSilence.js";
+import { useGlobalShortcuts } from "./shell/shortcuts.js";
+import { readUiPrefs, updateUiPrefs, useUiPrefs } from "./shell/uiPrefs.js";
 import { estimateMonthlyNetGold } from "./shell/income.js";
-import { activateTriggeredGuides, advanceCurrentGuide, advanceGuideOnAction, advanceGuideOnWindowClose, currentGuide, skipAllGuides, skipGuideGroup, type GuideWindowContext } from "./guide/index.js";
+import { activateTriggeredGuides, advanceCurrentGuide, advanceGuideOnAction, advanceGuideOnWindowClose, currentGuide, GUIDE_GROUP1_DONE, skipAllGuides, skipGuideGroup, type GuideWindowContext } from "./guide/index.js";
 import { GuideLayer } from "./guide/GuideLayer.js";
 import { FeedbackHost, celebrate, toast } from "./feedback/index.js";
 import { WindowHelpButton } from "./shell/WindowHelpButton.js";
-import { noteAudioVisibility, syncAudioSettings, unlockAudio } from "./audio/index.js";
+import { noteAudioVisibility, playSfx, syncAudioSettings, unlockAudio } from "./audio/index.js";
+import { Glyph, formatNumber } from "./components/index.js";
 
 /**
  * 主界面（P1 壳层 · V2 导航归一）：资源条、时间条、家谱地图 + 家族动态流、底部 5 域导航与窗口层。
@@ -96,6 +100,15 @@ export default function App() {
   const badgeStampRef = useRef(0);
   const feedSnapRef = useRef<FeedSnapshot | null>(null);
   const netGoldRef = useRef<number | undefined>(undefined);
+  /** V2.1：界面偏好（localStorage 键 xiuxian_ui_prefs_v1，不碰存档）。 */
+  const prefs = useUiPrefs();
+  /** V2.1：家谱回中信号（快捷键 R）；数值变化一次触发一次。 */
+  const [recenterSignal, setRecenterSignal] = useState(0);
+  /** V2.1：资源条正向增量飘字（上一帧取值 + 当前飘字 + 批次号）。 */
+  const resourcePrevRef = useRef<Record<string, number>>({});
+  const [floats, setFloats] = useState<Partial<Record<string, string>>>({});
+  const [floatSeq, setFloatSeq] = useState(0);
+  const floatTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const bump = useCallback((): void => {
     setTick((t) => t + 1);
@@ -144,6 +157,15 @@ export default function App() {
     },
     [bump],
   );
+
+  /** 暂停 / 继续（时间条按钮与快捷键空格共用同一入口）。 */
+  const togglePause = useCallback((): void => {
+    const s = sessionRef.current;
+    if (!s) return;
+    if (s.clock.getPauseReasons().includes("manual")) s.resume("manual");
+    else s.pause("manual");
+    bump();
+  }, [bump]);
 
   /**
    * 关窗（原作「关窗即继续」）：组2..6 的关闭类步骤在这里收口。
@@ -277,11 +299,28 @@ export default function App() {
       // payload.openWindow 打开对应窗口；窗口不存在或没指定时仍走通用 events.popup。
       const target = (packet.payload as { openWindow?: unknown } | undefined)?.openWindow;
       const id = typeof target === "string" && target !== "" ? target : "events.popup";
+      // V2.1 §1 普通事件静默化：自动型包（处理器阶段已落盘）在开启偏好后不弹窗，
+      // 改写一条主屏动态；抉择包 / 直开窗 / 关键高光包照常弹窗。
+      // 开局引导未走完（guideId < 1000）时不静默，避免引导里「关闭事件窗」那类步骤等不到窗口。
+      const s = sessionRef.current;
+      const guidesSettled = s ? Number(s.data.config.guideId) >= GUIDE_GROUP1_DONE : false;
+      if (s && shouldSilenceEvent(packet, { silentEvents: readUiPrefs().silentEvents && guidesSettled })) {
+        const item = silentFeedItem(packet, s.getDate());
+        if (item) pushFeed(item);
+        bump();
+        return;
+      }
       if (!openWindow(id, packet)) openWindow("events.popup", packet);
     });
-  }, [openWindow]);
+  }, [bump, openWindow]);
 
   const modalCount = countModalWindows(stack, WINDOWS_BY_ID);
+  /**
+   * V2.1「看面板时保持时间流动」：开启后只有强制阻塞窗口（弹窗层 / 不可关闭）才暂停时钟，
+   * 普通面板照常流动；关闭时维持原口径（任何窗口都暂停）。
+   */
+  const blockingCount = countBlockingWindows(stack, WINDOWS_BY_ID);
+  const timeStopCount = prefs.keepTimeFlow ? blockingCount : modalCount;
   // 引导窗口上下文（返工①②③）：组2..6 只在对应目标窗真实打开时激活与展示，
   // 事件窗用 payload.type 区分缘分(1)/孕育(3)，其余组用注册表 id。
   const guideContext: GuideWindowContext = {
@@ -307,9 +346,9 @@ export default function App() {
   useEffect(() => {
     const s = sessionRef.current;
     if (!s || !session) return;
-    if (modalCount > 0) s.pause("timeStop");
+    if (timeStopCount > 0) s.pause("timeStop");
     else s.resume("timeStop");
-  }, [modalCount, session]);
+  }, [timeStopCount, session]);
 
   // P1 集成：base.sec 回写真实日步长（厘秒）。步长由时钟的 DayStepProvider 按当前
   // 活人数给出（NumcdDayStepProvider 的真实 lz_numcd 档），与时间推进读取的同一口径；
@@ -377,6 +416,9 @@ export default function App() {
       const last = majors[majors.length - 1];
       celebrate(last.name + " 突破至 " + last.realm, majors.length > 1 ? "同刻 " + majors.length + " 人突破大境界" : "大境界提升");
     }
+    // V2.1 §3 视听微反馈：突破 / 生子时补一声短音效（是否出声仍只由 isOpenEffect 决定）。
+    if (majors.length > 0) playSfx("levelup");
+    else if (items.some((item) => item.kind === "birth")) playSfx("birth");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, tick]);
 
@@ -584,6 +626,67 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [guideAnchorWindowId, guideFocusAnchor, stack]);
 
+  /**
+   * V2.1 §4 桌面快捷键（捕获阶段注册，先于窗口层自己的 Esc）：
+   * 空格暂停/继续、1–5 直达五域、R 家谱回中、Esc 先关抽屉/确认框再交给窗口层关窗。
+   */
+  const closeTopOverlay = useCallback((): boolean => {
+    if (typeof document === "undefined") return false;
+    const confirmCancel = document.querySelector('[data-testid="feedback-confirm-cancel"]') as HTMLElement | null;
+    if (confirmCancel) {
+      confirmCancel.click();
+      return true;
+    }
+    const drawerBackdrop = document.querySelector(".wx-drawer-root .wx-drawer-backdrop") as HTMLElement | null;
+    if (drawerBackdrop) {
+      drawerBackdrop.click();
+      return true;
+    }
+    return false;
+  }, []);
+
+  useGlobalShortcuts({
+    onTogglePause: togglePause,
+    onOpenDomain: (index) => {
+      const def = DOMAINS[index];
+      if (def) openDomain(def.key as DomainKey);
+    },
+    onRecenterMap: () => setRecenterSignal((n) => n + 1),
+    onEscape: closeTopOverlay,
+  });
+
+  /**
+   * V2.1 §3 资源飘字：与上一帧相比只给「正向增量」起 400ms 绿色飘字；
+   * 负向（消耗）不起飘字，避免与亏损提示抢注意力。
+   */
+  useEffect(() => {
+    const s = sessionRef.current;
+    if (!s || !session) return;
+    let view: ReturnType<typeof getResourceView>;
+    try {
+      view = getResourceView(s.data);
+    } catch {
+      return;
+    }
+    const prev = resourcePrevRef.current;
+    const next: Partial<Record<string, string>> = {};
+    let changed = false;
+    for (const r of view) {
+      const before = prev[r.key];
+      if (before !== undefined && r.value > before) {
+        next[r.key] = "+" + formatNumber(r.value - before);
+        changed = true;
+      }
+      prev[r.key] = r.value;
+    }
+    if (!changed) return;
+    setFloats(next);
+    setFloatSeq((n) => n + 1);
+    if (floatTimerRef.current) clearTimeout(floatTimerRef.current);
+    floatTimerRef.current = setTimeout(() => setFloats({}), 400);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session, tick]);
+
   if (!session) {
     return (
       <main style={rootStyle} className="wx-shell-root">
@@ -593,13 +696,10 @@ export default function App() {
     );
   }
 
-  const togglePause = (): void => {
-    const s = sessionRef.current;
-    if (!s) return;
-    if (s.clock.getPauseReasons().includes("manual")) s.resume("manual");
-    else s.pause("manual");
-    bump();
-  };
+  /** V2.1：天骄星标集合（来自界面偏好，随偏好变化重算）。 */
+  const starredSet = new Set<number>(prefs.starredRoleIds);
+  /** V2.1：主屏「收菜」浮标的待办数（只读红点口径；0 时不显示浮标，不占主屏）。 */
+  const todoCount = badges ? badges.total : 0;
 
   return (
     <div
@@ -611,6 +711,8 @@ export default function App() {
       <header className="wx-shell-topbar" data-testid="topbar">
         <ResourceBar
           resources={getResourceView(session.data)}
+          floats={floats}
+          floatSeq={floatSeq}
           onOpenWindow={(id) => {
             openWindow(id);
           }}
@@ -627,6 +729,22 @@ export default function App() {
           onAccelerateOpen={() => {
             openWindow("shell.jiasu");
           }}
+          extra={
+            <button
+              type="button"
+              className="wx-shell-btn wx-shell-time-extra"
+              data-testid="time-keep-flow"
+              aria-pressed={prefs.keepTimeFlow}
+              aria-label="看面板时保持时间流动"
+              title={prefs.keepTimeFlow ? "已开启：打开普通面板不再暂停时间" : "已关闭：打开面板会暂停时间"}
+              onClick={() => {
+                playSfx("click");
+                updateUiPrefs({ keepTimeFlow: !prefs.keepTimeFlow });
+              }}
+            >
+              {prefs.keepTimeFlow ? "流动" : "停表"}
+            </button>
+          }
           totem={getTotemView(session.data, session.config)}
           onTotemEntry={handleTotemEntry}
         />
@@ -636,6 +754,12 @@ export default function App() {
           data={session.data}
           config={session.config}
           onEmptyAction={openStartWizard}
+          starredRoleIds={starredSet}
+          hideDead={prefs.hideDead}
+          onToggleHideDead={() => {
+            updateUiPrefs({ hideDead: !prefs.hideDead });
+          }}
+          recenterSignal={recenterSignal}
           onSelectMember={(roleId) => {
             openWindow("roster.memberDetail", { roleId });
           }}
@@ -646,10 +770,27 @@ export default function App() {
           }
         />
         <EventFeed
+          starredRoleIds={starredSet}
           onOpen={(windowId, payload) => {
             openWindow(windowId, payload);
           }}
         />
+        {todoCount > 0 ? (
+          <button
+            type="button"
+            className="wx-shell-todo-float"
+            data-testid="todo-float"
+            aria-label={"待办汇总，共 " + todoCount + " 项"}
+            onClick={() => {
+              playSfx("click");
+              openWindow("shell.todo");
+            }}
+          >
+            <Glyph name="bag" />
+            <span className="wx-shell-todo-float-label">收菜</span>
+            <span className="wx-shell-todo-float-count">{todoCount}</span>
+          </button>
+        ) : null}
       </div>
       <DomainBar items={domainItems} activeKey={activeDomainKey} onSelect={openDomain} />
       <WindowLayer

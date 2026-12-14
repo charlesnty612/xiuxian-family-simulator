@@ -1,0 +1,242 @@
+/*
+ * V2.1 样式：待办汇总 / 一键收菜浮标、家族编年史、桌面快捷键说明、
+ * 成员头像互动按钮、家谱定位与寿元角标、资源飘字降级。
+ * 放在 win-* 之后、引导与反馈之前，与 V2 阶段二/三同层。
+ */
+
+/* ---------- 时间条旁的「保持时间流动」开关 ---------- */
+.wx-shell-time-extra {
+  flex: none;
+  min-width: var(--wx-touch, 44px);
+  min-height: var(--wx-touch, 44px);
+  padding: 4px 8px;
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.wx-shell-time-extra[aria-pressed="true"] {
+  border-color: var(--wx-primary, #8a6a3a);
+  color: var(--wx-primary, #8a6a3a);
+  font-weight: 600;
+}
+
+/* ---------- 主屏「收菜」浮标 ---------- */
+.wx-shell-todo-float {
+  position: absolute;
+  right: calc(var(--wx-space-2, 8px) + 44px + 8px);
+  bottom: calc(var(--wx-space-2, 8px));
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--wx-touch, 44px);
+  min-width: var(--wx-touch, 44px);
+  padding: 0 12px;
+  border: 1px solid var(--wx-line-strong);
+  border-radius: var(--wx-radius-pill, 999px);
+  background: var(--wx-paper-2, #fbf6ea);
+  color: var(--wx-ink, #2b2620);
+  font: inherit;
+  font-size: 13px;
+  box-shadow: var(--wx-shadow-1, 0 2px 6px rgba(0, 0, 0, 0.12));
+  cursor: pointer;
+}
+
+.wx-shell-todo-float:hover {
+  background: var(--wx-paper-3, #f3ecdc);
+}
+
+.wx-shell-todo-float-label {
+  font-weight: 600;
+}
+
+.wx-shell-todo-float-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--wx-red, #b4463c);
+  color: #fff;
+  font-size: 12px;
+  line-height: 1;
+}
+
+/* ---------- 待办汇总窗 ---------- */
+.wx-todo-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wx-space-2, 8px);
+  min-height: var(--wx-touch, 44px);
+  padding: 6px 10px;
+  border: 1px solid var(--wx-line);
+  border-radius: var(--wx-radius-1, 6px);
+  background: var(--wx-paper-1, #fffdf7);
+}
+
+.wx-todo-row-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.wx-todo-row-label {
+  font-weight: 600;
+}
+
+.wx-todo-results {
+  margin: var(--wx-space-2, 8px) 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.wx-todo-results li {
+  display: flex;
+  gap: 8px;
+  padding: 4px 8px;
+  border-left: 3px solid var(--wx-line-strong);
+  background: var(--wx-paper-1, #fffdf7);
+  font-size: 13px;
+}
+
+.wx-todo-results li[data-ok="true"] {
+  border-left-color: var(--wx-jade, #4c7a5a);
+}
+
+.wx-todo-results li[data-ok="false"] {
+  border-left-color: var(--wx-red, #b4463c);
+}
+
+.wx-todo-result-label {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ---------- 家族编年史 ---------- */
+.wx-chronicle-founder {
+  margin: 0 0 var(--wx-space-2, 8px);
+  font-size: 14px;
+}
+
+.wx-chronicle-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.wx-chronicle-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 8px;
+  border-bottom: 1px dashed var(--wx-line);
+  font-size: 13px;
+}
+
+.wx-chronicle-item-main {
+  font-weight: 600;
+  min-width: 0;
+}
+
+.wx-chronicle-item-by,
+.wx-chronicle-item-date {
+  color: var(--wx-ink-3, #6b6257);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.wx-chronicle-item-date {
+  flex: none;
+}
+
+/* ---------- 桌面快捷键说明（设置窗） ---------- */
+.wx-sys-shortcut-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wx-sys-shortcut-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.wx-sys-shortcut-keys {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 56px;
+  padding: 2px 8px;
+  border: 1px solid var(--wx-line-strong);
+  border-bottom-width: 2px;
+  border-radius: var(--wx-radius-1, 6px);
+  background: var(--wx-paper-2, #fbf6ea);
+  font-family: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* ---------- 设置开关：补足 44px 触控命中区（轨道仍是 44×26） ---------- */
+.wx-sys-switch {
+  min-width: var(--wx-touch, 44px);
+  min-height: var(--wx-touch, 44px);
+  justify-content: center;
+  cursor: pointer;
+}
+
+/* ---------- 成员详情：头像互动按钮 ---------- */
+.wx-mbr-avatar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--wx-touch, 44px);
+  min-height: var(--wx-touch, 44px);
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.wx-mbr-avatar-btn:focus-visible {
+  outline: 2px solid var(--wx-gold, #b8923a);
+  outline-offset: 2px;
+  border-radius: 50%;
+}
+
+/* ---------- 家谱：工具组换行 + 寿元角标 ---------- */
+.wx-shell-map-toolbar-body {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: min(92vw, 420px);
+}
+
+.wx-shell-map-node-flag-life {
+  left: auto;
+  right: -4px;
+  top: -8px;
+}
+
+/* ---------- 资源飘字：减少动态效果时只做淡显 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .wx-shell-chip-float {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}

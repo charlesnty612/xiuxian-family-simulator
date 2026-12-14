@@ -34,6 +34,21 @@ export function countModalWindows(stack: readonly WindowInstance[], byId: Readon
   return stack.filter((inst) => isInstanceModal(inst, byId)).length;
 }
 
+/**
+ * 强制阻塞窗口（V2.1「看面板时保持时间流动」用）：弹窗层与不可关闭的窗口
+ * （事件抉择、离线结算、新功能、驻颜询问、开局向导）——这些必须暂停时间；
+ * 普通面板窗口在开启该偏好后不再暂停。
+ */
+export function isInstanceBlocking(instance: WindowInstance, byId: ReadonlyMap<string, WindowDescriptor>): boolean {
+  const desc = byId.get(instance.descriptorId);
+  if (!desc) return true;
+  return desc.layer === "popup" || desc.dismissible === false;
+}
+
+export function countBlockingWindows(stack: readonly WindowInstance[], byId: ReadonlyMap<string, WindowDescriptor>): number {
+  return stack.filter((inst) => isInstanceBlocking(inst, byId)).length;
+}
+
 export function hasOpenWindow(stack: readonly WindowInstance[], descriptorId: string): boolean {
   return stack.some((inst) => inst.descriptorId === descriptorId);
 }

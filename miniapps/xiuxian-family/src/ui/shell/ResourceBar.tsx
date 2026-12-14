@@ -24,6 +24,8 @@ export interface ResourceBarProps {
   goldNetPerMonth?: number;
   /** V2.1：各资源当前正在播放的正向飘字（key → 文案），由宿主按增量注入。 */
   floats?: Partial<Record<string, string>>;
+  /** V2.1：飘字批次号——变化时重挂飘字节点，保证同一文案连播两次也会重播动画。 */
+  floatSeq?: number;
 }
 
 const barStyle: CSSProperties = {
@@ -65,7 +67,7 @@ export function formatNetPerMonth(value: number): string {
   return (rounded > 0 ? "+" : "−") + formatNumber(Math.abs(rounded)) + "/月";
 }
 
-export function ResourceBar({ resources, onOpenWindow, onOpenWelfare, welfareBadge = 0, goldNetPerMonth, floats }: ResourceBarProps) {
+export function ResourceBar({ resources, onOpenWindow, onOpenWelfare, welfareBadge = 0, goldNetPerMonth, floats, floatSeq = 0 }: ResourceBarProps) {
   const netText = goldNetPerMonth === undefined ? "" : formatNetPerMonth(goldNetPerMonth);
   return (
     <div style={barStyle} className="wx-shell-resource-bar" data-testid="resource-bar" aria-label="资源条">
@@ -93,7 +95,12 @@ export function ResourceBar({ resources, onOpenWindow, onOpenWelfare, welfareBad
                 ) : null}
               </span>
               {floatText ? (
-                <span className="wx-shell-chip-float" data-testid={"resource-float-" + r.key} aria-hidden="true">
+                <span
+                  key={"float-" + r.key + "-" + floatSeq}
+                  className="wx-shell-chip-float"
+                  data-testid={"resource-float-" + r.key}
+                  aria-hidden="true"
+                >
                   {floatText}
                 </span>
               ) : null}

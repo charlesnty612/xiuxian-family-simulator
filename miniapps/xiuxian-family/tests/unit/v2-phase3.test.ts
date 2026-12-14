@@ -94,8 +94,8 @@ const CRIT_RESULT: BattleRunResult = {
 };
 
 describe("去说明书化：windowHelp 是常驻规则说明的唯一出处", () => {
-  it("11 个窗口有帮助条目，未登记的窗口返回空数组（不渲染 `?` 入口）", () => {
-    for (const id of [
+  it("阶段三的 11 个窗口有帮助条目；V2.1 新增的 2 个窗口也有；未登记的窗口返回空数组（不渲染 `?` 入口）", () => {
+    const phase3Ids = [
       "chengjiu.panel",
       "facility.dazhen",
       "baowu.baowu",
@@ -107,10 +107,15 @@ describe("去说明书化：windowHelp 是常驻规则说明的唯一出处", ()
       "roster.zhuyan",
       "battle.zhandou",
       "wubi.panel",
-    ]) {
+    ];
+    for (const id of phase3Ids) {
       expect(windowHelpFor(id).length).toBeGreaterThan(0);
     }
-    expect(Object.keys(WINDOW_HELP)).toHaveLength(11);
+    // V2.1 新增窗口（待办汇总 / 家族编年史）同样走同一份文案表。
+    for (const id of ["shell.todo", "family.chronicle"]) {
+      expect(windowHelpFor(id).length).toBeGreaterThan(0);
+    }
+    expect(Object.keys(WINDOW_HELP)).toHaveLength(13);
     expect(windowHelpFor("nope.window")).toEqual([]);
   });
 

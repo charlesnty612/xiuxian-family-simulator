@@ -34,7 +34,9 @@ import {
   type DescItem,
 } from "../components/index.js";
 import { playSfx } from "../audio/index.js";
+import { maybePlayEmoteVoice } from "../audio/emote.js";
 import { toast } from "../feedback/index.js";
+import { lifespanInfoOf, lifespanWarnText } from "../shell/lifespan.js";
 import { toggleStar, useUiPrefs } from "../shell/uiPrefs.js";
 import { defaultGameConfig } from "../../core/configRuntime.js";
 import { generationCharOf, formatLifeRecords, queryRelation, rosterRow } from "../../core/roster.js";
@@ -135,6 +137,8 @@ export function MemberDetailView(props: { ctx: RosterWindowCtx }): ReactElement 
   const bodyName = body ? str(body.name) : num(r1.body) > 0 ? "灵根（暂无资料）" : "暂无灵根";
   const peakText = num(r1.peak) === 0 ? "未入峰" : peakCfg ? str(peakCfg.name) : "未知仙峰";
   const statusText = isEmbryonic ? "孕育中（尚未出世）" : r3 ? xlText(isXl) : "—";
+  /** V2.1 寿元预警：只在数据侧有寿元口径时出角标（见 shell/lifespan.ts）。 */
+  const lifeInfo = lifespanInfoOf(r1, realm);
 
   const detailItems: DescItem[] = [
     { label: "姓名", value: r1.xing + r1.ming },
@@ -231,12 +235,23 @@ export function MemberDetailView(props: { ctx: RosterWindowCtx }): ReactElement 
     <section aria-label="成员详情" className="wx-stack wx-mbr-detail" data-testid="member-detail">
       <Card tone="flat" padding="sm" className="wx-mbr-head-card">
         <div className="wx-mbr-head">
-          <Avatar
-            role={r1}
-            size={72}
-            alt={isEmbryonic ? "胚胎" : (r1.xing + r1.ming)}
-            className={isEmbryonic ? "wx-mbr-avatar-embryo" : "wx-mbr-avatar"}
-          />
+          <button
+            type="button"
+            className="wx-mbr-avatar-btn"
+            data-testid="member-avatar"
+            aria-label={"与 " + (r1.xing + r1.ming) + " 互动"}
+            title="点一点头像，偶尔会听到族人的声音"
+            onClick={() => {
+              maybePlayEmoteVoice();
+            }}
+          >
+            <Avatar
+              role={r1}
+              size={72}
+              alt={isEmbryonic ? "胚胎" : (r1.xing + r1.ming)}
+              className={isEmbryonic ? "wx-mbr-avatar-embryo" : "wx-mbr-avatar"}
+            />
+          </button>
           <div className="wx-mbr-head-main">
             <h2 className="wx-mbr-name" data-testid="member-name">
               {r1.xing}{r1.ming}
@@ -247,6 +262,9 @@ export function MemberDetailView(props: { ctx: RosterWindowCtx }): ReactElement 
               <span data-testid="member-age"><Tag tone="muted">{num(r1.age) + " 岁"}</Tag></span>
               {isZhuyan ? <span data-testid="member-zhuyan"><Tag tone="gold">已驻颜</Tag></span> : null}
               {isEmbryonic ? <span data-testid="member-embryonic"><Tag tone="danger">孕育中</Tag></span> : null}
+              {lifeInfo?.warn ? (
+                <span data-testid="member-lifespan"><Tag tone="warn">{lifespanWarnText(lifeInfo)}</Tag></span>
+              ) : null}
             </div>
             <div className="wx-mbr-head-actions">
               <WxButton
