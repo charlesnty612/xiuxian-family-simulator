@@ -44,11 +44,28 @@
   gap: var(--wx-space-sm);
 }
 
-/* ---------- 成员装配网格 ---------- */
+/* ---------- 成员装配网格（紧凑列表：头像 + 境界/已装数 + 一步装配/撤装） ---------- */
 .wx-cul-member-grid {
   display: flex;
   flex-direction: column;
-  gap: var(--wx-space-sm);
+  gap: var(--wx-space-xs);
+}
+
+.wx-cul-member-grid .wx-listitem-sub {
+  color: var(--wx-ink-soft);
+}
+
+.wx-cul-member-grid .wx-listitem-action {
+  flex: 0 0 auto;
+}
+
+/* 横屏双栏：成员列表在宽屏下两列紧凑排布，避免纵向过长 */
+@media (orientation: landscape) and (min-width: 720px) {
+  .wx-cul-member-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--wx-space-sm);
+  }
 }
 
 /* ---------- 单行信息（图标 + 文案） ---------- */

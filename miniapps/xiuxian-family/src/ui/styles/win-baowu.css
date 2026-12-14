@@ -1,0 +1,6 @@
+/**
+ * 宝物窗专属样式（V2 §2.1）：横向头像选人条、一键替换四维差值、品阶染色。
+ *
+ * 只写 .wx-bao-* 命名空间；不改 components.css / tokens.css；色值一律走 --wx-* 令牌
+ * （品阶色用 --wx-grade-1..6 / --wx-grade-N-wash，已在 tokens.css 补齐）。
+ */

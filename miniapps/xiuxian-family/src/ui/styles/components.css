@@ -36,39 +36,55 @@
   min-width: var(--wx-touch);
   min-height: var(--wx-touch);
   padding: var(--wx-space-sm) var(--wx-space-lg);
-  border: 1px solid transparent;
+  border: 1px solid var(--wx-line-strong);
   border-radius: var(--wx-radius-sm);
-  /* 按钮底图 320×96，文字由 DOM 叠加；按调用尺寸拉伸，保持中段平直 */
-  background-color: var(--wx-paper-deep);
-  background-image: url("/assets/art/ui/btn_normal.webp");
-  background-repeat: no-repeat;
-  background-position: center center;
-  background-size: 100% 100%;
+  /*
+   * 底图（btn_normal.webp）拉伸后会把拉花压成模糊深色块，深底配墨字对比度不足
+   * （实测低于 WCAG AA），宽按钮还会明显变形。改为纯 CSS 的浅色纸面 + 细金边：
+   * 墨字对 #fffdf6 纸面对比度 > 12:1，长文案换行也不再压到底图边框带。
+   */
+  background-color: var(--wx-surface);
+  background-image: none;
   color: var(--wx-ink);
   font-family: inherit;
   font-size: var(--wx-font-md);
   letter-spacing: 0.06em;
   line-height: 1.2;
   text-align: center;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
   cursor: pointer;
   touch-action: manipulation;
-  transition: filter var(--wx-dur-fast) var(--wx-ease), transform var(--wx-dur-fast) var(--wx-ease);
+  transition: filter var(--wx-dur-fast) var(--wx-ease), transform var(--wx-dur-fast) var(--wx-ease),
+    background-color var(--wx-dur-fast) var(--wx-ease), box-shadow var(--wx-dur-fast) var(--wx-ease);
 }
 
 .wx-btn:hover:not(:disabled) {
-  filter: brightness(1.05);
+  background-color: var(--wx-paper-light);
+  box-shadow: inset 0 0 0 1px var(--wx-gold-soft);
 }
 
 .wx-btn:active:not(:disabled) {
+  background-color: var(--wx-gold-wash);
   transform: translateY(1px) scale(0.995);
 }
 
-/* 主操作：朱砂金底，全窗唯一 */
+/* 主操作：朱砂实底 + 浅字（#a8402f / #fff4e2 对比度 ≈ 5.6:1，达 AA），全窗唯一 */
 .wx-btn-primary {
-  background-image: url("/assets/art/ui/btn_primary.webp");
+  border-color: var(--wx-primary);
+  background-color: var(--wx-primary);
+  background-image: none;
   color: var(--wx-primary-ink);
-  text-shadow: 0 1px 2px rgba(48, 32, 12, 0.55);
+  text-shadow: 0 1px 2px rgba(48, 32, 12, 0.45);
+}
+
+.wx-btn-primary:hover:not(:disabled) {
+  background-color: var(--wx-primary);
+  filter: brightness(1.06);
+  box-shadow: inset 0 0 0 1px var(--wx-gold-soft);
+}
+
+.wx-btn-primary:active:not(:disabled) {
+  background-color: var(--wx-primary);
+  filter: brightness(0.96);
 }
 
 /* 次操作：宣纸底 + 墨线（normal 变体映射到这里） */
@@ -110,11 +126,10 @@
 }
 
 .wx-btn:disabled {
-  border-color: transparent;
+  border-color: var(--wx-ink-line);
   background-color: var(--wx-disabled-bg);
-  background-image: url("/assets/art/ui/btn_disabled.webp");
+  background-image: none;
   color: var(--wx-disabled-ink);
-  filter: grayscale(0.35);
   cursor: not-allowed;
   text-shadow: none;
 }

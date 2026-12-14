@@ -14,8 +14,11 @@
  * 本地口径（沿用 core/lilian.ts 文件头登记）：一窗合并原作的列表/选人/结算三屏；
  * 候选改为行内勾选（同一筛选口径），结算结果在窗内提示 + toast。
  *
- * P3：统一组件 / 头像 / 空态 / toast / 音效 / 内滚，候选带成员头像（对应 WLilian1 的 showPren），
- * 保留既有 data-testid；业务与存档口径不变。
+ * V2 §2.4 爽点化（只动 UI/交互层，结算与存档口径不变）：
+ * - 候选 Chip 补齐境界名 + 综合战力（展示四维攻/命/防/速合计，取自 core 只读展示函数）；
+ * - 「推荐阵容」一键勾选满足门槛、战力最高的至多 LILIAN_MAX_MEMBERS 人；
+ * - 勾选态提升到模块级缓存（会话内关窗再开仍保留，不写存档；派遣成功后清除该行缓存）；
+ * - 星标族人置顶并带金色描边；不可派者沿用 dispatchBlockReason 给出可读原因。
  */
 import { useState } from "react";
 import type { ReactElement } from "react";
@@ -24,17 +27,18 @@ import type { ConfigRow } from "../../core/configRuntime.js";
 import { createSeededRandom } from "../../core/random.js";
 import type { SettlementDeps } from "../../core/settlement.js";
 import type { SaveData } from "../../core/types.js";
+import { getRole1, getShowRoleAttInfo } from "../../core/settlement.js";
 import {
   LILIAN_MAX_MEMBERS, activeRuns, dispatchBlockReason, dispatchLilian, ensureLilianState,
   lilianCandidates, lilianGateText, lilianList, returnedRuns, settleLilian,
   type LilianRun,
 } from "../../core/lilian.js";
-import { getRole1 } from "../../core/settlement.js";
 import { playSfx } from "../audio/index.js";
 import {
   Avatar, Card, Chip, EmptyState, Notice, ScrollRegion, StatGrid, Tag, WxButton,
 } from "../components/index.js";
 import { toast } from "../feedback/index.js";
+import { useUiPrefs } from "../shell/uiPrefs.js";
 
 export interface WindowCtxLike {
   data: SaveData;
@@ -48,6 +52,10 @@ export interface WindowCtxLike {
 /** 本窗的随机只用于「归来掉落」，与其它窗一致的确定性种子口径。 */
 function makeDeps(): SettlementDeps {
   return { config: defaultGameConfig, rng: createSeededRandom(20261213) };
+}
+
+function num(v: unknown): number {
+  return typeof v === "number" && Number.isFinite(v) ? v : 0;
 }
 
 function nameOf(data: SaveData, id: number): string {
@@ -66,6 +74,15 @@ function avatarOf(data: SaveData, id: number): { id: number; sex: number; age: n
     zhuyan: Number(r?.zhuyan ?? 0),
     embryonic: Number(r?.embryonic ?? 0),
   };
+}
+
+/** 模块级勾选缓存：历练 id → 已勾选成员 id（会话内保留，不写存档；派遣成功后清除该行）。 */
+const pickCache = new Map<number, number[]>();
+
+function readCachedPicks(): Record<number, number[]> {
+  const out: Record<number, number[]> = {};
+  for (const [k, v] of pickCache) out[k] = [...v];
+  return out;
 }
 
 export interface LilianRowView {
@@ -112,25 +129,43 @@ export function lilianDispatchLabel(picked: number): string {
   return picked > 0 ? "派遣（" + picked + " 人）" : "派遣";
 }
 
+/** 候选成员的展示信息：境界名 + 综合战力（四维合计）+ 单人不可派原因（沿用 core 校验）。 */
+interface CandidateInfo {
+  realmName: string;
+  power: number;
+  block: string | null;
+}
+
 export function LilianWindowView({ ctx, deps }: { ctx: WindowCtxLike; deps?: SettlementDeps }): ReactElement {
   const activeDeps = deps ?? makeDeps();
   const config = activeDeps.config;
   const { data } = ctx;
-  const [selected, setSelected] = useState<Record<number, number[]>>({});
+  const [selected, setSelected] = useState<Record<number, number[]>>(readCachedPicks);
   const [msg, setMsg] = useState("");
   const [bad, setBad] = useState(false);
   const say = (text: string, isBad = false) => { setMsg(text); setBad(isBad); };
+  const { starredRoleIds } = useUiPrefs();
+  const starred = new Set(starredRoleIds);
 
   const rows = lilianView(data, config);
   const active = activeRuns(data).length;
   const waiting = returnedRuns(data).length;
+
+  /** 写状态并同步模块级缓存（空名单不落缓存）。 */
+  const commit = (next: Record<number, number[]>) => {
+    setSelected(next);
+    pickCache.clear();
+    for (const [k, v] of Object.entries(next)) {
+      if (v.length > 0) pickCache.set(Number(k), [...v]);
+    }
+  };
 
   const toggle = (lilianId: number, roleId: number) => {
     playSfx("click");
     const cur = selected[lilianId] ?? [];
     const has = cur.includes(roleId);
     const next = has ? cur.filter((x) => x !== roleId) : (cur.length >= LILIAN_MAX_MEMBERS ? cur : [...cur, roleId]);
-    setSelected({ ...selected, [lilianId]: next });
+    commit({ ...selected, [lilianId]: next });
   };
 
   const doDispatch = (lilianId: number) => {
@@ -143,7 +178,11 @@ export function LilianWindowView({ ctx, deps }: { ctx: WindowCtxLike; deps?: Set
       text = res.text;
       ok = res.ok;
     });
-    if (ok) setSelected({ ...selected, [lilianId]: [] });
+    if (ok) {
+      const rest = { ...selected };
+      delete rest[lilianId];
+      commit(rest);
+    }
     say(text, !ok);
     toast(text, ok ? "success" : "error");
     playSfx(ok ? "confirm" : "error");
@@ -181,10 +220,52 @@ export function LilianWindowView({ ctx, deps }: { ctx: WindowCtxLike; deps?: Set
       <ScrollRegion className="wx-bat-stack" testId="lilian-scroll">
         {rows.map((v) => {
           const cands = v.run && v.run.days > 0 ? [] : lilianCandidates(data, v.id);
-          const picked = selected[v.id] ?? [];
+          const candSet = new Set(cands);
+          const picked = (selected[v.id] ?? []).filter((id) => candSet.has(id));
           const reason = v.run && v.run.days > 0
             ? null
             : dispatchBlockReason(data, config, v.id, picked);
+
+          // 候选展示信息：境界名 + 四维合计战力 + 单人不可派原因（只读 core 口径）。
+          const infoMap = new Map<number, CandidateInfo>(cands.map((id) => {
+            const r = getRole1(data, id);
+            const realmRow = config.row<ConfigRow>("lz_realm", num(r?.jinjie));
+            const realmName = realmRow ? String(realmRow.name ?? "未知境界") : "未知境界";
+            const att = getShowRoleAttInfo(data, activeDeps, id);
+            const power = num(att.att) + num(att.hp) + num(att.def) + num(att.speed);
+            const block = dispatchBlockReason(data, config, v.id, [id]);
+            return [id, { realmName, power, block }] as const;
+          }));
+
+          // 排序：星标置顶，其余按战力降序。
+          const sorted = [...cands].sort((a, b) => {
+            const sa = starred.has(a) ? 1 : 0;
+            const sb = starred.has(b) ? 1 : 0;
+            if (sa !== sb) return sb - sa;
+            return (infoMap.get(b)?.power ?? 0) - (infoMap.get(a)?.power ?? 0);
+          });
+
+          const recommend = (lilianId: number) => {
+            playSfx("click");
+            const eligible = cands
+              .filter((id) => !infoMap.get(id)?.block)
+              .sort((a, b) => (infoMap.get(b)?.power ?? 0) - (infoMap.get(a)?.power ?? 0));
+            const cap = Math.max(1, Math.min(LILIAN_MAX_MEMBERS, num(v.row.number2) || LILIAN_MAX_MEMBERS));
+            const next = eligible.slice(0, cap);
+            commit({ ...selected, [lilianId]: next });
+            if (next.length === 0) {
+              say("暂无人满足该历练地的境界门槛。", true);
+              toast("暂无人满足该历练地的境界门槛。", "error");
+              playSfx("error");
+            } else {
+              const top = infoMap.get(next[0])?.power ?? 0;
+              const text = "已按战力勾选 " + next.length + " 人（最高战力 " + top + "）。";
+              say(text);
+              toast(text, "success");
+              playSfx("confirm");
+            }
+          };
+
           return (
             <Card
               key={v.id}
@@ -220,28 +301,50 @@ export function LilianWindowView({ ctx, deps }: { ctx: WindowCtxLike; deps?: Set
 
                 {(!v.run || v.run.days <= 0) ? (
                   <div className="wx-bat-stack-sm">
-                    <p className="wx-bat-lead">{"可选成员（点选，最多 " + LILIAN_MAX_MEMBERS + " 人）："}</p>
+                    <p className="wx-bat-lead">{"可选成员（点选，最多 " + LILIAN_MAX_MEMBERS + " 人；星标族人置顶，按战力排序）："}</p>
                     {cands.length === 0 ? (
                       <EmptyState text="暂无可派成员（境界不足或都在途中）。" />
                     ) : (
-                      <div className="wx-bat-pick-list">
-                        {cands.slice(0, 40).map((id) => {
+                      <div className="wx-bat-pick-list wx-lil-pick-list">
+                        {sorted.slice(0, 40).map((id) => {
                           const on = picked.includes(id);
+                          const info = infoMap.get(id);
+                          const blocked = !!info?.block;
+                          const isStar = starred.has(id);
+                          const chipCls = [
+                            "wx-lil-chip",
+                            isStar ? "wx-lil-starred" : "",
+                            blocked ? "wx-lil-blocked" : "",
+                          ].filter(Boolean).join(" ");
                           return (
                             <Chip
                               key={id}
                               selected={on}
+                              disabled={blocked}
                               testId={"lilian-pick-" + id}
                               onClick={() => toggle(v.id, id)}
+                              className={chipCls}
                             >
-                              <Avatar role={avatarOf(data, id)} size={28} />
-                              <span>{nameOf(data, id)}</span>
+                              <span className="wx-lil-chip-inner">
+                                <Avatar role={avatarOf(data, id)} size={28} />
+                                <span className="wx-lil-chip-main">
+                                  <span className="wx-lil-chip-name">{nameOf(data, id)}</span>
+                                  <span className="wx-lil-chip-meta">
+                                    <span className="wx-lil-realm">{info?.realmName ?? "未知境界"}</span>
+                                    <span className="wx-lil-power">{"战力 " + (info?.power ?? 0)}</span>
+                                  </span>
+                                  {blocked ? <span className="wx-lil-reason">{info?.block}</span> : null}
+                                </span>
+                              </span>
                             </Chip>
                           );
                         })}
                       </div>
                     )}
                     <div className="wx-bat-actions">
+                      <WxButton variant="ghost" testId={"lilian-recommend-" + v.id} onClick={() => recommend(v.id)}>
+                        推荐阵容
+                      </WxButton>
                       <WxButton
                         variant="secondary"
                         onClick={() => doDispatch(v.id)}
@@ -261,7 +364,7 @@ export function LilianWindowView({ ctx, deps }: { ctx: WindowCtxLike; deps?: Set
       </ScrollRegion>
 
       <p className="wx-bat-lead">
-        关闭窗口后，已选但尚未派出的名单不会保留，下次进入需要重新点选；在途队伍不能中途召回，天数归零后归来结算。
+        本次会话内，未派出的勾选名单会保留；在途队伍不能中途召回，天数归零后归来结算。
       </p>
     </section>
   );
