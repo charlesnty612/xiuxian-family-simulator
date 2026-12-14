@@ -1,9 +1,16 @@
 import { useState, type CSSProperties } from "react";
 import type { SaveData } from "../../core/index.js";
+import { playSfx, syncAudioSettings, unlockAudio } from "../audio/index.js";
 
 /**
- * 设置窗（shell.settings）：音乐/音效/表情音效三开关写 config，显示版本号，
- * 重置入口走二次确认（不照搬原作口令页）；重置执行依赖主界面的 requestReset。
+ * 设置窗（shell.settings）：音乐/音效/表情音效三开关写 config 并立即生效，
+ * 显示版本号，重置入口走二次确认（不照搬原作口令页）；重置执行依赖主界面的 requestReset。
+ *
+ * 音频口径（P3-接口与边界.md §5.4；P3-内部接口约定.md §3）：
+ * - 字段就是 config.isOpenMusic / isOpenEffect / isOpenEffectEmot（0/1，立即落盘）；
+ * - 每次切换后调 syncAudioSettings(data.config)，让 BGM/音效/表情语音即时跟随；
+ * - 打开背景音乐的动作发生在用户点击里，顺带调 unlockAudio() 满足浏览器自动播放手势要求；
+ * - 不再出现「本机版暂无音频文件」这类与事实不符的说明。
  */
 
 export interface SettingsWindowContext {
@@ -16,14 +23,23 @@ export interface SettingsWindowContext {
   requestReset?: () => void;
 }
 
-const rowStyle: CSSProperties = { display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 0", borderBottom: "1px solid #eee3c8" };
+const rowStyle: CSSProperties = { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "12px 0", borderBottom: "1px solid #eee3c8" };
 const labelStyle: CSSProperties = { fontSize: 15, color: "#3d3220" };
-const descStyle: CSSProperties = { display: "block", fontSize: 12, color: "#8a7a52", marginTop: 2 };
-const btnStyle: CSSProperties = { padding: "7px 16px", borderRadius: 6, border: "1px solid #b8a678", background: "#fffdf6", cursor: "pointer", fontFamily: "inherit", fontSize: 14 };
-const dangerStyle: CSSProperties = { ...btnStyle, background: "#f6e3dc", borderColor: "#c08a7a" };
+const descStyle: CSSProperties = { display: "block", fontSize: 12, lineHeight: 1.6, color: "#8a7a52", marginTop: 3, maxWidth: 420 };
+const btnStyle: CSSProperties = { padding: "9px 16px", minHeight: 44, borderRadius: 8, border: "1px solid #b8a678", background: "#fffdf6", cursor: "pointer", fontFamily: "inherit", fontSize: 14, color: "#3d3220" };
+const dangerStyle: CSSProperties = { ...btnStyle, background: "#f6e3dc", borderColor: "#c08a7a", color: "#7a3b2e" };
 const confirmBoxStyle: CSSProperties = { marginTop: 12, padding: 12, border: "1px solid #c08a7a", borderRadius: 8, background: "#fdf3ee" };
+const switchStyle: CSSProperties = { position: "relative", flex: "none", width: 52, height: 44 };
 
 type ToggleKey = "isOpenMusic" | "isOpenEffect" | "isOpenEffectEmot";
+
+/** 版本号显示：存档里是 "0,0,0" 这种逗号分段串，玩家看到点分式更自然；无值时给 "-"。 */
+export function versionLabel(v: unknown): string {
+  const raw = typeof v === "string" ? v : typeof v === "number" ? String(v) : "";
+  const text = raw.trim();
+  if (!text) return "-";
+  return text.replace(/\s*[,，]\s*/g, ".");
+}
 
 function ToggleRow(props: { label: string; desc: string; testId: string; checked: boolean; onChange: () => void }) {
   return (
@@ -32,7 +48,16 @@ function ToggleRow(props: { label: string; desc: string; testId: string; checked
         <span style={labelStyle}>{props.label}</span>
         <span style={descStyle}>{props.desc}</span>
       </span>
-      <input type="checkbox" data-testid={props.testId} checked={props.checked} onChange={props.onChange} aria-label={props.label} style={{ width: 20, height: 20 }} />
+      <span style={switchStyle}>
+        <input
+          type="checkbox"
+          data-testid={props.testId}
+          checked={props.checked}
+          onChange={props.onChange}
+          aria-label={props.label}
+          style={{ width: 24, height: 24, cursor: "pointer", accentColor: "#b08b3e" }}
+        />
+      </span>
     </div>
   );
 }
@@ -40,22 +65,52 @@ function ToggleRow(props: { label: string; desc: string; testId: string; checked
 export function SettingsWindow({ ctx }: { ctx: SettingsWindowContext }) {
   const [confirming, setConfirming] = useState(false);
   const cfg = ctx.data.config;
+
+  /**
+   * 切换开关：先落盘（mutate 内部已 flush），再按新存档值同步音频。
+   * 打开背景音乐时同时 unlock —— 这里处在用户点击手势里，是浏览器允许播放的时机。
+   */
   const toggle = (key: ToggleKey) => (): void => {
+    let nextOn = false;
     ctx.mutate(() => {
-      ctx.data.config[key] = ctx.data.config[key] ? 0 : 1;
+      const next = ctx.data.config[key] ? 0 : 1;
+      ctx.data.config[key] = next;
+      nextOn = next === 1;
     });
+    syncAudioSettings(ctx.data.config);
+    if (key === "isOpenMusic" && nextOn) unlockAudio();
+    playSfx("click");
   };
+
   return (
     <div data-testid="settings-window">
-      <ToggleRow label="背景音乐" desc="控制大厅背景音乐的播放开关（本机版暂无音频文件，仅记录开关）。" testId="settings-music" checked={cfg.isOpenMusic === 1} onChange={toggle("isOpenMusic")} />
-      <ToggleRow label="界面音效" desc="控制按钮与提示音效的开关。" testId="settings-effect" checked={cfg.isOpenEffect === 1} onChange={toggle("isOpenEffect")} />
-      <ToggleRow label="表情音效" desc="控制成员表情语音的开关。" testId="settings-effect-emot" checked={cfg.isOpenEffectEmot === 1} onChange={toggle("isOpenEffectEmot")} />
+      <ToggleRow
+        label="背景音乐"
+        desc="大厅背景乐。开启后循环播放，切换页面时暂停；浏览器拦截自动播放时，请再点一次即可开始。"
+        testId="settings-music"
+        checked={cfg.isOpenMusic === 1}
+        onChange={toggle("isOpenMusic")}
+      />
+      <ToggleRow
+        label="界面音效"
+        desc="按钮点击、确认、提示、奖励、战斗与建造等界面音效。"
+        testId="settings-effect"
+        checked={cfg.isOpenEffect === 1}
+        onChange={toggle("isOpenEffect")}
+      />
+      <ToggleRow
+        label="表情音效"
+        desc="成员表情的语音。与界面音效分别开关，关闭后只看表情不出声。"
+        testId="settings-effect-emot"
+        checked={cfg.isOpenEffectEmot === 1}
+        onChange={toggle("isOpenEffectEmot")}
+      />
       <div style={rowStyle}>
         <span>
           <span style={labelStyle}>版本号</span>
           <span style={descStyle}>当前存档记录的客户端版本。</span>
         </span>
-        <span data-testid="settings-version" style={{ fontSize: 14, color: "#3d3220" }}>{String(cfg.versionNumber ?? "-")}</span>
+        <span data-testid="settings-version" style={{ fontSize: 14, color: "#3d3220" }}>{versionLabel(cfg.versionNumber)}</span>
       </div>
       <div style={{ padding: "14px 0 4px" }}>
         <span style={labelStyle}>存档重置</span>
@@ -67,7 +122,7 @@ export function SettingsWindow({ ctx }: { ctx: SettingsWindowContext }) {
         ) : (
           <div style={confirmBoxStyle} data-testid="settings-reset-confirm">
             <div style={{ fontSize: 14, color: "#7a3b2e", marginBottom: 10 }}>确定要重置存档吗？当前家族的全部进度将被清空，此操作不可撤销。</div>
-            <div style={{ display: "flex", gap: 8 }}>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               <button
                 type="button"
                 style={dangerStyle}

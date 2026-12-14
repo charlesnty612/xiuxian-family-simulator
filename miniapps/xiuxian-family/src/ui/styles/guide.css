@@ -1,0 +1,110 @@
+/*
+ * 引导层样式（G 线）：遮罩 / 目标圈选 / 文案气泡。
+ * 只作用在 .wx-guide* 命名空间内，不改全局选择器；触控目标 ≥44px；尊重 prefers-reduced-motion。
+ */
+
+.wx-guide {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  font-family: inherit;
+}
+
+/* 全屏遮罩：吞掉点击，避免引导期间误触下层窗口（原作 zhedangBtn 同效）。 */
+.wx-guide__mask {
+  position: absolute;
+  inset: 0;
+  background: rgba(26, 22, 14, 0.5);
+  pointer-events: auto;
+}
+
+/* 圈选挖洞的四块遮罩：不带 inset，由内联 left/top/width/height 定位 */
+.wx-guide__mask-part {
+  inset: auto;
+}
+
+/* 目标圈选：仅作视觉高亮，不接管点击（推进靠气泡按钮，查不到目标时自动退化为居中气泡）。 */
+.wx-guide__ring {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid #d9c07a;
+  border-radius: 12px;
+  box-shadow: 0 0 0 2px rgba(255, 253, 246, 0.55), 0 0 18px rgba(217, 192, 122, 0.65);
+  pointer-events: none;
+  transition: left 160ms ease, top 160ms ease, width 160ms ease, height 160ms ease;
+}
+
+.wx-guide__bubble {
+  position: absolute;
+  box-sizing: border-box;
+  max-width: min(320px, calc(100vw - 24px));
+  padding: 14px 16px;
+  background: #fffdf6;
+  border: 1px solid #b8a678;
+  border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(40, 32, 18, 0.38);
+  pointer-events: auto;
+}
+
+.wx-guide__meta {
+  margin: 0 0 6px;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: #8a7a52;
+}
+
+.wx-guide__text {
+  margin: 0 0 12px;
+  font-size: 15px;
+  line-height: 1.7;
+  color: #3d3220;
+  word-break: break-word;
+}
+
+.wx-guide__actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.wx-guide__btn {
+  min-width: 96px;
+  min-height: 44px;
+  padding: 10px 18px;
+  font-family: inherit;
+  font-size: 15px;
+  color: #3d3220;
+  background: #fffdf6;
+  border: 1px solid #b8a678;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.wx-guide__btn--primary {
+  background: #e8d9ae;
+  font-weight: 600;
+}
+
+.wx-guide__btn:focus-visible {
+  outline: 2px solid #9a7b3a;
+  outline-offset: 2px;
+}
+
+@media (max-width: 400px) {
+  .wx-guide__bubble {
+    max-width: calc(100vw - 24px);
+    padding: 12px;
+  }
+  .wx-guide__actions .wx-guide__btn {
+    flex: 1 1 auto;
+    min-width: 120px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wx-guide__ring {
+    transition: none;
+  }
+}

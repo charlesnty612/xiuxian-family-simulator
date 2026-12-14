@@ -31,6 +31,11 @@ export { RESOURCE_LABELS } from "../../core/resourceLabels.js";
 /** 资源条 key → 资源类型（与 settlement.addConst 的 type 编号一致）。 */
 const RESOURCE_TYPE_OF: Record<ResourceKey, number> = { gold: 1, diamond: 2, tuiyan: 3, shenyuan: 4, dazhen: 5 };
 
+/** 资源类型编号：资源条图标（res_1..res_5）按这个口径取图，避免各线各写一份映射。 */
+export function resourceTypeOf(key: ResourceKey): number {
+  return RESOURCE_TYPE_OF[key] ?? 1;
+}
+
 function labelOf(key: ResourceKey): string {
   return RESOURCE_LABELS[RESOURCE_TYPE_OF[key]] ?? key;
 }

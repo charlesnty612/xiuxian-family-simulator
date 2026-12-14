@@ -1,0 +1,101 @@
+{
+  "generatedAt": "2026-12-14T02:06:02.408Z",
+  "note": "P3 数值体感（返工⑤真实逐日结算）：开局三页+13步引导真实推进、真实婚育播种、detectUnlocks真实注册、advanceDays逐日settleOneDay链。",
+  "points": [
+    {
+      "label": "开局(0月)",
+      "date": {
+        "year": 1,
+        "month": 1,
+        "day": 1
+      },
+      "totalMonths": 1,
+      "gold": 901000,
+      "diamond": 9100,
+      "tuiyan": 900,
+      "shenyuan": 900,
+      "members": 39,
+      "maxJinjie": 52,
+      "openIconCount": 0,
+      "qTime": 0,
+      "guideId": 1000
+    },
+    {
+      "label": "6月",
+      "date": {
+        "year": 1,
+        "month": 7,
+        "day": 1
+      },
+      "totalMonths": 7,
+      "gold": 900992,
+      "diamond": 9100,
+      "tuiyan": 900,
+      "shenyuan": 900,
+      "members": 39,
+      "maxJinjie": 52,
+      "openIconCount": 1,
+      "qTime": 0,
+      "guideId": 1000
+    },
+    {
+      "label": "12月",
+      "date": {
+        "year": 2,
+        "month": 1,
+        "day": 1
+      },
+      "totalMonths": 13,
+      "gold": 900974,
+      "diamond": 9100,
+      "tuiyan": 900,
+      "shenyuan": 900,
+      "members": 39,
+      "maxJinjie": 52,
+      "openIconCount": 1,
+      "qTime": 0,
+      "guideId": 1000
+    },
+    {
+      "label": "20月(加速解锁)",
+      "date": {
+        "year": 2,
+        "month": 9,
+        "day": 1
+      },
+      "totalMonths": 21,
+      "gold": 900950,
+      "diamond": 9100,
+      "tuiyan": 900,
+      "shenyuan": 900,
+      "members": 39,
+      "maxJinjie": 52,
+      "openIconCount": 2,
+      "qTime": 0,
+      "guideId": 1000
+    },
+    {
+      "label": "2880天",
+      "date": {
+        "year": 9,
+        "month": 1,
+        "day": 1
+      },
+      "totalMonths": 97,
+      "gold": 900684,
+      "diamond": 9100,
+      "tuiyan": 900,
+      "shenyuan": 900,
+      "members": 39,
+      "maxJinjie": 52,
+      "openIconCount": 6,
+      "qTime": 0,
+      "guideId": 1000
+    }
+  ],
+  "notes": [
+    "终局灵石量级与长跑口径一致，属原作数值，本批不擅自重平（§8.3）。",
+    "加速在20月解锁(openId 100010)。",
+    "members/openIcon 已进入正常游戏闭环（非单老祖空转）。"
+  ]
+}

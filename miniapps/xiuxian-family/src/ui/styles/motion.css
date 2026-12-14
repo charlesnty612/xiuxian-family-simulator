@@ -1,0 +1,74 @@
+/**
+ * P3 动效（A 素材与视觉基座）
+ *
+ * 口径出处：
+ * - `P3-接口与边界.md` §4.2 / §5.6：支持 prefers-reduced-motion，关闭非必要位移与闪烁，
+ *   但不影响结算和信息读取。
+ * - `P3-内部接口约定.md` §1：@keyframes wx-fade-in / wx-float-up + reduced-motion 关闭位移闪烁。
+ *
+ * 只提供通用关键帧和 .wx-anim-* 工具类；具体窗口的动画由各线用这些类或自己的 keyframes。
+ */
+@keyframes wx-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* 飘字：轻微上浮后淡出；值由 DOM 文字给出，图上不写字 */
+@keyframes wx-float-up {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-28px);
+  }
+}
+
+@keyframes wx-breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.wx-anim-fade-in {
+  animation: wx-fade-in var(--wx-dur) var(--wx-ease) both;
+}
+
+.wx-anim-float-up {
+  animation: wx-float-up var(--wx-dur-slow) var(--wx-ease) both;
+}
+
+.wx-anim-breathe {
+  animation: wx-breathe 1800ms var(--wx-ease) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wx-anim-fade-in,
+  .wx-anim-float-up,
+  .wx-anim-breathe {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .wx-btn {
+    transition: none;
+  }
+
+  .wx-btn:active:not(:disabled) {
+    transform: none;
+  }
+}

@@ -17,10 +17,10 @@ import { renderToString } from "react-dom/server";
 import { defaultGameConfig } from "../../src/core/configRuntime.js";
 import type { SaveData } from "../../src/core/types.js";
 import {
-  PAIMING_NOTE, PAIMING_OPEN_ID, PAIMING_TABS, PAIMING_TAB_LIMIT, PAIMING_WINDOW_ID,
+  PAIMING_OPEN_ID, PAIMING_TABS, PAIMING_TAB_LIMIT, PAIMING_WINDOW_ID,
   battlePower, numText, rankMembers, rankSummary,
 } from "../../src/core/paiming.js";
-import { openMemberDetail, PaimingWindowView } from "../../src/ui/windows/PaimingWindow.js";
+import { openMemberDetail, PAIMING_NOTE_TEXT, PaimingWindowView } from "../../src/ui/windows/PaimingWindow.js";
 import { windows } from "../../src/ui/windows/paiming.registry.js";
 import { addMember, depsWith, newSave } from "./fixture-helpers.js";
 
@@ -249,9 +249,10 @@ describe("paiming: 窗口", () => {
     const data = newSave();
     const html = renderToString(createElement(PaimingWindowView, { ctx: ctxOf(data), deps }));
 
-    expect(html).toContain(PAIMING_NOTE);
-    expect(html).toContain("本机单机");
-    expect(PAIMING_NOTE).toContain("仅族内成员");
+    expect(html).toContain(PAIMING_NOTE_TEXT);
+    expect(html).toContain("不是全服排名");
+    expect(PAIMING_NOTE_TEXT).toContain("只统计本族在世成员");
+    expect(PAIMING_NOTE_TEXT).toContain("不是全服排名");
     for (const tab of PAIMING_TABS) expect(html).toContain(tab.label);
     expect(html).toContain("本族暂无人踏入境界");
   });

@@ -45,14 +45,14 @@ export function NewFeatureWindow({ ctx }: { ctx: NewFeatureWindowContext }) {
   const info = parseNewFeaturePayload(ctx.payload);
   void ctx.data;
   return (
-    <div data-testid="newfeature-window">
+    // openId 是配置表 lz_open 的行号（内部字段）：只留在 data 属性里给测试与排查用，不再渲染成「功能编号：1000xx」。
+    <div data-testid="newfeature-window" data-open-id={info.openId > 0 ? info.openId : undefined}>
       <div style={nameStyle} data-testid="newfeature-name">{info.name || "新功能"}</div>
       <p style={pStyle}>
         {info.num > 0
-          ? "家族已历总月数达到 " + info.num + " 个月，这项功能现已开放。关闭本窗后，可在底部功能栏中找到它的入口。"
-          : "家族迎来了一项新功能。关闭本窗后，可在底部功能栏中找到它的入口。"}
+          ? "家族已历总月数达到 " + info.num + " 个月，这项功能现已开放。关闭后可在底部功能栏中找到它的入口。"
+          : "家族迎来了一项新功能。关闭后可在底部功能栏中找到它的入口。"}
       </p>
-      {info.openId > 0 ? <p style={pStyle} data-testid="newfeature-openid">{"功能编号：" + info.openId}</p> : null}
       <div style={{ display: "flex", justifyContent: "center", marginTop: 12 }}>
         <button type="button" style={btnStyle} data-testid="newfeature-close" onClick={() => ctx.close()}>知道了</button>
       </div>

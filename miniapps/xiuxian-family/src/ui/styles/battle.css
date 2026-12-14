@@ -1,0 +1,713 @@
+/**
+ * 战斗表现样式（P3-F）。全部选择器以 .wx-battle- 前缀，避免与其它线冲突。
+ *
+ * 口径：
+ * - P3-接口与边界 §5.5：骨骼部件用关节 transform-origin 旋转；待机/出手/受击/死亡/胜负可辨认；
+ *   飘字显示真实伤害/吸血/反弹/免疫；跳过不改结算。
+ * - §5.6：触控目标 >=44px；prefers-reduced-motion 下姿态与飘字退化为静态。
+ * - 素材：bg_map 淡铺（由 BattleScene 用 uiArt("bg_map") 写 inline background-image）。
+ */
+
+.wx-battle-scene {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wx-space-sm);
+  margin-top: var(--wx-space-sm);
+}
+
+/* 战场底：素材图淡铺 + 宣纸色罩，保证文字/骨骼对比度 */
+.wx-battle-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 8px 10px 12px;
+  border: 1px solid var(--wx-ink-line);
+  border-radius: var(--wx-radius-md);
+  background-color: var(--wx-paper-deep);
+  background-position: center;
+  background-size: cover;
+  background-blend-mode: luminosity;
+  box-shadow: var(--wx-shadow-soft);
+  min-height: 210px;
+}
+
+.wx-battle-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgba(251, 246, 234, 0.9), rgba(233, 220, 190, 0.82));
+}
+
+.wx-battle-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wx-space-sm);
+  flex-wrap: wrap;
+  font-size: var(--wx-font-xs);
+  color: var(--wx-ink-soft);
+}
+
+.wx-battle-round {
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--wx-ink);
+}
+
+.wx-battle-hud-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.wx-battle-btn {
+  min-width: var(--wx-touch);
+  min-height: var(--wx-touch);
+  padding: 0 12px;
+  font: inherit;
+  font-size: var(--wx-font-xs);
+  color: var(--wx-ink);
+  background: var(--wx-paper-light);
+  border: 1px solid var(--wx-ink-line);
+  border-radius: var(--wx-radius-pill);
+  cursor: pointer;
+  transition: background var(--wx-dur-fast) var(--wx-ease), transform var(--wx-dur-fast) var(--wx-ease);
+}
+
+.wx-battle-btn:hover:not(:disabled) {
+  background: var(--wx-gold-wash);
+}
+
+.wx-battle-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.wx-battle-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.wx-battle-btn-skip {
+  border-color: var(--wx-gold);
+  color: var(--wx-gold);
+}
+
+/* 双阵：我方在左、敌方在右，中间「战」字分割 */
+.wx-battle-sides {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 6px;
+  min-height: 0;
+}
+
+.wx-battle-side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 2px 4px;
+  width: 46%;
+}
+
+.wx-battle-side-enemy {
+  justify-content: flex-end;
+}
+
+.wx-battle-vs {
+  flex: 0 0 auto;
+  align-self: center;
+  font-family: var(--wx-font-serif);
+  font-size: var(--wx-font-lg);
+  color: var(--wx-gold);
+  opacity: 0.55;
+  user-select: none;
+}
+
+/*
+ * 每格宽 74（4 人正好一行装进 46% 宽的一侧）：名称不再 nowrap，plate 在格内换行，
+ * 不会因为「名字 + 血量」撑宽把第 4 人挤到第二行。
+ */
+.wx-battle-slot {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  width: 74px;
+  min-width: 70px;
+  flex: 0 1 auto;
+}
+
+/* ---------- 骨骼层级 ---------- */
+.wx-battle-fighter {
+  --wx-fighter-tone: var(--wx-jade);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 78px;
+}
+
+.wx-battle-figure {
+  --f-dir: 1;
+  position: relative;
+  width: 78px;
+  height: 124px;
+  transform-origin: 50% 86%;
+  transition: transform var(--wx-dur-slow) var(--wx-ease), opacity var(--wx-dur-slow) var(--wx-ease);
+}
+
+.wx-battle-fighter-enemy .wx-battle-figure {
+  --f-dir: -1;
+}
+
+.wx-battle-part {
+  position: absolute;
+  box-sizing: border-box;
+  transform-origin: 50% 6%;
+  transition: transform 180ms var(--wx-ease);
+  will-change: transform;
+}
+
+/* 躯干：骨盆为轴，头/双臂都挂在它下面，所以前倾会带动上身 */
+.wx-battle-torso {
+  left: 50%;
+  top: 36px;
+  width: 34px;
+  height: 52px;
+  margin-left: -17px;
+  border-radius: 16px 16px 9px 9px;
+  background: linear-gradient(180deg, var(--wx-fighter-tone), rgba(36, 33, 28, 0.55));
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.28);
+  transform-origin: 50% 88%;
+  z-index: 3;
+}
+
+.wx-battle-torso.has-beast {
+  background: none;
+  box-shadow: none;
+}
+
+.wx-battle-robe {
+  position: absolute;
+  inset: 9px 7px 6px;
+  border-radius: 9px;
+  background: var(--wx-paper-light);
+  opacity: 0.42;
+}
+
+/* 灵兽：图作为躯干部件，随 torso 旋转（不是整图平移） */
+.wx-battle-beast {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 112px;
+  height: 112px;
+  transform: translate(-50%, -50%);
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 5px rgba(36, 33, 28, 0.28));
+}
+
+/* 头：颈部为轴 */
+.wx-battle-head {
+  left: 50%;
+  top: -19px;
+  width: 22px;
+  height: 22px;
+  margin-left: -11px;
+  border-radius: 50%;
+  background: var(--wx-paper-light);
+  border: 2px solid var(--wx-fighter-tone);
+  transform-origin: 50% 100%;
+  z-index: 4;
+}
+
+.wx-battle-face {
+  position: absolute;
+  left: 5px;
+  top: 7px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--wx-ink-soft);
+  box-shadow: 8px 0 0 var(--wx-ink-soft);
+  opacity: 0.72;
+}
+
+/* 上臂：肩关节为轴；前臂挂在肘关节上 */
+.wx-battle-arm {
+  top: 4px;
+  width: 8px;
+  height: 26px;
+  border-radius: 5px;
+  background: var(--wx-fighter-tone);
+  transform-origin: 50% 2px;
+  z-index: 2;
+}
+
+.wx-battle-arm-l {
+  left: -7px;
+}
+
+.wx-battle-arm-r {
+  right: -7px;
+}
+
+.wx-battle-forearm {
+  top: 21px;
+  left: 50%;
+  width: 7px;
+  height: 24px;
+  margin-left: -3.5px;
+  border-radius: 4px;
+  background: var(--wx-fighter-tone);
+  filter: brightness(0.92);
+  transform-origin: 50% 1px;
+  z-index: 1;
+}
+
+/* 大腿：髋关节为轴；小腿挂在膝关节上 */
+.wx-battle-thigh {
+  top: 82px;
+  width: 11px;
+  height: 26px;
+  border-radius: 6px;
+  background: var(--wx-fighter-tone);
+  transform-origin: 50% 2px;
+  z-index: 1;
+}
+
+.wx-battle-thigh-l {
+  left: 12px;
+}
+
+.wx-battle-thigh-r {
+  right: 12px;
+}
+
+.wx-battle-shin {
+  top: 22px;
+  left: 50%;
+  width: 9px;
+  height: 24px;
+  margin-left: -4.5px;
+  border-radius: 5px;
+  background: var(--wx-fighter-tone);
+  filter: brightness(0.82);
+  transform-origin: 50% 1px;
+  z-index: 0;
+}
+
+/* ---------- 关键帧姿态 ---------- */
+@keyframes wx-battle-breathe {
+  0%, 100% {
+    transform: rotate(calc(var(--f-dir) * -1.2deg)) translateY(0);
+  }
+  50% {
+    transform: rotate(calc(var(--f-dir) * 1.2deg)) translateY(-1px);
+  }
+}
+
+@keyframes wx-battle-flash {
+  0%, 100% { filter: none; }
+  50% { filter: brightness(1.65) saturate(0.7); }
+}
+
+.is-idle .wx-battle-torso {
+  animation: wx-battle-breathe 3200ms var(--wx-ease) infinite;
+}
+
+.is-attack .wx-battle-torso {
+  transform: rotate(calc(var(--f-dir) * 12deg)) translateX(calc(var(--f-dir) * 3px));
+}
+
+.is-attack .wx-battle-arm-r {
+  transform: rotate(calc(var(--f-dir) * -104deg));
+}
+
+.is-attack .wx-battle-forearm-r {
+  transform: rotate(calc(var(--f-dir) * -22deg));
+}
+
+.is-attack .wx-battle-head {
+  transform: rotate(calc(var(--f-dir) * 5deg));
+}
+
+.is-hurt .wx-battle-torso {
+  transform: rotate(calc(var(--f-dir) * -14deg));
+}
+
+.is-hurt .wx-battle-head {
+  transform: rotate(calc(var(--f-dir) * -10deg));
+}
+
+.is-hurt .wx-battle-figure {
+  animation: wx-battle-flash 240ms steps(2, end) 1;
+}
+
+.is-dead .wx-battle-figure {
+  transform: rotate(calc(var(--f-dir) * 80deg)) translateY(16px);
+  opacity: 0.42;
+}
+
+.is-dead .wx-battle-head {
+  transform: rotate(calc(var(--f-dir) * 16deg));
+}
+
+.is-win .wx-battle-torso {
+  transform: rotate(calc(var(--f-dir) * -4deg));
+}
+
+.is-win .wx-battle-arm-r {
+  transform: rotate(calc(var(--f-dir) * -152deg));
+}
+
+.is-win .wx-battle-forearm-r {
+  transform: rotate(calc(var(--f-dir) * -12deg));
+}
+
+.is-win .wx-battle-arm-l {
+  transform: rotate(calc(var(--f-dir) * 12deg));
+}
+
+.is-lose .wx-battle-figure {
+  transform: rotate(calc(var(--f-dir) * 42deg)) translateY(8px);
+  opacity: 0.86;
+}
+
+.is-lose .wx-battle-torso {
+  transform: rotate(calc(var(--f-dir) * 17deg)) translateY(5px);
+}
+
+.is-lose .wx-battle-head {
+  transform: rotate(calc(var(--f-dir) * 18deg));
+}
+
+.is-lose .wx-battle-arm-l,
+.is-lose .wx-battle-arm-r {
+  transform: rotate(calc(var(--f-dir) * -6deg));
+}
+
+/* 名牌与生命条 */
+.wx-battle-plate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0 3px;
+  max-width: 100%;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--wx-ink);
+}
+
+/*
+ * 名称不再 nowrap+52px 截断（24-battle-lose 的「兽·演练1」被切成一个「兽」）：
+ * 允许换行，最差两行，绝不整段消失。
+ */
+.wx-battle-name {
+  max-width: 100%;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+  font-weight: 600;
+}
+
+.wx-battle-hp-text {
+  color: var(--wx-ink-faint);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.wx-battle-hpbar {
+  width: 66px;
+  max-width: 100%;
+  height: 5px;
+  overflow: hidden;
+  border-radius: var(--wx-radius-pill);
+  background: var(--wx-ink-wash);
+}
+
+.wx-battle-hpfill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--wx-fighter-tone), var(--wx-gold-soft));
+  transition: width 220ms var(--wx-ease);
+}
+
+/* ---------- 飘字层 ---------- */
+/*
+ * 飘字层是战场里的独立绝对定位层：z-index 高于骨骼（骨骼内部最高 4），
+ * 但位置由 BattleScene 用「容器内百分比 + clamp」写进 inline left，因此不会越出战场，
+ * 也不会像以前那样跟着 slot 一起被战场的裁剪区切掉。
+ */
+.wx-battle-float-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  overflow: visible;
+}
+
+/*
+ * 动画末帧保留 0.35 不透明度：ended 状态（fill: both）仍可见像素。
+ * 之前 100% 是 opacity:0，一帧播完（900ms）飘字就整段消失，
+ * 1280 截到的「-8999」没有任何可见像素正是这个原因。
+ */
+@keyframes wx-float {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 8px) scale(0.92);
+  }
+  16% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1.02);
+  }
+  70% {
+    opacity: 1;
+    transform: translate(-50%, -14px) scale(1);
+  }
+  100% {
+    opacity: 0.35;
+    transform: translate(-50%, -22px) scale(1);
+  }
+}
+
+.wx-battle-float,
+.wx-battle-tagfloat {
+  position: absolute;
+  top: 30%;
+  left: 50%;
+  z-index: 6;
+  pointer-events: none;
+  white-space: nowrap;
+  font-weight: 700;
+  font-size: 13px;
+  text-shadow: 0 1px 0 var(--wx-paper-light);
+  animation: wx-float 1100ms var(--wx-ease) both;
+}
+
+.wx-battle-float-damage {
+  color: var(--wx-cinnabar);
+}
+
+.wx-battle-float-heal {
+  top: 46%;
+  color: var(--wx-jade);
+}
+
+.wx-battle-float-reflect {
+  top: 58%;
+  color: var(--wx-azure);
+}
+
+.wx-battle-tagfloat {
+  top: 20%;
+  padding: 0 5px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--wx-ink);
+  background: var(--wx-gold-wash);
+  border: 1px solid var(--wx-gold-soft);
+  border-radius: var(--wx-radius-pill);
+  animation-delay: 60ms;
+}
+
+/* ---------- 胜负与战报 ---------- */
+.wx-battle-banner {
+  margin: 0;
+  padding: 8px 10px;
+  text-align: center;
+  font-family: var(--wx-font-serif);
+  font-size: var(--wx-font-md);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--wx-ink);
+  background: linear-gradient(180deg, var(--wx-gold-wash), var(--wx-paper-light));
+  border: 1px solid var(--wx-gold-soft);
+  border-radius: var(--wx-radius-sm);
+  animation: wx-fade-in var(--wx-dur) var(--wx-ease) both;
+}
+
+.wx-battle-log {
+  font-size: var(--wx-font-xs);
+  color: var(--wx-ink-soft);
+  border-top: 1px solid var(--wx-ink-line);
+  padding-top: 4px;
+}
+
+.wx-battle-log summary {
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--wx-ink);
+}
+
+.wx-battle-log-list {
+  max-height: 148px;
+  overflow: auto;
+  margin: 4px 0 0;
+  padding: 0 0 0 2px;
+  list-style: none;
+}
+
+.wx-battle-log-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  padding: 3px 6px;
+  border-bottom: 1px dashed var(--wx-ink-line);
+  line-height: 1.5;
+}
+
+.wx-battle-log-list li.is-current {
+  background: var(--wx-gold-wash);
+  border-radius: var(--wx-radius-sm);
+}
+
+.wx-battle-log-no {
+  color: var(--wx-ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.wx-battle-log-heal {
+  color: var(--wx-jade);
+}
+
+.wx-battle-log-reflect {
+  color: var(--wx-azure);
+}
+
+.wx-battle-log-died {
+  color: var(--wx-cinnabar);
+  font-weight: 600;
+}
+
+/* ---------- 响应式 ---------- */
+@media (max-width: 420px) {
+  .wx-battle-fighter {
+    width: 66px;
+  }
+
+  .wx-battle-figure {
+    width: 66px;
+    height: 112px;
+    transform-origin: 50% 84%;
+  }
+
+  .wx-battle-torso {
+    top: 32px;
+    width: 30px;
+    margin-left: -15px;
+    height: 46px;
+  }
+
+  .wx-battle-thigh {
+    top: 74px;
+  }
+
+  .wx-battle-hpbar {
+    width: 56px;
+  }
+}
+
+/*
+ * 480 以下（含 360/390）：两侧不再并排，改为「己方一块 / 战 一行 / 敌方一块」纵向堆叠，
+ * 每块内部用 auto-fill 网格（minmax 64px），一侧 4 人也只占 1~2 行。
+ * 战场给 max-height 并让两侧阵容自己滚——逐手战报、胜负横幅、关闭与结算说明都在
+ * 战场之外的窗口尾部，永远留在可视区，不依赖滚动。
+ */
+@media (max-width: 480px) {
+  .wx-battle-stage {
+    display: flex;
+    flex-direction: column;
+    max-height: 52vh;
+  }
+
+  .wx-battle-sides-flow {
+    flex: 1 1 auto;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 4px;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .wx-battle-vs {
+    align-self: center;
+    font-size: var(--wx-font-sm);
+    line-height: 1;
+    opacity: 0.45;
+  }
+
+  .wx-battle-side {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+    align-items: end;
+    gap: 6px 4px;
+    width: 100%;
+  }
+
+  .wx-battle-slot {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .wx-battle-fighter,
+  .wx-battle-figure {
+    width: 100%;
+  }
+
+  .wx-battle-hpbar {
+    width: 100%;
+  }
+
+  /* 窄屏把标题/说明压紧，把纵向空间让给战场，保证尾部三件套不靠滚动可见 */
+  .wx-battle-window > .wx-battle-headline {
+    margin: 0 0 2px;
+    font-size: var(--wx-font-lg);
+  }
+
+  .wx-battle-window > .wx-battle-lead {
+    margin: 4px 0;
+    font-size: var(--wx-font-sm);
+    line-height: 1.45;
+  }
+
+  .wx-battle-window > .wx-battle-footer {
+    margin: 8px 0 0;
+    font-size: var(--wx-font-sm);
+    line-height: 1.45;
+  }
+}
+
+/* ---------- 减少动态：姿态一律静态待机 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .wx-battle-figure,
+  .wx-battle-torso,
+  .wx-battle-head,
+  .wx-battle-arm,
+  .wx-battle-forearm,
+  .wx-battle-thigh,
+  .wx-battle-shin,
+  .wx-battle-hpfill {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+
+  .wx-battle-float,
+  .wx-battle-tagfloat {
+    animation: none !important;
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}

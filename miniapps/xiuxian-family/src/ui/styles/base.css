@@ -1,0 +1,79 @@
+/**
+ * P3 全局底座（A 素材与视觉基座）
+ *
+ * 口径出处：
+ * - `P3-素材清单与规范.md` §1「风格」：宣纸米色底、淡墨山石，底色不抢前景文字。
+ * - `P3-接口与边界.md` §4.2 / §5.6：正文可读、滚动区独立滚动、键盘焦点可见。
+ *
+ * 只做 html/body 与 .wx-scroll 的范围化底座；不写裸 button/div 这类会与其它线冲突的全局选择器。
+ */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  font-family: var(--wx-font-serif);
+  font-size: var(--wx-font-md);
+  line-height: var(--wx-line-height);
+  color: var(--wx-ink);
+  background-color: var(--wx-paper);
+  /* 宣纸米色蒙层压淡 bg_main，图缺时也仍是完整米色底 */
+  background-image:
+    radial-gradient(
+      110% 80% at 50% 0%,
+      rgba(251, 246, 234, 0.8) 0%,
+      rgba(245, 237, 218, 0.55) 45%,
+      rgba(233, 220, 190, 0.78) 100%
+    ),
+    url("/assets/art/ui/bg_main.webp");
+  background-repeat: no-repeat, no-repeat;
+  background-position: center top, center top;
+  background-size: cover, cover;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* 滚动条：细墨线，只在 .wx-scroll 内生效，不动全局滚动条审美 */
+.wx-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--wx-ink-line) transparent;
+}
+
+.wx-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.wx-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.wx-scroll::-webkit-scrollbar-thumb {
+  background: var(--wx-ink-line);
+  border-radius: var(--wx-radius-pill);
+}
+
+.wx-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--wx-ink-faint);
+}
+
+/* 键盘焦点：金线描边，不只靠 hover 表达 */
+:where(.wx-btn, .wx-scroll, .wx-avatar):focus-visible {
+  outline: 2px solid var(--wx-gold);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--wx-gold-wash);
+  color: var(--wx-ink);
+}

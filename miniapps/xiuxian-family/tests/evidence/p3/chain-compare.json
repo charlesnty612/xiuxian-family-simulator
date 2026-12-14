@@ -1,0 +1,137 @@
+{
+  "generatedAt": "2026-12-14T00:54:33.778Z",
+  "note": "同一浏览器会话连续链：开局→引导→婚育→产业→战斗→推进至50月(含20月买加速)→排名→暂停→reload→继续；before/after 各自独立读取 localStorage 与页面。",
+  "checks": {
+    "date": true,
+    "gold": true,
+    "diamond": true,
+    "tuiyan": true,
+    "shenyuan": true,
+    "members": true,
+    "guideId": true,
+    "yindao": true,
+    "qTime": true,
+    "openIcon": true
+  },
+  "continueAdvanced": true,
+  "before": {
+    "date": {
+      "y": 5,
+      "month": 2,
+      "day": 11,
+      "total": 50,
+      "text": "第 5 年 · 第 2 月 · 第 11 日"
+    },
+    "page": {
+      "dateText": "第 5 年 · 第 2 月 · 第 11 日",
+      "resources": {
+        "gold": "灵石2,028",
+        "diamond": "仙晶84",
+        "tuiyan": "推演点0",
+        "shenyuan": "神源0",
+        "dazhenNum": "黑曜宝玉0"
+      },
+      "guide": {
+        "active": false
+      },
+      "accel": {
+        "button": "加速中 28:52",
+        "remain": ""
+      }
+    },
+    "save": {
+      "date": {
+        "y": 5,
+        "month": 2,
+        "day": 11
+      },
+      "gold": 2028,
+      "diamond": 84,
+      "tuiyan": 0,
+      "shenyuan": 0,
+      "members": 5,
+      "guideId": 1000,
+      "yindao": [
+        99,
+        0,
+        99,
+        0,
+        0
+      ],
+      "qTime": 1732000,
+      "openIcon": [
+        100001,
+        100010,
+        100002,
+        100005
+      ]
+    }
+  },
+  "after": {
+    "date": {
+      "y": 5,
+      "month": 2,
+      "day": 11,
+      "total": 50,
+      "text": "第 5 年 · 第 2 月 · 第 11 日"
+    },
+    "page": {
+      "dateText": "第 5 年 · 第 2 月 · 第 11 日",
+      "resources": {
+        "gold": "灵石2,028",
+        "diamond": "仙晶84",
+        "tuiyan": "推演点0",
+        "shenyuan": "神源0",
+        "dazhenNum": "黑曜宝玉0"
+      },
+      "guide": {
+        "active": false
+      },
+      "accel": {
+        "button": "加速中 28:52",
+        "remain": ""
+      }
+    },
+    "save": {
+      "date": {
+        "y": 5,
+        "month": 2,
+        "day": 11
+      },
+      "gold": 2028,
+      "diamond": 84,
+      "tuiyan": 0,
+      "shenyuan": 0,
+      "members": 5,
+      "guideId": 1000,
+      "yindao": [
+        99,
+        0,
+        99,
+        0,
+        0
+      ],
+      "qTime": 1732000,
+      "openIcon": [
+        100001,
+        100010,
+        100002,
+        100005
+      ]
+    }
+  },
+  "resumedDate": {
+    "y": 5,
+    "month": 2,
+    "day": 14,
+    "total": 50,
+    "text": "第 5 年 · 第 2 月 · 第 14 日"
+  },
+  "battle": {
+    "win": true,
+    "rounds": 5
+  },
+  "married": true,
+  "membersBeforeMarriage": 1,
+  "membersAfterMarriage": 2
+}

@@ -599,13 +599,14 @@ describe("开局初始化三步", () => {
     expect(readZibei(data)).toEqual([]);
   });
 
-  it("页三：图腾三选一落 id 并按池预解锁功法（lv=1），guideId=1000", () => {
+  it("页三：图腾三选一落 id 并按池预解锁功法（lv=1），guideId=1（P3 原作开局引导初始进度）", () => {
     for (const totemId of [201, 202, 203]) {
       const data = newSave();
       const expected = gongRows.filter((r) => num(r.guard_id) === totemId).map((r) => num(r.id));
       const res = completeOpening(data, deps(74), totemId);
       expect(data.jzttInfo.id).toBe(totemId);
-      expect(data.config.guideId).toBe(1000);
+      // P3 口径：三页完成不等于引导完成，guideId=1 开始 13 步；走完归 G 线 guide 测试断言。
+      expect(data.config.guideId).toBe(1);
       expect(Object.keys(data.gfInfo.objs).length).toBe(expected.length);
       for (const gid of expected) {
         expect(data.gfInfo.objs[String(gid)]?.lv).toBe(1);
@@ -614,13 +615,14 @@ describe("开局初始化三步", () => {
     }
   });
 
-  it("整开局链：老祖→字辈→图腾后 guideId=1000 且三表/峰/功法齐备", () => {
+  it("整开局链：老祖→字辈→图腾后 guideId=1（三页完成进引导，13 步后置 1000）且三表/峰/功法齐备", () => {
     const data = newSave();
     const p = rollAncestor(defaultGameConfig, createSeededRandom(99));
     createAncestor(data, deps(75), p);
     commitGeneration(data, rollGeneration(defaultGameConfig, createSeededRandom(100)));
     const res = completeOpening(data, deps(76), 201);
-    expect(data.config.guideId).toBe(1000);
+    // P3 口径：三页完成进开局引导（guideId=1），不是引导完成（1000）。
+    expect(data.config.guideId).toBe(1);
     expect(res.unlockedIds.length).toBeGreaterThan(0);
     expect(Object.keys(data.roleInfo1.objs).length).toBe(1);
   });
@@ -757,6 +759,21 @@ describe("窗口注册表与 renderToString 冒烟", () => {
     const wDetail = windows.find((w) => w.id === "roster.memberDetail")!;
     const html = renderToString(createElement(() => wDetail.render(mkCtx(data, undefined) as never)));
     expect(html).toContain("未找到该成员");
+    // 玩家可见文本里不得出现内部 id 口径
+    expect(html).not.toContain("（id=");
+    expect(html).not.toContain("未传");
+  });
+
+  it("memberDetail 无 payload 时回落到族长（功能栏「成员」入口不显示空窗）", () => {
+    const data = newSave();
+    const anc = createRole(data, deps(103), 1, { xing: "王", ming: "玄", age: 20, tianz: 80, jinjie: 0, stamp: 1 });
+    data.shijiaInfo.jzId = anc.id;
+    data.shijiaInfo.firstId = anc.id;
+    const wDetail = windows.find((w) => w.id === "roster.memberDetail")!;
+    const html = renderToString(createElement(() => wDetail.render(mkCtx(data, undefined) as never)));
+    expect(html).toContain("王玄");
+    expect(html).toContain("成员详情");
+    expect(html).not.toContain("未找到该成员");
   });
 });
 

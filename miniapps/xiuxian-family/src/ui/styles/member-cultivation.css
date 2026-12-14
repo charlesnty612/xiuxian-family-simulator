@@ -1,0 +1,520 @@
+/**
+ * P3-C 成员与修炼窗口样式（member-cultivation.css）
+ *
+ * 口径出处：
+ * - P3-接口与边界.md §3 C 行、§4.2；§5.6 移动端与可访问性（触控 ≥44px、窗口内滚动）。
+ * - P3-内部接口约定.md §5：本文件由负责人加入 src/main.tsx 的样式入口（顺序在 components 之后）。
+ *
+ * 约束：
+ * - 选择器一律 .wx-mem-* 前缀，不写裸元素选择器，避免与 shell / 其它窗口线互相覆盖。
+ * - 只用 A 的 tokens（--wx-*）取色，不在这里另起色板。
+ * - 事件横幅尺寸按素材 512×320 的 16:10 比例，不裁掉主体；无图时组件不渲染，因此不留空位。
+ */
+
+/* ---------- 成员卡头部 ---------- */
+.wx-mem-detail,
+.wx-mem-rename,
+.wx-mem-zhuyan,
+.wx-mem-peak,
+.wx-mem-gongfa,
+.wx-mem-facility,
+.wx-mem-event {
+  color: var(--wx-ink);
+  font-family: inherit;
+  font-size: var(--wx-font-md);
+}
+
+.wx-mem-head {
+  display: flex;
+  align-items: center;
+  gap: var(--wx-space-md);
+  padding-bottom: var(--wx-space-sm);
+  border-bottom: 1px solid var(--wx-ink-line);
+  margin-bottom: var(--wx-space-sm);
+}
+
+.wx-mem-head-main {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.wx-mem-name {
+  margin: 0 0 4px;
+  font-size: var(--wx-font-lg);
+  letter-spacing: 0.08em;
+  overflow-wrap: anywhere;
+}
+
+.wx-mem-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wx-space-xs);
+  align-items: center;
+}
+
+/* 头像：胚胎图不做圆形裁切，保留整张底片 */
+.wx-mem-avatar {
+  box-shadow: 0 0 0 1px var(--wx-ink-line), 0 2px 6px rgba(48, 32, 12, 0.18);
+}
+
+.wx-mem-avatar-embryo {
+  border-radius: var(--wx-radius-sm);
+  box-shadow: 0 0 0 1px var(--wx-ink-line);
+}
+
+/* ---------- 正文滚动区：窗口内滚，不把整窗撑出视口 ---------- */
+.wx-mem-scroll {
+  max-height: min(56vh, 460px);
+  padding-right: 4px;
+  overflow-y: auto;
+}
+
+/* ---------- 属性行 ---------- */
+.wx-mem-rows {
+  display: grid;
+  grid-template-columns: minmax(88px, 108px) 1fr;
+  gap: 2px var(--wx-space-sm);
+  margin: 0;
+}
+
+.wx-mem-rows-compact {
+  grid-template-columns: minmax(88px, 108px) 1fr;
+}
+
+.wx-mem-row {
+  display: contents;
+}
+
+.wx-mem-row dt {
+  color: var(--wx-ink-faint);
+  font-size: var(--wx-font-sm);
+  padding: 3px 0;
+}
+
+.wx-mem-row dd {
+  margin: 0;
+  padding: 3px 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+  border-bottom: 1px dashed rgba(120, 104, 72, 0.16);
+}
+
+.wx-mem-row-icon {
+  display: inline-flex;
+  flex: none;
+  opacity: 0.85;
+}
+
+.wx-mem-slot {
+  margin-right: var(--wx-space-sm);
+}
+
+/* ---------- 区块 ---------- */
+.wx-mem-sect {
+  margin-top: var(--wx-space-md);
+  padding-top: var(--wx-space-sm);
+  border-top: 1px solid var(--wx-ink-line);
+}
+
+.wx-mem-sect > h3 {
+  margin: 0 0 var(--wx-space-xs);
+  font-size: var(--wx-font-md);
+  letter-spacing: 0.06em;
+}
+
+.wx-mem-sublines,
+.wx-mem-life {
+  margin: 0;
+  padding-left: 1.2em;
+  font-size: var(--wx-font-sm);
+  line-height: 1.7;
+}
+
+.wx-mem-cost {
+  display: flex;
+  align-items: center;
+  gap: var(--wx-space-sm);
+  flex-wrap: wrap;
+  font-size: var(--wx-font-sm);
+}
+
+.wx-mem-warn {
+  color: var(--wx-cinnabar);
+  font-size: var(--wx-font-sm);
+}
+
+.wx-mem-note {
+  color: var(--wx-ink-faint);
+  font-size: var(--wx-font-sm);
+}
+
+/* ---------- 操作区 / 表单 ---------- */
+.wx-mem-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wx-space-sm);
+  align-items: center;
+  margin-top: var(--wx-space-md);
+}
+
+.wx-mem-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wx-space-sm);
+  align-items: center;
+}
+
+.wx-mem-field input {
+  min-height: var(--wx-touch);
+  min-width: 96px;
+  padding: 0 8px;
+  border: 1px solid var(--wx-ink-line);
+  border-radius: var(--wx-radius-sm);
+  background: var(--wx-paper-light);
+  color: var(--wx-ink);
+  font: inherit;
+}
+
+/* ---------- 选人列表（改名 / 功法 / 仙峰共用） ---------- */
+.wx-mem-pick-list {
+  max-height: min(46vh, 360px);
+  overflow-y: auto;
+  margin: var(--wx-space-sm) 0;
+}
+
+.wx-mem-pick-list > ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.wx-mem-pick-row {
+  display: flex;
+  align-items: center;
+  gap: var(--wx-space-sm);
+  flex-wrap: wrap;
+  padding: 3px 0;
+  border-bottom: 1px dashed rgba(120, 104, 72, 0.16);
+}
+
+/* 选人按钮本身是图片+名字的组合，左对齐比居中好读 */
+.wx-mem-pick-btn,
+.wx-mem-member-pick-btn {
+  justify-content: flex-start;
+  gap: 8px;
+  padding-left: 10px;
+  text-align: left;
+}
+
+.wx-mem-pick-name {
+  overflow-wrap: anywhere;
+}
+
+.wx-mem-pick-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--wx-ink-faint);
+  font-size: var(--wx-font-xs);
+}
+
+.wx-mem-member-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
+  gap: 6px;
+  max-height: min(34vh, 260px);
+  overflow-y: auto;
+}
+
+.wx-mem-member-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: space-between;
+  padding: 2px 0;
+}
+
+.wx-mem-member-pick-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- 功法 / 仙峰 ---------- */
+.wx-mem-gongfa-head {
+  display: flex;
+  align-items: center;
+  gap: var(--wx-space-md);
+}
+
+.wx-mem-gongfa-head-main {
+  min-width: 0;
+}
+
+.wx-mem-gongfa-head h2 {
+  margin: 0 0 4px;
+}
+
+.wx-mem-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: var(--wx-space-sm) 0;
+}
+
+.wx-mem-tab {
+  padding: 6px 14px;
+}
+
+.wx-mem-gongfa-body,
+.wx-mem-split {
+  display: grid;
+  grid-template-columns: minmax(180px, 232px) minmax(0, 1fr);
+  gap: var(--wx-space-md);
+  align-items: start;
+  margin-top: var(--wx-space-sm);
+}
+
+.wx-mem-gongfa-list,
+.wx-mem-peak-list {
+  max-height: min(52vh, 420px);
+  overflow-y: auto;
+}
+
+.wx-mem-gongfa-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--wx-touch);
+  padding: 4px 10px;
+  border: 0;
+  border-radius: var(--wx-radius-sm);
+  background: transparent;
+  color: var(--wx-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.wx-mem-gongfa-item:hover {
+  background: rgba(120, 104, 72, 0.08);
+}
+
+.wx-mem-gongfa-item.is-active {
+  background: var(--wx-gold-wash);
+  box-shadow: inset 0 0 0 1px var(--wx-gold-soft);
+}
+
+.wx-mem-gongfa-item-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--wx-font-sm);
+}
+
+.wx-mem-gongfa-detail,
+.wx-mem-detail-pane {
+  min-width: 0;
+}
+
+.wx-mem-gongfa-summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 0 0 var(--wx-space-sm);
+  font-size: var(--wx-font-sm);
+}
+
+.wx-mem-subtitle {
+  margin: var(--wx-space-sm) 0 4px;
+  color: var(--wx-ink-soft);
+  font-size: var(--wx-font-sm);
+}
+
+.wx-mem-slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: var(--wx-space-sm);
+}
+
+.wx-mem-slot-btn {
+  padding: 6px 12px;
+}
+
+.wx-mem-member-pick {
+  margin-top: var(--wx-space-sm);
+}
+
+.wx-mem-upgrade {
+  display: flex;
+  align-items: center;
+  gap: var(--wx-space-sm);
+  flex-wrap: wrap;
+  margin-top: var(--wx-space-md);
+  padding-top: var(--wx-space-sm);
+  border-top: 1px dashed var(--wx-ink-line);
+  font-size: var(--wx-font-sm);
+}
+
+/* ---------- 设施窗（地脉 / 灵纹 / 大阵） ---------- */
+.wx-mem-facility-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 6px 0;
+  font-size: var(--wx-font-sm);
+}
+
+.wx-mem-facility-row {
+  margin-top: var(--wx-space-sm);
+  padding-top: var(--wx-space-sm);
+  border-top: 1px solid var(--wx-ink-line);
+}
+
+/* ---------- 事件窗 ---------- */
+.wx-mem-event {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wx-space-sm);
+  max-height: min(78vh, 620px);
+  overflow-y: auto;
+}
+
+.wx-mem-event-banner {
+  width: 100%;
+  aspect-ratio: 512 / 320;
+  height: auto;
+  object-fit: cover;
+  border-radius: var(--wx-radius-md);
+  box-shadow: 0 1px 4px rgba(48, 32, 12, 0.18);
+}
+
+.wx-mem-event-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0;
+  font-size: var(--wx-font-lg);
+  letter-spacing: 0.06em;
+}
+
+.wx-mem-event-kind {
+  font-size: var(--wx-font-xs);
+  font-weight: normal;
+}
+
+.wx-mem-event-body {
+  margin: 0;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+
+.wx-mem-event-lines {
+  margin: 0;
+  padding-left: 1.2em;
+  color: var(--wx-ink-soft);
+  font-size: var(--wx-font-sm);
+  line-height: 1.7;
+}
+
+.wx-mem-event-options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/*
+ * 事件选项文案较长（「大宴宾朋（引导期本次免费，0 仙晶）：无需花费 — 声势 +30」这类）：
+ * 整行铺满、左对齐、允许换到多行，高度随文案增长。
+ *
+ * 高度为什么必须显式 auto + min-height：.wx-btn 是 display:inline-flex + align-items:center，
+ * 文案在这一层是垂直居中的；把高度交给内容（auto）并用 min-height 保底触控高度，
+ * 行数增加时按钮才是稳定地往下长，不会把多出来的行挤到内边距之外。
+ *
+ * 内边距为什么是 14/16 而不是 10/14：按钮底图 btn_normal.webp 是按 background-size:100% 100%
+ * 拉伸的，边框带占按钮高度的固定比例（实测约 11.6%：65px 高的按钮边框带约 7.3px）。
+ * 文案行数越多按钮越高、边框带也越厚，10px 的上下内边距在 3 行以上就会被边框吃掉，
+ * 文字正好压在边框上；14px 可保证 1~4 行（360 窄屏最长档）文字与边框仍留出空隙。
+ */
+.wx-mem-event-option {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  width: 100%;
+  height: auto;
+  min-height: var(--wx-touch);
+  padding: 14px 16px;
+  text-align: left;
+  line-height: 1.5;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.wx-mem-event-result {
+  margin: 0;
+  color: var(--wx-jade);
+}
+
+.wx-mem-event-result-fail {
+  color: var(--wx-cinnabar);
+}
+
+.wx-mem-event-note {
+  margin: 0;
+  color: var(--wx-ink-faint);
+  font-size: var(--wx-font-sm);
+}
+
+/* ---------- 移动端：单列堆叠，正文内部滚动 ---------- */
+@media (max-width: 560px) {
+  .wx-mem-gongfa-body,
+  .wx-mem-split {
+    grid-template-columns: 1fr;
+  }
+
+  .wx-mem-gongfa-list,
+  .wx-mem-peak-list,
+  .wx-mem-scroll {
+    max-height: min(44vh, 320px);
+  }
+
+  .wx-mem-member-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .wx-mem-rows {
+    grid-template-columns: 84px 1fr;
+  }
+
+  .wx-mem-head {
+    gap: var(--wx-space-sm);
+  }
+
+  .wx-mem-actions > .wx-btn {
+    flex: 1 1 auto;
+  }
+
+  .wx-mem-event-banner {
+    aspect-ratio: 16 / 9;
+  }
+}
+
+/* ---------- 减少动态效果 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .wx-mem-gongfa-item,
+  .wx-mem-avatar {
+    transition: none;
+  }
+}

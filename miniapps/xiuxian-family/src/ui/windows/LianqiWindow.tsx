@@ -1,5 +1,10 @@
 /** 炼器窗（baowu.lianqi）：十品人数、炼器师品阶/系数、免费与付费晋升、已装备神兵宝甲四维补差预览。 */
+import { useState } from "react";
 import type { SaveData } from "../../core/types.js";
+import { iconForOpen } from "../assets/index.js";
+import { EmptyState, Icon, WxButton } from "../components/index.js";
+import { playSfx } from "../audio/index.js";
+import { toast } from "../feedback/index.js";
 import { defaultGameConfig } from "../../core/configRuntime.js";
 import { createSeededRandom } from "../../core/random.js";
 import type { ConfigRow } from "../../core/configRuntime.js";
@@ -52,7 +57,20 @@ function roleName(r: { xing: string; ming: string; id: number }): string {
   return (str(r.xing) + str(r.ming)) || ("#" + r.id);
 }
 
+/** 炼器窗功能图标键（lz_open 100008 炼器）的纯函数映射，供渲染与测试共用。 */
+export function lianqiIconKey() {
+  return iconForOpen(100008).key;
+}
+
 export function LianqiWindow({ ctx }: { ctx: WindowCtxLike }) {
+  const [msg, setMsg] = useState("");
+  const [isError, setIsError] = useState(false);
+  const say = (text: string, bad = false) => {
+    setMsg(text);
+    setIsError(bad);
+    toast(text, bad ? "error" : "success");
+    playSfx(bad ? "error" : "levelup");
+  };
   const { data } = ctx;
   const deps = makeDeps();
   const tiers = listLianqiTiers(data, deps);
@@ -64,17 +82,27 @@ export function LianqiWindow({ ctx }: { ctx: WindowCtxLike }) {
     .sort((a, b) => (num(b.lianqi) - num(a.lianqi)) || (a.id - b.id));
 
   const promote = (roleId: number, paid: boolean) => {
-    ctx.mutate(() => { promoteLianqi(data, deps, roleId, { paid }); });
+    let text = "";
+    let ok = false;
+    ctx.mutate(() => {
+      const res = promoteLianqi(data, deps, roleId, { paid });
+      text = res.text;
+      ok = res.ok;
+      ctx.refresh();
+    });
+    say(text, !ok);
   };
 
   return (
-    <div style={{ fontFamily: "system-ui, sans-serif", padding: 12, maxWidth: 720 }}>
+    <div className="wx-eco-scroll" data-testid="lianqi-window" style={{ padding: 12, maxWidth: 720 }}>
       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+        <Icon art={iconForOpen(100008)} size={28} alt="炼器" />
         <strong>炼器</strong>
         <span>家族系数 {familyValue}%（装备注入按成员本人品阶结算）</span>
         <span>在世炼器师 {masters.length} 人 · 待入门 {rookies.length} 人</span>
-        <button onClick={() => ctx.close()}>关闭</button>
+        <WxButton onClick={() => ctx.close()}>关闭</WxButton>
       </div>
+      {msg ? <p role="alert" aria-live="polite" className={"wx-eco-hint" + (isError ? " wx-eco-hint-error" : "")}>{msg}</p> : null}
 
       <table style={{ marginTop: 10, fontSize: 13, borderCollapse: "collapse" }}>
         <thead>
@@ -98,7 +126,7 @@ export function LianqiWindow({ ctx }: { ctx: WindowCtxLike }) {
       </table>
 
       {masters.length === 0 ? (
-        <p>族中尚无炼器师：需在「初入炼器」事件中让带印记的族人入门。</p>
+        <EmptyState text="族中尚无炼器师：需在「初入炼器」事件中让带印记的族人入门。" />
       ) : (
         <div style={{ marginTop: 12 }}>
           <div style={{ marginBottom: 6 }}>炼器师（按品阶降序）：</div>
@@ -132,16 +160,16 @@ export function LianqiWindow({ ctx }: { ctx: WindowCtxLike }) {
                       <div style={{ fontSize: 13 }}>
                         升入{str(nextRow?.name) || ((tier + 1) + "品")}后四维补差：{freePreview ? statText(freePreview.stats) : "—"}
                       </div>
-                      <button onClick={() => promote(m.id, false)}>免费晋升</button>
+                      <WxButton onClick={() => promote(m.id, false)}>免费晋升</WxButton>
                       {paidNeed.length > 0 && paidHasTier ? (
                         <span style={{ marginLeft: 6 }}>
-                          <button
+                          <WxButton
                             disabled={!afford}
-                            title={afford ? "" : "资源不足：" + paidNeed[0].label + " " + paidNeed[0].amount}
+                            disabledReason={!afford ? "资源不足：需 " + paidNeed[0].label + " " + paidNeed[0].amount : undefined}
                             onClick={() => promote(m.id, true)}
                           >
                             付 {paidNeed[0].label} {paidNeed[0].amount} 再升一阶
-                          </button>
+                          </WxButton>
                           {!afford ? (
                             <span style={{ marginLeft: 6, color: "#a00" }}>
                               资源不足（需 {paidNeed[0].label} {paidNeed[0].amount}）

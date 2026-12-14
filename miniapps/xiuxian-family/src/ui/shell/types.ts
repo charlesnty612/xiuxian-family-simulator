@@ -39,6 +39,14 @@ export interface WindowContext {
    * 业务线照抄契约形状时可忽略该字段，原样接收不会受影响。
    */
   requestReset?: () => void;
+  /**
+   * P3 新增（可选）：原作口径加速购买（耗 10 仙晶、qTime=30 分钟、2 倍速），
+   * 由主界面接线到 GameSession.tryActivateAcceleration；返回是否成功扣费生效。
+   * 业务窗照抄契约时可忽略该字段，原样接收不会受影响。
+   */
+  activateAcceleration?: () => boolean;
+  /** 引导动作收口：动作类步骤完成后通知宿主推进（不命中则 no-op）。 */
+  guideAction?: (signal: { windowId: string; eventType?: number; anchors: readonly string[] }) => void;
 }
 
 export interface WindowDescriptor {

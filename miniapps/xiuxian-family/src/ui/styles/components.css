@@ -1,0 +1,198 @@
+/**
+ * P3 基础组件样式（A 素材与视觉基座）
+ *
+ * 口径出处：
+ * - `P3-接口与边界.md` §4.2：底框/按钮按九宫格（border-image）使用，边角不拉花，中段平直；
+ *   图上文字全部由 DOM 叠加；统一按钮、图标、标签、空态、滚动容器。
+ * - `P3-素材清单与规范.md` §2.11：frame_window 四角 48px；frame_popup、btn_* 等同规格。
+ * - `P3-内部接口约定.md` §1：.wx-btn/.wx-btn-primary/.wx-btn:disabled/.wx-icon/.wx-tag/.wx-empty/
+ *   .wx-scroll/.wx-frame（slice 48 fill）/.wx-popup-frame（slice 32）。
+ *
+ * 类名全部 .wx- 前缀；不写裸元素选择器，避免与 shell/窗口线的样式互相覆盖。
+ */
+
+/* ---------- 按钮 ---------- */
+.wx-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--wx-space-sm);
+  min-width: var(--wx-touch);
+  min-height: var(--wx-touch);
+  padding: 8px 18px;
+  border: 0;
+  border-radius: var(--wx-radius-sm);
+  /* 按钮底图 320×96，文字由 DOM 叠加；按调用尺寸拉伸，保持中段平直 */
+  background-color: var(--wx-paper-deep);
+  background-image: url("/assets/art/ui/btn_normal.webp");
+  background-repeat: no-repeat;
+  background-position: center center;
+  background-size: 100% 100%;
+  color: var(--wx-ink);
+  font-family: inherit;
+  font-size: var(--wx-font-md);
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+  text-align: center;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: filter var(--wx-dur-fast) var(--wx-ease), transform var(--wx-dur-fast) var(--wx-ease);
+}
+
+.wx-btn:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+
+.wx-btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.995);
+}
+
+.wx-btn-primary {
+  background-image: url("/assets/art/ui/btn_primary.webp");
+  color: #fdf7e8;
+  text-shadow: 0 1px 2px rgba(48, 32, 12, 0.55);
+}
+
+.wx-btn-danger {
+  /* 没有单独的朱砂按钮图：在 primary 图上叠一层半透明朱砂，保持同一套边框 */
+  background-image:
+    linear-gradient(rgba(154, 58, 44, 0.62), rgba(112, 32, 24, 0.72)),
+    url("/assets/art/ui/btn_primary.webp");
+  background-size: 100% 100%, 100% 100%;
+  color: #fff3ea;
+  text-shadow: 0 1px 2px rgba(40, 12, 8, 0.6);
+}
+
+.wx-btn:disabled {
+  background-image: url("/assets/art/ui/btn_disabled.webp");
+  color: var(--wx-ink-faint);
+  filter: grayscale(0.35);
+  cursor: not-allowed;
+  text-shadow: none;
+}
+
+/* ---------- 窗口底框：九宫格 slice 48 + fill（中心平直区域给 DOM 铺内容） ---------- */
+.wx-frame {
+  border: 20px solid transparent;
+  border-image: url("/assets/art/ui/frame_window.webp") 48 fill stretch;
+  /* 图缺时仍是可读米色纸面；background-clip 防止颜色渗出四角装饰 */
+  background-color: rgba(245, 237, 218, 0.94);
+  background-clip: padding-box;
+  color: var(--wx-ink);
+  box-shadow: var(--wx-shadow);
+}
+
+/* 弹窗 / 提示底框：源图 640×400，四角 slice 32 */
+.wx-popup-frame {
+  border: 16px solid transparent;
+  border-image: url("/assets/art/ui/frame_popup.webp") 32 fill stretch;
+  background-color: rgba(251, 246, 234, 0.96);
+  background-clip: padding-box;
+  color: var(--wx-ink);
+  box-shadow: var(--wx-shadow);
+}
+
+/* ---------- 图标与插图 ---------- */
+.wx-icon {
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+  object-fit: contain;
+  background-color: transparent;
+}
+
+.wx-art {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.wx-avatar {
+  display: inline-block;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+  background-color: var(--wx-paper-deep);
+  box-shadow: inset 0 0 0 1px var(--wx-ink-line);
+}
+
+/* ---------- 标签 ---------- */
+.wx-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wx-space-xs);
+  min-height: 22px;
+  padding: 1px 9px;
+  border: 1px solid var(--wx-ink-line);
+  border-radius: var(--wx-radius-pill);
+  background: var(--wx-paper-light);
+  color: var(--wx-ink-soft);
+  font-size: var(--wx-font-xs);
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.wx-tag-gold {
+  border-color: var(--wx-gold-soft);
+  background: var(--wx-gold-wash);
+  color: var(--wx-gold);
+}
+
+.wx-tag-jade {
+  border-color: var(--wx-jade);
+  background: var(--wx-jade-wash);
+  color: var(--wx-jade);
+}
+
+.wx-tag-danger {
+  border-color: var(--wx-cinnabar);
+  background: var(--wx-cinnabar-wash);
+  color: var(--wx-cinnabar);
+}
+
+.wx-tag-muted {
+  border-color: var(--wx-ink-line);
+  background: transparent;
+  color: var(--wx-ink-faint);
+}
+
+/* ---------- 空态 ---------- */
+.wx-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--wx-space-sm);
+  min-height: 96px;
+  padding: var(--wx-space-lg);
+  border: 1px dashed var(--wx-ink-line);
+  border-radius: var(--wx-radius-md);
+  background: rgba(251, 246, 234, 0.45);
+  color: var(--wx-ink-faint);
+  font-size: var(--wx-font-sm);
+  text-align: center;
+}
+
+.wx-empty::before {
+  content: "";
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--wx-ink-line);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, var(--wx-ink-wash) 0%, transparent 70%);
+}
+
+.wx-empty-text {
+  max-width: 26em;
+}
+
+/* ---------- 滚动区 ---------- */
+.wx-scroll {
+  overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding-right: 2px;
+  min-height: 0;
+}

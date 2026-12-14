@@ -4,7 +4,7 @@
  * 证明实现真的读表读字段而非硬编码常量。
  */
 import { describe, it, expect } from "vitest";
-import { renderToString } from "react-dom/server";
+import { renderToStaticMarkup, renderToString } from "react-dom/server";
 import { createElement } from "react";
 import { createSeededRandom } from "../../src/core/random.js";
 import { defaultGameConfig, type GameConfig } from "../../src/core/configRuntime.js";
@@ -255,5 +255,86 @@ describe("window：registry 形状与四阶段 renderToString 冒烟", () => {
     // 不可用按钮带禁用与原因
     expect(coolHtml).toContain("disabled");
     expect(coolHtml).toContain("刷新状态");
+  });
+});
+
+// ============ 缺陷回归：浏览器首帧冷却不得按 0 哨兵算成十几亿秒 ============
+// 缺陷现场（2026-12-14，真实浏览器取证 83-qiankun-after-reload 首帧）：QiankunWindow 的 nowOverride
+// 初值为 null，浏览器首帧 renderNow 退到 renderNowOf 的 0 哨兵，冷却按 qiankunCooldownSeconds(data, 0)
+// = endTime/1000 算，显示「剩余冷却 1797209779 秒」，必须点一次「刷新状态」才对。
+// 修法：浏览器下 nowOverride 惰性初始化取一次 Date.now()；SSR（node 无 window）仍为 null → 0 哨兵。
+describe("缺陷回归：乾坤宝箱首帧冷却取时（0 哨兵 vs 真实时间）", () => {
+  const plain = (s: string) => s.replace(/<!-- -->/g, "");
+  const renderMarkup = (d: SaveData): string =>
+    plain(renderToStaticMarkup(createElement(() => windows[0]!.render(ctxOf(d) as never))));
+  /** cooling 态存档：state=2 + 未来 endTime（真实时间语义，与 answerQiankun 写入的 endTime 同构）。 */
+  const coolingData = (endTimeMs: number): SaveData => {
+    const d = readyData(91);
+    d.teXing.state = 2;
+    d.teXing.award = "1,1000,2,20";
+    d.teXing.endTime = endTimeMs;
+    return d;
+  };
+  /** 从渲染结果里取「剩余冷却 N 秒」的 N，读不到返回 null。 */
+  const coolingSecOf = (html: string): number | null => {
+    const m = html.match(/剩余冷却\s*(\d+)\s*秒/);
+    return m ? Number(m[1]) : null;
+  };
+
+  // b) 纯函数边界：确认缺陷不在 core/qiankun.ts，而在渲染期取时。
+  it("b) core：endTime=now+7200s、nowMs=now → 冷却 7200 秒（core 口径正确）", () => {
+    const now = 1_800_000_000_000;
+    const d = coolingData(now + 7200_000);
+    expect(qiankunCooldownSeconds(d, now)).toBe(7200);
+    expect(qiankunStatus(d, 91, now).phase).toBe("cooling");
+    expect(qiankunStatus(d, 91, now).cooldownRemainMs).toBe(7200_000);
+  });
+
+  it("b2) core：nowMs=0 时冷却就是 endTime/1000（0 哨兵会算成十几亿秒，即首帧缺陷的算术来源）", () => {
+    const endTime = 1_797_209_297_000;
+    const d = coolingData(endTime);
+    expect(qiankunCooldownSeconds(d, 0)).toBe(Math.ceil(endTime / 1000));
+    expect(qiankunCooldownSeconds(d, 0)).toBeGreaterThan(10 ** 8); // 十几亿量级，图上就是荒谬数字
+  });
+
+  // a) SSR：本仓库 vitest 是 node 环境、无 window，渲染期必须保持「不读墙钟」的确定性输出。
+  // 注意：SSR 下 renderNow=0 是既定哨兵（renderToString 稳定输出的前提），因此 SSR 文本里的冷却
+  // 就等于 endTime/1000；「图上不许出现十几亿秒」这条只能在有 window 的浏览器路径上断言（见 c）。
+  it("a) SSR（node 无 window）保持 0 哨兵：输出逐次一致、含「剩余冷却」，值 = endTime/1000", () => {
+    expect(typeof window).toBe("undefined"); // 证明确实是 SSR 路径，不是被 window 污染
+    const endTime = 1_797_209_297_000;
+    const d = coolingData(endTime);
+    const html1 = renderMarkup(d);
+    const html2 = renderMarkup(d);
+    expect(html1).toBe(html2); // renderToString 输出确定：修复没有把墙钟带进 SSR
+    expect(html1).toContain("剩余冷却");
+    expect(coolingSecOf(html1)).toBe(Math.ceil(endTime / 1000));
+    // 显式给出 payload.nowMs 时仍按 payload 渲染（renderNowOf 的既定优先级没被改）
+    const withPayload = plain(renderToStaticMarkup(createElement(() => windows[0]!.render({
+      ...ctxOf(d), payload: { nowMs: endTime - 7199_000 },
+    } as never))));
+    expect(coolingSecOf(withPayload)).toBe(7199);
+  });
+
+  // c) 浏览器路径（node 里临时造 window）：首帧必须用真实时间，不能再用 0 哨兵。
+  // 判据 = 渲染后刻就落在 ~7200 秒一档，且文本里不出现 7 位以上的秒数（旧实现这里是 1797xxxxxxx）。
+  it("c) 有 window 时首帧不再用 0 哨兵：冷却约 7200 秒，且不出现 7 位以上秒数", () => {
+    const g = globalThis as unknown as { window?: unknown };
+    const endTime = Date.now() + 7200_000;
+    const d = coolingData(endTime);
+    // 组件只用 typeof window !== "undefined" 判断「在浏览器里」，给个空对象即可命中该分支。
+    g.window = {};
+    let html = "";
+    try {
+      html = renderMarkup(d);
+    } finally {
+      delete g.window;
+    }
+    expect(html).toContain("剩余冷却");
+    expect(html).not.toMatch(/剩余冷却\s*\d{7,}\s*秒/); // 关键断言：不许出现十几亿秒
+    const sec = coolingSecOf(html);
+    expect(sec).not.toBeNull();
+    expect(sec as number).toBeGreaterThan(7100); // 首帧就该是一档冷却（7195~7200 之间）
+    expect(sec as number).toBeLessThanOrEqual(7200);
   });
 });

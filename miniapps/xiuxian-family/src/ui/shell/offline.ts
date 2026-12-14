@@ -38,6 +38,16 @@ export function shouldTriggerOffline(input: OfflineTriggerInput): boolean {
   return true;
 }
 
+/**
+ * 消费离开时刻（返工⑧幂等）：离线窗一旦按某时间戳处理过，就把 config.outTime 改写为处理时刻，
+ * 使同一段离开不会在刷新/再次回前台时重复发奖（同一时间戳只处理一次）。
+ * 不新增存档分键：沿用既有 config.outTime。
+ */
+export function markOfflineHandled(data: { config: { outTime: number } }, nowMs: number): void {
+  const now = Number.isFinite(nowMs) && nowMs > 0 ? Math.floor(nowMs) : Date.now();
+  data.config.outTime = now;
+}
+
 /** OfflineWindow 的 payload 形状校验（主界面打开时传入 computeOfflineAward 的结果）。 */
 export function parseOfflinePayload(payload: unknown): { minutes: number; shenyuan: number; diamond: number } | null {
   if (typeof payload !== "object" || payload === null) return null;

@@ -60,8 +60,12 @@
  *    故骰序比原文少这一抽；单测按固定种子锚定实际骰位，不假设该抽存在。
  * 10) 神源刷新与仙晶换一批是即时扣费的小额交易（原文 useConst 即扣），不属于「半结算」；
  *     除该扣费外，多步事件的中间步不写盘。
- * 11) 原文两处引导期（yindao）免单分支不复刻：WTufashijian6 的 yindao4<=1 时刷新 0 神源、
- *     WTufashijian2 的 yindao2<=2 时强制免费盛大婚礼。单机无新手引导流程，按常态收费。
+ * 11) 原文两处引导期（yindao）免单分支已复刻（2026-12-13 Bunny 授权定点修改本文件）：
+ *     a. WTufashijian2.showWTufashijian2：`yindao2<=2` 时接管 btn_3，`useConst([2,0])` 强制免费盛大婚礼，
+ *        并隐藏 btn_1（普通）/btn_2（不办）⇒ 本文件 guideWeddingFree + settleWedding 只走盛大档、0 仙晶。
+ *     b. WTufashijian6.showWTufashijian6：`yindao4<=1` 时把刷新费用 c 改为 `[4,0]` ⇒ conceiveRefreshCost 返回 0。
+ *     引导完成后（yindao2=99 / yindao4=99）恢复常态收费，不是全局免费；选项价目与末步结算同源，
+ *     不存在「界面显示 0、后端仍扣」的分叉。
  * 12) 原文驻颜骰用 Math.random，本实现改用注入 rng（契约禁 Math.random、要求可复现）；
  *     概率与钳界不变。
  * 13) 原文调试直通（cache.tufaCheck[n] 强制命中）与 GM 包降门槛（gmPack 时掷 1..750 / 1..278）不复刻：
@@ -366,6 +370,14 @@ export function weddingTiers(deps: MarriageDeps, proposer: RoleInfo1Row, spouse:
   return out;
 }
 
+/**
+ * 引导期婚礼（原文 WTufashijian2 的 `yindao2<=2` 分支）：只开放盛大婚礼（tier 3）、0 仙晶、实际不扣。
+ * 该分支下 btn_1/btn_2 被隐藏 ⇒ 不是「三档里有一档免费」，而是只剩盛大档可选。
+ */
+export function guideWeddingFree(data: Pick<SaveData, "yindao">): boolean {
+  return num(data.yindao?.yindao2) <= 2;
+}
+
 export interface WeddingOutcome {
   ok: boolean;
   /** 是否真的结为连理（不办档为 false） */
@@ -430,7 +442,9 @@ export function settleWedding(data: SaveData, deps: MarriageDeps, proposerId: nu
     // 原文 WTufashijian2 的 1==n 分支直接开 WTufashijian16（只关闭窗口）：不结连理、无扣费、无声势。
     return { ok: true, married: false, text: "两情相悦即可，婚事就此作罢。", impetusGain: 0, baoIds: [], tier };
   }
-  if (quote.costType > 0 && quote.cost > 0) {
+  // 引导期免单（原文 useConst([2,0])）：不校验也不扣，且只可能是盛大档（见 weddingTiers / settleWedding 入口）。
+  const free = guideWeddingFree(data);
+  if (!free && quote.costType > 0 && quote.cost > 0) {
     if (!checkConst(data, [quote.costType, quote.cost])) {
       return { ok: false, married: false, text: "资源不足，婚事只好作罢。", impetusGain: 0, baoIds: [], tier };
     }
@@ -473,7 +487,12 @@ export function settleWedding(data: SaveData, deps: MarriageDeps, proposerId: nu
   appendLifeRecord(data, proposer.id, [9, num(proposer.age), spouseRow.id]);
   appendLifeRecord(data, spouseRow.id, [9, num(spouseRow.age), proposer.id]);
 
-  const costText = quote.costType === 0 || quote.cost <= 0 ? "" : quote.costType === 1 ? "耗灵石 " + quote.cost + "，" : "耗仙晶 " + quote.cost + "，";
+  // 结果句与实际扣费同源：引导期免单写「本次免费，不耗资源」，不写任何价目。
+  const costText = free
+    ? "本次免费，不耗资源，"
+    : quote.costType === 0 || quote.cost <= 0
+      ? ""
+      : quote.costType === 1 ? "耗灵石 " + quote.cost + "，" : "耗仙晶 " + quote.cost + "，";
   const giftText = baoIds.length > 0 ? "，收贺礼 " + baoIds.length + " 件" : "";
   const couple = nameOf(spouse) + " 自此归入 " + str(proposer.xing) + "家，与 " + nameOf(proposer) + " 结为道侣";
   return {
@@ -489,8 +508,16 @@ export function settleWedding(data: SaveData, deps: MarriageDeps, proposerId: nu
 
 // ===================== 生育 =====================
 
-/** 孕育刷新费用（WTufashijian6 的 [4,10]：10 神源；原文引导期免单的分支单机不需要）。 */
+/** 孕育刷新基准费用（WTufashijian6 的 [4,10]：10 神源）。 */
 export const CONCEIVE_REFRESH_COST = 10;
+
+/**
+ * 本窗实际刷新费用：原文 WTufashijian6 在引导期（yindao4<=1）把 c 改成 [4,0]，即 0 神源且不校验余额。
+ * UI 价目与 fertilityApplier 的扣费都只认这一个入口，避免两处口径分叉。
+ */
+export function conceiveRefreshCost(data: Pick<SaveData, "yindao">): number {
+  return num(data.yindao?.yindao4) <= 1 ? 0 : CONCEIVE_REFRESH_COST;
+}
 
 export interface FertilityGate {
   candidates: RoleInfo1Row[];

@@ -66,8 +66,19 @@ import type { EventContext, EventPacket } from "../../src/core/events/types.js";
 
 // ===================== 脚手架（本文件自备，不改共享 helper） =====================
 
+/**
+ * 默认测试档：引导进度按「已完成」置 99。
+ * 旧断言（普通/盛大婚礼收费、刷新扣 10 神源）都以「非引导期」为前提；
+ * 原作引导期免单（yindao2<=2 只开盛大 0 仙晶、yindao4<=1 刷新 0 神源）另有专门用例覆盖。
+ */
 function newSave(): SaveData {
-  return createDefaultSave(1000);
+  const data = createDefaultSave(1000);
+  data.yindao.yindao2 = 99;
+  data.yindao.yindao3 = 99;
+  data.yindao.yindao4 = 99;
+  data.yindao.yindao5 = 99;
+  data.yindao.yindao6 = 99;
+  return data;
 }
 
 function clone<T>(v: T): T {
@@ -613,6 +624,80 @@ describe("缘分事件：相遇→婚礼→末步结算", () => {
     const before = snapshot(data);
     const r = yuanfenApplier(ctx, wedding, "wed:1");
     expect(r.ok).toBe(false);
+    expect(snapshot(data)).toEqual(before);
+  });
+
+  // ---- 原作引导期免单（WTufashijian2 的 yindao2<=2 分支）----
+  it("引导期只开放盛大婚礼：0 仙晶、零仙晶可用、实际不扣、普通/不办不可选", () => {
+    const { data, ctx, proposerId, packet } = buildYuanfen();
+    data.yindao.yindao2 = 2;
+    data.base.gold = 1000;
+    data.base.diamond = 0; // 原作用 useConst([2,0])，余额 0 也必须走通
+    const correct = Number(packet.payload?.details?.correct);
+    const wedding = yuanfenApplier(ctx, packet, correct === 1 ? "meet:1" : "meet:2").packet;
+    const opts = wedding.payload?.options ?? [];
+    expect(opts.map((o) => o.id)).toEqual(["wed:3"]);
+    expect(opts[0].cost ?? []).toEqual([]);
+    expect(opts[0].disabled).toBeFalsy();
+    expect(opts[0].label).toContain("免费");
+    const tiers = wedding.payload?.details?.tiers as Array<{ id: number; cost: number }>;
+    expect(tiers.map((t) => t.id)).toEqual([3]);
+    expect(tiers[0].cost).toBe(0);
+    const r = yuanfenApplier(ctx, wedding, "wed:3");
+    expect(r.ok).toBe(true);
+    expect(data.base.diamond).toBe(0);
+    expect(data.base.gold).toBe(1000);
+    // 结果句与结算同源：明示免单，不报任何价目
+    expect(r.text).toContain("本次免费");
+    expect(r.text).not.toContain("耗仙晶");
+    expect(getRole1(data, proposerId)!.peiou).toBeGreaterThan(0);
+  });
+
+  it("引导完成后恢复三档常态收费（不是全局免费）", () => {
+    const { data, ctx, packet } = buildYuanfen();
+    expect(data.yindao.yindao2).toBe(99);
+    const correct = Number(packet.payload?.details?.correct);
+    const wedding = yuanfenApplier(ctx, packet, correct === 1 ? "meet:1" : "meet:2").packet;
+    expect((wedding.payload?.options ?? []).map((o) => o.id)).toEqual(["wed:1", "wed:2", "wed:3"]);
+    const tiers = wedding.payload?.details?.tiers as Array<{ id: number; cost: number }>;
+    expect(tiers.find((t) => t.id === 3)!.cost).toBeGreaterThan(0);
+  });
+});
+
+// ===================== 引导期免单（原文 WTufashijian2 / WTufashijian6） =====================
+
+describe("引导期免单：婚礼与孕育刷新", () => {
+  it("组4 引导期刷新 0 神源：零资源可用、天资仍上移、不扣费", () => {
+    const data = newSave();
+    makeCouple(data);
+    data.base.shenyuan = 0;
+    data.yindao.yindao4 = 1;
+    const ctx = ctxOf(data, scripted({ 0: at(1) }));
+    const packet = fertilityHandler(ctx) as EventPacket;
+    const opt = packet.payload?.options.find((o) => o.id === "child:refresh")!;
+    expect(opt.label).toContain("0 神源");
+    expect(opt.cost ?? []).toEqual([]);
+    expect(opt.disabled).toBeFalsy();
+    const iv0 = packet.payload?.details?.intervals as { tianz: [number, number] };
+    const r = fertilityApplier(ctx, packet, "child:refresh");
+    expect(r.ok).toBe(true);
+    expect(r.next).toBe(true);
+    expect(data.base.shenyuan).toBe(0);
+    const iv1 = r.packet.payload?.details?.intervals as { tianz: [number, number] };
+    expect(iv1.tianz[0]).toBe(Math.floor(iv0.tianz[0] * 1.05));
+  });
+
+  it("组4 非引导期恢复 10 神源且不足时禁用（不是全局免费）", () => {
+    const data = newSave();
+    makeCouple(data);
+    data.base.shenyuan = 0;
+    const ctx = ctxOf(data, scripted({ 0: at(1) }));
+    const packet = fertilityHandler(ctx) as EventPacket;
+    const opt = packet.payload?.options.find((o) => o.id === "child:refresh")!;
+    expect(opt.label).toContain(String(CONCEIVE_REFRESH_COST));
+    expect(opt.disabled).toBe(true);
+    const before = snapshot(data);
+    expect(fertilityApplier(ctx, packet, "child:refresh").ok).toBe(false);
     expect(snapshot(data)).toEqual(before);
   });
 });

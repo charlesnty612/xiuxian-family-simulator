@@ -1,0 +1,240 @@
+/**
+ * 壳层样式（B 主壳与移动适配）——桌面基准布局与壳层专属外观。
+ *
+ * 口径出处：P3-接口与边界 §4.2「组件与样式」、§5.6「移动端与可访问性」；
+ * P3-内部接口约定 §4「B 壳层接线」。
+ *
+ * 约束：本文件只写 .wx-shell-* 壳层专属选择器，不写全局元素选择器，也不重造 tokens 里的色值；
+ * inline style 仍是壳层布局的兜底（样式入口由 main.tsx 统一挂载），CSS 只补外观、交互态与触控尺寸。
+ */
+
+.wx-shell-root {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background-color: var(--wx-paper);
+  color: var(--wx-ink);
+  font-family: var(--wx-font-sans);
+}
+
+/* 状态行：保留存档/日期读数，窄高压缩，不抢时间条与家谱的高度 */
+.wx-shell-status-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wx-space-sm);
+  align-items: center;
+  min-height: 24px;
+  line-height: 1.3;
+}
+
+/* 资源条与顶栏动作 */
+.wx-shell-resource-bar {
+  position: relative;
+  z-index: 3;
+  background-color: color-mix(in srgb, var(--wx-paper-light) 88%, transparent);
+  border-bottom: 1px solid var(--wx-ink-line);
+}
+
+.wx-shell-resource-chip {
+  border-color: var(--wx-ink-line);
+  border-radius: var(--wx-radius-sm);
+  transition: border-color var(--wx-dur-fast) var(--wx-ease);
+}
+
+.wx-shell-resource-icon {
+  flex-shrink: 0;
+  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.6));
+}
+
+.wx-shell-totem {
+  border-radius: var(--wx-radius-sm);
+  transition: border-color var(--wx-dur-fast) var(--wx-ease), background var(--wx-dur-fast) var(--wx-ease);
+}
+
+.wx-shell-totem:hover {
+  border-color: var(--wx-gold);
+  background: var(--wx-gold-wash);
+}
+
+.wx-shell-totem:focus-visible,
+.wx-shell-top-btn:focus-visible,
+.wx-shell-btn:focus-visible,
+.wx-shell-feature-btn:focus-visible,
+.wx-shell-map-node:focus-visible {
+  outline: 2px solid var(--wx-gold);
+  outline-offset: 1px;
+}
+
+.wx-shell-top-actions {
+  flex-wrap: nowrap;
+}
+
+.wx-shell-top-btn {
+  border-radius: var(--wx-radius-sm);
+  transition: background var(--wx-dur-fast) var(--wx-ease), transform var(--wx-dur-fast) var(--wx-ease);
+}
+
+.wx-shell-top-btn:hover:not(:disabled) {
+  background: var(--wx-gold-wash);
+}
+
+.wx-shell-top-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.wx-shell-top-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* 时间条 */
+.wx-shell-time-bar {
+  position: relative;
+  z-index: 2;
+  border-bottom: 1px solid var(--wx-ink-line);
+}
+
+.wx-shell-btn {
+  border-radius: var(--wx-radius-sm);
+  transition: background var(--wx-dur-fast) var(--wx-ease), border-color var(--wx-dur-fast) var(--wx-ease);
+}
+
+.wx-shell-btn:hover {
+  border-color: var(--wx-gold);
+}
+
+.wx-shell-btn-active {
+  border-color: var(--wx-gold);
+  box-shadow: inset 0 0 0 1px var(--wx-gold-soft), 0 0 0 2px var(--wx-gold-wash);
+  color: var(--wx-cinnabar);
+}
+
+/* 家谱区域：底图由组件按素材索引注入，这里只给边界与可选中体验 */
+.wx-shell-map {
+  min-height: 0;
+  box-shadow: inset 0 0 24px rgba(36, 33, 28, 0.08);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.wx-shell-map-toolbar {
+  border-color: var(--wx-ink-line);
+  box-shadow: var(--wx-shadow-soft);
+}
+
+.wx-shell-map-node {
+  box-shadow: var(--wx-shadow-soft);
+  transition: border-color var(--wx-dur-fast) var(--wx-ease), box-shadow var(--wx-dur-fast) var(--wx-ease);
+}
+
+.wx-shell-map-node:hover:enabled {
+  border-color: var(--wx-gold);
+  box-shadow: var(--wx-shadow);
+}
+
+.wx-shell-map-node:disabled {
+  cursor: default;
+  opacity: 0.8;
+}
+
+.wx-shell-map-avatar {
+  border: 1px solid var(--wx-ink-line);
+  background: var(--wx-paper-light);
+}
+
+/* 底部功能栏：底条中段保持平直，图标与文字都由 DOM 叠加 */
+.wx-shell-feature-bar {
+  position: relative;
+  z-index: 3;
+  flex: 0 0 auto;
+  gap: var(--wx-space-md);
+  border-top-color: var(--wx-ink-line);
+  box-shadow: 0 -6px 18px rgba(36, 33, 28, 0.08);
+  scroll-snap-type: x proximity;
+}
+
+.wx-shell-feature-group {
+  scroll-snap-align: start;
+}
+
+.wx-shell-feature-btn {
+  border-color: var(--wx-gold-soft);
+  border-radius: var(--wx-radius-sm);
+  transition: background var(--wx-dur-fast) var(--wx-ease), border-color var(--wx-dur-fast) var(--wx-ease);
+}
+
+.wx-shell-feature-btn:hover {
+  border-color: var(--wx-gold);
+  background: var(--wx-paper-light);
+}
+
+.wx-shell-feature-icon {
+  flex-shrink: 0;
+}
+
+/* 窗口层：九宫格底框 + 标题条 + 正文滚动 */
+.wx-shell-backdrop {
+  backdrop-filter: blur(1.5px);
+}
+
+.wx-shell-window {
+  border: none;
+  overflow: hidden;
+}
+
+.wx-shell-window-titlebar {
+  min-height: 48px;
+  background-color: rgba(251, 246, 234, 0.96);
+  border-bottom: 1px solid var(--wx-ink-line);
+  position: relative;
+  z-index: 3;
+}
+.wx-shell-window-titlebar > span {
+  position: relative;
+  z-index: 4;
+  color: var(--wx-ink);
+  text-shadow: 0 1px 0 rgba(255,253,246,0.9);
+}
+
+.wx-shell-window-close {
+  border-color: var(--wx-gold-soft);
+  color: var(--wx-ink-soft);
+  transition: background var(--wx-dur-fast) var(--wx-ease), color var(--wx-dur-fast) var(--wx-ease);
+}
+
+.wx-shell-window-close:hover {
+  background: var(--wx-cinnabar-wash);
+  color: var(--wx-cinnabar);
+}
+
+.wx-shell-window-body {
+  line-height: var(--wx-line-height);
+  color: var(--wx-ink-soft);
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+/* 桌面窄高：压缩状态行，保证家谱区仍有可用高度 */
+@media (max-height: 720px) {
+  .wx-shell-status-row {
+    font-size: 11px;
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+}
+
+/* 动效偏好：不做位移/闪烁，信息读取不受影响 */
+@media (prefers-reduced-motion: reduce) {
+  .wx-shell-top-btn:active:not(:disabled) {
+    transform: none;
+  }
+
+  .wx-shell-btn,
+  .wx-shell-top-btn,
+  .wx-shell-feature-btn,
+  .wx-shell-map-node {
+    transition: none;
+  }
+}

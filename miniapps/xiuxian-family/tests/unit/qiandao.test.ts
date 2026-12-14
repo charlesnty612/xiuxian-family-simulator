@@ -25,6 +25,7 @@ import {
 import { eveDayCz } from "../../src/core/timeSettlement.js";
 import type { SaveData } from "../../src/core/types.js";
 import { windows } from "../../src/ui/windows/qiandao.registry.js";
+import { qiandaoClaimReason, qiandaoDoubleReason } from "../../src/ui/windows/QiandaoWindow.js";
 import lzQian from "../../src/data/generated/tables/lz_qian.json";
 import { depsWith, newSave } from "./fixture-helpers.js";
 
@@ -258,5 +259,14 @@ describe("qiandao: 窗口与注册形状", () => {
     expect(html).toContain("本轮进度 7/7");
     expect(html).toContain("本轮已完成，跨日重开");
     expect(html).toContain("已领取（双倍）");
+  });
+
+  it("按钮禁用原因（显示层纯函数）：可领返回 null，其余给出玩家可读原因", () => {
+    expect(qiandaoClaimReason(1, "claimable")).toBeNull();
+    expect(qiandaoClaimReason(2, "locked")).toBe("第 2 天尚未到达");
+    expect(qiandaoClaimReason(1, "double")).toBe("第 1 天基础奖励已领取");
+    expect(qiandaoClaimReason(1, "done")).toBe("第 1 天奖励已领满");
+    expect(qiandaoDoubleReason(1, "double")).toBeNull();
+    expect(qiandaoDoubleReason(1, "claimable")).toBe("先领取第 1 天基础奖励");
   });
 });

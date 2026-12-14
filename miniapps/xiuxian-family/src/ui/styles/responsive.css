@@ -1,0 +1,192 @@
+/**
+ * 壳层移动适配（B 主壳与移动适配）——360 / 390 宽媒体查询。
+ *
+ * 口径出处：P3-接口与边界 §5.6「移动端可用」：资源条、时间控制、家谱触控、功能栏、窗口滚动可操作，
+ * 无整页横向溢出，触控目标 ≥44px。
+ *
+ * 只写 .wx-shell-* 选择器；组件里的 inline style 是桌面兜底，窄屏必须覆盖的少数布局属性
+ * （窗口宽度、backdrop 边距）才加 !important，并在注释里说明原因。
+ */
+
+/*
+ * 平板与窄屏：功能栏强制单行横滚。
+ * 组件 inline 的 flexWrap:"wrap" 在 768 会把 8 个分组折成 3 行，根容器 overflow:hidden，
+ * 功能栏被压缩后末行（系统组）整行被裁；360/390 同理。单行后高度固定为一行，所有入口
+ * 都能通过横向滚动到达。desktop（>1024）仍用换行，避免 1440 横滚切掉末项。
+ */
+@media (max-width: 1024px) {
+  .wx-shell-feature-bar {
+    flex-wrap: nowrap !important;
+    flex-shrink: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+@media (max-width: 390px) {
+  /* 资源条：chip 与顶栏动作允许折行，禁止顶栏被视口上沿裁切（返工阻断①） */
+  .wx-shell-resource-bar {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+  .wx-shell-resource-chip {
+    min-width: 0;
+    flex: 1 1 30%;
+  }
+  .wx-shell-top-actions {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+  }
+  /* 状态行换行，不把时间条挤出视口 */
+  .wx-shell-status-row {
+    flex-wrap: wrap;
+    row-gap: 2px;
+    font-size: 11px;
+  }
+
+  /* 根容器给底部安全区留白，正文不被底栏/刘海遮住 */
+  .wx-shell-root {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  /* 顶栏与时间条：横向可滚、按钮不缩到 44 以下 */
+  .wx-shell-resource-bar {
+    gap: 6px;
+    padding: 6px 8px;
+  }
+
+  .wx-shell-top-actions {
+    overflow-x: auto;
+    max-width: 100%;
+    padding-bottom: 2px;
+  }
+
+  .wx-shell-top-btn,
+  .wx-shell-btn,
+  .wx-shell-totem,
+  .wx-shell-map-toolbar button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .wx-shell-time-bar {
+    gap: 6px;
+    padding: 4px 8px;
+  }
+
+  /* 功能栏横滚，避免整页横向溢出（桌面端由组件 flexWrap 换行，此处收回成单行横滚） */
+  .wx-shell-feature-bar {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    gap: 8px;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .wx-shell-feature-btn {
+    min-height: 44px;
+    min-width: 52px;
+    font-size: 12px;
+    padding: 4px 8px;
+  }
+
+  /* 家谱区至少保留可触控高度 */
+  .wx-shell-map {
+    min-height: 180px;
+  }
+
+  /*
+   * 画布整体让出顶部缩放行。
+   * 画布的内联样式写死了 top:0/left:0（组件定位口径），样式表改 top 会被内联覆盖，
+   * 故用 margin-top 让位（内联未设 margin，能生效）。
+   */
+  .wx-shell-map > [data-testid="family-canvas"] {
+    margin-top: 54px;
+  }
+
+  /* 空态文案同样下移，避免压住工具条 */
+  .wx-shell-map > [data-testid="family-empty"] {
+    padding-top: 54px;
+  }
+
+  /*
+   * 窄屏缩放控件：由浮层改为「地图内顶栏一行」。
+   * 之前贴顶/贴底都是浮在地图上，360 下实测都会压住家谱卡片姓名（阻断①重叠）；
+   * 改成整行后由 .wx-shell-map 的 padding-top 让位，画布起点随之下移，互不覆盖。
+   */
+  .wx-shell-map-toolbar {
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: auto;
+    justify-content: flex-end;
+    border-width: 0 0 1px;
+    border-radius: 0;
+    padding: 2px 6px;
+  }
+
+  /* 家谱节点在窄屏不因 132px 固定宽挤压：视觉仍小，点击区保 44px */
+  .wx-shell-map-node {
+    min-width: 96px;
+    min-height: 44px;
+  }
+
+  /* 窗口全幅：覆盖 inline 的 min(760px, 96vw) 与 96vw，只留 4px 边距 */
+  .wx-shell-backdrop {
+    padding: 4px !important;
+  }
+
+  .wx-shell-window {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 100dvh !important;
+    border-radius: var(--wx-radius-sm);
+  }
+
+  .wx-shell-window-body {
+    padding: 10px;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .wx-shell-window-titlebar {
+    min-height: 44px;
+    padding: 2px 6px 2px 10px;
+  }
+}
+
+@media (max-width: 360px) {
+  .wx-shell-resource-bar {
+    padding: 4px 6px;
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+  .wx-shell-resource-chip {
+    flex: 1 1 44%;
+    min-width: 0;
+  }
+
+  .wx-shell-resource-chip {
+    min-width: 72px;
+    padding: 2px 6px;
+  }
+
+  .wx-shell-top-btn {
+    min-width: 44px;
+  }
+
+  .wx-shell-feature-btn {
+    min-width: 48px;
+    font-size: 11px;
+  }
+
+  .wx-shell-map {
+    min-height: 160px;
+  }
+
+  .wx-shell-window-body {
+    padding: 8px;
+    padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+}

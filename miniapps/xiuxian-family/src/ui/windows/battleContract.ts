@@ -49,7 +49,21 @@ export interface ZhandouPayload {
 
 export function asZhandouPayload(raw: unknown): ZhandouPayload | null {
   if (!raw || typeof raw !== "object") return null;
-  const p = raw as Partial<ZhandouPayload>;
+  // 直开窗信封解包（P3 取证/事件直开形态）：壳层事件分发把整包作窗口 payload 传入，
+  // 当 raw 本身不是战斗载荷、但 raw.payload 是时，解包一层再验。产品发起方走 openZhandou 直传，
+  // 不受此影响（直传形态优先）。
+  const direct = raw as Partial<ZhandouPayload>;
+  const envPayload = (raw as { payload?: unknown }).payload;
+  const env = envPayload && typeof envPayload === "object" && envPayload !== null
+    ? envPayload as { zhandou?: unknown }
+    : null;
+  const p: Partial<ZhandouPayload> = typeof direct.kind === "string"
+    ? direct
+    : env && env.zhandou && typeof env.zhandou === "object"
+      ? env.zhandou as Partial<ZhandouPayload>
+      : envPayload && typeof envPayload === "object" && envPayload !== null
+        ? envPayload as Partial<ZhandouPayload>
+        : direct;
   if (typeof p.kind !== "string") return null;
   if (!Array.isArray(p.roleIds) || !Array.isArray(p.enemies)) return null;
   if (p.roleIds.length === 0 || p.enemies.length === 0) return null;

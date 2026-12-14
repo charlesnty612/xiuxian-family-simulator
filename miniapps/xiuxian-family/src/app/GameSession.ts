@@ -40,6 +40,8 @@ export interface GameSessionOptions {
   savePollMs?: number;
   /** Fires after each autosave tick that wrote something (UI refresh hook). */
   onAutosave?: (status: SaveStatus) => void;
+  /** Fires once when qTime acceleration expires (shell refreshes buttons/audio cues). */
+  onAccelerationExpired?: () => void;
   /** Fires on every rAF frame of the time loop (UI refresh hook, ~60fps). */
   onFrame?: (status: SaveStatus) => void;
   /** Inject the frame loop for tests; defaults to requestAnimationFrame. */
@@ -47,6 +49,10 @@ export interface GameSessionOptions {
 }
 
 export const DEFAULT_SAVE_POLL_MS = 300;
+
+/** 原作加速口径（WJiasu）：耗仙晶 10（资源 2），qTime=1,800,000ms（30 分钟），2 倍速。 */
+export const ACCELERATION_COST_DIAMOND = 10;
+export const ACCELERATION_DURATION_MS = 1_800_000;
 
 export interface SaveStatus {
   lastSavedAt: number | null;
@@ -68,6 +74,11 @@ export class GameSession {
   private timer: ReturnType<typeof setInterval> | null = null;
   private rafId: number | null = null;
   private lastFrameMs: number | null = null;
+  /** qTime sub-second remainder (ms not yet converted to whole-second decrements). */
+  private qRemainderMs = 0;
+  /** True when this session owns the accelerated multiplier via qTime (so expiry can restore 1×). */
+  private accelManaged = false;
+  private readonly onAccelerationExpired?: () => void;
   private readonly savePollMs: number;
   private readonly onAutosave?: (status: SaveStatus) => void;
   private readonly onFrame?: (status: SaveStatus) => void;
@@ -166,6 +177,7 @@ export class GameSession {
     });
     this.savePollMs = options.savePollMs ?? DEFAULT_SAVE_POLL_MS;
     this.onAutosave = options.onAutosave;
+    this.onAccelerationExpired = options.onAccelerationExpired;
     this.onFrame = options.onFrame;
     this.frame = options.frame ?? ((cb) => globalThis.requestAnimationFrame(cb));
   }
@@ -179,6 +191,12 @@ export class GameSession {
     this.clock.restore({ year: data.base.year, month: data.base.month, day: data.base.day });
     if (data.base.stopGame) this.clock.pause("manual");
     else this.clock.resume("manual");
+    // 读取时恢复 qTime 加速状态（原作加速剩余落盘在 infoOt.qTime，P3 §5.3）：
+    // qTime>0 则时钟倍率恢复 2× 且由本会话托管到期恢复。
+    if (data.infoOt.qTime > 0) {
+      this.accelManaged = true;
+      this.clock.setAccelerated(true);
+    }
     return data;
   }
 
@@ -187,6 +205,9 @@ export class GameSession {
     this.store.saveDirty();
     this.clock.restore({ year: 1, month: 1, day: 1 });
     this.clock.pause("manual");
+    this.clock.setAccelerated(false);
+    this.accelManaged = false;
+    this.qRemainderMs = 0;
     this.data.base.stopGame = true;
     return this.data;
   }
@@ -207,10 +228,72 @@ export class GameSession {
   }
 
   setAccelerated(on: boolean): void {
+    // 外部直设倍率（内部/测试口径）：放弃 qTime 托管，UI 不得用它开启免费无限加速（P3 收口）。
+    this.accelManaged = false;
     this.clock.setAccelerated(on);
   }
 
+  /**
+   * P3 原作口径加速购买（WJiasu：cost=[2,10] 仙晶 10 → infoOt.qTime=1_800_000ms，
+   * 期间日步长减半即 2 倍速）：qTime>0 时拦截且不重复扣费；仙晶<10 时拒绝。
+   * openId 100010/总月数 20 的解锁门由壳层 unlock 口径先行校验（JiasuWindow.canActivateAcceleration），
+   * 本函数只做资金与重复拦截的最终守卫。成功即落盘并返回 true。
+   */
+  tryActivateAcceleration(): boolean {
+    if (this.data.infoOt.qTime > 0) return false;
+    if (!(this.data.base.diamond >= ACCELERATION_COST_DIAMOND)) return false;
+    this.data.base.diamond -= ACCELERATION_COST_DIAMOND;
+    this.data.infoOt.qTime = ACCELERATION_DURATION_MS;
+    this.accelManaged = true;
+    this.qRemainderMs = 0;
+    this.clock.setAccelerated(true);
+    this.clock.syncToBase(this.data.base);
+    this.store.saveDirty();
+    return true;
+  }
+
+  /** 加速剩余毫秒（infoOt.qTime 的存档口径）。 */
+  accelerationRemainingMs(): number {
+    const q = this.data.infoOt.qTime;
+    return q > 0 ? Math.floor(q) : 0;
+  }
+
+  /**
+   * qTime 递减（P3 §5.3 原作口径，模块 XXSJTimefhF.countZxTimeOut 核对）：
+   * 每流逝 1000ms 真实时间减 1000；yindaoStop/stopGame/timeStop 任一暂停标志在时不递减
+   * （暂停期间不消耗、后台页面 rAF 停摆由 dt 缺口天然跳过）。归零时恢复 1× 倍率并回调一次。
+   */
+  private tickQTime(dtMs: number): void {
+    if (this.clock.getPauseReasons().length > 0) return;
+    if (!(this.data.infoOt.qTime > 0)) {
+      if (this.accelManaged && this.clock.isAccelerated()) {
+        this.accelManaged = false;
+        this.clock.setAccelerated(false);
+        this.onAccelerationExpired?.();
+      }
+      return;
+    }
+    this.qRemainderMs += dtMs;
+    while (this.qRemainderMs >= 1000 && this.data.infoOt.qTime > 0) {
+      this.qRemainderMs -= 1000;
+      this.data.infoOt.qTime -= 1000;
+      if (this.data.infoOt.qTime <= 0) {
+        this.data.infoOt.qTime = 0;
+        this.qRemainderMs = 0;
+      }
+    }
+    // 本拍归零即恢复倍率并回调（不等下一帧），UI 与时钟口径一致。
+    if (this.data.infoOt.qTime <= 0 && this.accelManaged && this.clock.isAccelerated()) {
+      this.accelManaged = false;
+      this.clock.setAccelerated(false);
+      this.onAccelerationExpired?.();
+    }
+    this.store.saveDirty();
+  }
+
   advanceMs(dtMs: number): number {
+    // qTime 先于日推进递减：到期恢复须赶在当天推进前（原作 countZxTimeOut 与 timeCount 同拍独立）。
+    this.tickQTime(dtMs);
     const days = this.clock.tick(dtMs);
     this.clock.syncToBase(this.data.base);
     this.store.saveDirty();

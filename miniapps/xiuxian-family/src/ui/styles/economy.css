@@ -1,0 +1,299 @@
+/**
+ * D 产业与养成窗口样式（P3-接口与边界 §3 D 行、§5.6）：
+ * 卡片网格、行式列表、空态、移动单列；类名 .wx-eco- 前缀，不覆盖 A 的全局组件样式。
+ * 只依赖 A 的 tokens（--wx-*），不重复造色值。触控目标由 WxButton 的 min-height 承接（44px）。
+ */
+
+/* 产业卡片网格：桌面多列，窄屏自动单列（见下方 media）。 */
+.wx-eco-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: var(--wx-space-md);
+  margin-top: var(--wx-space-md);
+}
+.wx-eco-card {
+  border: 1px solid var(--wx-ink-line);
+  border-radius: var(--wx-radius-md);
+  background: var(--wx-paper-light);
+  padding: var(--wx-space-md);
+  min-width: 0;
+}
+.wx-eco-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wx-space-sm);
+  align-items: flex-start;
+}
+.wx-eco-card-head-main {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+.wx-eco-card-art {
+  width: 72px;
+  height: 72px;
+  flex: none;
+  object-fit: cover;
+  border-radius: var(--wx-radius-sm);
+  border: 1px solid var(--wx-ink-line);
+  background: var(--wx-paper-deep);
+}
+/* 未解锁灰显：仅压暗图片与标题，不隐藏卡片（玩家仍能看到扩建入口）。 */
+.wx-eco-card-locked .wx-eco-card-art {
+  filter: grayscale(0.85);
+  opacity: 0.55;
+}
+.wx-eco-card-locked .wx-eco-card-title {
+  color: var(--wx-ink-faint);
+}
+.wx-eco-card-title {
+  margin: 0;
+  font-size: var(--wx-font-md);
+}
+.wx-eco-slot-list {
+  margin: var(--wx-space-sm) 0 0;
+  padding-left: var(--wx-space-lg);
+}
+/*
+ * 岗位行：标签与动作是两个 flex 项，窄屏按钮换行也不会压住「岗N：未解锁」文字。
+ * 之前 li 是普通行内流（list-item），44px 高的扩建按钮与文字共用同一 line box 且无 margin，
+ * 360 实测按钮直接盖在「未解锁」上。
+ */
+.wx-eco-slot-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wx-space-xs) var(--wx-space-sm);
+  margin-top: var(--wx-space-xs);
+  line-height: var(--wx-line-height);
+}
+.wx-eco-slot-label {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.wx-eco-slot-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wx-space-xs);
+  min-width: 0;
+  margin-left: 0;
+}
+/* 候选成员区独占整行，不与「岗N：空位」挤在同一行 */
+.wx-eco-slot-cands {
+  flex: 1 1 100%;
+}
+.wx-eco-slot-action .wx-btn {
+  max-width: 100%;
+  padding: 8px 12px;
+}
+/*
+ * 候选成员按钮区：纵向流式网格，取消「两向滚动盒」。
+ * 之前 inline-flex + max-width:520 + max-height:120 + overflow-y:auto，
+ * 360 下只能露出前 4 行「入岗」，其余必须滚动才看得到（且被 120px 直接截断）。
+ * 现在按容器宽度自动分列（360 下 2 列），高度由内容决定，不设 max-height。
+ */
+.wx-eco-candidates {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: var(--wx-space-xs);
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+.wx-eco-candidates .wx-btn {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 8px;
+  font-size: var(--wx-font-sm);
+  letter-spacing: 0.02em;
+}
+
+/* 行式列表：库房 / 图腾奇物 / 职业名录 */
+.wx-eco-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wx-space-sm);
+  margin-top: var(--wx-space-sm);
+}
+.wx-eco-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wx-space-sm);
+  align-items: center;
+  border: 1px solid var(--wx-ink-line);
+  border-radius: var(--wx-radius-md);
+  background: var(--wx-paper-light);
+  padding: var(--wx-space-sm) var(--wx-space-md);
+  min-height: var(--wx-touch);
+}
+.wx-eco-row-art {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  object-fit: cover;
+  border-radius: var(--wx-radius-sm);
+  border: 1px solid var(--wx-ink-line);
+  background: var(--wx-paper-deep);
+}
+.wx-eco-row-main {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.wx-eco-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wx-space-sm);
+  align-items: center;
+}
+
+/* 顶部动作条与提示 */
+.wx-eco-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wx-space-sm);
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  margin-top: var(--wx-space-sm);
+}
+/* 任何按钮都不许越过内容区右边界（宽屏仍是一行，只有放不下时才换行） */
+.wx-eco-toolbar .wx-btn {
+  max-width: 100%;
+}
+.wx-eco-hint {
+  border: 1px solid var(--wx-gold-soft);
+  border-radius: var(--wx-radius-sm);
+  padding: 6px 10px;
+  margin-top: var(--wx-space-sm);
+  background: var(--wx-gold-wash);
+}
+.wx-eco-hint-error {
+  border-color: var(--wx-cinnabar);
+  color: var(--wx-cinnabar);
+  background: var(--wx-cinnabar-wash);
+}
+
+/* 图腾：守护图 + 等级经验条 */
+.wx-eco-totem-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wx-space-md);
+  align-items: flex-start;
+  margin-top: var(--wx-space-sm);
+}
+.wx-eco-totem-art {
+  width: 96px;
+  height: 96px;
+  flex: none;
+  object-fit: cover;
+  border-radius: var(--wx-radius-md);
+  border: 1px solid var(--wx-gold-soft);
+  background: var(--wx-paper-deep);
+}
+.wx-eco-exp {
+  flex: 1 1 220px;
+  min-width: 180px;
+}
+.wx-eco-exp-bar {
+  height: 10px;
+  border-radius: var(--wx-radius-pill);
+  border: 1px solid var(--wx-ink-line);
+  background: var(--wx-paper-deep);
+  overflow: hidden;
+}
+.wx-eco-exp-fill {
+  height: 100%;
+  background: var(--wx-jade);
+}
+
+/* 资源表：图标列 + 说明列，窄屏不横溢 */
+.wx-eco-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: var(--wx-space-sm);
+  font-size: var(--wx-font-sm);
+}
+.wx-eco-table th,
+.wx-eco-table td {
+  border: 1px solid var(--wx-ink-line);
+  padding: 6px 8px;
+  text-align: left;
+  vertical-align: top;
+  line-height: var(--wx-line-height);
+}
+.wx-eco-res-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--wx-space-xs);
+  white-space: nowrap;
+}
+.wx-eco-scroll {
+  max-height: 70vh;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+/* 窗内二次确认（出售） */
+.wx-eco-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wx-space-sm);
+  align-items: center;
+  margin-top: var(--wx-space-sm);
+  border: 1px solid var(--wx-cinnabar);
+  border-radius: var(--wx-radius-md);
+  background: var(--wx-cinnabar-wash);
+  padding: var(--wx-space-sm) var(--wx-space-md);
+}
+
+/* 移动端单列：网格收成一列，行内动作换行占满，触控 ≥44px 由按钮承接 */
+@media (max-width: 540px) {
+  .wx-eco-grid {
+    grid-template-columns: 1fr;
+  }
+  .wx-eco-row-actions {
+    width: 100%;
+  }
+  .wx-eco-row-actions .wx-btn {
+    flex: 1 1 auto;
+  }
+  .wx-eco-totem-art {
+    width: 72px;
+    height: 72px;
+  }
+}
+
+/* 卡片装饰图给小屏文字让位：72 → 48（420 以下，含 360/390） */
+@media (max-width: 420px) {
+  .wx-eco-card-art {
+    width: 48px;
+    height: 48px;
+  }
+  .wx-eco-card {
+    padding: var(--wx-space-sm);
+  }
+  .wx-eco-slot-list {
+    padding-left: var(--wx-space-md);
+  }
+}
+
+/*
+ * 360/390：动作条三按钮放不进一行（实测三钮共 315px，内容区 318px，含滚动条即溢出）。
+ * 「一键取消安排」整行，「一键安排」与「关闭」并排——保证三个按钮都完整落在内容区内。
+ * 只挂在 wx-eco-toolbar-split（产业窗）上，不影响库房窗的两钮工具条。
+ */
+@media (max-width: 390px) {
+  .wx-eco-toolbar-split {
+    row-gap: 6px;
+  }
+  .wx-eco-toolbar-split .wx-btn {
+    flex: 1 1 calc(50% - var(--wx-space-xs));
+    min-width: var(--wx-touch);
+    padding: 8px 10px;
+    font-size: var(--wx-font-sm);
+  }
+  .wx-eco-toolbar-split .wx-btn:first-child {
+    flex: 1 1 100%;
+  }
+}

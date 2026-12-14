@@ -450,6 +450,12 @@ describe("第二批：资源显示名单点（同一类型只有一个名字）"
     expect(html).toContain("灵石");
     expect(html).not.toContain("金币");
     expect(html).not.toContain("大阵宝玉");
+    // P3 收尾：来源/用途列曾混进「宗门月收入」「（P2 衔接）」「猎兽上线后」这类开发口径，
+    // 与家族口径、玩家能懂的时间点不一致；这里锁住资源说明窗不再出现。
+    expect(html).toContain("家族月收入");
+    expect(html).not.toContain("宗门");
+    expect(html).not.toContain("P2");
+    expect(html).not.toContain("上线");
   });
 
   it("type 24 炼化灵石窗口的正文与选项文案不出现「金币」", async () => {

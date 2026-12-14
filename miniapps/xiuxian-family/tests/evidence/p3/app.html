@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <!-- 与产品 index.html 同口径：缺 viewport 会让移动视口按 980px 布局（360/390 证据失真并出现左侧裁切）。 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>P3 · 真实游戏壳实测页</title>
+    <!-- 取证页不提供站点图标：内联空图标消除 /favicon.ico 的 404（否则控制台会记一条无关错误）。 -->
+    <link rel="icon" href="data:," />
+    <style>
+      html, body { margin: 0; height: 100%; background: #f3eedd; font-family: system-ui, "Microsoft YaHei", sans-serif; }
+      #boot { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; color: #7a6a45; font-size: 14px; z-index: 0; }
+    </style>
+  </head>
+  <body>
+    <div id="boot">正在播种存档并启动真实壳…</div>
+    <div id="root" style="position: fixed; inset: 0;"></div>
+    <script type="module" src="./app.tsx"></script>
+  </body>
+</html>

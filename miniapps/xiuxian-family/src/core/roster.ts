@@ -680,10 +680,15 @@ export function commitGeneration(data: SaveData, chars: string[]): void {
   writeZibei(data, [...chars]);
 }
 
-/** 开局完成：图腾定格 + 初始功法池 + guideId=1000（契约口径；新手引导留 P3）。 */
+/**
+ * 开局三页完成：图腾定格 + 初始功法池 + guideId 置 1（P3 修正原作口径）。
+ * 原作 WYingdao.showyindao：guideId<1000 表示开局引导进行中（本函数原 P1 临时兜底误置 1000），
+ * 三页完成即进入 13 步开局引导初始进度，13 步走完（G 线 advanceCurrentGuide）才置 1000。
+ * 旧档 guideId 已是 1000 的不回退：本函数自新档开局链调用，已完成档不经此路径。
+ */
 export function completeOpening(data: SaveData, deps: RosterDeps, totemId: number): { totemId: number; unlockedIds: number[] } {
   const res = chooseTotem(data, deps, totemId);
-  data.config.guideId = 1000;
+  data.config.guideId = 1;
   return res;
 }
 

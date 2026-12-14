@@ -5,7 +5,7 @@ import type { SaveData } from "../core/index.js";
 import { subscribeEvents } from "./shell/eventBus.js";
 import { FeatureBar } from "./shell/FeatureBar.js";
 import { FamilyMap } from "./shell/FamilyMap.js";
-import { computeOfflineAward, shouldTriggerOffline } from "./shell/offline.js";
+import { computeOfflineAward, markOfflineHandled, shouldTriggerOffline } from "./shell/offline.js";
 import { buildWindowIndex, collectWindows, findWindowByEntryLabel } from "./shell/registry.js";
 import { ResourceBar } from "./shell/ResourceBar.js";
 import { getResourceView, getTotemView } from "./shell/resources.js";
@@ -13,14 +13,25 @@ import { TimeControls } from "./shell/TimeControls.js";
 import { WindowLayer } from "./shell/WindowLayer.js";
 import { countModalWindows, pushWindow, removeWindow } from "./shell/windowStack.js";
 import { detectUnlocks, totalMonths } from "./shell/unlock.js";
+import { activateAccelerationVia, shouldOpenStartWizard } from "./shell/hostRules.js";
 import { createSeededRandom } from "../core/random.js";
 import { checkWubiInfoAdd } from "../core/wubi.js";
 import type { WindowContext, WindowInstance } from "./shell/types.js";
+import { activateTriggeredGuides, advanceCurrentGuide, advanceGuideOnAction, advanceGuideOnWindowClose, currentGuide, skipGuideGroup, type GuideWindowContext } from "./guide/index.js";
+import { GuideLayer } from "./guide/GuideLayer.js";
+import { FeedbackHost, toast } from "./feedback/index.js";
+import { noteAudioVisibility, syncAudioSettings, unlockAudio } from "./audio/index.js";
 
 /**
  * 主界面（P1 壳层）：资源条、时间按钮、家谱地图、底部功能栏与窗口层。
  * 业务窗口由各线注册表经 import.meta.glob 发现，本文件不写死任何业务窗口清单；
  * 缺失的注册表（开局向导/成员详情/驻颜/事件弹窗等由其他线交付）只会静默跳过，不报错。
+ *
+ * P3 接线（P3-内部接口约定 §4）：
+ * - 引导层 GuideLayer 的暂停映射到 clock 的 "guide" 原因，推进/跳过经 mutate 落盘；
+ * - 音频在首个手势解锁，设置随存档同步，页面隐藏/回前台通知音频层；
+ * - 加速按钮改为打开 shell.jiasu，ctx.activateAcceleration 接 GameSession.tryActivateAcceleration；
+ * - 开局向导只在「尚无老祖」时打开（三页完成 guideId=1 时不得重开）。
  */
 
 const windowModules = import.meta.glob("./windows/*.registry.tsx", { eager: true });
@@ -64,6 +75,7 @@ export default function App() {
   const attemptedWizardRef = useRef<string | null>(null);
   const attemptedZhuyanRef = useRef<string | null>(null);
   const pendingNewFeatureRef = useRef<PendingNewFeature[]>([]);
+  const audioUnlockedRef = useRef(false);
 
   const bump = useCallback((): void => {
     setTick((t) => t + 1);
@@ -75,10 +87,6 @@ export default function App() {
     return true;
   }, []);
 
-  const closeInstance = useCallback((instanceId: number): void => {
-    setStack((prev) => removeWindow(prev, instanceId));
-  }, []);
-
   const mutateData = useCallback(
     (fn: (data: SaveData) => void): void => {
       const s = sessionRef.current;
@@ -88,6 +96,28 @@ export default function App() {
       bump();
     },
     [bump],
+  );
+
+  /**
+   * 关窗（原作「关窗即继续」）：组2..6 的关闭类步骤在这里收口。
+   * 上下文必须在 removeWindow 之前取——gated 组依赖目标窗仍在栈上，先算 ctxBefore 再移除。
+   */
+  const closeInstance = useCallback(
+    (instanceId: number, descriptorId?: string): void => {
+      if (descriptorId) {
+        const ctxBefore: GuideWindowContext = {
+          openWindowIds: stack.map((d) => d.descriptorId),
+          eventTypes: stack
+            .map((d) => (d.payload as { type?: unknown } | null)?.type)
+            .filter((t): t is number => typeof t === "number"),
+        };
+        mutateData((data) => {
+          advanceGuideOnWindowClose(data, descriptorId, ctxBefore);
+        });
+      }
+      setStack((prev) => removeWindow(prev, instanceId));
+    },
+    [mutateData, stack],
   );
 
   const handleReset = useCallback((): void => {
@@ -110,16 +140,32 @@ export default function App() {
       return {
         data: s ? s.data : createDefaultSave(),
         mutate: (fn) => mutateData(() => fn()),
-        close: () => closeInstance(instance.instanceId),
+        close: () => closeInstance(instance.instanceId, instance.descriptorId),
         open: (id, payload) => {
           openWindow(id, payload);
         },
         payload: instance.payload,
         refresh: () => bump(),
         requestReset: handleReset,
+        // 原作 WJiasu 口径的加速购买：成功扣费才刷新（失败由窗口自己给反馈）。
+        activateAcceleration: () => activateAccelerationVia(() => sessionRef.current, bump),
+        /**
+         * 引导动作收口（组2..6 的动作步：婚礼档 / 强化灵根 / 一键分配 / 奇物祭 / 升阶）。
+         * 上下文按「当前仍在栈上」算（与 closeInstance 的 ctxBefore 同口径）：动作发生在窗口内部，
+         * 目标窗仍在栈上，gated 组不会被门控掉。窗口只报信号，进度一律在这里 mutate + flush + bump。
+         */
+        guideAction: (signal) => {
+          const ctxBefore: GuideWindowContext = {
+            openWindowIds: stack.map((d) => d.descriptorId),
+            eventTypes: stack
+              .map((d) => (d.payload as { type?: unknown } | null)?.type)
+              .filter((t): t is number => typeof t === "number"),
+          };
+          mutateData((data) => advanceGuideOnAction(data, signal, ctxBefore));
+        },
       };
     },
-    [bump, closeInstance, handleReset, mutateData, openWindow],
+    [bump, closeInstance, handleReset, mutateData, openWindow, stack],
   );
 
   const checkOffline = useCallback((): boolean => {
@@ -133,6 +179,9 @@ export default function App() {
     if (!shouldTriggerOffline({ elapsedMs, guideId: s.data.config.guideId, year: s.data.base.year, guidePaused })) return false;
     offlineHandledForRef.current = stamp;
     const award = computeOfflineAward(elapsedMs);
+    // 返工⑧：消费离开时刻，同一段离开只入账一次（刷新/重复 visibilitychange 不会再触发）。
+    markOfflineHandled(s.data, Date.now());
+    s.flush();
     s.pause("timeStop");
     const opened = openWindow("shell.offline", award);
     if (!opened) s.resume("timeStop");
@@ -148,10 +197,13 @@ export default function App() {
     s.loadFromStorage();
     sessionRef.current = s;
     setSession(s);
+    syncAudioSettings(s.data.config);
     s.startAutosave();
     s.startTimeLoop();
     const onVisibility = (): void => {
-      if (document.visibilityState === "hidden") {
+      const hidden = document.visibilityState === "hidden";
+      noteAudioVisibility(hidden);
+      if (hidden) {
         const now = Date.now();
         hiddenAtRef.current = now;
         s.data.config.outTime = now;
@@ -183,6 +235,28 @@ export default function App() {
   }, [openWindow]);
 
   const modalCount = countModalWindows(stack, WINDOWS_BY_ID);
+  // 引导窗口上下文（返工①②③）：组2..6 只在对应目标窗真实打开时激活与展示，
+  // 事件窗用 payload.type 区分缘分(1)/孕育(3)，其余组用注册表 id。
+  const guideContext: GuideWindowContext = {
+    openWindowIds: stack.map((inst) => inst.descriptorId),
+    eventTypes: stack
+      .map((inst) => (inst.payload as { type?: unknown } | null)?.type)
+      .filter((t): t is number => typeof t === "number"),
+  };
+  const guideContextSig = (guideContext.openWindowIds ?? []).join(",") + "|" + (guideContext.eventTypes ?? []).join(",");
+  const guideActivatedRef = useRef<string>("");
+  useEffect(() => {
+    const s = sessionRef.current;
+    if (!s || !session) return;
+    const sig = [s.data.config.guideId, s.data.yindao.yindao2, s.data.yindao.yindao3, s.data.yindao.yindao4, s.data.yindao.yindao5, s.data.yindao.yindao6, guideContextSig].join(":");
+    if (guideActivatedRef.current === sig) return;
+    guideActivatedRef.current = sig;
+    let changed = false;
+    mutateData((data) => { changed = activateTriggeredGuides(data, guideContext) !== null; });
+    if (changed) guideActivatedRef.current = "";
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session, mutateData, tick, guideContextSig]);
+
   useEffect(() => {
     const s = sessionRef.current;
     if (!s || !session) return;
@@ -212,21 +286,23 @@ export default function App() {
     : memberCount === 0
       ? "已载入存档（暂无成员）· " + dateText
       : "已载入存档 · 成员 " + memberCount + " · " + dateText;
-  const guideId = session ? session.data.config.guideId : 0;
+  const hasAncestor = session ? Number(session.data.shijiaInfo.jzId) > 0 : false;
   const zyArr = session ? session.data.infoOt.zyArr ?? [] : [];
   const zyCount = zyArr.length;
   const zySig = zyArr.join(",");
   const monthsNow = totalMonths(dateNow.year, dateNow.month);
   const openIconSig = session ? (session.data.base.openIcon ?? []).join(",") : "";
   const stackEmpty = stack.length === 0;
+  const accelRemainingMs = session ? session.accelerationRemainingMs() : 0;
 
   useEffect(() => {
     const s = sessionRef.current;
     if (!s || !session) return;
-    if (guideId < 1000 && stackEmpty) {
-      const key = "guide:" + guideId;
-      if (attemptedWizardRef.current !== key) {
-        attemptedWizardRef.current = key;
+    // 开局向导只在「尚无老祖」时打开：三页开局完成会把 guideId 置 1，若仍按 guideId<1000 判定
+    // 会立刻重开向导（P3-内部接口约定 §4 明确改成本地谓词）。
+    if (shouldOpenStartWizard(s.data, stackEmpty)) {
+      if (attemptedWizardRef.current !== "startWizard") {
+        attemptedWizardRef.current = "startWizard";
         if (openWindow("roster.startWizard")) return;
       }
     }
@@ -260,7 +336,7 @@ export default function App() {
       pendingNewFeatureRef.current.shift();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session, guideId, zySig, zyCount, stackEmpty, monthsNow, openIconSig, openWindow, mutateData]);
+  }, [session, hasAncestor, zySig, zyCount, stackEmpty, monthsNow, openIconSig, openWindow, mutateData]);
 
   const handleTotemEntry = useCallback((): void => {
     const target =
@@ -270,14 +346,49 @@ export default function App() {
       setNotice(null);
       openWindow(target.id);
     } else {
-      setNotice("图腾与评价窗口尚未接入注册表。");
+      // 不再用 notice 冒充反馈：失败走统一 toast（H 的反馈层），notice 行只保留时间/成员状态。
+      toast("图腾窗口尚未接入", "error");
     }
   }, [openWindow]);
 
+  /** 首次用户手势解锁音频（BGM 自动播放被拒时静默等待，见音频层契约）。 */
+  const handleAudioGesture = useCallback((): void => {
+    if (audioUnlockedRef.current) return;
+    audioUnlockedRef.current = true;
+    unlockAudio();
+  }, []);
+
+  /** 引导显示期间暂停 "guide"，结束后只释放自己持有的这一次。 */
+  const handleGuidePauseChange = useCallback(
+    (paused: boolean): void => {
+      const s = sessionRef.current;
+      if (!s) return;
+      if (paused) s.pause("guide");
+      else s.resume("guide");
+      bump();
+    },
+    [bump],
+  );
+
+  const guideContextRef = useRef(guideContext);
+  guideContextRef.current = guideContext;
+
+  const handleGuideAdvance = useCallback((): void => {
+    mutateData((data) => advanceCurrentGuide(data, guideContextRef.current));
+  }, [mutateData]);
+
+  const handleGuideSkip = useCallback((): void => {
+    mutateData((data) => {
+      const group = currentGuide(data, guideContextRef.current)?.group ?? 1;
+      skipGuideGroup(data, group);
+    });
+  }, [mutateData]);
+
   if (!session) {
     return (
-      <main style={rootStyle}>
+      <main style={rootStyle} className="wx-shell-root">
         <div style={{ padding: 24, color: "#8a7a52" }} data-testid="save-status">{derivedStatus}</div>
+        <FeedbackHost />
       </main>
     );
   }
@@ -289,29 +400,38 @@ export default function App() {
     else s.pause("manual");
     bump();
   };
-  const toggleAccelerate = (): void => {
-    const s = sessionRef.current;
-    if (!s) return;
-    s.setAccelerated(!s.clock.isAccelerated());
-    bump();
-  };
 
   return (
-    <div style={rootStyle}>
+    <div
+      style={rootStyle}
+      className="wx-shell-root"
+      onPointerDown={handleAudioGesture}
+      onKeyDown={handleAudioGesture}
+    >
       <ResourceBar
         resources={getResourceView(session.data)}
         totem={getTotemView(session.data, session.config)}
         onTotemEntry={handleTotemEntry}
+        onOpenWindow={(id) => {
+          setNotice(null);
+          openWindow(id);
+        }}
+        onTogglePause={togglePause}
+        manualPaused={session.clock.getPauseReasons().includes("manual")}
+        accelRemainingMs={accelRemainingMs}
       />
       <TimeControls
         date={dateNow}
         manualPaused={session.clock.getPauseReasons().includes("manual")}
-        accelerated={session.clock.isAccelerated()}
+        accelerated={accelRemainingMs > 0}
+        accelRemainingMs={accelRemainingMs}
         sec={session.data.base.sec}
         onTogglePause={togglePause}
-        onToggleAccelerate={toggleAccelerate}
+        onAccelerateOpen={() => {
+          openWindow("shell.jiasu");
+        }}
       />
-      <div style={statusRowStyle}>
+      <div style={statusRowStyle} className="wx-shell-status-row">
         <span data-testid="save-status">{derivedStatus}</span>
         {notice ? (
           <span style={noticeStyle} role="status" aria-live="polite" data-testid="shell-notice">{notice}</span>
@@ -340,6 +460,14 @@ export default function App() {
         onLocked={(label, remain) => setNotice(label + "：还需 " + remain + " 月开启")}
       />
       <WindowLayer stack={stack} descriptorsById={WINDOWS_BY_ID} ctxFor={ctxFor} />
+      <GuideLayer
+        data={session.data}
+        guideContext={guideContext}
+        onPauseChange={handleGuidePauseChange}
+        onAdvance={handleGuideAdvance}
+        onSkip={handleGuideSkip}
+      />
+      <FeedbackHost />
     </div>
   );
 }

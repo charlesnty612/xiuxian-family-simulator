@@ -1,0 +1,70 @@
+/**
+ * P3 设计令牌（A 素材与视觉基座）
+ *
+ * 口径出处：
+ * - `P3-接口与边界.md` §4.2「组件与样式」：统一色值与触控目标，各线不得重复造全局色值；
+ *   §5.6「移动端与可访问性」：触控目标 ≥ 44×44 CSS px。
+ * - `P3-素材清单与规范.md` §1「风格」：水墨国风，宣纸米底、淡墨云雾山石、克制淡彩与金箔点缀。
+ * - `P3-内部接口约定.md` §1：tokens 定义 --wx-*（宣纸/墨/淡彩/金）。
+ *
+ * 只放变量，不写选择器样式；全部以 --wx- 前缀，避免与其它线的类名、变量冲突。
+ */
+:root {
+  /* 宣纸：底色由浅到深，保持米黄，不用纯白/冷灰 */
+  --wx-paper: #f5edda;
+  --wx-paper-light: #fbf6ea;
+  --wx-paper-deep: #e9dcbe;
+  --wx-paper-shade: #ded0a9;
+
+  /* 墨：正文、次要、弱提示、发丝线与淡墨晕染 */
+  --wx-ink: #24211c;
+  --wx-ink-soft: #4c463c;
+  --wx-ink-faint: #7b7365;
+  --wx-ink-line: rgba(36, 33, 28, 0.18);
+  --wx-ink-wash: rgba(36, 33, 28, 0.06);
+
+  /* 淡彩与金箔：金色只做点缀与焦点，不做大面积底色 */
+  --wx-gold: #b8892f;
+  --wx-gold-soft: #dcc07d;
+  --wx-gold-wash: rgba(184, 137, 47, 0.18);
+  --wx-jade: #4c7561;
+  --wx-jade-wash: rgba(76, 117, 97, 0.16);
+  --wx-cinnabar: #9a3a2c;
+  --wx-cinnabar-wash: rgba(154, 58, 44, 0.16);
+  --wx-azure: #45657d;
+
+  /* 字体：优先国风宋/明体，缺失时退回系统衬线，不引外网字体 */
+  --wx-font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  --wx-font-sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --wx-font-xs: 12px;
+  --wx-font-sm: 13px;
+  --wx-font-md: 15px;
+  --wx-font-lg: 18px;
+  --wx-font-xl: 22px;
+  --wx-font-title: 26px;
+  --wx-line-height: 1.6;
+
+  /* 圆角与间距 */
+  --wx-radius-sm: 6px;
+  --wx-radius-md: 10px;
+  --wx-radius-lg: 16px;
+  --wx-radius-pill: 999px;
+  --wx-space-xs: 4px;
+  --wx-space-sm: 8px;
+  --wx-space-md: 12px;
+  --wx-space-lg: 18px;
+  --wx-space-xl: 26px;
+
+  /* 触控：P3-接口与边界 §5.6 要求 ≥44×44 CSS px */
+  --wx-touch: 44px;
+
+  /* 投影、动效与层 */
+  --wx-shadow: 0 12px 32px rgba(36, 33, 28, 0.16);
+  --wx-shadow-soft: 0 4px 14px rgba(36, 33, 28, 0.1);
+  --wx-dur-fast: 120ms;
+  --wx-dur: 220ms;
+  --wx-dur-slow: 420ms;
+  --wx-ease: cubic-bezier(0.22, 0.8, 0.22, 1);
+  --wx-z-overlay: 40;
+  --wx-z-toast: 60;
+}

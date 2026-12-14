@@ -13,13 +13,38 @@ import type { OpenRow } from "../../src/ui/shell/tableFallback.js";
 import { defaultGameConfig as defaultGameConfigForShell } from "../../src/core/configRuntime.js";
 import type { WindowContext, WindowDescriptor } from "../../src/ui/shell/types.js";
 import { FeatureBar } from "../../src/ui/shell/FeatureBar.js";
-import { FamilyMap } from "../../src/ui/shell/FamilyMap.js";
-import { ResourceBar } from "../../src/ui/shell/ResourceBar.js";
+import { FamilyMap, baseScaleFromSfbl, clampSfbl } from "../../src/ui/shell/FamilyMap.js";
+import { ResourceBar, TOP_ACTIONS } from "../../src/ui/shell/ResourceBar.js";
+import { TimeControls } from "../../src/ui/shell/TimeControls.js";
 import { WindowLayer } from "../../src/ui/shell/WindowLayer.js";
 import { HelpWindow } from "../../src/ui/windows/HelpWindow.js";
 import { NewFeatureWindow } from "../../src/ui/windows/NewFeatureWindow.js";
 import { OfflineWindow, creditOfflineAward } from "../../src/ui/windows/OfflineWindow.js";
 import { SettingsWindow } from "../../src/ui/windows/SettingsWindow.js";
+import {
+  GUIDE_GROUP1_DONE,
+  GUIDE_GROUP1_STEPS,
+  advanceCurrentGuide,
+  currentGuide,
+  guideGroupProgress,
+  skipGuideGroup,
+} from "../../src/ui/guide/index.js";
+import {
+  activateAccelerationVia,
+  accelActive,
+  formatAccelRemaining,
+  shouldOpenStartWizard,
+} from "../../src/ui/shell/hostRules.js";
+import { GUIDE_ANCHOR_PAIRS, guideAnchorForWindow } from "../../src/ui/shell/guideAnchors.js";
+import {
+  pinchScale,
+  pinchSfbl,
+  pointerDistance,
+  scaleFromSfbl,
+  sfblFromScale,
+  wheelScale,
+  wheelSfbl,
+} from "../../src/ui/shell/gestures.js";
 
 function makeConfig(openRows: OpenRow[]): GameConfig {
   const clanRows = [
@@ -354,7 +379,7 @@ describe("shell components render in Node (smoke)", () => {
     expect(html).toContain("settings-music");
     expect(html).toContain("settings-effect-emot");
     expect(html).toContain("settings-version");
-    expect(html).toContain("0,0,0");
+    expect(html).toContain("0.0.0");
     expect(html).toContain("settings-reset");
   });
 
@@ -407,6 +432,10 @@ describe("shell components render in Node (smoke)", () => {
     const bare = renderToString(createElement(NewFeatureWindow, { ctx: fakeCtx(createDefaultSave(0), 100004) }));
     expect(bare).toContain("newfeature-window");
     expect(bare).toContain("100004");
+    // P3 收尾：openId 是配置表行号（内部字段），只留在 data-open-id 里，不再渲染成「功能编号：100004」给玩家看
+    expect(bare).toContain('data-open-id="100004"');
+    expect(bare).not.toContain("功能编号");
+    expect(enriched).not.toContain("功能编号");
   });
 
   it("renders the feature bar with locked tip text and hidden type=2 entries absent", () => {
@@ -484,5 +513,286 @@ describe("P2-A 集成：解锁弹窗不空承诺（P2 接口与边界 §6.2）",
     const out = detectUnlocks(data, 2400, defaultGameConfigForShell, new Set<number>());
     expect(out.toRegister.length).toBeGreaterThan(0);
     expect(out.toPopup).toEqual([]);
+  });
+});
+
+describe("P3-B 壳层接线：引导推进与暂停宿主口径（内部接口约定 §4）", () => {
+  it("开局引导从 guideId=1 起，下一步推进到 13 步后置 1000", () => {
+    const data = createDefaultSave(0);
+    data.config.guideId = 1;
+    const first = currentGuide(data);
+    expect(first?.group).toBe(1);
+    expect(first?.step).toBe(1);
+
+    advanceCurrentGuide(data);
+    expect(data.config.guideId).toBe(2);
+    expect(currentGuide(data)?.step).toBe(2);
+
+    // 直接落到最后一步：advance 后进入完成标记，不再返回组 1 的当前引导
+    data.config.guideId = GUIDE_GROUP1_STEPS;
+    advanceCurrentGuide(data);
+    expect(data.config.guideId).toBe(GUIDE_GROUP1_DONE);
+    expect(currentGuide(data)?.group).not.toBe(1);
+  });
+
+  it("跳过组 2 只把 yindao2 置 99，不影响 guideId", () => {
+    const data = createDefaultSave(0);
+    data.config.guideId = GUIDE_GROUP1_DONE;
+    data.yindao.yindao2 = 1;
+    expect(currentGuide(data)?.group).toBe(2);
+
+    skipGuideGroup(data, 2);
+    expect(data.yindao.yindao2).toBe(99);
+    expect(guideGroupProgress(data, 2)).toBe(99);
+    expect(data.config.guideId).toBe(GUIDE_GROUP1_DONE);
+  });
+});
+
+describe("P3-B 壳层接线：ctx.activateAcceleration 与开局向导条件", () => {
+  it("ctx 形状包含可选 activateAcceleration，成功才 bump、并且 flush", () => {
+    let bumped = 0;
+    let flushed = 0;
+    const okHost = { tryActivateAcceleration: () => true, flush: () => { flushed += 1; } };
+    expect(activateAccelerationVia(() => okHost, () => { bumped += 1; })).toBe(true);
+    expect(bumped).toBe(1);
+    expect(flushed).toBe(1);
+
+    const failHost = { tryActivateAcceleration: () => false };
+    expect(activateAccelerationVia(() => failHost, () => { bumped += 1; })).toBe(false);
+    expect(bumped).toBe(1);
+    expect(activateAccelerationVia(() => null, () => { bumped += 1; })).toBe(false);
+    expect(bumped).toBe(1);
+
+    // 业务窗按契约接收该字段；这里用类型断言锁住 WindowContext 的形状。
+    const ctx: WindowContext = {
+      ...fakeCtx(createDefaultSave(0)),
+      activateAcceleration: () => activateAccelerationVia(() => okHost, () => { bumped += 1; }),
+    };
+    expect(ctx.activateAcceleration?.()).toBe(true);
+    expect(bumped).toBe(2);
+  });
+
+  it("开局向导只在「尚无老祖」且无窗口时打开（guideId=1 不得重开）", () => {
+    const data = createDefaultSave(0);
+    data.config.guideId = 1;
+    data.shijiaInfo.jzId = 0;
+    expect(shouldOpenStartWizard(data, true)).toBe(true);
+    expect(shouldOpenStartWizard(data, false)).toBe(false);
+
+    data.shijiaInfo.jzId = 7;
+    expect(shouldOpenStartWizard(data, true)).toBe(false);
+    expect(shouldOpenStartWizard(null, true)).toBe(true);
+  });
+
+  it("加速剩余时间格式化为 mm:ss，>0 才算进行中", () => {
+    expect(formatAccelRemaining(1_800_000)).toBe("30:00");
+    expect(formatAccelRemaining(65_000)).toBe("01:05");
+    expect(formatAccelRemaining(999)).toBe("00:00");
+    expect(formatAccelRemaining(0)).toBe("00:00");
+    expect(formatAccelRemaining(Number.NaN)).toBe("00:00");
+    expect(formatAccelRemaining(-5000)).toBe("00:00");
+    expect(accelActive(1_800_000)).toBe(true);
+    expect(accelActive(0)).toBe(false);
+  });
+});
+
+describe("P3-B 移动适配：捏合缩放纯函数（0.5..1.0，对齐 sfbl 0–100）", () => {
+  it("按两指距离比缩放并 clamp 到 0.5..1.0（原作 minNum=50/maxNum=100）", () => {
+    expect(pinchScale(100, 100, 1)).toBe(1);
+    expect(pinchScale(100, 50, 1)).toBeCloseTo(0.5, 6);
+    // 缩小方向：0.8 × 0.6 = 0.48 触到下限 0.5
+    expect(pinchScale(100, 60, 0.8)).toBe(0.5);
+    // 放大方向：0.6 × 1.25 = 0.75 在域内按距离比走
+    expect(pinchScale(100, 125, 0.6)).toBeCloseTo(0.75, 6);
+    // 超出上下限一律 clamp 到新域，不产生 NaN / Infinity
+    expect(pinchScale(100, 20, 1)).toBe(0.5);
+    expect(pinchScale(100, 10_000, 1)).toBe(1);
+    // 起捏距离缺失/为 0 时保持基准缩放的 clamp 值
+    expect(pinchScale(0, 200, 0.8)).toBe(0.8);
+    expect(pinchScale(Number.NaN, 200, 1)).toBe(1);
+  });
+
+  it("两点距离与滚轮缩放：向上放大、向下缩小，并 clamp 到 0.5..1.0", () => {
+    expect(pointerDistance(0, 0, 3, 4)).toBe(5);
+    expect(pointerDistance(0, 0, Number.NaN, 4)).toBe(0);
+    expect(wheelScale(1, 0)).toBe(1);
+    expect(wheelScale(0.8, -100)).toBeGreaterThan(0.8);
+    expect(wheelScale(0.8, 100)).toBeLessThan(0.8);
+    expect(wheelScale(1, -10_000)).toBe(1);
+    expect(wheelScale(0.5, 10_000)).toBe(0.5);
+    // 基准越界先被 clamp 到新域，再参与换算
+    expect(wheelScale(0.2, 0)).toBe(0.5);
+  });
+
+  it("sfbl↔scale 往返无损，0→0.5、42→0.71、100→1.0", () => {
+    for (let i = 0; i <= 100; i += 1) {
+      expect(sfblFromScale(scaleFromSfbl(i))).toBe(i);
+    }
+    expect(scaleFromSfbl(0)).toBe(0.5);
+    expect(scaleFromSfbl(42)).toBeCloseTo(0.71, 5);
+    expect(scaleFromSfbl(100)).toBe(1);
+    expect(sfblFromScale(0.5)).toBe(0);
+    expect(sfblFromScale(0.71)).toBe(42);
+    expect(sfblFromScale(1)).toBe(100);
+  });
+
+  it("旧存档兼容：缺失/NaN/越界档位走 clampSfbl，缺省按 100（scale 1.0）", () => {
+    expect(clampSfbl(undefined)).toBe(100);
+    expect(clampSfbl(Number.NaN)).toBe(100);
+    expect(clampSfbl(200)).toBe(100);
+    expect(baseScaleFromSfbl(100)).toBe(1);
+    // -5 走既有 Math.max(0, …) 下钳，落最小档 0（不是缺省 100）
+    expect(clampSfbl(-5)).toBe(0);
+    expect(clampSfbl(0)).toBe(0);
+    expect(baseScaleFromSfbl(0)).toBe(0.5);
+    // 手势层对非法档位同口径：NaN 按 100 处理
+    expect(pinchSfbl(Number.NaN, 100, 100)).toBe(100);
+    expect(wheelSfbl(Number.NaN, 0)).toBe(100);
+  });
+
+  it("捏合与滚轮只产档位且在 0..100 域内", () => {
+    expect(pinchSfbl(100, 50, 110)).toBe(100);
+    expect(pinchSfbl(100, 110, 60)).toBe(9);
+    expect(pinchSfbl(100, 0, 50)).toBe(100);
+    expect(wheelSfbl(100, -10_000)).toBe(100);
+    expect(wheelSfbl(0, 10_000)).toBe(0);
+    // 域内：0.75 × 1.2 = 0.9 → 80 档
+    expect(pinchSfbl(50, 100, 120)).toBe(80);
+    const rolled = wheelSfbl(0, -100);
+    expect(Number.isInteger(rolled)).toBe(true);
+    expect(rolled).toBeGreaterThan(0);
+    expect(rolled).toBeLessThanOrEqual(100);
+  });
+
+  it("功能栏入口映射到 G 的引导锚点，未知入口不加锚点", () => {
+    expect(guideAnchorForWindow("cultivation.gongfa")).toBe("feature-gongfa");
+    expect(guideAnchorForWindow("cultivation.peak")).toBe("feature-xianfeng");
+    expect(guideAnchorForWindow("baowu.baowu")).toBe("feature-baowu");
+    expect(guideAnchorForWindow("economy.totem")).toBe("feature-totem");
+    expect(guideAnchorForWindow("economy.prestige")).toBe("feature-prestige");
+    expect(guideAnchorForWindow("youjian.panel")).toBeUndefined();
+    expect(GUIDE_ANCHOR_PAIRS).toHaveLength(5);
+  });
+});
+
+describe("P3-B 壳层表现：时间条/资源条/功能栏/窗口层/家谱", () => {
+  it("时间条加速按钮改为开 shell.jiasu，并显示剩余时间与进行中状态", () => {
+    const html = renderToString(
+      createElement(TimeControls, {
+        date: { year: 2, month: 3, day: 4 },
+        manualPaused: false,
+        accelerated: true,
+        accelRemainingMs: 1_800_000,
+        sec: 1000,
+        onTogglePause: () => undefined,
+        onAccelerateOpen: () => undefined,
+      }),
+    );
+    expect(html).toContain("btn-accelerate");
+    expect(html).toContain(`data-guide-id="btn-accelerate"`);
+    expect(html).toContain(`data-guide-id="time-toggle"`);
+    expect(html).toContain("30:00");
+    expect(html).toContain("wx-shell-btn-active");
+    // 不再出现旧的免费无限切换文案
+    expect(html).not.toContain("加速：开");
+    expect(html).not.toContain("加速：关");
+    // P3 收尾：小字原为「步长 sec：15」（存档厘秒按秒标注，量纲与名字都不对），改为玩家能懂的时间流速
+    expect(html).toContain("时间流速：每天 10.00 秒");
+    expect(html).not.toContain("步长 sec");
+    expect(html).toContain('data-sec="1000"');
+  });
+
+  it("资源条加点顶栏动作：既有窗口 id、图标键与加速角标", () => {
+    const data = createDefaultSave(0);
+    const byKey = new Map(TOP_ACTIONS.map((action) => [action.key, action]));
+    expect(byKey.get("settings")?.windowId).toBe("shell.settings");
+    expect(byKey.get("youjian")?.windowId).toBe("youjian.panel");
+    expect(byKey.get("chengjiu")?.windowId).toBe("chengjiu.panel");
+    expect(byKey.get("paiming")?.windowId).toBe("paiming.panel");
+    expect(byKey.get("help")?.windowId).toBe("shell.help");
+    expect(byKey.get("jiasu")?.windowId).toBe("shell.jiasu");
+    expect(byKey.get("qiandao")?.windowId).toBe("qiandao.panel");
+    expect(byKey.get("pause")?.windowId).toBeNull();
+
+    const html = renderToString(
+      createElement(ResourceBar, {
+        resources: getResourceView(data),
+        totem: getTotemView(data, makeConfig(OPEN_ROWS)),
+        onTotemEntry: () => undefined,
+        onOpenWindow: () => undefined,
+        onTogglePause: () => undefined,
+        manualPaused: false,
+        accelRemainingMs: 61_000,
+      }),
+    );
+    expect(html).toContain("top-settings");
+    expect(html).toContain("top-jiasu-remaining");
+    expect(html).toContain("01:01");
+    expect(html).toContain("res_1");
+    expect(html).toContain("res_5");
+  });
+
+  it("功能栏按 openId 出图标并带引导锚点；无 openId 的入口只有文字", () => {
+    const cfg = makeConfig(OPEN_ROWS);
+    const descriptors: WindowDescriptor[] = [
+      { id: "cultivation.peak", title: "仙峰", render: () => createElement("div"), entry: { group: "修炼", label: "仙峰", order: 1, openId: 100004 } },
+      { id: "x.plain", title: "设置", render: () => createElement("div"), entry: { group: "系统", label: "设置", order: 90 } },
+    ];
+    const html = renderToString(
+      createElement(FeatureBar, { descriptors, totalMonths: 100, config: cfg, onOpen: () => undefined, onLocked: () => undefined }),
+    );
+    expect(html).toContain(`data-guide-id="feature-xianfeng"`);
+    expect(html).toContain("open_100004aa");
+    expect(html).toContain("feature-x.plain");
+    // x.plain 没有 openId：不画图标，只有 label
+    expect(html).not.toContain("open_undefined");
+  });
+
+  it("窗口层带九宫格底框/标题条/100dvh，弹窗用 frame_popup", () => {
+    const data = createDefaultSave(0);
+    const descriptors: WindowDescriptor[] = [
+      { id: "t.frame", title: "普通窗", render: () => createElement("div", null, "BODY") },
+      { id: "t.pop2", title: "弹窗2", layer: "popup", render: () => createElement("div", null, "POP") },
+    ];
+    const byId = new Map(descriptors.map((d) => [d.id, d]));
+    let stack = pushWindow([], "t.frame", undefined);
+    stack = pushWindow(stack, "t.pop2", undefined);
+    const html = renderToString(
+      createElement(WindowLayer, { stack, descriptorsById: byId, ctxFor: (inst) => fakeCtx(data, inst.payload) }),
+    );
+    expect(html).toContain("wx-frame");
+    expect(html).toContain("frame_window.webp");
+    // 返工①：标题条不再整图拉伸 panel_title（边角装饰会裁切标题文字），改纯纸面标题条保证完整可读；断言同步登记
+    expect(html).toContain("wx-shell-window-titlebar");
+    expect(html).toContain("100dvh");
+    expect(html).toContain("wx-popup-frame");
+    expect(html).toContain("frame_popup.webp");
+    expect(html).toContain("window-close-t.frame");
+  });
+
+  it("家谱容器挂 bg_map 底图、family-map 锚点与头像", () => {
+    const data = familyData();
+    const html = renderToString(
+      createElement(FamilyMap, { data, onSelectMember: () => undefined, onScaleChange: () => undefined }),
+    );
+    expect(html).toContain(`data-guide-id="family-map"`);
+    expect(html).toContain("bg_map.webp");
+    expect(html).toContain("wx-avatar");
+    expect(html).toContain("family-node-1");
+  });
+
+  it("家谱读数与图面同源：sfbl=42 时读数 42、画布 scale(0.71)", () => {
+    const data = familyData();
+    data.shijiaInfo.sfbl = 42;
+    const html = renderToString(
+      createElement(FamilyMap, { data, onSelectMember: () => undefined, onScaleChange: () => undefined }),
+    );
+    // 读数 span 必须等于存档档位
+    expect(html).toMatch(/data-testid="scale-value"[^>]*>42</);
+    // 滑杆与读数同源
+    expect(html).toContain('value="42"');
+    // 图面缩放由同一档位映射：42 → 0.5 + 0.42*0.5 = 0.71
+    expect(html).toContain("scale(0.71)");
+    expect(html).not.toContain("scale(1)");
   });
 });

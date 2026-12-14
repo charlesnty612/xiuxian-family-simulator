@@ -3,6 +3,10 @@ import { useState } from "react";
 import { defaultGameConfig } from "../../core/configRuntime.js";
 import { createSeededRandom } from "../../core/random.js";
 import type { SaveData } from "../../core/types.js";
+import { iconForOpen } from "../assets/index.js";
+import { EmptyState, Icon, WxButton } from "../components/index.js";
+import { playSfx } from "../audio/index.js";
+import { toast } from "../feedback/index.js";
 import {
   ZHIFU_SLOT_MAX, canPayZhifuUp, ensureZhifu, grantZhifu, settleTally, tallyOrdered, tallyRow,
   toggleTally, upZhifu, zhifuCandidates, zhifuRoleGroups, zhifuTier, zhifuTiers, zhifuUpCandidates,
@@ -28,7 +32,12 @@ export function ZhifuWindow({ ctx }: { ctx: WindowCtxLike }) {
   const state = ensureZhifu(data);
   const [msg, setMsg] = useState("");
   const [isError, setIsError] = useState(false);
-  const say = (text: string, bad = false) => { setMsg(text); setIsError(bad); };
+  const say = (text: string, bad = false) => {
+    setMsg(text);
+    setIsError(bad);
+    toast(text, bad ? "error" : "success");
+    playSfx(bad ? "error" : "levelup");
+  };
 
   const unlocked = ((data.base.openIcon ?? []) as unknown[]).some((v) => Number(v) === 100006);
   const ordered = tallyOrdered(data, deps);
@@ -90,30 +99,31 @@ export function ZhifuWindow({ ctx }: { ctx: WindowCtxLike }) {
   };
 
   return (
-    <div style={{ fontFamily: "system-ui, sans-serif", padding: 12, maxWidth: 760 }}>
+    <div className="wx-eco-scroll" data-testid="zhifu-window" style={{ padding: 12, maxWidth: 760 }}>
       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+        <Icon art={iconForOpen(100006)} size={28} alt="制符" />
         <strong>制符</strong>
         <span>符力 {state.fuli}</span>
         <span>已用 {ordered.filter((r) => state.pos.includes(numRow(r.id))).reduce((s, r) => s + numRow(r.need_fuli), 0)}</span>
         <span>符箓 {state.pos.length}/{ZHIFU_SLOT_MAX}</span>
         <span>累计入门 {state.fuNum}</span>
-        <button onClick={doSettle}>结算符箓</button>
-        <button onClick={() => ctx.close()}>关闭</button>
+        <WxButton variant="primary" onClick={doSettle}>结算符箓</WxButton>
+        <WxButton onClick={() => ctx.close()}>关闭</WxButton>
       </div>
       {!unlocked ? <p style={{ color: "#b26a00", margin: "6px 0" }}>制符尚未解锁：需先开启功能 100006（图腾/月数达标后自动解锁）。窗口可查看，入门与晋升仍可操作。</p> : null}
-      {msg ? <p style={{ color: isError ? "#b00020" : "#0a6b24", margin: "6px 0" }}>{msg}</p> : null}
+      {msg ? <p role="alert" aria-live="polite" className={"wx-eco-hint" + (isError ? " wx-eco-hint-error" : "")}>{msg}</p> : null}
 
       <div style={{ display: "flex", gap: 16, marginTop: 10, alignItems: "flex-start", flexWrap: "wrap" }}>
         <div style={{ flex: "1 1 300px", maxHeight: 320, overflowY: "auto", border: "1px solid #ddd", padding: 6 }}>
           <div style={{ fontWeight: "bold", marginBottom: 4 }}>符箓（点选 / 再点撤下）</div>
-          {ordered.length === 0 ? <p>符箓表为空，无法选符。</p> : ordered.map((r) => {
+          {ordered.length === 0 ? <EmptyState text="符箓表为空，无法选符。" /> : ordered.map((r) => {
             const id = numRow(r.id);
             const chosen = state.pos.includes(id);
             return (
               <button
                 key={id}
                 onClick={() => doToggle(id)}
-                style={{ display: "block", width: "100%", textAlign: "left", marginBottom: 2, fontWeight: chosen ? "bold" : "normal" }}
+                style={{ display: "block", width: "100%", minHeight: 44, textAlign: "left", marginBottom: 2, fontWeight: chosen ? "bold" : "normal" }}
                 title={r.des}
               >
                 {chosen ? "✔ " : ""}{r.name} · 符力 {numRow(r.need_fuli)} · 削弱 {numRow(r.add)}% · {r.des}
@@ -130,7 +140,7 @@ export function ZhifuWindow({ ctx }: { ctx: WindowCtxLike }) {
               {s ? (
                 <>
                   <span>{s.name}</span>
-                  <button onClick={() => doToggle(s.id)}>撤下</button>
+                  <WxButton onClick={() => doToggle(s.id)}>撤下</WxButton>
                 </>
               ) : <span style={{ color: "#888" }}>空</span>}
             </div>
@@ -159,10 +169,10 @@ export function ZhifuWindow({ ctx }: { ctx: WindowCtxLike }) {
 
       <div style={{ marginTop: 12 }}>
         <div style={{ fontWeight: "bold" }}>符道入门</div>
-        {entrants.length === 0 ? <p style={{ fontSize: 12 }}>暂无可入符道之人（需已觉醒印记、未入品、未在胎中）。</p> : (
+        {entrants.length === 0 ? <EmptyState text="暂无可入符道之人（需已觉醒印记、未入品、未在胎中）。" /> : (
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
             {entrants.map((r) => (
-              <span key={r.id}><button onClick={() => doBegin(r.id)}>{nameOf(r)} 入门</button></span>
+              <span key={r.id}><WxButton onClick={() => doBegin(r.id)}>{nameOf(r)} 入门</WxButton></span>
             ))}
           </div>
         )}
@@ -170,7 +180,7 @@ export function ZhifuWindow({ ctx }: { ctx: WindowCtxLike }) {
 
       <div style={{ marginTop: 12 }}>
         <div style={{ fontWeight: "bold" }}>符道晋升</div>
-        {uppers.length === 0 ? <p style={{ fontSize: 12 }}>暂无满足境界条件的符师可晋升。</p> : (
+        {uppers.length === 0 ? <EmptyState text="暂无满足境界条件的符师可晋升。" /> : (
           <div>
             {uppers.map((r) => {
               const level = numRow(r.zhifu);
@@ -180,8 +190,8 @@ export function ZhifuWindow({ ctx }: { ctx: WindowCtxLike }) {
               return (
                 <div key={r.id} style={{ marginBottom: 4 }}>
                   <span>{nameOf(r)}（{cur ? cur.name : level + " 品符箓师"} → {next ? next.name : "已至顶"}）</span>{" "}
-                  <button onClick={() => doUp(r.id, false)}>免费晋升</button>{" "}
-                  <button onClick={() => doUp(r.id, true)} disabled={!canPay}>{canPay ? "付费晋升" : "付费晋升（资源不足）"}</button>
+                  <WxButton onClick={() => doUp(r.id, false)}>免费晋升</WxButton>{" "}
+                  <WxButton onClick={() => doUp(r.id, true)} disabled={!canPay} disabledReason={!canPay ? "资源不足，无法付费晋升" : undefined}>{canPay ? "付费晋升" : "付费晋升（资源不足）"}</WxButton>
                 </div>
               );
             })}

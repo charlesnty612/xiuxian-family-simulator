@@ -1,10 +1,16 @@
 import { useState } from "react";
+import type { ReactElement } from "react";
+import { eventArt } from "../assets/index.js";
+import { ArtImg, EmptyState, Tag, WxButton } from "../components/index.js";
+import { playSfx } from "../audio/index.js";
+import { toast } from "../feedback/index.js";
 import { defaultGameConfig } from "../../core/configRuntime.js";
 import { createSeededRandom } from "../../core/random.js";
 import { getRole1 } from "../../core/settlement.js";
 import { applyEventOption, isEventPacketSettled } from "../../core/events/apply.js";
 import type { ApplyEventResult, EventPacket, EventPayload } from "../../core/events/types.js";
-import { eventDetailLines, eventKindTag } from "./events/detail.js";
+import { eventDetailLines, eventImgOf, eventKindTag } from "./events/detail.js";
+import { eventDetailLabel, eventTextLabel } from "./events/labels.js";
 
 /**
  * 结算包装（P2 接口与边界 §6.1）：结算器可以抛错（领域线表外行、脏存档等），
@@ -42,6 +48,8 @@ export interface WindowContext {
   open: (id: string, payload?: unknown) => void;
   payload: unknown;
   refresh: () => void;
+  /** 引导动作收口：动作类步骤完成后通知宿主推进（不命中则 no-op）。 */
+  guideAction?: (signal: { windowId: string; eventType?: number; anchors: readonly string[] }) => void;
 }
 export interface WindowDescriptor {
   id: string;
@@ -135,7 +143,91 @@ export function wasExecuted(
   return packetSettled || result.wrote === true || requiresPlayerChoice === false;
 }
 
-export function EventPopupView({ ctx }: { ctx: WindowContext }) {
+/** 事件阶段（领域线在 payload.details.stage 标注）：只用于引导锚点，不改结算。 */
+function stageOf(packet: EventPacket): string {
+  const d = (packet.payload?.details ?? {}) as Record<string, unknown>;
+  return typeof d.stage === "string" ? d.stage : "";
+}
+
+/**
+ * 关闭钮锚点（P3-内部接口约定 §2 / GUIDE_TARGETS）：
+ * - 孕育事件 type=3 → linggen-close（原作 WTufashijian6 的 top/gudieNode1）；
+ * - 婚礼步 stage="wedding" → marriage-close（原作 WTufashijian17 的 top/gudieNode）。
+ * 选项锚点不再挂在容器上，改由 guideOptionAnchorOf 逐个选项按钮挂（见下）。
+ */
+export function guideAnchorOf(packet: EventPacket, part: "options" | "close"): string | undefined {
+  if (part === "options") return undefined;
+  if (packet.type === 3) return "linggen-close";
+  if (packet.type !== 1) return undefined;
+  return stageOf(packet) === "wedding" ? "marriage-close" : undefined;
+}
+
+/** 本包选项里「大宴宾朋」档的 id（引导期只产这一档，见 core/events/domain/marriage.ts weddingPacket）。 */
+const WEDDING_HOLD_ID = "wed:3";
+
+/**
+ * 单个选项按钮的引导锚点（锚点必须挂在「具体选项」上，不能挂在选项容器上）：
+ * - 缘分第一步（stage="meet"）→ event-marriage-choice，只挂第一个非「换一段缘分」选项；
+ * - 婚礼档（stage="wedding"）→ marriage-hold，只挂「大宴宾朋」档；
+ * - 孕育窗 type=3 → linggen-strengthen，只挂「祈求更好的根基」（child:refresh*）。
+ * 同一锚点只能出现在一个元素上（GuideLayer 用 querySelector 取第一个）；结算后该选项消失，
+ * measureGuideTarget 找不到 → 退化为居中气泡，不遮结果。
+ */
+export function guideOptionAnchorOf(packet: EventPacket, optionId: string): string | undefined {
+  if (packet.type === 1) {
+    if (stageOf(packet) === "wedding") return optionId === WEDDING_HOLD_ID ? "marriage-hold" : undefined;
+    if (stageOf(packet) === "meet") {
+      const options = packet.payload?.options ?? [];
+      // 相遇包带 details.correct（1/2）：优先圈「正确答案」，别把玩家指向注定作罢的那个选项。
+      const correct = (packet.payload?.details as { correct?: unknown } | undefined)?.correct;
+      const wanted = correct === 2 ? "meet:2" : correct === 1 ? "meet:1" : undefined;
+      if (wanted && options.some((o) => o.id === wanted)) return optionId === wanted ? "event-marriage-choice" : undefined;
+      const first = options.find((o) => o.id !== "meet:reroll")?.id;
+      return optionId === first ? "event-marriage-choice" : undefined;
+    }
+    return undefined;
+  }
+  if (packet.type === 3) return optionId.startsWith("child:refresh") ? "linggen-strengthen" : undefined;
+  return undefined;
+}
+
+/**
+ * 本包中「哪些选项算当前引导动作」（动作步收口的判定信号，形状必须与包一致）：
+ * - type=1 婚礼包且确实带婚礼档选项 → ["marriage-hold"]（点大宴档即算动作完成）；
+ * - type=3 孕育包且确实带刷新选项 → ["linggen-strengthen"]；
+ * - 其余（含结算后刷新选项已消失的包）→ []。
+ */
+export function guideActionAnchorsOf(packet: EventPacket): readonly string[] {
+  const options = packet.payload?.options ?? [];
+  if (packet.type === 1) {
+    if (stageOf(packet) !== "wedding") return [];
+    return options.some((o) => o.id === WEDDING_HOLD_ID) ? ["marriage-hold"] : [];
+  }
+  if (packet.type === 3) {
+    return options.some((o) => o.id.startsWith("child:refresh")) ? ["linggen-strengthen"] : [];
+  }
+  return [];
+}
+
+/** 结算反馈：toast 与音效按「成功/失败/婉拒/未落定」分档（不改任何数值）。 */
+function feedbackFor(state: { ok: boolean; text: string; declined: boolean; executed: boolean; payload: EventPayload }): void {
+  const { ok, text, declined, executed, payload } = state;
+  if (!executed) {
+    // 未写盘（例如资源不足）：既不报成功也不报失败，只提示结算文本。
+    toast(eventTextLabel(text) || "本次未执行。", "info");
+    playSfx("error");
+    return;
+  }
+  if (!ok || declined) {
+    toast(eventTextLabel(text || payload.failureText) || "此事未成。", "error");
+    playSfx(declined ? "cancel" : "error");
+    return;
+  }
+  toast(eventTextLabel(text || payload.successText) || "已结算。", "success");
+  playSfx("event");
+}
+
+export function EventPopupView({ ctx }: { ctx: WindowContext }): ReactElement {
   const initial = asPacket(ctx.payload);
   // 当前事件包放进 state：多步事件用结算器返回的包替换它继续选（首次由 payload 初始化；
   // 每个事件包打开的都是新窗口实例，主界面按 instanceId 挂载）。
@@ -149,7 +241,14 @@ export function EventPopupView({ ctx }: { ctx: WindowContext }) {
   const [declined, setDeclined] = useState(false);
   const packet = current ?? initial;
   if (!packet || !packet.payload) {
-    return (<div data-testid="event-empty"><p>暂无事件。</p><button type="button" onClick={() => ctx.close()}>关闭</button></div>);
+    return (
+      <div data-testid="event-empty" className="wx-mem-event">
+        <EmptyState text="暂无事件。" />
+        <div className="wx-mem-actions">
+          <WxButton onClick={() => ctx.close()}>关闭</WxButton>
+        </div>
+      </div>
+    );
   }
   const payload = packet.payload;
   const roleName = (id: number) => {
@@ -158,6 +257,8 @@ export function EventPopupView({ ctx }: { ctx: WindowContext }) {
   };
   const lines = eventDetailLines(packet, roleName);
   const texts = resultTexts(payload, { applied, ok: okState, declined });
+  const img = eventImgOf(packet);
+  const kindTag = eventKindTag(packet);
   const onPick = (optionId: string) => {
     // 优先走集成注入的结算器（契约 §4：随机一律走注入 rng），并把「当前包」传进去——
     // 多步事件的下一步必须用上一步返回的包结算，不能再用首包。无注入时用
@@ -197,25 +298,55 @@ export function EventPopupView({ ctx }: { ctx: WindowContext }) {
     setApplied(view.settled && executed);
     setOkState(r.ok);
     setDeclined(isDecline);
+    // 引导动作收口（P3）：本包的动作选项（婚礼大宴档 / 祈求根基）确实结算了才通知宿主推进。
+    // 判据用 executed（真的写盘/落定）而不是 view.settled：`child:refresh` 是多步事件，
+    // 结算器返回 next=true 的下一屏，eventStepView 会给出 settled=false，用 settled 会漏推。
+    // 窗口不自己改 yindao——必须经宿主统一 mutate + flush + bump。
+    if (executed && guideOptionAnchorOf(packet, optionId) !== undefined) {
+      ctx.guideAction?.({ windowId: "events.popup", eventType: packet.type, anchors: [...guideActionAnchorsOf(packet)] });
+    }
+    // P3-C：成功/失败/婉拒/未落定分档给 toast 与音效；多步中间步（未 settled）只给轻提示。
+    if (!view.settled) {
+      playSfx("click");
+      return;
+    }
+    feedbackFor({ ok: r.ok, text: view.result ?? "", declined: isDecline, executed, payload });
   };
   return (
-    <div data-testid="event-popup" data-event-type={packet.type}>
-      <h2>{payload.title}{eventKindTag(packet) ? " · " + eventKindTag(packet) : ""}</h2>
-      <p>{payload.body}</p>
+    <div data-testid="event-popup" data-event-type={packet.type} className="wx-mem-event">
+      {img > 0 ? (
+        <ArtImg
+          art={eventArt(img)}
+          alt={payload.title}
+          className="wx-mem-event-banner"
+        />
+      ) : null}
+      <h2 className="wx-mem-event-title">
+        {payload.title}
+        {kindTag ? <span className="wx-mem-event-kind"><Tag tone="gold">{kindTag}</Tag></span> : null}
+      </h2>
+      <p className="wx-mem-event-body">{payload.body}</p>
       {lines.length > 0 ? (
-        <ul aria-label="事件明细">
-          {lines.map((line, i) => (<li key={i}>{line}</li>))}
+        <ul aria-label="事件明细" className="wx-mem-event-lines">
+          {lines.map((line, i) => (<li key={i}>{eventTextLabel(line)}</li>))}
         </ul>
       ) : null}
       {(!applied) ? (
-        <div aria-label="事件选项">
+        <div aria-label="事件选项" className="wx-mem-event-options">
           {payload.options.map((opt) => (
-            <button key={opt.id} type="button" disabled={!!opt.disabled} onClick={() => onPick(opt.id)}>
+            <WxButton
+              key={opt.id}
+              className="wx-mem-event-option"
+              disabled={!!opt.disabled}
+              disabledReason={opt.disabledReason}
+              guideId={guideOptionAnchorOf(packet, opt.id)}
+              onClick={() => onPick(opt.id)}
+            >
               {opt.label}
-              {opt.detail ? "：" + opt.detail : ""}
+              {opt.detail ? "：" + eventDetailLabel(opt.detail) : ""}
               {opt.cost && opt.cost.length > 0 ? "（消耗 " + opt.cost.map((c) => (c.label ?? "") + " " + c.amount).join("、") + "）" : ""}
-              {opt.rewardPreview ? " — " + opt.rewardPreview : ""}
-            </button>
+              {opt.rewardPreview ? " — " + eventDetailLabel(opt.rewardPreview) : ""}
+            </WxButton>
           ))}
         </div>
       ) : null}
@@ -228,10 +359,17 @@ export function EventPopupView({ ctx }: { ctx: WindowContext }) {
           但语义上不是成功，早年实现在「此事暂缓」下面挂「血脉有了延续」正是这一处错。
         - 自动型包没有失败分支，无条件渲染 failureText 会在已落盘的成功事件下面多出一行矛盾文案。
       */}
-      {texts.success ? (<p data-testid="event-success">{texts.success}</p>) : null}
-      {texts.failure ? (<p data-testid="event-failure">{texts.failure}</p>) : null}
-      {result ? (<p role="status" aria-live="polite">{result}</p>) : null}
-      <button type="button" onClick={() => ctx.close()}>关闭</button>
+      {texts.success ? (<p data-testid="event-success" className="wx-mem-event-result">{eventTextLabel(texts.success)}</p>) : null}
+      {texts.failure ? (<p data-testid="event-failure" className="wx-mem-event-result wx-mem-event-result-fail">{eventTextLabel(texts.failure)}</p>) : null}
+      {result ? (<p role="status" aria-live="polite" className="wx-mem-event-note">{eventTextLabel(result)}</p>) : null}
+      <div className="wx-mem-actions">
+        <WxButton
+          onClick={() => { playSfx("cancel"); ctx.close(); }}
+          guideId={guideAnchorOf(packet, "close")}
+        >
+          关闭
+        </WxButton>
+      </div>
     </div>
   );
 }

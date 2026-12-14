@@ -27,6 +27,7 @@ import {
   type BattleActionLog, type BattleKind, type BattleRunResult, type BattleSpec,
 } from "../../core/battleFlow.js";
 import { asZhandouPayload, type ZhandouFinish, type ZhandouPayload } from "./battleContract.js";
+import { BattleScene } from "../battle/BattleScene.js";
 
 // 窗口上下文：契约 §3 形状照抄（各线不从 shell 导入类型）。
 export interface ZhandouCtx {
@@ -48,7 +49,6 @@ const warn: CSSProperties = { color: "#a33" };
 const table: CSSProperties = { borderCollapse: "collapse", width: "100%", marginTop: 6 };
 const cell: CSSProperties = { borderTop: "1px solid #ddd", padding: "3px 6px", textAlign: "left", fontSize: 13 };
 const deadCell: CSSProperties = { ...cell, color: "#999", textDecoration: "line-through" };
-const banner: CSSProperties = { fontWeight: 700, marginTop: 10, padding: "6px 8px", background: "#f2f2f2" };
 
 /** 展示行：战斗前为初始四维快照，回放中为当前 hp。 */
 export interface ZhandouRow {
@@ -248,11 +248,6 @@ export function ZhandouWindow({ ctx, deps }: { ctx: ZhandouCtx; deps?: Settlemen
 
   const model = zhandouModel(ctx.data, activeDeps, ctx.payload, posOverride ?? undefined);
   const initial = [...model.roles, ...model.enemies];
-  const nameOf = useMemo(() => {
-    const names = new Map<number, string>();
-    initial.forEach((r) => names.set(r.id, r.name));
-    return (id: number) => names.get(id) ?? "#" + id;
-  }, [model.roles, model.enemies]);
 
   const gate = useMemo(
     () => createFinishGate(model.payload?.onFinish, result),
@@ -278,7 +273,7 @@ export function ZhandouWindow({ ctx, deps }: { ctx: ZhandouCtx; deps?: Settlemen
     }
   };
 
-  const headline = <h2>{model.title}</h2>;
+  const headline = <h2 className="wx-battle-headline">{model.title}</h2>;
 
   if (!model.ok) {
     return (
@@ -303,8 +298,6 @@ export function ZhandouWindow({ ctx, deps }: { ctx: ZhandouCtx; deps?: Settlemen
   const rows = result ? battleSnapshot(initial, result.log, cursor) : initial;
   const roleRows = rows.filter((r) => r.side === "role");
   const enemyRows = rows.filter((r) => r.side === "enemy");
-  const total = result ? result.log.length : 0;
-  const done = result !== null && cursor >= total;
 
   const tableOf = (title: string, list: ZhandouRow[], withPosPicker: boolean) => (
     <div>
@@ -355,15 +348,19 @@ export function ZhandouWindow({ ctx, deps }: { ctx: ZhandouCtx; deps?: Settlemen
   );
 
   return (
-    <section aria-label="战斗" style={box}>
+    <section aria-label="战斗" className="wx-battle-window" style={box}>
       {headline}
-      {model.subtitle ? <p>{model.subtitle}</p> : null}
-      <p>
-        {"口径：" + (model.kind === "wubi" || model.payload?.wubi ? "武比（双方同吃丹药，敌方不吃符箓）" : "常规（我方吃丹药，敌方吃符箓削弱）")}
+      {model.subtitle ? <p className="wx-battle-lead">{model.subtitle}</p> : null}
+      <p className="wx-battle-lead">
+        {"规则：" + (model.kind === "wubi" || model.payload?.wubi ? "武比（双方同吃丹药，敌方不吃符箓）" : "常规（我方吃丹药，敌方吃符箓削弱）")}
         {" · 出手上限 " + MAX_BATTLE_ACTIONS + " 次，超限判我方负"}
       </p>
-      {tableOf("我方", roleRows, true)}
-      {tableOf("敌方", enemyRows, false)}
+      {phase === "pre" ? (
+        <>
+          {tableOf("我方", roleRows, true)}
+          {tableOf("敌方", enemyRows, false)}
+        </>
+      ) : null}
 
       {phase === "pre" ? (
         <p style={{ marginTop: 10 }}>
@@ -373,30 +370,25 @@ export function ZhandouWindow({ ctx, deps }: { ctx: ZhandouCtx; deps?: Settlemen
       ) : null}
 
       {result ? (
-        <div>
-          <p style={{ marginTop: 10 }}>
-            <button onClick={() => setCursor(Math.min(total, cursor + 1))} disabled={cursor >= total}>下一手</button>{" "}
-            <button onClick={() => setCursor(total)} disabled={cursor >= total}>一次列完</button>{" "}
-            <span>已回放 {cursor}/{total} 手</span>
-          </p>
-          <ol>
-            {result.log.slice(0, cursor).map((a) => {
-              const line = actionLine(a, nameOf);
-              return (
-                <li key={a.action}>
-                  {line.tags.length > 0 ? <strong>{"【" + line.tags.join("/") + "】"}</strong> : null}
-                  {line.text}
-                </li>
-              );
-            })}
-          </ol>
-          {done ? <p style={banner}>{zhandouBanner(result)}</p> : null}
-        </div>
+        <BattleScene
+          result={result}
+          rows={rows}
+          cursor={cursor}
+          playing={phase === "fight"}
+          bannerText={zhandouBanner(result)}
+          onCursorChange={setCursor}
+          onSettle={() => {
+            // 跳过与关窗共用 createFinishGate：无论哪条路径先到，业务侧只结算一次。
+            gate();
+          }}
+        />
       ) : null}
 
-      <p style={{ marginTop: 12 }}>
+      {/* 窗口尾部（关闭 + 结算说明）：与 BattleScene 同级，落在战场滚动区之外，
+          360 下不靠滚动就能看到；空 payload / 结算失败两个分支的关闭按钮同理。 */}
+      <p className="wx-battle-footer" style={{ marginTop: 12 }}>
         <button onClick={closeAll}>关闭</button>
-        <span style={{ marginLeft: 8, color: "#666" }}>关闭时把战果交还发起方结算，本窗不写存档。</span>
+        <span style={{ marginLeft: 8, color: "#666" }}>关闭后自动结算战果，奖励与积分会记入家族。</span>
       </p>
     </section>
   );

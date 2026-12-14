@@ -1,10 +1,19 @@
-import { useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from "react";
 import type { SaveData } from "../../core/index.js";
+import { Avatar } from "../components/index.js";
+import { uiArt } from "../assets/index.js";
 import { layoutFamilyTree, TREE_NODE_H, TREE_SLOT_W } from "./familyTree.js";
+import { pinchSfbl, pointerDistance, scaleFromSfbl, wheelSfbl } from "./gestures.js";
 
 /**
- * 家谱地图：血脉树布局（夫妇并排、子女挂其下），整体可拖动，缩放滑杆写 shijiaInfo.sfbl（0–100）。
- * 节点用文字信息（不做头像美术）；点击非胚胎节点回调打开成员详情。
+ * 家谱地图：血脉树布局（夫妇并排、子女挂其下），宣纸底图上可拖动/缩放。
+ *
+ * 缩放只有单一事实源：存档 shijiaInfo.sfbl（0–100 整数），节点 scale 由它映射成 0.5..1.0
+ * （对齐原作 SJHomehMap 的 minNum=50 / maxNum=100）。
+ * - 拖动平移；缩放四个入口：滑杆、−／＋、手机双指捏合、桌面滚轮；
+ * - 滑杆/−／＋ 立即 onScaleChange；捏合、滚轮进行中只改本地 pendingSfbl 即时显示，
+ *   手势结束（或停止滚动 250ms）一次性 onScaleChange 落盘，避免每帧写存档；
+ * - 不新增存档字段，也不改 shijiaInfo.sfbl 的类型；节点用 Avatar 头像 + 姓名/年龄，触控区 ≥44px。
  */
 
 export interface FamilyMapProps {
@@ -16,21 +25,25 @@ export interface FamilyMapProps {
 const viewportStyle: CSSProperties = {
   position: "relative", flex: 1, overflow: "hidden", background: "#f3eedd",
   cursor: "grab", touchAction: "none", fontFamily: "system-ui, sans-serif", minHeight: 220,
+  backgroundSize: "cover", backgroundPosition: "center",
 };
 const toolbarStyle: CSSProperties = {
   position: "absolute", top: 8, right: 8, zIndex: 5, display: "flex", alignItems: "center", gap: 6,
-  background: "rgba(255,253,246,0.92)", border: "1px solid #d8cdb2", borderRadius: 6, padding: "4px 8px",
+  // 不透明底：半透明会让下方家谱节点文字透出来，看起来像文字重叠（窄屏尤其明显）。
+  background: "#fffdf6", border: "1px solid #d8cdb2", borderRadius: 6, padding: "4px 8px",
 };
 const smallBtnStyle: CSSProperties = {
-  width: 26, height: 26, borderRadius: 4, border: "1px solid #b8a678", background: "#fffdf6", cursor: "pointer", fontFamily: "inherit",
+  minWidth: 44, minHeight: 44, borderRadius: 4, border: "1px solid #b8a678",
+  background: "#fffdf6", cursor: "pointer", fontFamily: "inherit", fontSize: 18,
 };
 const nodeStyle: CSSProperties = {
-  position: "absolute", width: 132, transform: "translate(-50%, -50%)",
-  border: "1px solid #b8a678", borderRadius: 8, background: "#fffdf6",
+  position: "absolute", width: 132, minHeight: 44, transform: "translate(-50%, -50%)",
+  border: "1px solid #b8a678", borderRadius: 8, background: "rgba(255,253,246,0.94)",
   padding: "6px 4px", textAlign: "center", cursor: "pointer", fontFamily: "inherit",
+  display: "flex", flexDirection: "column", alignItems: "center", gap: 2,
 };
-const nodeDeadStyle: CSSProperties = { ...nodeStyle, background: "#e3ddd0", color: "#8a8474" };
-const nodeNameStyle: CSSProperties = { display: "block", fontSize: 14, fontWeight: 600, color: "#3d3220", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" };
+const nodeDeadStyle: CSSProperties = { ...nodeStyle, background: "rgba(227,221,208,0.94)", color: "#8a8474" };
+const nodeNameStyle: CSSProperties = { display: "block", fontSize: 14, fontWeight: 600, color: "#3d3220", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "100%" };
 const nodeSubStyle: CSSProperties = { display: "block", fontSize: 11, color: "#8a7a52" };
 const emptyStyle: CSSProperties = { padding: 24, color: "#8a7a52", fontSize: 14 };
 
@@ -39,22 +52,90 @@ export function clampSfbl(v: unknown): number {
   return Math.min(100, Math.max(0, n));
 }
 
+/** sfbl（0–100）→ 节点缩放 0.5..1.0；换算与手势层同源（gestures.scaleFromSfbl）。 */
+export function baseScaleFromSfbl(sfbl: number): number {
+  return scaleFromSfbl(sfbl);
+}
+
 export function FamilyMap({ data, onSelectMember, onScaleChange }: FamilyMapProps) {
   const layout = layoutFamilyTree(data.roleInfo1.objs, data.shijiaInfo.jzId);
   const sfbl = clampSfbl(data.shijiaInfo.sfbl);
-  const scale = 0.5 + (sfbl / 100) * 0.5;
+  /** null＝跟随存档 sfbl；数字＝捏合/滚轮进行中的即时档位（手势结束一次性落盘后清空）。 */
+  const [pendingSfbl, setPendingSfbl] = useState<number | null>(null);
+  const shownSfbl = pendingSfbl ?? sfbl;
+  const scale = baseScaleFromSfbl(shownSfbl);
+  /** 同一帧内连续事件读不到新 state，用 ref 记住当前即时档位。 */
+  const pendingRef = useRef<number | null>(null);
+  const wheelTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [pan, setPan] = useState<{ x: number; y: number }>({ x: 16, y: 12 });
   const dragRef = useRef<{ startX: number; startY: number; panX: number; panY: number } | null>(null);
+  const pinchRef = useRef<{ startDist: number; baseSfbl: number } | null>(null);
+  const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
   const movedRef = useRef(false);
 
-  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>): void => {
-    const target = e.target as HTMLElement;
-    if (typeof target.closest === "function" && (target.closest("button") || target.closest("input"))) return;
-    dragRef.current = { startX: e.clientX, startY: e.clientY, panX: pan.x, panY: pan.y };
-    movedRef.current = false;
-    e.currentTarget.setPointerCapture(e.pointerId);
+  useEffect(() => () => {
+    if (wheelTimerRef.current) clearTimeout(wheelTimerRef.current);
+  }, []);
+
+  const markPending = (next: number): void => {
+    pendingRef.current = next;
+    setPendingSfbl(next);
   };
+  const dropPending = (): void => {
+    pendingRef.current = null;
+    setPendingSfbl(null);
+  };
+  const clearWheelTimer = (): void => {
+    if (wheelTimerRef.current) {
+      clearTimeout(wheelTimerRef.current);
+      wheelTimerRef.current = null;
+    }
+  };
+  /** 滑杆/−／＋：立刻落盘，并放弃进行中的手势档位。 */
+  const commit = (next: number): void => {
+    clearWheelTimer();
+    dropPending();
+    onScaleChange(clampSfbl(next));
+  };
+
+  const isInteractive = (target: EventTarget | null): boolean => {
+    const el = target as HTMLElement | null;
+    if (!el || typeof el.closest !== "function") return false;
+    return Boolean(el.closest("button") || el.closest("input"));
+  };
+
+  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>): void => {
+    if (isInteractive(e.target)) return;
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointersRef.current.size === 1) {
+      dragRef.current = { startX: e.clientX, startY: e.clientY, panX: pan.x, panY: pan.y };
+      movedRef.current = false;
+    } else if (pointersRef.current.size === 2) {
+      const [a, b] = Array.from(pointersRef.current.values());
+      dragRef.current = null;
+      clearWheelTimer();
+      pinchRef.current = { startDist: pointerDistance(a.x, a.y, b.x, b.y), baseSfbl: pendingRef.current ?? sfbl };
+      movedRef.current = true;
+    }
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // 某些环境（SSR/旧浏览器）没有 pointer capture，忽略即可，不影响拖动逻辑。
+    }
+  };
+
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>): void => {
+    if (pointersRef.current.has(e.pointerId)) {
+      pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+    const pinch = pinchRef.current;
+    if (pinch && pointersRef.current.size >= 2) {
+      const [a, b] = Array.from(pointersRef.current.values());
+      const dist = pointerDistance(a.x, a.y, b.x, b.y);
+      // 过程中只更新即时档位，不写存档。
+      markPending(pinchSfbl(pinch.baseSfbl, pinch.startDist, dist));
+      return;
+    }
     const drag = dragRef.current;
     if (!drag) return;
     const dx = e.clientX - drag.startX;
@@ -62,8 +143,39 @@ export function FamilyMap({ data, onSelectMember, onScaleChange }: FamilyMapProp
     if (Math.abs(dx) > 4 || Math.abs(dy) > 4) movedRef.current = true;
     if (movedRef.current) setPan({ x: drag.panX + dx, y: drag.panY + dy });
   };
-  const onPointerUp = (): void => {
-    dragRef.current = null;
+
+  const endPointer = (e: ReactPointerEvent<HTMLDivElement>): void => {
+    pointersRef.current.delete(e.pointerId);
+    if (pointersRef.current.size < 2) {
+      // 捏合结束：把过程中的即时档位一次性落盘（过程中一帧都没写过存档）。
+      const wasPinching = pinchRef.current !== null;
+      pinchRef.current = null;
+      if (wasPinching && pendingRef.current !== null) {
+        onScaleChange(clampSfbl(pendingRef.current));
+        dropPending();
+      }
+    }
+    if (pointersRef.current.size === 1) {
+      const only = Array.from(pointersRef.current.values())[0];
+      dragRef.current = { startX: only.x, startY: only.y, panX: pan.x, panY: pan.y };
+    } else {
+      dragRef.current = null;
+    }
+  };
+
+  const onWheel = (e: ReactWheelEvent<HTMLDivElement>): void => {
+    if (isInteractive(e.target)) return;
+    // 捏合进行中不提交滚轮，避免两个手势抢同一个档位。
+    if (pinchRef.current || pointersRef.current.size >= 2) return;
+    const next = wheelSfbl(pendingRef.current ?? sfbl, e.deltaY);
+    markPending(next);
+    clearWheelTimer();
+    // 停止滚动 250ms 后一次性落盘，滚动过程中不写存档。
+    wheelTimerRef.current = setTimeout(() => {
+      wheelTimerRef.current = null;
+      onScaleChange(clampSfbl(next));
+      dropPending();
+    }, 250);
   };
 
   const handleNodeClick = (id: number): void => {
@@ -74,29 +186,48 @@ export function FamilyMap({ data, onSelectMember, onScaleChange }: FamilyMapProp
     onSelectMember(id);
   };
 
+  const bg = uiArt("bg_map");
+
   return (
     <div
-      style={viewportStyle}
+      style={{ ...viewportStyle, backgroundImage: "url(" + bg.url + ")" }}
+      className="wx-shell-map"
       data-testid="family-map"
+      data-guide-id="family-map"
       aria-label="家谱地图"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
+      onPointerUp={endPointer}
+      onPointerCancel={endPointer}
+      onWheel={onWheel}
     >
-      <div style={toolbarStyle} data-testid="family-scale-toolbar">
-        <button type="button" style={smallBtnStyle} data-testid="scale-minus" aria-label="缩小" onClick={() => onScaleChange(clampSfbl(sfbl - 2))}>−</button>
+      <div style={toolbarStyle} className="wx-shell-map-toolbar" data-testid="family-scale-toolbar">
+        <button
+          type="button"
+          style={smallBtnStyle}
+          data-testid="scale-minus"
+          aria-label="缩小"
+          onClick={() => commit(shownSfbl - 2)}
+        >−</button>
         <input
           type="range"
           min={0}
           max={100}
           step={1}
-          value={sfbl}
+          value={shownSfbl}
           data-testid="scale-slider"
           aria-label="家谱缩放"
-          onChange={(e) => onScaleChange(clampSfbl(Number(e.target.value)))}
+          style={{ width: 88, minHeight: 44 }}
+          onChange={(e) => commit(Number(e.target.value))}
         />
-        <button type="button" style={smallBtnStyle} data-testid="scale-plus" aria-label="放大" onClick={() => onScaleChange(clampSfbl(sfbl + 2))}>+</button>
-        <span data-testid="scale-value" style={{ fontSize: 12, color: "#8a7a52", minWidth: 36, textAlign: "center" }}>{String(sfbl)}</span>
+        <button
+          type="button"
+          style={smallBtnStyle}
+          data-testid="scale-plus"
+          aria-label="放大"
+          onClick={() => commit(shownSfbl + 2)}
+        >+</button>
+        <span data-testid="scale-value" style={{ fontSize: 12, color: "#8a7a52", minWidth: 36, textAlign: "center" }}>{String(shownSfbl)}</span>
       </div>
       {layout.persons.length === 0 ? (
         <div style={emptyStyle} data-testid="family-empty">暂无族谱成员。</div>
@@ -127,11 +258,20 @@ export function FamilyMap({ data, onSelectMember, onScaleChange }: FamilyMapProp
                 key={person.id}
                 type="button"
                 style={{ ...(dead ? nodeDeadStyle : nodeStyle), left: person.x, top: person.y }}
+                className="wx-shell-map-node"
                 data-testid={"family-node-" + person.id}
                 disabled={embryonic}
                 onClick={() => handleNodeClick(person.id)}
                 title={embryonic ? "胚胎尚未出生" : "查看成员详情"}
               >
+                {row ? (
+                  <Avatar
+                    role={{ id: row.id, sex: row.sex, age: row.age, zhuyan: row.zhuyan ?? 0, embryonic: row.embryonic ?? 0 }}
+                    size={26}
+                    alt={name}
+                    className="wx-shell-map-avatar"
+                  />
+                ) : null}
                 <span style={nodeNameStyle}>{name}</span>
                 <span style={nodeSubStyle}>{sub}</span>
               </button>

@@ -15,12 +15,13 @@
  */
 import { checkConst, getRole1, useConst } from "../../settlement.js";
 import {
-  CONCEIVE_REFRESH_COST,
   EMOTION_REFRESH_COST,
   applyEmotion,
   birthAnnounce,
   childIntervalsFor,
   conceiveChild,
+  conceiveRefreshCost,
+  guideWeddingFree,
   drawEmotionItems,
   emotionGate,
   fertilityGate,
@@ -109,16 +110,24 @@ function weddingPacket(ctx: EventContext, target: RoleInfo1Row, spouse: SpouseSp
   const tiers = weddingTiers(ctx.deps, target, spouse);
   const self = roleNameOf(ctx.data, target.id);
   const other = specName(spouse);
-  const options: EventOption[] = tiers.map((t) => ({
-    id: "wed:" + t.id,
-    label: TIER_LABEL[t.id] ?? "婚礼档位 " + t.id,
-    detail: t.quote.cost > 0 ? "需 " + t.quote.cost + (t.quote.costType === 1 ? " 灵石" : " 仙晶") : "无需花费",
-    cost: t.quote.cost > 0 ? [cost(t.quote.costType, t.quote.cost, t.quote.costType === 1 ? "灵石" : "仙晶")] : [],
-    rewardPreview: "声势 +" + t.quote.impetus + (t.id === 2 ? "（不结连理）" : ""),
-    disabled: t.quote.cost > 0 && !checkConst(ctx.data, [t.quote.costType, t.quote.cost]),
-    disabledReason: t.quote.cost > 0 && !checkConst(ctx.data, [t.quote.costType, t.quote.cost]) ? "资源不足" : undefined,
-    applySpec: { tier: t.id },
-  }));
+  // 原文 WTufashijian2 的 yindao2<=2 分支：接管 btn_3 走 useConst([2,0]) 强制免费盛大婚礼，btn_1/btn_2 隐藏。
+  // 因此引导期只产出盛大档一个选项（0 仙晶、无需资源校验），不是「三档里挑一档免费」。
+  const guideFree = guideWeddingFree(ctx.data);
+  const shown = guideFree ? tiers.filter((t) => t.id === 3) : tiers;
+  const options: EventOption[] = shown.map((t) => {
+    const price = guideFree && t.id === 3 ? 0 : t.quote.cost;
+    const label = TIER_LABEL[t.id] ?? "婚礼档位 " + t.id;
+    return {
+      id: "wed:" + t.id,
+      label: guideFree && t.id === 3 ? "大宴宾朋（引导期本次免费，0 仙晶）" : label,
+      detail: price > 0 ? "需 " + price + (t.quote.costType === 1 ? " 灵石" : " 仙晶") : "无需花费",
+      cost: price > 0 ? [cost(t.quote.costType, price, t.quote.costType === 1 ? "灵石" : "仙晶")] : [],
+      rewardPreview: "声势 +" + t.quote.impetus + (t.id === 2 ? "（不结连理）" : ""),
+      disabled: !guideFree && price > 0 && !checkConst(ctx.data, [t.quote.costType, price]),
+      disabledReason: !guideFree && price > 0 && !checkConst(ctx.data, [t.quote.costType, price]) ? "资源不足" : undefined,
+      applySpec: { tier: t.id },
+    };
+  });
   const payload: EventPayload = {
     title: "议定婚事",
     body: self + " 与 " + other + " 情意已定，家族开始商议婚事的排场。排场越大，声势越盛，也越费资源。",
@@ -130,7 +139,13 @@ function weddingPacket(ctx: EventContext, target: RoleInfo1Row, spouse: SpouseSp
       stage: "wedding",
       roleId: target.id,
       spouse,
-      tiers: tiers.map((t) => ({ id: t.id, type: t.type, costType: t.quote.costType, cost: t.quote.cost, impetus: t.quote.impetus })),
+      guideFree: guideFree ? 1 : 0,
+      tiers: (guideFree ? tiers.filter((t) => t.id === 3) : tiers).map((t) => ({
+        id: t.id, type: t.type, costType: t.quote.costType,
+        // 价目与 UI/结算同源：引导期盛大档按 0 记账。
+        cost: guideFree && t.id === 3 ? 0 : t.quote.cost,
+        impetus: t.quote.impetus,
+      })),
     },
   };
   return { type: 1, roleIds: [target.id], payload };
@@ -193,7 +208,9 @@ function conceivePacket(ctx: EventContext, motherId: number, intervals: { tianz:
   const father = mother ? getRole1(ctx.data, Number(mother.peiou) || 0) : undefined;
   const bodyRows = rollBodyCandidates(ctx.deps, intervals.body[0], intervals.body[1], num(mother?.body));
   const bodyIds = bodyRows.map((r) => num(r.id)).filter((id) => id > 0);
-  const afford = checkConst(ctx.data, [4, CONCEIVE_REFRESH_COST]);
+  // 原文 WTufashijian6 的 yindao4<=1 分支把费用 c 改成 [4,0]：显示 0 神源、不校验余额、结算也不扣。
+  const refreshCost = conceiveRefreshCost(ctx.data);
+  const afford = refreshCost <= 0 || checkConst(ctx.data, [4, refreshCost]);
   const bodyNames = bodyRows.map((r) => str(r.name)).filter((s) => s.length > 0).join("、");
   // 原文 WTufashijian6 刷新成功后 lay/btn_4.active=!1（整节点隐藏）⇒ 每扇窗只允许刷新一次。
   const canRefresh = refreshes === 0;
@@ -210,9 +227,9 @@ function conceivePacket(ctx: EventContext, motherId: number, intervals: { tianz:
   if (canRefresh) {
     options.splice(1, 0, {
       id: "child:refresh",
-      label: "祈求更好的根基（" + CONCEIVE_REFRESH_COST + " 神源）",
+      label: refreshCost > 0 ? "祈求更好的根基（" + refreshCost + " 神源）" : "祈求更好的根基（本次免费，0 神源）",
       detail: "天资区间 ×1.05、灵根档 +2，均有上限；每扇窗仅可祈求一次",
-      cost: [cost(4, CONCEIVE_REFRESH_COST, "神源")],
+      cost: refreshCost > 0 ? [cost(4, refreshCost, "神源")] : [],
       rewardPreview: "区间上移并重抽灵根候选",
       disabled: !afford,
       disabledReason: afford ? undefined : "神源不足",
@@ -310,10 +327,14 @@ export const fertilityApplier: DomainApplier = (ctx, packet, optionId) => {
       // 原文刷新后按钮已隐藏，这里再收到同一请求属异常输入：直接拒绝且不扣费。
       return { ok: false, text: "此窗已祈求过一次，无法再改根基。", packet };
     }
-    if (!checkConst(ctx.data, [4, CONCEIVE_REFRESH_COST])) {
-      return { ok: false, text: "神源不足，无法祈求。", packet };
+    // 与选项价目同源：引导期 refreshCost=0，既不校验也不扣（资源为 0 也能用）。
+    const refreshCost = conceiveRefreshCost(ctx.data);
+    if (refreshCost > 0) {
+      if (!checkConst(ctx.data, [4, refreshCost])) {
+        return { ok: false, text: "神源不足，无法祈求。", packet };
+      }
+      useConst(ctx.data, [4, refreshCost]);
     }
-    useConst(ctx.data, [4, CONCEIVE_REFRESH_COST]);
     const next = refreshChildIntervals(iv);
     const text = "以神源祈求，天资区间上移至 " + next.tianz[0] + "~" + next.tianz[1] + "，灵根档上移至 " + next.body[0] + "~" + next.body[1] + "。";
     return { ok: true, text, packet: conceivePacket(ctx, motherId, { tianz: next.tianz, body: next.body }, num(d.refreshes) + 1), next: true };

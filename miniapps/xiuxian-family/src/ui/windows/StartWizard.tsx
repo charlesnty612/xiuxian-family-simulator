@@ -5,6 +5,7 @@
  * 页二 字辈（20 代一字，逐字可改，可随机、可跳过）
  * 页三 图腾三选一（201/202/203），选定后落初始功法池并置 guideId=1000。
  * 全部经 roster.ts 纯函数落盘；窗口层负责 paused/close 等横切面，本组件不碰存储。
+ * P3-G：只加表现层类名（wx-*，由 A 线样式提供）与 data-guide-id 锚点，三页业务与 data-testid 不变。
  */
 import { useMemo, useState } from "react";
 import type { ReactElement } from "react";
@@ -121,7 +122,7 @@ export function StartWizardView(props: { ctx: RosterWindowCtx }): ReactElement {
   };
 
   return (
-    <section aria-label="开局建族">
+    <section aria-label="开局建族" className="wx-wizard" data-guide-id="wizard-root">
       <h2>开局建族</h2>
       <p>第 {page} / 3 页{page === 1 ? " · 老祖" : page === 2 ? " · 字辈" : " · 图腾"}</p>
       {err ? <p role="alert" style={{ color: "#9a3b2e" }}>{err}</p> : null}
@@ -137,7 +138,7 @@ export function StartWizardView(props: { ctx: RosterWindowCtx }): ReactElement {
             <dt>年龄</dt><dd>{preview.age} 岁</dd>
             <dt>天资</dt><dd>{preview.tianz}</dd>
             <dt>修为速度</dt><dd>{flair ? num(flair.exp) : 0}</dd>
-            <dt>灵根</dt><dd>{preview.bodyRow ? str(preview.bodyRow.name) : "灵根#" + preview.body}</dd>
+            <dt>灵根</dt><dd>{preview.bodyRow ? str(preview.bodyRow.name) : preview.body > 0 ? "灵根（暂无资料）" : "暂无灵根"}</dd>
             <dt>境界</dt><dd>{preview.realmRow ? str(preview.realmRow.name) : "境界#" + preview.jinjie}</dd>
             <dt>印记</dt><dd>{preview.stampRow ? str(preview.stampRow.name) : "印记#" + preview.stampId}</dd>
             <dt>初始仙峰</dt><dd>{preview.peakRow ? str(preview.peakRow.name) : "仙峰#" + preview.peakId}</dd>
@@ -145,11 +146,22 @@ export function StartWizardView(props: { ctx: RosterWindowCtx }): ReactElement {
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>
             <label>姓 <input aria-label="老祖姓" value={xing} placeholder={preview.xing} onChange={(e) => setXing(e.target.value)} maxLength={2} /></label>
             <label>名 <input aria-label="老祖名" value={ming} placeholder={preview.ming} onChange={(e) => setMing(e.target.value)} maxLength={3} /></label>
-            <button type="button" onClick={reroll}>换一批</button>
+            <button type="button" className="wx-btn" onClick={reroll}>换一批</button>
           </div>
           {!nameCheck.ok ? <p style={{ color: "#9a3b2e" }}>{nameCheck.message}</p> : null}
           {existingAncestor ? <p>存档已有老祖：{existingAncestor.xing}{existingAncestor.ming}（确认将复用现有老祖，不会重复建人）。</p> : null}
-          <p><button type="button" disabled={!nameCheck.ok} onClick={confirmAncestor}>确认老祖，立字辈</button></p>
+          <p>
+            <button
+              type="button"
+              className="wx-btn wx-btn-primary"
+              data-guide-id="wizard-next"
+              data-testid="wizard-next"
+              disabled={!nameCheck.ok}
+              onClick={confirmAncestor}
+            >
+              确认老祖，立字辈
+            </button>
+          </p>
         </div>
       ) : null}
       {page === 2 ? (
@@ -175,9 +187,9 @@ export function StartWizardView(props: { ctx: RosterWindowCtx }): ReactElement {
             ))}
           </div>
           <div style={{ display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
-            <button type="button" onClick={() => { setGen(rollGeneration(cfg, createSeededRandom(seed + 31))); setGenTouched(true); }}>换一页字辈</button>
-            <button type="button" onClick={() => confirmGen(false)}>确认字辈</button>
-            <button type="button" onClick={() => confirmGen(true)}>跳过字辈</button>
+            <button type="button" className="wx-btn" onClick={() => { setGen(rollGeneration(cfg, createSeededRandom(seed + 31))); setGenTouched(true); }}>换一页字辈</button>
+            <button type="button" className="wx-btn wx-btn-primary" data-guide-id="wizard-next-gen" onClick={() => confirmGen(false)}>确认字辈</button>
+            <button type="button" className="wx-btn" onClick={() => confirmGen(true)}>跳过字辈</button>
           </div>
           {genTouched ? <p>字辈预览：{gen.join(" · ") || "（空）"}</p> : null}
         </div>
@@ -191,7 +203,7 @@ export function StartWizardView(props: { ctx: RosterWindowCtx }): ReactElement {
                 <h3 style={{ marginTop: 0 }}>{str(t.name)}</h3>
                 <p>{str(t.des1)}</p>
                 <p>{str(t.des2)}</p>
-                <button type="button" onClick={() => pickTotem(num(t.id))}>选定{str(t.name)}</button>
+                <button type="button" className="wx-btn wx-btn-primary" data-guide-id="wizard-totem" onClick={() => pickTotem(num(t.id))}>选定{str(t.name)}</button>
               </article>
             ))}
           </div>
