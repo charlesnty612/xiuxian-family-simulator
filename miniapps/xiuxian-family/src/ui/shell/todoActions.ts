@@ -116,17 +116,23 @@ export function runTodoAction(data: SaveData, deps: TodoDeps, key: TodoActionKey
   const label = labelOf[key];
   try {
     if (key === "qiandao") {
-      const days = claimableQiandaoDays(data, deps);
+      const days = qiandaoDays(data, deps).filter((d) => d.state === "claimable" || d.state === "double");
       let done = 0;
       let firstError = "";
-      for (const day of days) {
-        const base = claimQiandao(data, deps, day, false);
-        if (base.ok) {
-          done += 1;
-          const dbl = claimQiandao(data, deps, day, true);
+      for (const item of days) {
+        if (item.state === "claimable") {
+          const base = claimQiandao(data, deps, item.day, false);
+          if (base.ok) {
+            done += 1;
+            const dbl = claimQiandao(data, deps, item.day, true);
+            if (dbl.ok) done += 1;
+          } else if (!firstError) {
+            firstError = base.text;
+          }
+        } else if (item.state === "double") {
+          const dbl = claimQiandao(data, deps, item.day, true);
           if (dbl.ok) done += 1;
-        } else if (!firstError) {
-          firstError = base.text;
+          else if (!firstError) firstError = dbl.text;
         }
       }
       return done > 0

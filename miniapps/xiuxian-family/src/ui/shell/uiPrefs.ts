@@ -19,8 +19,6 @@ export interface UiPrefs {
   keepTimeFlow: boolean;
   /** 家谱隐藏已故成员。 */
   hideDead: boolean;
-  /** 静音（关闭全部音效与语音）。 */
-  muted: boolean;
 }
 
 const DEFAULT_PREFS: UiPrefs = {
@@ -28,7 +26,6 @@ const DEFAULT_PREFS: UiPrefs = {
   silentEvents: false,
   keepTimeFlow: false,
   hideDead: false,
-  muted: false,
 };
 
 function storage(): Storage | null {
@@ -54,7 +51,7 @@ function sanitize(raw: unknown): UiPrefs {
       ),
     );
   }
-  for (const key of ["silentEvents", "keepTimeFlow", "hideDead", "muted"] as const) {
+  for (const key of ["silentEvents", "keepTimeFlow", "hideDead"] as const) {
     if (typeof r[key] === "boolean") out[key] = r[key] as boolean;
   }
   return out;

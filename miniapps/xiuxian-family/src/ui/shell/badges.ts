@@ -3,7 +3,7 @@ import type { RandomSource } from "../../core/random.js";
 import type { SaveData } from "../../core/types.js";
 import { unreadCount } from "../../core/youjian.js";
 import { qiandaoDays } from "../../core/qiandao.js";
-import { chengjiuPendingCount } from "../../core/chengjiu.js";
+import { chengjiuGroups } from "../../core/chengjiu.js";
 import { liandanUpCandidates } from "../../core/liandan.js";
 import { lianqiUpCandidates } from "../../core/lianqi.js";
 import { zhifuUpCandidates } from "../../core/zhifu.js";
@@ -140,7 +140,15 @@ export function computeBadges(data: SaveData, deps: BadgeDeps): BadgeCounts {
     return num(c.tab1) + num(c.tab2);
   });
   const qiandao = safe(() => qiandaoDays(data, deps).filter((d) => d.state === "claimable" || d.state === "double").length);
-  const chengjiu = safe(() => chengjiuPendingCount(data));
+  const chengjiu = safe(() => {
+    let n = 0;
+    for (const group of chengjiuGroups(data, deps)) {
+      for (const item of group.items) {
+        if (!item.claimed) n += 1;
+      }
+    }
+    return n;
+  });
   const estateFree = safe(() => estateFreeSlots(data));
   const danUp = safe(() => liandanUpCandidates(data, deps.config).length);
   const qiUp = safe(() => lianqiUpCandidates(data, deps).length);

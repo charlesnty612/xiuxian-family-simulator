@@ -45,7 +45,9 @@ import { resourceLabel } from "../../core/resourceLabels.js";
 import { checkConst, getRole1, getShowRoleAttInfo } from "../../core/settlement.js";
 import { danUpgradeCost, sublineView, upgradeDanThree } from "../../core/subline.js";
 import {
+  GONGFA_KINDS,
   equipGongfa,
+  gongfaCapacity,
   gongfaMainDelta,
   gongfaPool,
   gongfaRowFor,
@@ -70,6 +72,26 @@ function xlText(isXl: number): string {
 }
 
 const KIND_NAMES: Record<number, string> = { 1: "真元", 2: "杀伐", 3: "气血", 4: "炼体", 5: "步法" };
+
+/**
+ * 查找功法当前第一个空闲席位下标（0 .. cap - 1）；无空席或未拥有返回 -1。
+ * `equipGongfa` 的 `slot` 是功法自身 `gf.num` 的席位下标，不是成员的 `gongfaPos` 类型下标。
+ */
+export function findFreeGongfaSeat(
+  data: import("../../core/types.js").SaveData,
+  config: typeof defaultGameConfig,
+  gongId: number,
+): number {
+  const gf = data.gfInfo?.objs?.[String(gongId)];
+  if (!gf) return -1;
+  const cap = gongfaCapacity(config, gongId, gf.lv);
+  if (!(cap > 0)) return -1;
+  const occupants = Array.isArray(gf.num) ? gf.num : [];
+  for (let i = 0; i < cap; i += 1) {
+    if (!(Number(occupants[i]) > 0)) return i;
+  }
+  return -1;
+}
 
 const EQUIP_ERR: Record<string, string> = {
   locked: "图腾等级不足，暂不能装配。",
@@ -101,8 +123,8 @@ export function MemberDetailView(props: { ctx: RosterWindowCtx }): ReactElement 
   const roleId = num(payload.roleId) || anchorId;
   const r1 = roleId ? getRole1(data, roleId) : undefined;
   const [danMsg, setDanMsg] = useState<string>("");
-  // 功法浮层当前打开的槽位（-1 = 关闭）；组件内态，关窗即失，与既有窗口口径一致。
-  const [openSlot, setOpenSlot] = useState<number>(-1);
+  // 功法浮层当前打开的功法类型（0 = 关闭，1..5 对应真元/杀伐/气血/炼体/步法）；组件内态，关窗即失。
+  const [openKind, setOpenKind] = useState<number>(0);
   const prefs = useUiPrefs();
   const starred = r1 ? prefs.starredRoleIds.includes(r1.id) : false;
 
@@ -185,39 +207,44 @@ export function MemberDetailView(props: { ctx: RosterWindowCtx }): ReactElement 
     ctx.refresh();
   };
 
-  // 功法槽：gongfaPos 按功法类型记 gongId；gongfaIds 为本成员已装功法列表（r3.gongfa）。
+  // 功法槽：gongfaPos 按功法类型（1..5）记 gongId；gongfaIds 为本成员已装功法列表（r3.gongfa）。
   const gongfaIds = r3 ? (r3.gongfa ?? []) : [];
   const posArr = Array.isArray(r1.gongfaPos) ? r1.gongfaPos : [];
-  const gongfaSlots = Array.from({ length: 6 }, (_, i) => {
-    const gpos = num(posArr[i]);
+  const gongfaSlots = GONGFA_KINDS.map((kind) => {
+    const gpos = num(posArr[kind]);
     const gongId = gpos > 0 ? gpos : 0;
     const gRow = gongId ? gongfaRowFor(cfg, gongId) : undefined;
     const gName = gRow ? str((gRow as { name?: unknown }).name) : "";
-    return { slot: i, gongId, gName, occupied: gongId > 0 };
+    return { kind, label: KIND_NAMES[kind] ?? ("槽" + kind), gongId, gName, occupied: gongId > 0 };
   });
 
-  // 浮层功法池：按主增量降序（并列 id 升序确定化）；锁定项仍上屏但禁用并给原因。
+  // 浮层功法池：仅展示当前所点功法类型（openKind），按主增量降序（并列 id 升序确定化）；锁定项仍上屏但禁用并给原因。
   const gongfaDeps = { config: cfg, rng: { next: () => 0 } };
-  const drawerPool = gongfaPool(data, gongfaDeps)
+  const drawerPool = (openKind > 0 ? gongfaPool(data, gongfaDeps, openKind) : [])
     .slice()
     .sort((a, b) => gongfaMainDelta(gongfaRowFor(cfg, b.id)) - gongfaMainDelta(gongfaRowFor(cfg, a.id)) || a.id - b.id);
 
-  const onSlotClick = (i: number): void => { setOpenSlot(i); playSfx("click"); };
+  const onSlotClick = (kind: number): void => { setOpenKind(kind); playSfx("click"); };
 
   const onDrawerPick = (gongId: number): void => {
-    const slot = openSlot;
     const equipped = gongfaIds.includes(gongId);
     if (equipped) {
       ctx.mutate(() => { unequipGongfa(data, gongfaDeps, gongId, r1.id); });
       toast("已撤下功法。", "info");
       playSfx("cancel");
-      setOpenSlot(-1);
+      setOpenKind(0);
       ctx.refresh();
+      return;
+    }
+    const seat = findFreeGongfaSeat(data, cfg, gongId);
+    if (seat < 0) {
+      toast("该功法席位已满，请前往「修炼 · 功法」调整席位。", "error");
+      playSfx("error");
       return;
     }
     let err = "";
     ctx.mutate(() => {
-      const res = equipGongfa(data, gongfaDeps, gongId, r1.id, slot);
+      const res = equipGongfa(data, gongfaDeps, gongId, r1.id, seat);
       if (res !== "ok") err = EQUIP_ERR[res] ?? "装配未生效。";
     });
     if (err) {
@@ -226,7 +253,7 @@ export function MemberDetailView(props: { ctx: RosterWindowCtx }): ReactElement 
     } else {
       toast("已装配功法。", "success");
       playSfx("confirm");
-      setOpenSlot(-1);
+      setOpenKind(0);
     }
     ctx.refresh();
   };
@@ -314,11 +341,12 @@ export function MemberDetailView(props: { ctx: RosterWindowCtx }): ReactElement 
             {gongfaSlots.map((s) => (
               <button
                 type="button"
-                key={s.slot}
+                key={s.kind}
                 className="wx-mbr-gongfa-slot"
-                onClick={() => onSlotClick(s.slot)}
+                data-testid={"member-gongfa-slot-" + s.kind}
+                onClick={() => onSlotClick(s.kind)}
               >
-                <span className="wx-mbr-gongfa-slot-label">槽{s.slot + 1}</span>
+                <span className="wx-mbr-gongfa-slot-label">{s.label}</span>
                 <span className={"wx-mbr-gongfa-slot-name" + (s.occupied ? "" : " wx-mbr-gongfa-slot-empty")}>
                   {s.occupied ? s.gName || "功法" : "空槽"}
                 </span>
@@ -401,9 +429,9 @@ export function MemberDetailView(props: { ctx: RosterWindowCtx }): ReactElement 
       </StickyFooter>
 
       <Drawer
-        open={openSlot >= 0}
-        title={openSlot >= 0 ? "装配功法 · 槽" + (openSlot + 1) : ""}
-        onClose={() => setOpenSlot(-1)}
+        open={openKind > 0}
+        title={openKind > 0 ? "装配功法 · " + (KIND_NAMES[openKind] ?? ("槽" + openKind)) : ""}
+        onClose={() => setOpenKind(0)}
       >
         {drawerPool.length === 0 ? (
           <EmptyState title="暂无可装配功法" description="需先在图腾界面解锁功法池。" />
