@@ -1026,6 +1026,7 @@
   display: none;
 }
 
+/* 页签层级：常态用 ink-soft（paper-light 上 8.66:1）> 锁定/禁用用 disabled-ink（5.99:1），保证「已选（ink 粗体+主色下划线）> 常态 > 锁定」且均达 AA */
 .wx-tab {
   flex: 0 0 auto;
   display: inline-flex;
@@ -1036,7 +1037,7 @@
   border: 0;
   border-bottom: 2px solid transparent;
   background-color: transparent;
-  color: var(--wx-ink-faint);
+  color: var(--wx-ink-soft);
   font-family: inherit;
   font-size: var(--wx-font-sm);
   letter-spacing: 0.04em;
