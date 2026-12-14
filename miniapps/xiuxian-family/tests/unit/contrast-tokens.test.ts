@@ -520,3 +520,22 @@ describe("第 35 批：品阶色文字可读性（1/2/6 品基色加深，品签
     expect(guardRuleBody("win-baowu.css", ".wx-bao-grade-5 .wx-bao-name")).toContain("color: var(--wx-gold-ink)");
   });
 });
+
+describe("第 36 批：金色图腾入口标签对比度（gold-ink 压金 wash 五档底）", () => {
+  it("① gold-ink 对真实 gold-wash 叠 surface / paper-light / paper / surface-sunken / paper-deep 均达标", () => {
+    const goldWash = rgbaToken("--wx-gold-wash");
+    expect(goldWash.rgb).toEqual([184, 137, 47]);
+    expect(goldWash.alpha).toBe(WASH_ALPHA_GOLD);
+    for (const background of ["surface", "paper-light", "paper", "surface-sunken", "paper-deep"]) {
+      expectWashPairAtLeastAA("gold-ink", goldWash.rgb, background, goldWash.alpha);
+    }
+  });
+
+  it("② CSS 守卫：shell.css 图腾入口标签走 gold-ink，基础 chip-label 仍走 ink-faint", () => {
+    const totemLabel = guardRuleBody("shell.css", ".wx-shell-totem .wx-shell-chip-label");
+    expect(totemLabel).toContain("color: var(--wx-gold-ink)");
+    expect(totemLabel).not.toContain("--wx-ink-faint");
+    const chipLabel = guardRuleBody("shell.css", ".wx-shell-chip-label");
+    expect(chipLabel).toContain("color: var(--wx-ink-faint)");
+  });
+});

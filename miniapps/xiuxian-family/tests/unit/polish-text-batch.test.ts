@@ -41,6 +41,27 @@ function countOf(hay: string, needle: string): number {
   return hay.split(needle).length - 1;
 }
 
+/**
+ * 第 36 批：Proxy 包一层 config，只改写 lz_clan_title 行的 title；
+ * 其它属性/方法用 Reflect.get 原样委托给真实 config。
+ */
+function depsWithTitleRewrite(rewrite: (id: number, title: string) => string) {
+  const base = deps.config;
+  const config = new Proxy(base, {
+    get(target, prop, receiver) {
+      if (prop === "row") {
+        return (table: string, id: number) => {
+          const row = target.row(table, id);
+          if (table !== "lz_clan_title" || !row || typeof row.title !== "string") return row;
+          return { ...row, title: rewrite(id, row.title) };
+        };
+      }
+      return Reflect.get(target, prop, receiver);
+    },
+  });
+  return { ...deps, config };
+}
+
 describe("评价窗：称号单行、原因去重、进度条与下一阶行合并", () => {
   it("未达门槛（titId=1, impetus=0）：还差文案出现 2 次（title 与原因小字，无 Notice），进度条 0 / 50，称号行合并且无星级行", () => {
     const data = newSave();
@@ -104,6 +125,23 @@ describe("评价窗：称号单行、原因去重、进度条与下一阶行合�
     const html = renderToStaticMarkup(createElement(PrestigeWindowView, { ctx: fakeCtx(data), deps }));
     expect(html).toContain('data-testid="prestige-window"');
     expect(html).not.toContain('data-testid="prestige-progress"');
+  });
+
+  it("下一阶称号带尾随空白仍判同称号升星（trim 后比较，旧代码必红）", () => {
+    const data = newSave();
+    data.shijiaInfo.titId = 1;
+    const spacedDeps = depsWithTitleRewrite((id, title) => (id > 1 ? title + " " : title));
+    const html = renderToStaticMarkup(createElement(PrestigeWindowView, { ctx: fakeCtx(data), deps: spacedDeps }));
+    expect(html).toContain("不入流家族 · 星 2（同称号升星）");
+  });
+
+  it("下一阶称号确实不同时不出现「同称号升星」提示（防误报）", () => {
+    const data = newSave();
+    data.shijiaInfo.titId = 1;
+    const renamedDeps = depsWithTitleRewrite((id, title) => (id > 1 ? "小家族" : title));
+    const html = renderToStaticMarkup(createElement(PrestigeWindowView, { ctx: fakeCtx(data), deps: renamedDeps }));
+    expect(html).toContain("小家族 · 星 2");
+    expect(html).not.toContain("（同称号升星）");
   });
 });
 

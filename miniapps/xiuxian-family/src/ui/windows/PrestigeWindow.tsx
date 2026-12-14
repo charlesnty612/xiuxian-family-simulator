@@ -37,7 +37,8 @@ export function PrestigeWindowView(props: { ctx: EconomyWindowCtx; deps: { confi
   const curImp = numOf(data.shijiaInfo.impetus);
   const need = next ? numOf(next.impetus) : 0;
   const shown = Math.max(0, Math.min(curImp, need));
-  const nextTitle = (next?.title ?? "").trim();
+  const nextTitle = typeof next?.title === "string" ? next.title.trim() : "";
+  const curTitle = typeof cur?.title === "string" ? cur.title.trim() : "";
 
   const doPromote = () => {
     let feedback = "";
@@ -103,7 +104,7 @@ export function PrestigeWindowView(props: { ctx: EconomyWindowCtx; deps: { confi
                 label: "称号",
                 value:
                   (nextTitle ? nextTitle + " · " : "") + "星 " + numOf(next.star)
-                  + (cur?.title && next.title === cur.title ? "（同称号升星）" : ""),
+                  + (nextTitle && nextTitle === curTitle ? "（同称号升星）" : ""),
               },
               { label: "升阶奖励", value: awardText },
             ]}

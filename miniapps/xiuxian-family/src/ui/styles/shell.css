@@ -110,6 +110,11 @@
   transition: border-color var(--wx-dur-fast) var(--wx-ease), background-color var(--wx-dur-fast) var(--wx-ease);
 }
 
+/* 第 36 批：金色洗底上的标签用深金字，实测 4.40 → 5.30 */
+.wx-shell-totem .wx-shell-chip-label {
+  color: var(--wx-gold-ink);
+}
+
 .wx-shell-totem-value {
   font-size: var(--wx-font-md);
   font-weight: 600;
