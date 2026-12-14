@@ -81,8 +81,8 @@ export function accelActive(remainingMs: number): boolean {
 }
 
 /**
- * 引导结束时是否应自动让时间开始流动（V2.3 体验打磨）：
- * - 只在「跳过第 1 组（开局引导）」结束时触发；组 2..6 跳过不触发（此时玩家可能自己停过表）；
+ * 开局引导第 1 组收口时是否应自动让时间开始流动（V2.3 体验打磨）：
+ * - 只在第 1 组收口（跳过或走完第 13 步）时触发；组 2..6 跳过不触发（此时玩家可能自己停过表）；
  * - 第 1 组确实已收口（guideGroup1Done）才算；
  * - 存档还停在默认停表态（base.stopGame 为 true/1）才恢复——玩家自己点过继续/暂停的不覆盖。
  */
@@ -93,10 +93,10 @@ export interface GuideEndTimeView {
 
 export function shouldAutoStartTimeAfterGuideEnd(
   data: GuideEndTimeView | null | undefined,
-  skippedGroup: number,
+  endedGroup: number,
   guideGroup1Done: boolean,
 ): boolean {
-  if (skippedGroup !== 1) return false;
+  if (endedGroup !== 1) return false;
   if (!guideGroup1Done) return false;
   const stop = data?.base?.stopGame;
   return stop === true || stop === 1;

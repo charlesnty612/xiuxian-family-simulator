@@ -586,7 +586,19 @@ export default function App() {
   guideContextRef.current = guideContext;
 
   const handleGuideAdvance = useCallback((): void => {
-    mutateData((data) => advanceCurrentGuide(data, guideContextRef.current));
+    let started = false;
+    mutateData((data) => {
+      const ctx = guideContextRef.current;
+      const group = currentGuide(data, ctx)?.group ?? 0;
+      advanceCurrentGuide(data, ctx);
+      // 第 46 批：第 13 步点「下一步」收口开局引导（玩家没点时间条「继续」）时与「跳过本组」同口径自动开局
+      const s = sessionRef.current;
+      if (s && shouldAutoStartTimeAfterGuideEnd(data, group, Number(data.config.guideId) >= GUIDE_GROUP1_DONE)) {
+        s.resume("manual");
+        started = true;
+      }
+    });
+    if (started) toast("引导完成，时间开始流动。", "info");
   }, [mutateData]);
 
   const handleGuideSkip = useCallback((): void => {

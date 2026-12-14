@@ -1,12 +1,13 @@
 /**
- * 引导跳过后的时间自动开始（V2.3 体验打磨）回归：
+ * 开局引导第 1 组收口后的时间自动开始（V2.3 体验打磨）回归：
  * - 默认新档 base.stopGame=true（停表）；若玩家在开局引导（第 1 组）里点「跳过本组 / 跳过全部引导」，
  *   时间会一直停在暂停态且没人提示 → 现在第 1 组跳过且仍停表时自动 resume("manual")。
- * - 纯函数判据 shouldAutoStartTimeAfterGuideEnd 与 guide.skipGuideGroup / skipAllGuides 的组合。
+ * - 走完第 13 步点「下一步」收口（未点时间条「继续」）与跳过同口径自动开局。
+ * - 纯函数判据 shouldAutoStartTimeAfterGuideEnd 与 guide.skipGuideGroup / skipAllGuides / advanceCurrentGuide 的组合。
  */
 import { describe, expect, it } from "vitest";
 import { shouldAutoStartTimeAfterGuideEnd } from "../../src/ui/shell/hostRules.js";
-import { GUIDE_GROUP1_DONE, skipAllGuides, skipGuideGroup } from "../../src/ui/guide/index.js";
+import { GUIDE_GROUP1_DONE, advanceCurrentGuide, skipAllGuides, skipGuideGroup } from "../../src/ui/guide/index.js";
 import { createDefaultSave } from "../../src/core/defaultSave.js";
 
 function freshGuideData() {
@@ -48,5 +49,21 @@ describe("与 guide 跳过函数串联", () => {
     skipAllGuides(data as never);
     expect(data.config.guideId).toBe(GUIDE_GROUP1_DONE);
     expect(shouldAutoStartTimeAfterGuideEnd(data, 1, Number(data.config.guideId) >= GUIDE_GROUP1_DONE)).toBe(true);
+  });
+});
+
+describe("与 guide 走完第 13 步串联", () => {
+  it("第 13 步「下一步」收口：guideId=1000，默认停表档据此触发；第 12 步未收口不触发", () => {
+    const at12 = freshGuideData();
+    at12.config.guideId = 12;
+    advanceCurrentGuide(at12 as never);
+    expect(at12.config.guideId).toBe(13);
+    expect(shouldAutoStartTimeAfterGuideEnd(at12, 1, Number(at12.config.guideId) >= GUIDE_GROUP1_DONE)).toBe(false);
+
+    const at13 = freshGuideData();
+    at13.config.guideId = 13;
+    advanceCurrentGuide(at13 as never);
+    expect(at13.config.guideId).toBe(GUIDE_GROUP1_DONE);
+    expect(shouldAutoStartTimeAfterGuideEnd(at13, 1, Number(at13.config.guideId) >= GUIDE_GROUP1_DONE)).toBe(true);
   });
 });
