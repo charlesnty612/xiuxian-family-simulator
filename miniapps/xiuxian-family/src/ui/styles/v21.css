@@ -208,6 +208,49 @@
   flex: none;
 }
 
+/* 族人名录：整行可点按钮（≥44px 触控目标，窄屏允许次要信息换行，不横向溢出）。 */
+.wx-chronicle-person {
+  width: 100%;
+  min-height: var(--wx-touch, 44px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--wx-radius-sm, 6px);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.wx-chronicle-person:hover {
+  background: var(--wx-gold-wash);
+}
+
+.wx-chronicle-person:focus-visible {
+  outline: 2px solid var(--wx-gold);
+  outline-offset: 2px;
+}
+
+.wx-chronicle-person-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.wx-chronicle-person-meta {
+  min-width: 0;
+  color: var(--wx-ink-faint);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
 /* ---------- 桌面快捷键说明（设置窗） ---------- */
 .wx-sys-shortcut-list {
   margin: 0;

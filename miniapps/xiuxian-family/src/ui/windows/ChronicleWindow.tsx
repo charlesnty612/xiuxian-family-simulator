@@ -3,7 +3,7 @@ import type { ReactElement } from "react";
 import { defaultGameConfig } from "../../core/configRuntime.js";
 import { createSeededRandom } from "../../core/random.js";
 import { DescList, EmptyState, Section, Tag, type DescItem } from "../components/index.js";
-import { buildChronicle } from "../shell/chronicle.js";
+import { buildChronicle, type ChroniclePerson } from "../shell/chronicle.js";
 import { GoalPanel } from "./GoalPanel.js";
 import { listFeed, subscribeFeed } from "../shell/feedStore.js";
 import type { WindowContext } from "../shell/types.js";
@@ -16,6 +16,12 @@ import type { WindowContext } from "../shell/types.js";
  */
 
 const CHRONICLE_DEPS = { config: defaultGameConfig, rng: createSeededRandom(20261213) };
+
+function personMeta(p: ChroniclePerson): string {
+  const generation = p.generation > 0 ? "第 " + p.generation + " 代" : "第 — 代";
+  const age = p.alive ? p.age + " 岁" : "享年 " + p.age + " 岁";
+  return generation + " · " + p.realm + " · " + age;
+}
 
 export function ChronicleWindow({ ctx }: { ctx: WindowContext }): ReactElement {
   // GameSession 原地修改 ctx.data，不做按引用 useMemo，保证「看面板时保持时间流动」时实时刷新。
@@ -48,6 +54,42 @@ export function ChronicleWindow({ ctx }: { ctx: WindowContext }): ReactElement {
                 <span className="wx-chronicle-item-by">{realm.by.join("、")}</span>
               </li>
             ))}
+          </ul>
+        )}
+      </Section>
+
+      <Section
+        title="族人名录"
+        collapsible
+        defaultOpen={false}
+        summary={"共 " + view.people.length + " 人（在世 " + view.alive + " · 已故 " + view.dead + "）"}
+        testId="chronicle-roster-section"
+      >
+        {view.people.length === 0 ? (
+          <EmptyState title="尚无族人名录" description="族人出生后会在此留下名姓。" />
+        ) : (
+          <ul className="wx-chronicle-list" data-testid="chronicle-roster">
+            {view.people.map((p) => {
+              const meta = personMeta(p);
+              const ariaLabel = p.name + "（" + (p.alive ? "在世" : "已故") + "），" + meta + "；点开看详情";
+              return (
+                <li key={p.id}>
+                  <button
+                    type="button"
+                    className="wx-chronicle-person"
+                    data-testid={"chronicle-person-" + p.id}
+                    aria-label={ariaLabel}
+                    onClick={() => ctx.open("roster.memberDetail", { roleId: p.id })}
+                  >
+                    <span className="wx-chronicle-person-main">
+                      <span>{p.name}</span>
+                      <Tag tone={p.alive ? "jade" : "muted"}>{p.alive ? "在世" : "已故"}</Tag>
+                    </span>
+                    <span className="wx-chronicle-person-meta">{meta}</span>
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         )}
       </Section>

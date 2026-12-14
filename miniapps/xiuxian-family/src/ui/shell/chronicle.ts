@@ -43,6 +43,17 @@ export interface ChronicleConquest {
   by: string;
 }
 
+/** 族人名录的一行：只读展示用的已出生成员快照。 */
+export interface ChroniclePerson {
+  id: number;
+  name: string;
+  generation: number;
+  realm: string;
+  jinjie: number;
+  alive: boolean;
+  age: number;
+}
+
 export interface ChronicleView {
   founderName: string;
   year: number;
@@ -52,6 +63,7 @@ export interface ChronicleView {
   milestones: ChronicleMilestone[];
   realms: ChronicleRealm[];
   conquests: ChronicleConquest[];
+  people: ChroniclePerson[];
 }
 
 function num(v: unknown): number {
@@ -135,6 +147,41 @@ export function chronicleConquests(data: SaveData, config: GameConfig): Chronicl
   return out;
 }
 
+function realmNameOf(config: GameConfig, realmId: number): string {
+  try {
+    const row = config.row("lz_realm", realmId) as Record<string, unknown> | undefined;
+    const name = row ? str(row.name) : "";
+    return name || "境界#" + realmId;
+  } catch {
+    return "境界#" + realmId;
+  }
+}
+
+/** 族人名录：已出生成员（在世 + 已故，排除胚胎行），按世代升序、同辈 id 升序。 */
+export function chroniclePeople(data: SaveData, config: GameConfig): ChroniclePerson[] {
+  const out: ChroniclePerson[] = [];
+  for (const [key, row] of Object.entries(data.roleInfo1.objs)) {
+    if (!row || Number(row.embryonic) >= 1) continue;
+    const rawId = row.id as unknown;
+    const idFromRow = rawId === undefined || rawId === null || rawId === "" ? NaN : Number(rawId);
+    const idFromKey = Number(key);
+    const id = Number.isFinite(idFromRow) && idFromRow > 0 ? idFromRow : Number.isFinite(idFromKey) ? idFromKey : 0;
+    const generation = Number.isFinite(Number(row.tabId)) ? Number(row.tabId) : 0;
+    const jinjie = Number.isFinite(Number(row.jinjie)) ? Number(row.jinjie) : 0;
+    const age = Number.isFinite(Number(row.age)) ? Number(row.age) : 0;
+    out.push({
+      id,
+      name: (str(row.xing) + str(row.ming)) || "#" + id,
+      generation,
+      realm: realmNameOf(config, jinjie),
+      jinjie,
+      alive: !Number(row.death),
+      age,
+    });
+  }
+  return out.sort((a, b) => a.generation - b.generation || a.id - b.id);
+}
+
 /** 汇总编年史视图（纯读）。 */
 export function buildChronicle(data: SaveData, deps: ChronicleDeps): ChronicleView {
   const { config } = deps;
@@ -171,5 +218,6 @@ export function buildChronicle(data: SaveData, deps: ChronicleDeps): ChronicleVi
     milestones,
     realms: chronicleRealms(data, config),
     conquests: chronicleConquests(data, config),
+    people: chroniclePeople(data, config),
   };
 }
