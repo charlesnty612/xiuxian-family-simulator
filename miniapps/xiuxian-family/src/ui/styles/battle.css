@@ -119,8 +119,7 @@
   align-self: center;
   font-family: var(--wx-font-serif);
   font-size: var(--wx-font-lg);
-  color: var(--wx-gold);
-  opacity: 0.55;
+  color: var(--wx-gold-ink);
   user-select: none;
 }
 
@@ -842,7 +841,6 @@
     align-self: center;
     font-size: var(--wx-font-sm);
     line-height: 1;
-    opacity: 0.45;
   }
 
   .wx-battle-side {

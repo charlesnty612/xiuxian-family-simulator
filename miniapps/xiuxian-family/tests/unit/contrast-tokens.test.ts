@@ -190,6 +190,14 @@ function guardRuleBody(fileName: string, selector: string): string {
   return ruleBody(readStyle(fileName), selector);
 }
 
+/** 去注释后收集某选择器的全部规则块（含媒体查询内的块），按出现顺序返回声明内容。 */
+function ruleBodies(css: string, selector: string): string[] {
+  const stripped = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const pattern = new RegExp(`(?:^|[}\\s])${escaped}\\s*(?:,[^{}]*)?\\{([^{}]*)\\}`, "g");
+  return Array.from(stripped.matchAll(pattern), (match) => match[1]);
+}
+
 describe("tokens.css 颜色令牌解析", () => {
   it("只认声明行的 6 位 hex，注释与其它写法不进入映射", () => {
     const sample = parseTokens(`
@@ -537,5 +545,18 @@ describe("第 36 批：金色图腾入口标签对比度（gold-ink 压金 wash 
     expect(totemLabel).not.toContain("--wx-ink-faint");
     const chipLabel = guardRuleBody("shell.css", ".wx-shell-chip-label");
     expect(chipLabel).toContain("color: var(--wx-ink-faint)");
+  });
+});
+
+describe("第 37 批：战斗场景「战」分隔字达 AA（深金实色、去透明度）", () => {
+  it("① battle.css 的 .wx-battle-vs 基础与窄屏块均无 opacity，基础块走 gold-ink，gold-ink 对 paper-deep 达 AA", () => {
+    const bodies = ruleBodies(readStyle("battle.css"), ".wx-battle-vs");
+    expect(bodies.length).toBeGreaterThanOrEqual(2);
+    for (const body of bodies) {
+      expect(body).not.toMatch(/opacity\s*:/);
+    }
+    expect(bodies[0]).toContain("color: var(--wx-gold-ink)");
+    expect(bodies[0]).not.toContain("color: var(--wx-gold)");
+    expectPairAtLeastAA("gold-ink", "paper-deep");
   });
 });
