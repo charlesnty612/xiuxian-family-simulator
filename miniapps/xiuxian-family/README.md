@@ -12,6 +12,18 @@ React + TypeScript + Vite 纯前端本地工程。无后端、无账号、无网
     npm test           # vitest 单元测试 (tests/unit)
     npm run typecheck
 
+## 显示：可选分辨率（手机模拟器外壳）
+
+桌面宽屏（视口 > 600px）下，入口默认渲染「工具条 + 手机机身 + iframe」：iframe 的宽高就是所选分辨率，
+游戏内的媒体查询断点（responsive.css 的 1024 / 720 / 360）、vw / dvh、window.innerWidth 都按该尺寸生效。
+业务窗口与样式文件未做任何改动。
+
+- 工具条：分辨率预设（320×568 … 768×1024）/ 自定义宽高 / 横竖屏 / 缩放（适应窗口、100%）/ 刷新游戏
+- 选择持久化在 localStorage 键 `xiuxian_emulator_view_v1`（与 `xxsj_` 存档分键无关），切换分辨率不重载游戏
+- URL 开关：`?emulator=1` 强制启用，`?emulator=0` 关闭外壳直接全屏渲染游戏；`?frame=1` 表示处在 iframe 内
+- 真机 / 触屏（hover:none + pointer:coarse）/ 窄屏一律直接全屏渲染游戏，不套外壳
+- 实现：src/ui/emulator/EmulatorShell.tsx、src/ui/emulator/presets.ts、src/ui/styles/emulator.css，入口分流在 src/main.tsx
+
 ## 接口
 
 - src/core/saveKeys.ts - 43 个 xxsj_ 分键名单 (SAVE_KEYS, SAVE_GAME_KEY)

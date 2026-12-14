@@ -518,3 +518,34 @@
     transition: none;
   }
 }
+
+/*
+ * 成员详情属性表：宽屏（>720）改双栏，每行自成一格。
+ * 原来十几行属性单栏排下来，760 宽的窗体里要滚动一整屏才看完；双栏后首屏就能看全。
+ * 窄屏与 .wx-mem-rows-compact（驻颜窗）保持单栏，不受影响。
+ */
+@media (min-width: 721px) {
+  .wx-mem-detail .wx-mem-rows:not(.wx-mem-rows-compact) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--wx-space-lg);
+    row-gap: 0;
+  }
+
+  .wx-mem-detail .wx-mem-rows:not(.wx-mem-rows-compact) .wx-mem-row {
+    display: grid;
+    grid-template-columns: minmax(88px, 108px) 1fr;
+    gap: var(--wx-space-sm);
+    align-items: baseline;
+  }
+
+  /* 标签列也要有下边线，双栏下两列的行分隔线才齐平 */
+  .wx-mem-detail .wx-mem-rows:not(.wx-mem-rows-compact) .wx-mem-row dt {
+    border-bottom: 1px dashed rgba(120, 104, 72, 0.16);
+  }
+
+  /* 内容长的两行跨满双栏，避免槽位/称谓被挤成竖排 */
+  .wx-mem-detail .wx-mem-rows:not(.wx-mem-rows-compact) .wx-mem-row[data-row="功法槽"],
+  .wx-mem-detail .wx-mem-rows:not(.wx-mem-rows-compact) .wx-mem-row[data-row="称谓"] {
+    grid-column: 1 / -1;
+  }
+}

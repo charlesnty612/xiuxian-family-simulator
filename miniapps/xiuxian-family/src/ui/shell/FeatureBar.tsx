@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import type { GameConfig } from "../../core/configRuntime.js";
 import { Icon } from "../components/index.js";
 import { iconForOpen, uiArt } from "../assets/index.js";
@@ -15,6 +15,11 @@ import type { WindowDescriptor, WindowGroup } from "./types.js";
  * - 底栏背景用 A 的 bar_bottom；入口图标按 openId 走 iconForOpen（open_{openId}aa）；
  * - entry 没有 openId 时不画图标，只显示文字，避免随便配一张不相关的图；
  * - 横向滚动 + 分组标题，按钮触控 ≥44px；引导锚点由 guideAnchors 映射到 data-guide-id。
+ *
+ * 布局口径（本轮优化）：已解锁入口按组排在主栏；未解锁入口收进末尾的「未解锁 N」抽屉，
+ * 默认收起、点一下展开。原先 14 个未解锁入口和已解锁入口混排，1280 宽下底栏被撑成两行、
+ * 吃掉约 200px 高度，家谱区只剩一半；现在主栏只放玩家当下能点的东西。
+ * 抽屉始终留在 DOM 里（data-open=false 由 CSS 收起），引导锚点与测试口径不变。
  */
 
 export interface FeatureBarProps {
@@ -30,22 +35,22 @@ export interface FeatureBarProps {
 const barStyle: CSSProperties = {
   // flexShrink:0：功能栏是根列布局的 flex 子项，默认会被压缩；压缩后再 overflow:hidden
   // 会把折行出来的末组整行裁掉（768/360 实测）。宁可让地图区收缩，也不裁功能入口。
-  display: "flex", gap: 12, alignItems: "flex-start", flexWrap: "wrap", flexShrink: 0, overflowX: "auto", overflowY: "hidden",
-  padding: "8px 10px", background: "#f7f3e8", borderTop: "1px solid #d8cdb2",
-  fontFamily: "system-ui, sans-serif", WebkitOverflowScrolling: "touch", scrollbarWidth: "thin",
+  // 桌面端整行可换行：主区放不下时折行而不是横滚（1440 实测横滚会把末项切掉半个按钮）；
+  // 纵向必须可见：未解锁抽屉是浮在底栏上方的绝对定位面板，nav 自己 overflow:hidden 会把它裁掉。
+  display: "flex", gap: 12, alignItems: "flex-end", flexWrap: "wrap", flexShrink: 0, overflow: "visible",
+  // 左右各留 60px：底条两端是金色卷草角花（宽约 70px），贴边会把首尾入口和分组标题压在花纹上看不清。
+  padding: "8px 60px", WebkitOverflowScrolling: "touch", scrollbarWidth: "thin",
 };
 const groupStyle: CSSProperties = { display: "flex", flexDirection: "column", gap: 4, flexShrink: 0 };
-const groupLabelStyle: CSSProperties = { fontSize: 11, color: "#5f4f2e", whiteSpace: "nowrap", fontWeight: 600, background: "rgba(247,243,232,0.92)", borderRadius: 4, padding: "1px 6px", alignSelf: "flex-start" };
 const rowStyle: CSSProperties = { display: "flex", gap: 6, flexWrap: "nowrap" };
 const btnStyle: CSSProperties = {
   display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2,
-  minWidth: 56, minHeight: 44, padding: "6px 10px", fontSize: 13, borderRadius: 6,
-  border: "1px solid #b8a678", background: "#fffdf6", cursor: "pointer", fontFamily: "inherit",
+  minWidth: 56, minHeight: 46, padding: "5px 10px", fontSize: 13, cursor: "pointer", fontFamily: "inherit",
   whiteSpace: "nowrap", flexShrink: 0,
 };
-const lockedStyle: CSSProperties = { ...btnStyle, background: "#e9e2cf", color: "#7a6a45", cursor: "help" };
-const remainStyle: CSSProperties = { display: "block", fontSize: 11, color: "#9a5b3c", lineHeight: 1.1 };
-const iconLockedStyle: CSSProperties = { opacity: 0.45, filter: "grayscale(1)" };
+const toggleStyle: CSSProperties = {
+  minHeight: 44, padding: "4px 14px", cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap",
+};
 
 interface ResolvedEntry {
   descriptor: WindowDescriptor;
@@ -78,9 +83,44 @@ export function resolveFeatureEntries(props: FeatureBarProps): ResolvedEntry[] {
 }
 
 export function FeatureBar(props: FeatureBarProps) {
+  const [trayOpen, setTrayOpen] = useState(false);
   const entries = resolveFeatureEntries(props);
-  const groups = WINDOW_GROUPS.filter((g) => entries.some((e) => e.group === g));
+  const openEntries = entries.filter((e) => !e.locked);
+  const lockedEntries = entries.filter((e) => e.locked);
+  const groups = WINDOW_GROUPS.filter((g) => openEntries.some((e) => e.group === g));
   const barBg = uiArt("bar_bottom");
+
+  const renderButton = (e: ResolvedEntry): React.ReactNode => {
+    const openId = e.descriptor.entry?.openId;
+    const anchor = guideAnchorForWindow(e.descriptor.id);
+    return (
+      <button
+        key={e.descriptor.id}
+        type="button"
+        style={btnStyle}
+        className="wx-shell-feature-btn"
+        data-testid={"feature-" + e.descriptor.id}
+        data-locked={e.locked ? "true" : "false"}
+        data-guide-id={anchor}
+        title={e.locked ? e.label + "：还需 " + e.remain + " 月开启" : e.label}
+        onClick={() => {
+          if (e.locked) props.onLocked(e.label, e.remain);
+          else props.onOpen(e.descriptor.id);
+        }}
+      >
+        {typeof openId === "number" ? (
+          <Icon
+            art={iconForOpen(openId)}
+            size={24}
+            className={"wx-shell-feature-icon" + (e.locked ? " wx-shell-feature-icon-locked" : "")}
+          />
+        ) : null}
+        <span>{e.locked ? "🔒 " + e.label : e.label}</span>
+        {e.locked ? <span className="wx-shell-feature-remain">{"还需 " + e.remain + " 月开启"}</span> : null}
+      </button>
+    );
+  };
+
   return (
     <nav
       style={{ ...barStyle, backgroundImage: "url(" + barBg.url + ")", backgroundSize: "cover", backgroundPosition: "center" }}
@@ -88,44 +128,40 @@ export function FeatureBar(props: FeatureBarProps) {
       data-testid="feature-bar"
       aria-label="底部功能栏"
     >
-      {groups.map((group) => (
-        <div key={group} style={groupStyle} className="wx-shell-feature-group" data-testid={"feature-group-" + group}>
-          <span style={groupLabelStyle}>{group}</span>
-          <div style={rowStyle}>
-            {entries.filter((e) => e.group === group).map((e) => {
-              const openId = e.descriptor.entry?.openId;
-              const anchor = guideAnchorForWindow(e.descriptor.id);
-              return (
-                <button
-                  key={e.descriptor.id}
-                  type="button"
-                  style={e.locked ? lockedStyle : btnStyle}
-                  className="wx-shell-feature-btn"
-                  data-testid={"feature-" + e.descriptor.id}
-                  data-locked={e.locked ? "true" : "false"}
-                  data-guide-id={anchor}
-                  title={e.locked ? e.label + "：还需 " + e.remain + " 月开启" : e.label}
-                  onClick={() => {
-                    if (e.locked) props.onLocked(e.label, e.remain);
-                    else props.onOpen(e.descriptor.id);
-                  }}
-                >
-                  {typeof openId === "number" ? (
-                    <Icon
-                      art={iconForOpen(openId)}
-                      size={24}
-                      className="wx-shell-feature-icon"
-                      style={e.locked ? iconLockedStyle : undefined}
-                    />
-                  ) : null}
-                  <span>{e.locked ? "🔒 " + e.label : e.label}</span>
-                  {e.locked ? <span style={remainStyle}>{"还需 " + e.remain + " 月开启"}</span> : null}
-                </button>
-              );
-            })}
+      <div className="wx-shell-feature-main" data-testid="feature-main">
+        {groups.map((group) => (
+          <div key={group} style={groupStyle} className="wx-shell-feature-group" data-testid={"feature-group-" + group}>
+            <span className="wx-shell-feature-group-label">{group}</span>
+            <div style={rowStyle}>
+              {openEntries.filter((e) => e.group === group).map(renderButton)}
+            </div>
+          </div>
+        ))}
+      </div>
+      {lockedEntries.length > 0 ? (
+        <div className="wx-shell-feature-locked" data-testid="feature-locked">
+          <button
+            type="button"
+            style={toggleStyle}
+            className="wx-shell-feature-toggle"
+            data-testid="feature-locked-toggle"
+            aria-expanded={trayOpen}
+            aria-controls="wx-shell-feature-tray"
+            onClick={() => setTrayOpen((v) => !v)}
+          >
+            {trayOpen ? "收起未解锁" : "🔒 未解锁 " + lockedEntries.length}
+          </button>
+          <div
+            id="wx-shell-feature-tray"
+            className="wx-shell-feature-tray"
+            data-testid="feature-locked-tray"
+            data-open={trayOpen ? "true" : "false"}
+            aria-hidden={trayOpen ? undefined : true}
+          >
+            {lockedEntries.map(renderButton)}
           </div>
         </div>
-      ))}
+      ) : null}
     </nav>
   );
 }

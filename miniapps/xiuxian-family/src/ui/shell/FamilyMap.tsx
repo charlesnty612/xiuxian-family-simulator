@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from "react";
 import type { SaveData } from "../../core/index.js";
 import { Avatar } from "../components/index.js";
 import { uiArt } from "../assets/index.js";
@@ -14,6 +14,9 @@ import { pinchSfbl, pointerDistance, scaleFromSfbl, wheelSfbl } from "./gestures
  * - 滑杆/−／＋ 立即 onScaleChange；捏合、滚轮进行中只改本地 pendingSfbl 即时显示，
  *   手势结束（或停止滚动 250ms）一次性 onScaleChange 落盘，避免每帧写存档；
  * - 不新增存档字段，也不改 shijiaInfo.sfbl 的类型；节点用 Avatar 头像 + 姓名/年龄，触控区 ≥44px。
+ *
+ * 本轮优化：首次挂载按容器实际尺寸把整棵树居中（原先固定贴左上角 16/12，单人小家族看起来像贴边空白）；
+ * 工具条加「定位」钮随时回到居中；节点外观交给 shell.css（头像描边、已故褪色、悬停抬升阴影）。
  */
 
 export interface FamilyMapProps {
@@ -23,29 +26,28 @@ export interface FamilyMapProps {
 }
 
 const viewportStyle: CSSProperties = {
-  position: "relative", flex: 1, overflow: "hidden", background: "#f3eedd",
-  cursor: "grab", touchAction: "none", fontFamily: "system-ui, sans-serif", minHeight: 220,
+  position: "relative", flex: 1, overflow: "hidden",
+  cursor: "grab", touchAction: "none", minHeight: 220,
   backgroundSize: "cover", backgroundPosition: "center",
 };
 const toolbarStyle: CSSProperties = {
   position: "absolute", top: 8, right: 8, zIndex: 5, display: "flex", alignItems: "center", gap: 6,
-  // 不透明底：半透明会让下方家谱节点文字透出来，看起来像文字重叠（窄屏尤其明显）。
-  background: "#fffdf6", border: "1px solid #d8cdb2", borderRadius: 6, padding: "4px 8px",
+  padding: "3px 8px",
 };
 const smallBtnStyle: CSSProperties = {
-  minWidth: 44, minHeight: 44, borderRadius: 4, border: "1px solid #b8a678",
-  background: "#fffdf6", cursor: "pointer", fontFamily: "inherit", fontSize: 18,
+  minWidth: 44, minHeight: 44, cursor: "pointer", fontFamily: "inherit", fontSize: 18,
+};
+const locateBtnStyle: CSSProperties = {
+  minHeight: 44, padding: "0 12px", cursor: "pointer", fontFamily: "inherit", fontSize: 13, fontWeight: 600,
 };
 const nodeStyle: CSSProperties = {
   position: "absolute", width: 132, minHeight: 44, transform: "translate(-50%, -50%)",
-  border: "1px solid #b8a678", borderRadius: 8, background: "rgba(255,253,246,0.94)",
   padding: "6px 4px", textAlign: "center", cursor: "pointer", fontFamily: "inherit",
   display: "flex", flexDirection: "column", alignItems: "center", gap: 2,
 };
-const nodeDeadStyle: CSSProperties = { ...nodeStyle, background: "rgba(227,221,208,0.94)", color: "#8a8474" };
-const nodeNameStyle: CSSProperties = { display: "block", fontSize: 14, fontWeight: 600, color: "#3d3220", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "100%" };
-const nodeSubStyle: CSSProperties = { display: "block", fontSize: 11, color: "#8a7a52" };
-const emptyStyle: CSSProperties = { padding: 24, color: "#8a7a52", fontSize: 14 };
+/** 树比容器还宽时不做居中（会把根挤出左边），退回左上贴边。 */
+const EDGE_PAD = 16;
+const TOP_PAD = 24;
 
 export function clampSfbl(v: unknown): number {
   const n = typeof v === "number" && Number.isFinite(v) ? Math.floor(v) : 100;
@@ -67,11 +69,36 @@ export function FamilyMap({ data, onSelectMember, onScaleChange }: FamilyMapProp
   /** 同一帧内连续事件读不到新 state，用 ref 记住当前即时档位。 */
   const pendingRef = useRef<number | null>(null);
   const wheelTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [pan, setPan] = useState<{ x: number; y: number }>({ x: 16, y: 12 });
+  const [pan, setPan] = useState<{ x: number; y: number }>({ x: EDGE_PAD, y: TOP_PAD });
   const dragRef = useRef<{ startX: number; startY: number; panX: number; panY: number } | null>(null);
   const pinchRef = useRef<{ startDist: number; baseSfbl: number } | null>(null);
   const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
   const movedRef = useRef(false);
+  const viewportRef = useRef<HTMLDivElement | null>(null);
+  /** 是否已经做过首次自动居中：只在挂载后做一次，之后玩家拖动/缩放的位置一律不动。 */
+  const centeredRef = useRef(false);
+
+  /** 按容器实际尺寸把整棵树居中；树比容器宽时退回左上贴边，不把根挤出可视区。 */
+  const centerTree = useCallback((): void => {
+    const el = viewportRef.current;
+    if (!el) return;
+    const vw = el.clientWidth;
+    const vh = el.clientHeight;
+    if (vw <= 0 || vh <= 0) return;
+    const treeW = Math.max(layout.width, TREE_SLOT_W) * scale;
+    const treeH = Math.max(layout.height, TREE_NODE_H) * scale;
+    setPan({
+      x: treeW <= vw ? Math.round((vw - treeW) / 2) : EDGE_PAD,
+      y: treeH <= vh - TOP_PAD ? Math.round((vh - treeH) / 2) : TOP_PAD,
+    });
+  }, [layout.height, layout.width, scale]);
+
+  // 首次挂载后自动居中一次（SSR/节点渲染不执行 effect，不影响既有快照口径）。
+  useLayoutEffect(() => {
+    if (centeredRef.current || layout.persons.length === 0) return;
+    centeredRef.current = true;
+    centerTree();
+  }, [centerTree, layout.persons.length]);
 
   useEffect(() => () => {
     if (wheelTimerRef.current) clearTimeout(wheelTimerRef.current);
@@ -190,6 +217,7 @@ export function FamilyMap({ data, onSelectMember, onScaleChange }: FamilyMapProp
 
   return (
     <div
+      ref={viewportRef}
       style={{ ...viewportStyle, backgroundImage: "url(" + bg.url + ")" }}
       className="wx-shell-map"
       data-testid="family-map"
@@ -227,10 +255,18 @@ export function FamilyMap({ data, onSelectMember, onScaleChange }: FamilyMapProp
           aria-label="放大"
           onClick={() => commit(shownSfbl + 2)}
         >+</button>
-        <span data-testid="scale-value" style={{ fontSize: 12, color: "#8a7a52", minWidth: 36, textAlign: "center" }}>{String(shownSfbl)}</span>
+        <span data-testid="scale-value" className="wx-shell-map-node-sub" style={{ minWidth: 32, textAlign: "center" }}>{String(shownSfbl)}</span>
+        <button
+          type="button"
+          style={locateBtnStyle}
+          data-testid="scale-locate"
+          aria-label="定位到家谱中心"
+          title="把家谱移回可视区中央"
+          onClick={centerTree}
+        >定位</button>
       </div>
       {layout.persons.length === 0 ? (
-        <div style={emptyStyle} data-testid="family-empty">暂无族谱成员。</div>
+        <div className="wx-shell-map-empty" data-testid="family-empty">暂无族谱成员。</div>
       ) : (
         <div
           style={{
@@ -257,9 +293,10 @@ export function FamilyMap({ data, onSelectMember, onScaleChange }: FamilyMapProp
               <button
                 key={person.id}
                 type="button"
-                style={{ ...(dead ? nodeDeadStyle : nodeStyle), left: person.x, top: person.y }}
+                style={{ ...nodeStyle, left: person.x, top: person.y }}
                 className="wx-shell-map-node"
                 data-testid={"family-node-" + person.id}
+                data-dead={dead ? "true" : "false"}
                 disabled={embryonic}
                 onClick={() => handleNodeClick(person.id)}
                 title={embryonic ? "胚胎尚未出生" : "查看成员详情"}
@@ -267,13 +304,13 @@ export function FamilyMap({ data, onSelectMember, onScaleChange }: FamilyMapProp
                 {row ? (
                   <Avatar
                     role={{ id: row.id, sex: row.sex, age: row.age, zhuyan: row.zhuyan ?? 0, embryonic: row.embryonic ?? 0 }}
-                    size={26}
+                    size={34}
                     alt={name}
                     className="wx-shell-map-avatar"
                   />
                 ) : null}
-                <span style={nodeNameStyle}>{name}</span>
-                <span style={nodeSubStyle}>{sub}</span>
+                <span className="wx-shell-map-node-name">{name}</span>
+                <span className="wx-shell-map-node-sub">{sub}</span>
               </button>
             );
           })}

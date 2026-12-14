@@ -49,36 +49,29 @@ export interface ResourceBarProps {
   accelRemainingMs?: number;
 }
 
+/**
+ * 顶栏内联样式只保留布局骨架（display/gap/padding/flex），颜色、描边、字号、圆角与交互态
+ * 全部交给 shell.css 的 .wx-shell-* 类；这样壳层色值只有 tokens 一处事实源，窄屏也能整体换排布。
+ */
 const barStyle: CSSProperties = {
   display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap",
-  padding: "8px 10px", background: "#f7f3e8", borderBottom: "1px solid #d8cdb2",
-  fontFamily: "system-ui, sans-serif",
+  padding: "6px 10px",
 };
-const chipsStyle: CSSProperties = { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", flex: "1 1 auto" };
+const chipsStyle: CSSProperties = { flex: "1 1 auto", minWidth: 0 };
 const chipStyle: CSSProperties = {
   display: "flex", alignItems: "center", gap: 6,
   minHeight: 44, minWidth: 84, padding: "4px 10px",
-  border: "1px solid #d8cdb2", borderRadius: 6, background: "#fffdf6",
 };
-const chipTextStyle: CSSProperties = { display: "flex", flexDirection: "column", justifyContent: "center" };
-const labelStyle: CSSProperties = { fontSize: 11, color: "#8a7a52", lineHeight: 1.2 };
-const valueStyle: CSSProperties = { fontSize: 16, fontWeight: 600, color: "#3d3220", lineHeight: 1.3 };
+const chipTextStyle: CSSProperties = { display: "flex", flexDirection: "column", justifyContent: "center", minWidth: 0 };
 const totemStyle: CSSProperties = {
   display: "flex", alignItems: "center", gap: 6,
-  minHeight: 44, padding: "4px 12px", border: "1px solid #b8a678", borderRadius: 6,
-  background: "#fff6dd", cursor: "pointer", fontFamily: "inherit", textAlign: "left",
+  minHeight: 44, padding: "4px 12px", cursor: "pointer", fontFamily: "inherit", textAlign: "left",
 };
-const actionsStyle: CSSProperties = { display: "flex", alignItems: "center", gap: 4, flexShrink: 0 };
+const actionsStyle: CSSProperties = { display: "flex", alignItems: "center", gap: 2, flexShrink: 0 };
 const actionBtnStyle: CSSProperties = {
   position: "relative", display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
-  minWidth: 44, minHeight: 44, padding: "2px 4px", gap: 1,
-  border: "1px solid transparent", borderRadius: 6, background: "transparent",
+  minWidth: 48, minHeight: 48, padding: "2px 4px", gap: 1,
   cursor: "pointer", fontFamily: "inherit",
-};
-const actionLabelStyle: CSSProperties = { fontSize: 10, color: "#6b6045", lineHeight: 1.1 };
-const badgeStyle: CSSProperties = {
-  position: "absolute", right: 2, top: 0, fontSize: 10, fontWeight: 600,
-  color: "#9a3a2c", background: "#fff6dd", borderRadius: 6, padding: "0 3px",
 };
 
 export function ResourceBar({
@@ -94,20 +87,20 @@ export function ResourceBar({
   const accelOn = accelActive(accelRemainingMs);
   return (
     <div style={barStyle} className="wx-shell-resource-bar" data-testid="resource-bar" aria-label="资源条">
-      <div style={chipsStyle}>
+      <div style={chipsStyle} className="wx-shell-resource-chips">
         {resources.map((r) => (
           <div key={r.key} style={chipStyle} className="wx-shell-resource-chip" data-testid={"resource-" + r.key}>
-            <Icon art={iconForResource(resourceTypeOf(r.key))} size={20} className="wx-shell-resource-icon" />
+            <Icon art={iconForResource(resourceTypeOf(r.key))} size={22} className="wx-shell-resource-icon" />
             <span style={chipTextStyle}>
-              <span style={labelStyle}>{r.label}</span>
-              <span style={valueStyle}>{formatCount(r.value)}</span>
+              <span className="wx-shell-chip-label">{r.label}</span>
+              <span className="wx-shell-chip-value">{formatCount(r.value)}</span>
             </span>
           </div>
         ))}
         <button type="button" style={totemStyle} className="wx-shell-totem" data-testid="totem-entry" onClick={onTotemEntry} title="图腾与家族评价">
           <span style={chipTextStyle}>
-            <span style={labelStyle}>图腾 · 评价</span>
-            <span style={valueStyle}>
+            <span className="wx-shell-chip-label">图腾 · 评价</span>
+            <span className="wx-shell-chip-value wx-shell-totem-value">
               {totem.guardName} Lv.{totem.lv}
               {totem.titleName ? " · " + totem.titleName : ""}
               {stars ? " " + stars : ""}
@@ -124,7 +117,7 @@ export function ResourceBar({
               key={action.key}
               type="button"
               style={actionBtnStyle}
-              className="wx-shell-top-btn"
+              className={"wx-shell-top-btn" + (isPause || action.key === "jiasu" ? " wx-shell-top-btn-duplicate" : "")}
               data-testid={"top-" + action.key}
               aria-label={isPause ? (manualPaused ? "继续时间" : "暂停时间") : action.label}
               aria-pressed={isPause ? manualPaused : undefined}
@@ -138,11 +131,11 @@ export function ResourceBar({
                 if (action.windowId) onOpenWindow?.(action.windowId);
               }}
             >
-              <Icon art={iconForTop(isPause && manualPaused ? "jixu" : action.icon)} size={24} />
+              <Icon art={iconForTop(isPause && manualPaused ? "jixu" : action.icon)} size={28} />
               {accelOn && action.key === "jiasu" ? (
-                <span style={badgeStyle} data-testid="top-jiasu-remaining">{formatAccelRemaining(accelRemainingMs)}</span>
+                <span className="wx-shell-top-badge" data-testid="top-jiasu-remaining">{formatAccelRemaining(accelRemainingMs)}</span>
               ) : null}
-              <span style={actionLabelStyle}>{isPause && manualPaused ? "继续" : action.label}</span>
+              <span className="wx-shell-top-label">{isPause && manualPaused ? "继续" : action.label}</span>
             </button>
           );
         })}

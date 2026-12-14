@@ -23,20 +23,21 @@ export interface TimeControlsProps {
   onTogglePause: () => void;
   /** 打开 shell.jiasu（TimeControls 不再直接改 session 的加速状态）。 */
   onAccelerateOpen: () => void;
+  /**
+   * 存档/成员状态小字：并进时间条右端显示，省掉单独一行状态行。
+   * 缺省不渲染（既有调用与测试口径不变）。
+   */
+  status?: string;
 }
 
+/** 内联只留布局骨架；外观（纸面底、金线描边、日期字重）统一走 shell.css 的 .wx-shell-* 类。 */
 const wrapStyle: CSSProperties = {
   display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap",
-  padding: "6px 10px", background: "#efe9d8", borderBottom: "1px solid #d8cdb2",
-  fontFamily: "system-ui, sans-serif",
+  padding: "5px 10px",
 };
-const dateStyle: CSSProperties = { fontSize: 16, fontWeight: 600, color: "#3d3220" };
 const btnStyle: CSSProperties = {
-  minHeight: 44, minWidth: 44, padding: "6px 16px", fontSize: 14, borderRadius: 6,
-  border: "1px solid #b8a678", background: "#fffdf6", cursor: "pointer", fontFamily: "inherit",
+  minHeight: 44, minWidth: 44, padding: "6px 16px", cursor: "pointer", fontFamily: "inherit",
 };
-const btnOnStyle: CSSProperties = { ...btnStyle, background: "#e8d9ae", fontWeight: 600 };
-const secStyle: CSSProperties = { fontSize: 11, color: "#8a7a52" };
 
 export function TimeControls({
   date,
@@ -46,6 +47,7 @@ export function TimeControls({
   sec,
   onTogglePause,
   onAccelerateOpen,
+  status,
 }: TimeControlsProps) {
   const accelOn = accelerated || accelActive(accelRemainingMs);
   const remainText = formatAccelRemaining(accelRemainingMs);
@@ -62,12 +64,12 @@ export function TimeControls({
       >
         {manualPaused ? "继续" : "暂停"}
       </button>
-      <span style={dateStyle} data-testid="date-display">
+      <span className="wx-shell-date" data-testid="date-display">
         {"第 " + date.year + " 年 · 第 " + date.month + " 月 · 第 " + date.day + " 日"}
       </span>
       <button
         type="button"
-        style={accelOn ? btnOnStyle : btnStyle}
+        style={btnStyle}
         className={"wx-shell-btn wx-shell-btn-accel" + (accelOn ? " wx-shell-btn-active" : "")}
         data-testid="btn-accelerate"
         data-guide-id="btn-accelerate"
@@ -78,9 +80,12 @@ export function TimeControls({
       >
         {accelOn ? "加速中 " + remainText : "加速"}
       </button>
-      <span style={secStyle} data-testid="base-sec" data-sec={sec} title="家族时间每天推进所需的真实秒数">
+      <span className="wx-shell-flow" data-testid="base-sec" data-sec={sec} title="家族时间每天推进所需的真实秒数">
         {"时间流速：每天 " + (sec / 100).toFixed(2) + " 秒"}
       </span>
+      {status ? (
+        <span className="wx-shell-status" data-testid="save-status">{status}</span>
+      ) : null}
     </div>
   );
 }

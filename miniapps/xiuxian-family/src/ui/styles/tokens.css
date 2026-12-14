@@ -23,6 +23,11 @@
   --wx-ink-line: rgba(36, 33, 28, 0.18);
   --wx-ink-wash: rgba(36, 33, 28, 0.06);
 
+  /* 纸面与描边：卡片/按钮/浮层的统一底色与边线，壳层不再各写各的十六进制 */
+  --wx-surface: #fffdf6;
+  --wx-surface-sunken: #efe9d8;
+  --wx-line-strong: #b8a678;
+
   /* 淡彩与金箔：金色只做点缀与焦点，不做大面积底色 */
   --wx-gold: #b8892f;
   --wx-gold-soft: #dcc07d;

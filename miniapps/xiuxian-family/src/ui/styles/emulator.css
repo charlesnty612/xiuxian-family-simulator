@@ -1,0 +1,126 @@
+/**
+ * 手机模拟器外壳样式（显示优化：可选分辨率）。
+ *
+ * 只写 .wx-emu-* 选择器，不碰任何 .wx-shell-* / 业务窗口类名；
+ * 外壳是桌面上的「桌面 + 机身」，游戏本体在 iframe 里按所选分辨率渲染。
+ */
+
+.wx-emu-root {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(120% 90% at 50% 0%, #2c2a25 0%, #1d1b18 60%, #141311 100%);
+  color: #e9e2d0;
+  font-family: var(--wx-font-sans);
+  color-scheme: dark;
+}
+
+.wx-emu-toolbar {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: rgba(255, 253, 246, 0.06);
+  border-bottom: 1px solid rgba(233, 226, 208, 0.16);
+  font-size: 13px;
+}
+
+.wx-emu-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wx-emu-select,
+.wx-emu-input,
+.wx-emu-btn {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(233, 226, 208, 0.28);
+  background: rgba(255, 253, 246, 0.08);
+  color: inherit;
+  font: inherit;
+}
+
+.wx-emu-input {
+  width: 76px;
+}
+
+.wx-emu-btn {
+  cursor: pointer;
+}
+
+.wx-emu-btn:hover {
+  background: rgba(255, 253, 246, 0.16);
+}
+
+.wx-emu-select:focus-visible,
+.wx-emu-input:focus-visible,
+.wx-emu-btn:focus-visible {
+  outline: 2px solid var(--wx-gold-soft);
+  outline-offset: 1px;
+}
+
+.wx-emu-hint {
+  margin-left: auto;
+  font-size: 12px;
+  color: rgba(233, 226, 208, 0.6);
+}
+
+/* 舞台：机身居中；机身比窗口大时允许滚动，而不是被裁掉 */
+.wx-emu-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+/* 占位盒：尺寸 = 机身尺寸 × 缩放，机身绝对定位在其左上角并整体 scale */
+.wx-emu-scaler {
+  position: relative;
+  flex: none;
+}
+
+.wx-emu-device {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: top left;
+  background: #0d0c0b;
+  border-radius: 34px;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.wx-emu-screen {
+  display: block;
+  border: 0;
+  background: var(--wx-paper);
+  border-radius: 22px;
+  overflow: hidden;
+}
+
+.wx-emu-status {
+  flex: none;
+  padding: 6px 12px;
+  border-top: 1px solid rgba(233, 226, 208, 0.12);
+  font-size: 12px;
+  text-align: center;
+  color: rgba(233, 226, 208, 0.7);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 720px) {
+  .wx-emu-hint {
+    display: none;
+  }
+}
