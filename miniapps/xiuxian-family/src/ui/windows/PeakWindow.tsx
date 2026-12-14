@@ -127,11 +127,6 @@ export function PeakWindow({ ctx }: { ctx: WindowCtxLike }): ReactElement {
               title={String(curRow?.name ?? peakId)}
               extra={<Tag tone="jade">修为加成 {curRow ? num(curRow.add) : 0}%</Tag>}
             >
-              {!titleOk && nextRow ? (
-                <Notice tone="warn" title="评价阶不足">
-                  需评价阶达到 {num(nextRow.need_lv)} 阶，当前 {num(data.shijiaInfo.titId)} 阶。
-                </Notice>
-              ) : null}
               <div className="wx-cul-line">
                 <span>容量 {cap} 人，已占 {occupants.length} 人。</span>
               </div>
@@ -152,7 +147,13 @@ export function PeakWindow({ ctx }: { ctx: WindowCtxLike }): ReactElement {
               </div>
             </Card>
 
-            <Section title="安排成员" extra={"槽" + (slot + 1)}>
+            <Section
+              title="安排成员"
+              extra={"槽" + (slot + 1)}
+              collapsible
+              defaultOpen={false}
+              summary={"点开选人：当前槽位可派 " + memberOptions.length + " 人（需在世且已觉醒印记，一人一峰）"}
+            >
               <div className="wx-cul-member-grid">
                 {memberOptions.length === 0 ? (
                   <EmptyState title="暂无可选成员" description="需在世、已觉醒印记，且一人一峰。" />
@@ -201,6 +202,11 @@ export function PeakWindow({ ctx }: { ctx: WindowCtxLike }): ReactElement {
             <Card title="仙峰精进">
               {nextRow ? (
                 <div className="wx-cul-card-rows">
+                  {!titleOk ? (
+                    <Notice tone="warn" testId="peak-title-lock-hint">
+                      {"升级下一级需评价阶达到 " + num(nextRow.need_lv) + " 阶，当前 " + num(data.shijiaInfo.titId) + " 阶（当前等级的容量与加成不受影响，可正常安排成员）。"}
+                    </Notice>
+                  ) : null}
                   <div className="wx-cul-line">
                     <Icon art={iconForResource(need.length >= 2 ? need[0] : 1)} size={18} fallbackGlyph="star" />
                     <span>

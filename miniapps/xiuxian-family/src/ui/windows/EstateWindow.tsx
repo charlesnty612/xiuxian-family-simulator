@@ -182,6 +182,24 @@ export function EstateWindowView(props: { ctx: EconomyWindowCtx; deps: { config:
             {estates.map((e) => {
               const locked = isEstateLocked(e.lock, e.count);
               const lockedSlots = e.lock.filter((v) => v === -1).length;
+              // 未建成（count<=0）：只留一张摘要卡 + 一句说明；不再平铺 6 个「未建成」槽位与禁用扩建按钮。
+              if (e.count <= 0) {
+                return (
+                  <article key={e.id} className="wx-eco-card wx-eco-card-locked" data-testid={"estate-card-" + e.id}>
+                    <div className="wx-eco-card-head">
+                      <ArtImg art={estateArt(estateImgOf(deps, e.id))} alt={e.name} className="wx-eco-card-art" />
+                      <div className="wx-eco-card-head-main">
+                        <h3 className="wx-eco-card-title">{e.name}（{e.unit}×{e.count} · 品阶 {e.grade}）</h3>
+                        <Tag tone="muted">未建成</Tag>
+                        <p className="wx-eco-card-desc">单产 {e.output} 灵石 · 境界加成 +{e.add}%</p>
+                      </div>
+                    </div>
+                    <p className="wx-muted wx-eco-unbuilt-note" data-testid={"estate-unbuilt-" + e.id}>
+                      该产业尚未建成：先在家族事件中获得这座产业场所，建成后再来派人经营、扩建岗位。
+                    </p>
+                  </article>
+                );
+              }
               return (
                 <article key={e.id} className={"wx-eco-card" + (locked ? " wx-eco-card-locked" : "")} data-testid={"estate-card-" + e.id}>
                   <div className="wx-eco-card-head">
