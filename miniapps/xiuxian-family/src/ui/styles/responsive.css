@@ -26,9 +26,16 @@
     padding: 2px 1px;
   }
 
-  /* 竖屏资源 chip 只留图标 + 数值，名称标签收起以压顶栏高度（名称保留在 title 里） */
+  /* 竖屏资源 chip 只留图标 + 数值；名称视觉收起但留在无障碍树，读屏仍念得出「灵石 900.1万」；悬停仍看 title */
   .wx-shell-resource-chip .wx-shell-chip-label {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
   }
 
   .wx-shell-chip-value {

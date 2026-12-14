@@ -195,7 +195,7 @@ export function StartWizardView(props: { ctx: RosterWindowCtx }): ReactElement {
   };
 
   const page1Items: DescItem[] = [
-    { label: "姓名", value: effXing + effMing + "（姓式：" + (FORM_NAMES[preview.form] ?? "—") + "）" },
+    { label: "姓名", value: effXing + effMing, hint: "姓式：" + (FORM_NAMES[preview.form] ?? "—") },
     { label: "年龄", value: preview.age + " 岁" },
     { label: "天资", value: num(preview.tianz) },
     { label: "修为速度", value: num(flair ? flair.exp : 0) },

@@ -608,6 +608,8 @@ describe("shell components render in Node (smoke)", () => {
       createElement(ResourceBar, { resources: getResourceView(data) }),
     );
     expect(barHtml).toContain("1.2万");
+    // 第 45 批：名称标签 sr-only 后名称已经进无障碍 name，chip 按钮不再挂 title（否则读屏会把「灵石」念两遍）。
+    expect(barHtml).not.toContain('title="灵石"');
 
     // 图腾·评价入口压缩到时间条行内（P0-2）
     const timeHtml = renderToString(

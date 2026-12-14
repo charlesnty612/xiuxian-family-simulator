@@ -750,6 +750,10 @@ describe("窗口注册表与 renderToString 冒烟", () => {
     expect(html).toContain("第 1 / 3 页");
     expect(html).toContain("确认老祖，立字辈");
     expect(html).toContain('data-testid="wizard-next"');
+    // 第 45 批：姓名行只放姓名，姓式拆到 hint（.wx-desc-hint 次行小字），不再拼成「姓名（姓式：X）」。
+    expect(html).toMatch(/wx-desc-hint">姓式：(随父姓|随母姓|随自己姓|—)/);
+    expect(html).toContain("wx-desc-hint");
+    expect(html).not.toContain("（姓式：");
   });
 
   /**

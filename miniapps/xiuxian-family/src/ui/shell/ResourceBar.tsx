@@ -49,7 +49,6 @@ export function ResourceBar({ resources, onOpenWindow, onOpenWelfare, welfareBad
               className="wx-shell-resource-chip"
               data-testid={"resource-" + r.key}
               onClick={() => onOpenWindow?.("economy.resource")}
-              title={r.label}
             >
               <Icon art={iconForResource(resourceTypeOf(r.key))} size={20} className="wx-shell-resource-icon" />
               <span className="wx-shell-chip-text">
