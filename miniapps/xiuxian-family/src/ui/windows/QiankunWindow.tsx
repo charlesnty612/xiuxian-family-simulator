@@ -187,9 +187,6 @@ export function QiankunWindow({ ctx }: { ctx: QiankunWindowCtx }): ReactElement 
         <p className="wx-sys-meta" data-testid="qiankun-award">
           最近一次奖品：{status.lastAward ? awardLabel(status.lastAward) : "暂无（首次开启后显示）"}
         </p>
-        <p className="wx-sys-help-p">
-          答对直接发放灵石与仙晶到家族资源；每轮奖励后有 {Math.round((data.teXing.cd || 7200))} 秒冷却。答错可重新选择，不消耗次数。
-        </p>
       </ScrollRegion>
 
       <StickyFooter>

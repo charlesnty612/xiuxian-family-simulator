@@ -9,6 +9,7 @@
  * 只读数据：不含存档、不碰 DOM，Node 下可直接 import 做单测。
  */
 import { WUBI_MAX_PAIRS } from "../../core/wubi.js";
+import { QIANKUN_UNLOCK_MONTHS } from "../../core/qiankun.js";
 import { ACCELERATION_COST_DIAMOND, ACCELERATION_DURATION_MS } from "../windows/JiasuWindow.js";
 import { PAIMING_NOTE_TEXT } from "../windows/PaimingWindow.js";
 
@@ -107,6 +108,10 @@ export const WINDOW_HELP: Readonly<Record<string, readonly string[]>> = {
   ],
   "baowu.lianqi": [
     "炼器师按品级分布；待入门的成员满足条件后可入门炼器，晋升规则同类。",
+  ],
+  "qiankun.panel": [
+    "家族历满 " + QIANKUN_UNLOCK_MONTHS + " 月解锁；开启宝箱后需在二选一谜题中答对，奖品直接发放灵石与仙晶到家族资源。",
+    "答错可重新选择，不消耗次数；每轮从开启宝箱起有 7200 秒冷却（按真实时间计时），冷却中窗口会显示剩余秒数，可点「刷新状态」。",
   ],
   "shell.offline": [
     "离开超过一分钟回来且家族已过第一年、不在引导中，会按离开时长补发神源与仙晶（有封顶）。",

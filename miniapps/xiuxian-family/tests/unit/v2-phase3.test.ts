@@ -15,6 +15,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { defaultGameConfig } from "../../src/core/configRuntime.js";
 import type { BattleActionLog, BattleRunResult, BattleUnitView } from "../../src/core/battleFlow.js";
 import { WINDOW_HELP, windowHelpFor } from "../../src/ui/shell/windowHelp.js";
+import { QIANKUN_UNLOCK_MONTHS } from "../../src/core/qiankun.js";
 import { WindowHelpButton } from "../../src/ui/shell/WindowHelpButton.js";
 import {
   CELEBRATE_DURATION_MS,
@@ -123,7 +124,11 @@ describe("去说明书化：windowHelp 是常驻规则说明的唯一出处", ()
     for (const id of ["duishou.panel", "liandan.pool", "zhifu.pool", "cultivation.peak", "economy.estate", "facility.dimai", "facility.lingwen", "zudi.panel", "youjian.panel", "qiandao.panel", "economy.kufang", "roster.memberDetail", "baowu.lianqi", "shell.offline"]) {
       expect(windowHelpFor(id).length, id).toBeGreaterThan(0);
     }
-    expect(Object.keys(WINDOW_HELP)).toHaveLength(32);
+    // 第 43 批：乾坤宝箱补齐 `?` 帮助。
+    for (const id of ["qiankun.panel"]) {
+      expect(windowHelpFor(id).length, id).toBeGreaterThan(0);
+    }
+    expect(Object.keys(WINDOW_HELP)).toHaveLength(33);
     expect(windowHelpFor("nope.window")).toEqual([]);
   });
 
@@ -135,6 +140,8 @@ describe("去说明书化：windowHelp 是常驻规则说明的唯一出处", ()
     expect(windowHelpFor("economy.prestige").join("")).toContain("无需观看广告");
     expect(windowHelpFor("paiming.panel").join("")).toContain("不是全服排名");
     expect(windowHelpFor("economy.resource").join("")).toContain("无充值入口");
+    expect(windowHelpFor("qiankun.panel").join("")).toContain("家族历满 " + QIANKUN_UNLOCK_MONTHS + " 月解锁");
+    expect(windowHelpFor("qiankun.panel").join("")).toContain("答错可重新选择，不消耗次数");
   });
 
   it("标题条入口 SSR：有条目的窗口画 `?` 钮，没有条目的窗口什么都不画", () => {
@@ -142,6 +149,9 @@ describe("去说明书化：windowHelp 是常驻规则说明的唯一出处", ()
     expect(withHelp).toContain('data-testid="window-help-baowu.baowu"');
     expect(withHelp).toContain('aria-expanded="false"');
     expect(withHelp).not.toContain("window-help-pop");
+
+    const qiankunHelp = renderToStaticMarkup(createElement(WindowHelpButton, { windowId: "qiankun.panel" }));
+    expect(qiankunHelp).toContain('data-testid="window-help-qiankun.panel"');
 
     expect(renderToStaticMarkup(createElement(WindowHelpButton, { windowId: "nope.window" }))).toBe("");
   });

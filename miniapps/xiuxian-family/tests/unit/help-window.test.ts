@@ -11,6 +11,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { HelpWindow } from "../../src/ui/windows/HelpWindow.js";
 import { SettingsWindow } from "../../src/ui/windows/SettingsWindow.js";
 import { windowHelpFor } from "../../src/ui/shell/windowHelp.js";
+import { QiankunWindow } from "../../src/ui/windows/QiankunWindow.js";
 import { LEGACY_END_YEAR } from "../../src/core/endings.js";
 import { newSave } from "./fixture-helpers.js";
 
@@ -73,5 +74,19 @@ describe("窗口级「?」帮助条目", () => {
     const ending = windowHelpFor("shell.ending").join("\n");
     expect(ending).toContain("100 年");
     expect(ending).toContain("灭族");
+  });
+});
+
+describe("乾坤宝箱：常驻规则收进 `?` 帮助，正文不再平铺", () => {
+  it("正文保留宝箱与最近奖品，但不含常驻规则句；帮助条目承载规则口径", () => {
+    const html = renderToStaticMarkup(createElement(QiankunWindow, { ctx: ctxOf(newSave()) }));
+    expect(html).toContain('data-testid="qiankun-panel"');
+    expect(html).toContain('data-testid="qiankun-award"');
+    expect(html).not.toContain("答错可重新选择");
+    expect(html).not.toContain("每轮奖励后有");
+    const help = windowHelpFor("qiankun.panel").join("");
+    expect(help).toContain("答错可重新选择，不消耗次数");
+    expect(help).toContain("7200 秒冷却");
+    expect(help).toContain("刷新状态");
   });
 });
