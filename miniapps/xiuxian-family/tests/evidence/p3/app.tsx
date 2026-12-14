@@ -59,7 +59,7 @@ const caseName = new URLSearchParams(location.search).get("case") ?? "";
  * chain：从空存档真实开局（不写任何种子），由真实 App/玩家操作推进；reload 后继续读回落盘值。
  */
 const PERSIST_CASES = new Set([
-  "reload-chain", "chain",
+  "reload-chain", "chain", "first-entry",
   "guide2-real", "guide3-real", "guide4-real", "guide5-real", "guide6-real",
   "guide2-free-zero", "guide4-free-zero",
   "jiasu-expire", "offline-idem2",
@@ -83,12 +83,13 @@ function loadSnapshot(): ReturnType<typeof seedSave> {
 
 let __p3SeedData: ReturnType<typeof seedSave>;
 let __p3SeedWrite = true;
-if (caseName === "chain") {
-  // 空存档真实开局：首次加载写入默认档但尚无老祖（jzId=0），由 App 的 shouldOpenStartWizard 打开开局向导走真实三页；
-  // 默认档本体 jzId=1 是产品既定占位（冻结文件不动），取证页只在内存副本上清零，reload 后读回已建族落盘值。
+if (caseName === "chain" || caseName === "first-entry") {
+  // 空存档真实开局：**原样写默认档，不手工改任何字段**。
+  // 首轮 P3 取证在这里把 jzId 清成 0 才让向导出现，等于替产品补了判定，真实默认档的缺陷因此被绕过；
+  // 本轮起 jzId 保持默认档原值（模板占位 1、roleInfo1 空），开局是否打开由壳层 shouldOpenStartWizard 自己判
+  // （判定口径见 src/ui/shell/hostRules.ts 的 hasAncestorRole / isOpeningCompleted）。
+  // reload 后读回已建族落盘值，用于验「保存刷新不重复弹向导」。
   __p3SeedData = createDefaultSave(0) as ReturnType<typeof seedSave>;
-  __p3SeedData.shijiaInfo.jzId = 0;
-  __p3SeedData.config.guideId = 0;
   if (!__p3AlreadySeeded) { __p3SeedWrite = true; } else { __p3SeedData = loadSnapshot(); __p3SeedWrite = false; }
   try { sessionStorage.setItem(persistKey, "1"); } catch { /* ignore */ }
 } else if (PERSIST_CASES.has(caseName) && __p3AlreadySeeded) {

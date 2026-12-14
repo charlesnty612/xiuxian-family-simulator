@@ -24,6 +24,8 @@ import {
   type AncestorPreview,
 } from "../../core/roster.js";
 import { getRole1, findFlairByTianz } from "../../core/settlement.js";
+import { Avatar } from "../components/index.js";
+import type { AvatarRoleInput } from "../assets/index.js";
 
 export interface RosterWindowCtx {
   data: SaveData;
@@ -56,13 +58,45 @@ export function generationCharsFromInputs(gen: readonly string[]): string[] {
   return gen.map((c) => c.trim());
 }
 
+/**
+ * 页一老祖头像的角色入参（原作依据：WKaishi1.showPage1 里
+ * `F={buwei:P,sex:o,stage:X,embryonic:0}; this.showPren("Pren",F,this.pag1)`，
+ * 其中 `o=window.sex||e.sex`、`X=u.xxGtStage(f,!1)`）。
+ *
+ * 变体口径（原作依据）：立绘外观由 **buwei 十部位** 决定——原作 `showPage1` 抽 `P` 后正是
+ * 把它塞进 `showPren("Pren", {buwei:P,…})` 换装的。本地没有部位槽位，只把十格之和折成
+ * v1–v3 三档，仍由「这个角色自己的 buwei」决定，与成员 id 无关。
+ *
+ * 这样三件事同时成立：
+ * ① 换一批 → `rollAncestor` 重抽 buwei → 变体换（不必等性别/年龄档变）；
+ * ② 确认老祖 → `createAncestor` 把同一份 `preview.buwei` 写进成员行 → 家谱与成员详情同脸，不换脸；
+ * ③ 其他成员（婚育 / 演武 / 对手）本来就各自 `rollBuwei`，各按自己的 buwei 出图。
+ *
+ * 注意：预览必须把本批抽到的 buwei 一并传进来（只传 sex/age 会退化成 id 口径而与成员行不一致）。
+ */
+export function previewAvatarRole(
+  preview: Pick<AncestorPreview, "sex" | "age" | "buwei">,
+): AvatarRoleInput {
+  return {
+    id: 0,
+    sex: preview.sex,
+    age: preview.age,
+    zhuyan: 0,
+    embryonic: 0,
+    buwei: preview.buwei,
+  };
+}
+
 export function StartWizardView(props: { ctx: RosterWindowCtx }): ReactElement {
   const { ctx } = props;
   const data = ctx.data;
   const cfg = defaultGameConfig;
   // 预览用固定种子起步以保证首帧渲染确定；换一批时播种递增。
   const [seed, setSeed] = useState<number>(() => 20261212);
-  const [page, setPage] = useState<number>(1);
+  // 半途档续做：页一落盘后 jzId 已指向真实成员，刷新重进向导不再让玩家重选老祖（createAncestor 本就幂等），
+  // 直接从页二（字辈）续做，避免「已有老祖还要再点一次确认」的迷惑。
+  const existingAncestor = data.shijiaInfo.jzId ? getRole1(data, num(data.shijiaInfo.jzId)) : undefined;
+  const [page, setPage] = useState<number>(() => (existingAncestor ? 2 : 1));
   const preview = useMemo<AncestorPreview>(() => rollAncestor(cfg, createSeededRandom(seed)), [cfg, seed]);
   const [xing, setXing] = useState<string>("");
   const [ming, setMing] = useState<string>("");
@@ -75,7 +109,9 @@ export function StartWizardView(props: { ctx: RosterWindowCtx }): ReactElement {
   const nameCheck = checkQinzuName(effXing, effMing);
   const flair = findFlairByTianz(cfg, preview.tianz);
   const totemPool = useMemo(() => totemChoices(cfg), [cfg]);
-  const existingAncestor = data.shijiaInfo.jzId ? getRole1(data, num(data.shijiaInfo.jzId)) : undefined;
+  // 页一立绘：只由「本批抽到的性别/年龄/buwei」决定——换一批重抽 buwei 必换图，
+  // 改姓改名不动 buwei 故不换脸；确认后成员行带着同一份 buwei，家谱与详情同脸。
+  const avatarRole = previewAvatarRole(preview);
 
   const reroll = (): void => {
     setSeed((s) => s + 1);
@@ -91,6 +127,8 @@ export function StartWizardView(props: { ctx: RosterWindowCtx }): ReactElement {
       return;
     }
     ctx.mutate(() => {
+      // 头像同脸的关键：把**预览用的那份 buwei**（及 sex/age/stage）原样交给 createAncestor，
+      // 它会一并写进成员行；成员行的 avatarForRole 于是按同一 buwei 取到同一变体。
       createAncestor(data, { config: cfg, rng: createSeededRandom(seed + 99991) }, { ...preview, xing: effXing, ming: effMing });
     });
     setPage(2);
@@ -128,21 +166,32 @@ export function StartWizardView(props: { ctx: RosterWindowCtx }): ReactElement {
       {err ? <p role="alert" style={{ color: "#9a3b2e" }}>{err}</p> : null}
       {page === 1 ? (
         <div>
-          <dl style={{ display: "grid", gridTemplateColumns: "110px 1fr", rowGap: 4 }}>
-            <dt>姓名</dt>
-            <dd>
-              {effXing}
-              {effMing}
-              <span>（姓式：{FORM_NAMES[preview.form] ?? "—"}）</span>
-            </dd>
-            <dt>年龄</dt><dd>{preview.age} 岁</dd>
-            <dt>天资</dt><dd>{preview.tianz}</dd>
-            <dt>修为速度</dt><dd>{flair ? num(flair.exp) : 0}</dd>
-            <dt>灵根</dt><dd>{preview.bodyRow ? str(preview.bodyRow.name) : preview.body > 0 ? "灵根（暂无资料）" : "暂无灵根"}</dd>
-            <dt>境界</dt><dd>{preview.realmRow ? str(preview.realmRow.name) : "境界#" + preview.jinjie}</dd>
-            <dt>印记</dt><dd>{preview.stampRow ? str(preview.stampRow.name) : "印记#" + preview.stampId}</dd>
-            <dt>初始仙峰</dt><dd>{preview.peakRow ? str(preview.peakRow.name) : "仙峰#" + preview.peakId}</dd>
-          </dl>
+          <div className="wx-wizard-p1">
+            <div className="wx-wizard-portrait">
+              <Avatar
+                role={avatarRole}
+                size={140}
+                alt={effXing + effMing}
+                className="wx-wizard-portrait-img"
+                style={{ borderRadius: "var(--wx-radius-md)", width: "100%", height: "auto", aspectRatio: "1 / 1" }}
+              />
+            </div>
+            <dl className="wx-wizard-facts" style={{ display: "grid", gridTemplateColumns: "110px 1fr", rowGap: 4 }}>
+              <dt>姓名</dt>
+              <dd>
+                {effXing}
+                {effMing}
+                <span>（姓式：{FORM_NAMES[preview.form] ?? "—"}）</span>
+              </dd>
+              <dt>年龄</dt><dd>{preview.age} 岁</dd>
+              <dt>天资</dt><dd>{preview.tianz}</dd>
+              <dt>修为速度</dt><dd>{flair ? num(flair.exp) : 0}</dd>
+              <dt>灵根</dt><dd>{preview.bodyRow ? str(preview.bodyRow.name) : preview.body > 0 ? "灵根（暂无资料）" : "暂无灵根"}</dd>
+              <dt>境界</dt><dd>{preview.realmRow ? str(preview.realmRow.name) : "境界#" + preview.jinjie}</dd>
+              <dt>印记</dt><dd>{preview.stampRow ? str(preview.stampRow.name) : "印记#" + preview.stampId}</dd>
+              <dt>初始仙峰</dt><dd>{preview.peakRow ? str(preview.peakRow.name) : "仙峰#" + preview.peakId}</dd>
+            </dl>
+          </div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>
             <label>姓 <input aria-label="老祖姓" value={xing} placeholder={preview.xing} onChange={(e) => setXing(e.target.value)} maxLength={2} /></label>
             <label>名 <input aria-label="老祖名" value={ming} placeholder={preview.ming} onChange={(e) => setMing(e.target.value)} maxLength={3} /></label>

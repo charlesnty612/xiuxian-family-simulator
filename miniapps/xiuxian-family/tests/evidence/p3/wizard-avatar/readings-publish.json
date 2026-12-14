@@ -1,0 +1,116 @@
+{
+  "generatedAt": "2026-12-14T06:03:48.778Z",
+  "page": "http://127.0.0.1:5399/dashboard",
+  "profile": "C:\\Users\\AISTAT~1\\AppData\\Local\\Temp\\xxsj-wizard-avatar-pub-YRtdvW",
+  "sequence": {
+    "before": "sex1_stage4_v2",
+    "afterReroll": "sex2_stage4_v2",
+    "confirmedOnPage1": "sex2_stage4_v2"
+  },
+  "nodeAvatar": {
+    "key": "sex2_stage4_v2",
+    "complete": true,
+    "nw": 256,
+    "src": "/assets/art/avatar/sex2_stage4_v2.webp"
+  },
+  "detailAvatar": {
+    "key": "sex2_stage4_v2",
+    "complete": true,
+    "nw": 256,
+    "src": "/assets/art/avatar/sex2_stage4_v2.webp"
+  },
+  "consoleErrors": [],
+  "shots": [
+    {
+      "file": "11-publish-page1-avatar.png",
+      "visible": {
+        "url": "/dashboard",
+        "wizardOpen": true,
+        "wizardPage": 1,
+        "avatarPresent": true,
+        "avatarKey": "sex1_stage4_v2",
+        "avatarSrc": "/assets/art/avatar/sex1_stage4_v2.webp",
+        "avatarComplete": true,
+        "avatarNaturalWidth": 256,
+        "factsText": "姓名冯桓（姓式：随母姓）年龄25 岁天资73修为速度19灵根无灵根境界淬体二层印记兽王印记初始仙峰玄灵峰"
+      },
+      "state": {
+        "invisible_members": 0,
+        "invisible_jzId": 1
+      }
+    },
+    {
+      "file": "12-publish-page1-avatar-reroll.png",
+      "visible": {
+        "url": "/dashboard",
+        "wizardOpen": true,
+        "wizardPage": 1,
+        "avatarPresent": true,
+        "avatarKey": "sex2_stage4_v2",
+        "avatarSrc": "/assets/art/avatar/sex2_stage4_v2.webp",
+        "avatarComplete": true,
+        "avatarNaturalWidth": 256,
+        "factsText": "姓名龚流烟（姓式：随母姓）年龄20 岁天资70修为速度17灵根无灵根境界淬体一层印记火璃印记初始仙峰寒月峰"
+      },
+      "state": {
+        "invisible_members": 0,
+        "invisible_jzId": 1
+      }
+    },
+    {
+      "file": "13-publish-page3-before-totem.png",
+      "visible": {
+        "url": "/dashboard",
+        "wizardOpen": true,
+        "wizardPage": 3,
+        "avatarPresent": false,
+        "avatarKey": "",
+        "avatarSrc": "",
+        "avatarComplete": false,
+        "avatarNaturalWidth": 0,
+        "factsText": ""
+      },
+      "state": {
+        "invisible_members": 1,
+        "invisible_jzId": 1
+      }
+    },
+    {
+      "file": "14-publish-family-node-avatar.png",
+      "visible": {
+        "url": "/dashboard",
+        "wizardOpen": false,
+        "wizardPage": 0,
+        "avatarPresent": false,
+        "avatarKey": "",
+        "avatarSrc": "",
+        "avatarComplete": false,
+        "avatarNaturalWidth": 0,
+        "factsText": ""
+      },
+      "state": {
+        "invisible_members": 1,
+        "invisible_jzId": 1
+      }
+    },
+    {
+      "file": "15-publish-member-detail-avatar.png",
+      "visible": {
+        "url": "/dashboard",
+        "wizardOpen": false,
+        "wizardPage": 0,
+        "avatarPresent": false,
+        "avatarKey": "",
+        "avatarSrc": "",
+        "avatarComplete": false,
+        "avatarNaturalWidth": 0,
+        "factsText": ""
+      },
+      "state": {
+        "invisible_members": 1,
+        "invisible_jzId": 1
+      }
+    }
+  ],
+  "note": "干净发布包（publish-xiuxian-family/miniapp/client，经其自带 node/server.mjs 提供服务），不是 vite dev。"
+}

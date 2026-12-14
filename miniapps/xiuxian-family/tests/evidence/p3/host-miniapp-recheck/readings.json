@@ -1,0 +1,96 @@
+{
+  "meta": {
+    "checked_at_local": "2026-12-14 13:41-13:43 (+08:00)",
+    "scope": "收窄复验：仅确认宿主 /dashboard 重载后是否进入开局建族第 1 页",
+    "checker": "mcp_browser / Electron FilePanel（1280x720 视口）",
+    "mini_app_id": "xiuxian-family",
+    "tab_id": 23,
+    "url": "http://127.0.0.1:62585/dashboard",
+    "title": "修仙家族模拟器",
+    "evidence": [
+      "01-startwizard-page1.png"
+    ]
+  },
+  "stale_page_before_reload": {
+    "note": "复验开始时该标签页仍是 republish 之前加载的旧页面，不能作为判断修复效果的依据",
+    "invisible_timeOrigin_before": "2026-12-14T04:47:07.201Z",
+    "invisible_timeOrigin_before_local": "2026-12-14 12:47:07 (+08:00)",
+    "invisible_build_index_mtime": "2026-12-14 13:33:25",
+    "invisible_build_assets_mtime": "2026-12-14 13:30:53",
+    "visible_at_that_moment": "空族谱主界面：状态行「已载入存档（暂无成员）· 第 1 年 · 第 5 月 · 第 2 日」，族谱区「暂无族谱成员。」，无开局建族窗口",
+    "conclusion": "页面加载时间(12:47)早于构建时间(13:30-13:33)，因此旧页面没有开局建族是旧构建的表现，不是修复失败"
+  },
+  "after_reload": {
+    "action": "对同一标签页执行 page.reload()（不清档、不改存档）",
+    "invisible_timeOrigin_after": "2026-12-14T05:41:25.352Z",
+    "invisible_timeOrigin_after_local": "2026-12-14 13:41:25 (+08:00)",
+    "invisible_scripts": [
+      "/assets/index-DmfERj_X.js",
+      "/assets/vendor-react-BjXWrvmJ.js",
+      "/assets/tables-3-BVG_au2F.js",
+      "/assets/tables-0-BQJA1oTk.js",
+      "/assets/tables-1-DGtpH9Fu.js",
+      "/assets/tables-5-Cc8I3LmV.js",
+      "/assets/tables-2-BNJb8yHP.js",
+      "/assets/tables-4-36tL7Fql.js"
+    ],
+    "console_errors": [],
+    "console_warnings": [],
+    "verdict": "PASS：重载后自动出现「开局建族」第 1 页，未再停在空族谱主界面"
+  },
+  "page1_visible": {
+    "screenshot": "01-startwizard-page1.png",
+    "window_title": "开局建族",
+    "heading": "开局建族",
+    "page_indicator": "第 1 / 3 页 · 老祖",
+    "role_fields": {
+      "姓名": "冯桓（姓式：随母姓）",
+      "年龄": "25 岁",
+      "天资": "73",
+      "修为速度": "19",
+      "灵根": "无灵根",
+      "境界": "淬体二层",
+      "印记": "兽王印记",
+      "初始仙峰": "玄灵峰"
+    },
+    "inputs": {
+      "姓": "冯",
+      "名": "桓"
+    },
+    "buttons": [
+      "换一批",
+      "确认老祖，立字辈"
+    ],
+    "confirm_button_visible": true,
+    "confirm_button_label": "确认老祖，立字辈",
+    "background_main_screen": {
+      "resources": {
+        "灵石": "1,000",
+        "仙晶": "100",
+        "推演点": "0",
+        "神源": "0",
+        "黑曜宝玉": "0"
+      },
+      "time_row": "继续 · 第 1 年 · 第 5 月 · 第 2 日",
+      "status_line": "已载入存档（暂无成员）· 第 1 年 · 第 5 月 · 第 2 日",
+      "note": "主界面被蒙层压暗，弹窗居中"
+    },
+    "avatar_observation": "窗口内没有可见的角色头像/立绘图像，只有文字属性与姓名输入框；按任务要求仅如实记录，不做处理（头像缺失由用户另行提出并交回「首次角色创建修复」）"
+  },
+  "not_performed": [
+    "未点击「确认老祖，立字辈」（创建选择留给用户）",
+    "未点击「换一批」，未修改 姓/名 输入框",
+    "未推进时间（日期仍为第 1 年 · 第 5 月 · 第 2 日）",
+    "未重置、未清档、未改任何存档字段",
+    "未改代码、未发布、未提交、未推送、未建分支或工作树"
+  ],
+  "save_state_untouched": {
+    "note": "重载与截图均为只读观察；存档仍是本轮开始时的空档（无成员、第 1 年 5 月 2 日），仅新增了页面自动打开的建族窗口，未落任何角色"
+  },
+  "boundaries_not_covered": [
+    "本轮未验证第 2、3 页与三页完成后的落库（已由 first-entry-fix 隔离浏览器证据覆盖）",
+    "未验证半途刷新、完成刷新与重置链路",
+    "未覆盖真机/移动端视口与其他分辨率",
+    "头像/立绘缺失仅记录未处理"
+  ]
+}

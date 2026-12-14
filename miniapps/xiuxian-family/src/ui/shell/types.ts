@@ -55,6 +55,12 @@ export interface WindowDescriptor {
   render: (ctx: WindowContext) => ReactElement;
   layer?: "window" | "popup";
   modal?: boolean;
+  /**
+   * 是否允许玩家关闭（不填＝允许）。开局三页向导设为 false：
+   * 原作 WKaishi1 没有关闭钮，开局未完成时它就是主界面；本地若留 × 又没有别的入口补完，
+   * 玩家会落到空族谱的主界面且无从恢复（P3 首轮实测的后果）。
+   */
+  dismissible?: boolean;
   entry?: WindowEntry;
 }
 

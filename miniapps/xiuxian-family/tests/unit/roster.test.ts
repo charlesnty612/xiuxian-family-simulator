@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { renderToString } from "react-dom/server";
-import { createElement } from "react";
+import { createElement, type ReactElement } from "react";
 import { createDefaultSave } from "../../src/core/defaultSave.js";
 import { defaultGameConfig } from "../../src/core/configRuntime.js";
 import { createSeededRandom, type RandomSource } from "../../src/core/random.js";
@@ -61,7 +61,8 @@ import { domain as rosterDomain } from "../../src/core/events/domain/roster.js";
 import {
   registerDomainEvents, clearDomainEvents, registeredDomainTypes, slotStatus, slotOf, domainApplierOf,
 } from "../../src/core/events/index.js";
-import { generationCharsFromInputs } from "../../src/ui/windows/StartWizard.js";
+import { generationCharsFromInputs, previewAvatarRole } from "../../src/ui/windows/StartWizard.js";
+import { avatarForRole } from "../../src/ui/assets/index.js";
 import { getRole1 } from "../../src/core/settlement.js";
 import lzFrist from "../../src/data/generated/tables/lz_frist.json";
 import lzStamp from "../../src/data/generated/tables/lz_stamp.json";
@@ -721,6 +722,142 @@ describe("窗口注册表与 renderToString 冒烟", () => {
     expect(rename?.entry?.group).toBe("成员");
     expect(windows.find((w) => w.id === "roster.zhuyan")?.layer).toBe("popup");
     expect(windows.find((w) => w.id === "roster.startWizard")?.entry).toBeUndefined();
+    // 开局未完成时向导就是主界面（原作 WKaishi1 无关闭钮）：注册表必须标不可关闭。
+    expect(windows.find((w) => w.id === "roster.startWizard")?.dismissible).toBe(false);
+    expect(windows.find((w) => w.id === "roster.memberDetail")?.dismissible).toBeUndefined();
+  });
+
+  it("半途存档（页一已建老祖）重进向导从页二字辈续做，不要求重选老祖", () => {
+    const data = newSave();
+    const p = rollAncestor(defaultGameConfig, createSeededRandom(2024));
+    const anc = createAncestor(data, deps(91), p);
+    expect(data.config.guideId).toBe(0);
+    const wStart = windows.find((w) => w.id === "roster.startWizard")!;
+    // SSR 在插值处插入 <!-- --> 分隔注释，先剥掉再做文本断言（否则「第 2 / 3 页」被切开）。
+    const html = renderToString(createElement(() => wStart.render(mkCtx(data) as never))).replace(/<!-- -->/g, "");
+    // 页二标记 + 字辈输入在场；页一的「确认老祖」与「换一批」不在场。
+    expect(html).toContain("第 2 / 3 页");
+    expect(html).toContain("一代");
+    expect(html).not.toContain("确认老祖，立字辈");
+    expect(html).not.toContain("换一批");
+    expect(anc.roleId).toBeGreaterThan(0);
+  });
+
+  it("全新默认档（未动 jzId）向导从页一开始，给出可点的确认老祖", () => {
+    const data = newSave();
+    const wStart = windows.find((w) => w.id === "roster.startWizard")!;
+    const html = renderToString(createElement(() => wStart.render(mkCtx(data) as never))).replace(/<!-- -->/g, "");
+    expect(html).toContain("第 1 / 3 页");
+    expect(html).toContain("确认老祖，立字辈");
+    expect(html).toContain('data-testid="wizard-next"');
+  });
+
+  /**
+   * 页一老祖头像（原作 WKaishi1.showPage1：先 showPren("Pren",{buwei,sex,stage}) 画立绘，再填属性标签）。
+   * 变体口径 = 角色自己的 buwei 十格之和折档（与成员 id 无关），所以确认前后必然同脸。
+   */
+  function page1AvatarKeys(html: string): string[] {
+    return Array.from(html.matchAll(/class="[^"]*wx-wizard-portrait-img[^"]*"[^>]*data-art-key="([^"]+)"/g))
+      .map((m) => m[1] as string)
+      .concat(Array.from(html.matchAll(/data-art-key="([^"]+)"[^>]*class="[^"]*wx-wizard-portrait-img/g)).map((m) => m[1] as string));
+  }
+
+  it("页一渲染真实老祖头像：1 张、非 fallback、图案随抽到的性别与年龄档", () => {
+    const data = newSave();
+    const wStart = windows.find((w) => w.id === "roster.startWizard")!;
+    const html = renderToString(createElement(() => wStart.render(mkCtx(data) as never)));
+    const keys = page1AvatarKeys(html);
+    expect(keys.length).toBe(1);
+    const key = keys[0] as string;
+    // 必须是角色头像键（sex{1,2}_stage{1..7}_v{1,2,3}），不能是 frame_popup 之类的占位/通用图。
+    expect(key).toMatch(/^sex[12]_stage[1-7]_v[123]$/);
+    expect(html).not.toContain("frame_popup");
+    // 与抽到的老祖一致：性别取模板行 sex、年龄档取 xxGtStage(age,false)、变体取该批 buwei。
+    const p = rollAncestor(defaultGameConfig, createSeededRandom(20261212));
+    expect(key).toBe(avatarForRole(previewAvatarRole(p)).key);
+    expect(key.startsWith("sex" + (p.sex === 2 ? 2 : 1) + "_stage" + p.stage + "_v")).toBe(true);
+    // 立绘容器在场（页一是「立绘 + 属性」两块，不是只有文字）。
+    expect(html).toContain("wx-wizard-portrait");
+  });
+
+  it("换一批重抽：buwei 变则头像变；改姓改名不动头像", () => {
+    // 换一批 = setSeed(s => s+1)，rollAncestor 每批重抽 buwei。
+    // 固定 sex/age 只比变体，否则「多批恰好抽到不同 stage/sex」会盖住「变体没跟着 buwei 走」（首版突变曾因此假绿）。
+    const fixed = { sex: 1, age: 22 };
+    const variants = new Set<string>();
+    for (let seed = 20261212; seed < 20261212 + 12; seed++) {
+      const p = rollAncestor(defaultGameConfig, createSeededRandom(seed));
+      const only = { ...p, ...fixed };
+      const k = avatarForRole(previewAvatarRole(only)).key;
+      expect(k.startsWith("sex1_stage4_v")).toBe(true);
+      variants.add(k);
+    }
+    expect(variants.size).toBeGreaterThan(1);
+
+    // 同一份 buwei 反复取图必然同键（刷新/读档不漂移）。
+    const p = rollAncestor(defaultGameConfig, createSeededRandom(20261215));
+    const a = avatarForRole(previewAvatarRole(p));
+    const renamed = { ...p, xing: "欧", ming: "阳锋" };
+    expect(avatarForRole(previewAvatarRole(renamed)).key).toBe(a.key);
+    // buwei 一个格子变了就可能换档（证明变体真的由 buwei 决定）。
+    const shifted = { ...p, buwei: { ...p.buwei, "1": num(p.buwei["1"]) + 1 } };
+    expect(avatarForRole(previewAvatarRole(shifted)).key).not.toBe(a.key);
+  });
+
+  /**
+   * 端到端同脸（Bunny 验收项）：页一记下的 data-art-key / src，必须与三页走完后
+   * 家谱节点、成员详情里的头像 key 完全一致；换一批后再确认一遍同样一致。
+   * 突变防线：把 previewAvatarRole 改回「按抽签种子/id 取变体」→ 本例必红（首轮正是此缺陷）。
+   */
+  it("确认前后同一张脸：页一 key == 家谱 == 成员详情（且换一批后再确认也一致）", () => {
+    const wStart = windows.find((w) => w.id === "roster.startWizard")!;
+    const wDetail = windows.find((w) => w.id === "roster.memberDetail")!;
+    const htmlOf = (w: { render: (ctx: never) => ReactElement }, ctx: unknown): string =>
+      renderToString(createElement(() => w.render(ctx as never))).replace(/<!-- -->/g, "");
+    const canvasAvatarKey = (html: string): string => {
+      const m = /data-art-key="(sex[12]_stage[1-7]_v[123]|embryo)"/.exec(html);
+      return m ? (m[1] as string) : "";
+    };
+
+    // ① 真实组件渲染：向导的初始种子恒为 20261212（见 StartWizard 的 useState 初值），
+    //    所以这里是「这一次页面上的那张脸」，落盘必须用同一批抽取。
+    {
+      const data = newSave();
+      const previewHtml = htmlOf(wStart, mkCtx(data));
+      const page1Key = page1AvatarKeys(previewHtml)[0] as string;
+      const page1Src = (/class="[^"]*wx-wizard-portrait-img[^"]*"[^>]*src="([^"]+)"/.exec(previewHtml)?.[1]) ?? "";
+      expect(page1Key).toMatch(/^sex[12]_stage[1-7]_v[123]$/);
+      expect(page1Src).toBe("/assets/art/avatar/" + page1Key + ".webp");
+
+      const picked = rollAncestor(defaultGameConfig, createSeededRandom(20261212));
+      const res = createAncestor(data, deps(20261212), { ...picked, xing: picked.xing, ming: picked.ming });
+      commitGeneration(data, rollGeneration(defaultGameConfig, createSeededRandom(20261212 + 1)));
+      completeOpening(data, deps(20261212 + 2), 201);
+
+      const anc = getRole1(data, res.roleId) as unknown as { id: number; sex: number; age: number; zhuyan: number; embryonic: number; buwei: Record<string, number> };
+      const rowKey = avatarForRole(anc).key;
+      expect(rowKey, "家谱节点换脸").toBe(page1Key);
+      expect("/assets/art/avatar/" + rowKey + ".webp").toBe(page1Src);
+
+      const detailHtml = htmlOf(wDetail, mkCtx(data, { roleId: res.roleId }));
+      expect(canvasAvatarKey(detailHtml), "成员详情换脸").toBe(page1Key);
+    }
+
+    // ② 「换一批后再确认」：换一批 = seed+1，换的是一批新的抽取。逐批模拟三批，
+    //    每一批都必须满足「预览 key == 家谱 key == 成员详情 key」，且三批之间确实换过脸。
+    const batchKeys: string[] = [];
+    for (const seed of [20261212, 20261213, 20261214]) {
+      const data = newSave();
+      const picked = rollAncestor(defaultGameConfig, createSeededRandom(seed));
+      const previewKey = avatarForRole(previewAvatarRole(picked)).key;
+      const res = createAncestor(data, deps(seed), { ...picked, xing: picked.xing, ming: picked.ming });
+      const anc = getRole1(data, res.roleId) as unknown as { id: number; sex: number; age: number; zhuyan: number; embryonic: number; buwei: Record<string, number> };
+      expect(avatarForRole(anc).key, "seed=" + seed + " 家谱节点换脸").toBe(previewKey);
+      const detailHtml = htmlOf(wDetail, mkCtx(data, { roleId: res.roleId }));
+      expect(canvasAvatarKey(detailHtml), "seed=" + seed + " 成员详情换脸").toBe(previewKey);
+      batchKeys.push(previewKey);
+    }
+    expect(new Set(batchKeys).size, "三批应换过脸").toBeGreaterThan(1);
   });
 
   it("四窗 renderToString 不抛错（新档与已开局存档）", () => {

@@ -4,17 +4,63 @@
  * 全部是纯函数/纯适配，方便在 Node 下断言，也避免把业务判断散落在 App.tsx 的渲染里。
  * 口径出处：P3-内部接口约定 §4「B 壳层接线」。
  */
-import type { SaveData } from "../../core/types.js";
 
-/** 开局向导只在「尚无老祖」且没有其它窗口时打开（三页完成 guideId=1 时不得重开）。 */
+/**
+ * 开局判定所需的最小存档视图（结构化，测试可传真实 SaveData 或裁剪对象）。
+ * 只看三处：族长指针 shijiaInfo.jzId、成员表 roleInfo1.objs、开局引导进度 config.guideId。
+ */
+export interface OpeningDataView {
+  shijiaInfo?: { jzId?: unknown } | null;
+  roleInfo1?: { objs?: Record<string, unknown> | null } | null;
+  config?: { guideId?: unknown } | null;
+}
+
+function finiteNum(v: unknown): number {
+  return typeof v === "number" && Number.isFinite(v) ? v : 0;
+}
+
+/**
+ * 存档里是否真的「有老祖」：jzId 必须指向 roleInfo1.objs 里一条真实的成员行。
+ *
+ * 为什么不能只看 jzId>0：默认新档 shijiaInfo.jzId 是模板占位值 1（对齐原作 XXSJMotherm 静态默认对象），
+ * 而 roleInfo1.objs 是空的，没有任何 id 为 1 的成员。只判 jzId>0 会把「全新档」误判成「已建族」，
+ * 于是首次进入直接落到空族谱的主界面，开局三页永不出现（P3 首轮实测即此现象）。
+ * 这一口径与 core/roster.createAncestor 的幂等守卫同源（它也是「jzId 对应行存在」才复用）。
+ */
+export function hasAncestorRole(data: OpeningDataView | null | undefined): boolean {
+  const jzId = finiteNum(data?.shijiaInfo?.jzId);
+  if (!(jzId > 0)) return false;
+  const objs = data?.roleInfo1?.objs;
+  if (!objs || typeof objs !== "object") return false;
+  return objs[String(jzId)] !== undefined && objs[String(jzId)] !== null;
+}
+
+/**
+ * 开局是否已走完：既要真有老祖，也要三页流程已收口（completeOpening 置 config.guideId=1）。
+ *
+ * 只认「有老祖」会漏掉半途存档——页一落盘后刷新，jzId 已是真实成员、roleInfo1 也非空，
+ * 但字辈与图腾都没落盘（guideId 仍为 0，jzttInfo.id 仍为 0）。那种档若判为「已开局」，
+ * 玩家回到主界面却没有任何入口补完图腾，等于卡死。故 guideId>=1（含 1000 完成档）才算完成。
+ */
+export function isOpeningCompleted(data: OpeningDataView | null | undefined): boolean {
+  if (!hasAncestorRole(data)) return false;
+  return finiteNum(data?.config?.guideId) >= 1;
+}
+
+/**
+ * 开局向导只在「开局未完成」且没有其它窗口时打开。
+ * - 全新默认档（jzId 占位但无成员、guideId=0）→ 打开，第一次进入即角色创建；
+ * - 页一已建人、页二字辈已写、页三图腾已选（guideId>=1）→ 不打开，刷新不重弹；
+ * - 半途档（有成员但 guideId=0）→ 打开，向导从页二续做，createAncestor 幂等复用已有老祖，不重复建人；
+ * - 设置重置（SaveStore.clear 恢复默认快照）→ 重新打开。
+ * 未提供存档（null）视作「尚未开局」，与本函数旧行为一致，且只在会话未就绪时发生。
+ */
 export function shouldOpenStartWizard(
-  data: Pick<SaveData, "shijiaInfo"> | null | undefined,
+  data: OpeningDataView | null | undefined,
   stackEmpty: boolean,
 ): boolean {
   if (!stackEmpty) return false;
-  const jzId = data?.shijiaInfo?.jzId;
-  const hasAncestor = typeof jzId === "number" && Number.isFinite(jzId) && jzId > 0;
-  return !hasAncestor;
+  return !isOpeningCompleted(data);
 }
 
 /** 加速剩余时间显示：mm:ss（向下取整到秒，负数/非法值按 0）。 */

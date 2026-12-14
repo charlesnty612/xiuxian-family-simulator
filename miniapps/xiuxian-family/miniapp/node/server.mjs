@@ -19,6 +19,11 @@ const MIME = {
   ".svg": "image/svg+xml",
   ".png": "image/png",
   ".ico": "image/x-icon",
+  // 美术资源与音频：public/assets/art 下的 173 个文件为 .webp / .mp3，
+  // 缺这两项时回落 application/octet-stream，<audio>/new Audio() 无法稳定播放。
+  ".webp": "image/webp",
+  ".mp3": "audio/mpeg",
+  ".woff2": "font/woff2",
 };
 
 export async function start(context) {

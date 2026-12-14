@@ -1,0 +1,41 @@
+=== 独立复核：发布载荷级静态核对（豆包不可用，改用可说明的静态+运行时复核） ===
+生成时间: 2026-12-14 13:32:27 +0800
+
+--- 1. 新载荷包含 hasAncestorRole 真身（jzId>0 且 objs[jzId] 存在） ---
+function Ev(e){var s,o;const t=th((s=e==null?void 0:e.shijiaInfo)==null?void 0:s.jzId);if(!(t>0))return!1;const n=(o=e==null?void 0:e.roleInfo1)==null?void 0:o.objs;return!n||typeof n!="object"?!1:n[String(t)]!==void 0&&n[String(t)]!==null}
+
+--- 2. 旧载荷（已被替换的 index-Bp1GKCq1.js）无此段 ---
+confirmed: 旧载荷不含 hasAncestorRole
+
+--- 3. 旧载荷里旧谓词的形态（仅 jzId>0，无 roleInfo1 校验） ---
+Number.isFinite(o)&&o>0
+Number.isFinite(s)&&s>0
+旧载荷 objs[String(t)] 存在性检查数: 0
+0
+
+--- 4. 两份 index.html 均只引用新入口 ---
+miniapp/client/index.html:assets/index-DmfERj_X.js
+../../publish-xiuxian-family/miniapp/client/index.html:assets/index-DmfERj_X.js
+
+--- 5. 发布目录与构建输出逐字节一致 ---
+IDENTICAL
+
+--- 6. 冻结文件 defaultSave.ts 未改动 ---
+(以上为空即未改动)
+
+--- 7. 本次改动文件清单 ---
+ M "P1-\346\216\245\345\217\243\344\270\216\350\276\271\347\225\214.md"
+ M "miniapps/xiuxian-family/P3-\345\206\205\351\203\250\346\216\245\345\217\243\347\272\246\345\256\232.md"
+ M miniapps/xiuxian-family/src/ui/App.tsx
+ M miniapps/xiuxian-family/src/ui/shell/WindowLayer.tsx
+ M miniapps/xiuxian-family/src/ui/shell/hostRules.ts
+ M miniapps/xiuxian-family/src/ui/shell/registry.ts
+ M miniapps/xiuxian-family/src/ui/shell/types.ts
+ M miniapps/xiuxian-family/src/ui/windows/StartWizard.tsx
+ M miniapps/xiuxian-family/src/ui/windows/roster.registry.tsx
+ M miniapps/xiuxian-family/tests/evidence/p3/app.tsx
+ M miniapps/xiuxian-family/tests/unit/roster.test.ts
+ M miniapps/xiuxian-family/tests/unit/shell.test.ts
+?? miniapps/xiuxian-family/tests/evidence/p3/first-entry-fix/
+?? miniapps/xiuxian-family/tests/evidence/p3/first-entry.mjs
+?? miniapps/xiuxian-family/tests/evidence/p3/host-miniapp/

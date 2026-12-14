@@ -1,0 +1,312 @@
+{
+  "meta": {
+    "checked_at_local": "2026-12-14 12:49-12:54 (+08:00)",
+    "checker": "P3 宿主实机验收（MiniMax Code / mcp_browser, provider=electron-file-panel）",
+    "mini_app_id": "xiuxian-family",
+    "runtime": "process / running（Bunny 在本会话前 publish+open；本次未重启、未改代码与配置）",
+    "page_url": "http://127.0.0.1:62585/dashboard",
+    "page_title": "修仙家族模拟器",
+    "page_console": {
+      "errors": [],
+      "warnings": [],
+      "note": "12:49-12:54 全流程 page.consoleMessages(levels=error,warn) 均为空"
+    },
+    "network": {
+      "failed": [],
+      "http_4xx_5xx": [],
+      "sampled": "首屏 30 个 /assets/art/** 请求全部 200"
+    },
+    "evidence_files": [
+      "01-dashboard-first-screen.png",
+      "02-settings-open.png",
+      "03-settings-closed.png",
+      "04-newfeature-unlock-modal.png",
+      "05-time-advanced-main.png",
+      "06-qiandao-window-before.png",
+      "07-rename-window-empty.png"
+    ]
+  },
+  "first_entry_acceptance": {
+    "requirement": "全新首次进入必须先出现角色创建/开局流程（用户 2026-12-14 追加硬验收项）",
+    "verdict": "NOT PASS",
+    "reproduced": true,
+    "reproduction": "宿主 xiuxian-family 首次启动后直接停在 /dashboard 主界面：无开局建族窗口、无角色创建页、无引导遮罩；族谱区为「暂无族谱成员。」，状态行为「已载入存档（暂无成员）」",
+    "first_screen_evidence": "01-dashboard-first-screen.png",
+    "direct_to_main_screen": true,
+    "why_not_old_save": {
+      "invisible_firstTime": 1797223547355,
+      "invisible_firstTime_iso": "2026-12-14T04:45:47.355Z",
+      "invisible_firstTime_local": "2026-12-14 12:45:47 (+08:00)",
+      "note": "首次启动时间早于本次首张截图（12:49）约 3 分钟，loginCount=1、playCount=0、timeCount=0，符合今天第一次进入，不存在更早对局进度",
+      "invisible_playCount": 0,
+      "invisible_timeCount": 0,
+      "invisible_loginCount": 1
+    },
+    "invisible_save_state_at_first_screen": {
+      "invisible_jzId": 1,
+      "invisible_firstId": 0,
+      "invisible_guideId": 0,
+      "invisible_memberCount": 0,
+      "invisible_gold": 1000,
+      "invisible_diamond": 100,
+      "invisible_year": 1,
+      "invisible_month": 1,
+      "invisible_day": 1,
+      "invisible_openIcon": [],
+      "invisible_stopGame": true,
+      "invisible_storage_keys": 43,
+      "invisible_storage_prefix": "xxsj_"
+    },
+    "no_alternative_create_entry": [
+      "改名窗口：仅「族中暂无成员可改名。」（07-rename-window-empty.png）",
+      "设置窗口：仅音频三开关、版本号 0.0.0、存档重置；无「新开局/创建角色」（02-settings-open.png）",
+      "底部功能栏无建族入口；成员/宝物/产业等全部依赖已有成员"
+    ]
+  },
+  "first_screen": {
+    "screenshot": "01-dashboard-first-screen.png",
+    "captured_at_local": "2026-12-14 12:49:39",
+    "url": "http://127.0.0.1:62585/dashboard",
+    "title": "修仙家族模拟器",
+    "visible": {
+      "resource_bar": {
+        "灵石": "1,000",
+        "仙晶": "100",
+        "推演点": "0",
+        "神源": "0",
+        "黑曜宝玉": "0"
+      },
+      "totem_line": "未立图腾 Lv.1 · 不入流家族 ★",
+      "top_icons": [
+        "签到",
+        "设置",
+        "成就",
+        "邮件",
+        "排名",
+        "帮助",
+        "加速",
+        "继续"
+      ],
+      "time_row": {
+        "main_button": "继续",
+        "date": "第 1 年 · 第 1 月 · 第 1 日",
+        "accel_button": "加速",
+        "speed": "时间流速：每天 0.15 秒"
+      },
+      "status_line": "已载入存档（暂无成员）· 第 1 年 · 第 1 月 · 第 1 日",
+      "map_area": {
+        "empty_text": "暂无族谱成员。",
+        "zoom": "- ... +  100"
+      },
+      "bottom_bar": {
+        "修炼": [
+          "功法",
+          "仙峰",
+          "锁 地脉 还需 69 月开启",
+          "锁 灵纹 还需 399 月开启",
+          "锁 大阵 还需 1799 月开启"
+        ],
+        "经营": [
+          "产业",
+          "图腾",
+          "评价",
+          "库房",
+          "锁 炼丹 还需 89 月开启",
+          "锁 制符 还需 149 月开启",
+          "锁 炼器 还需 599 月开启"
+        ],
+        "对外": [
+          "锁 对手 还需 119 月开启",
+          "锁 武比 还需 185 月开启",
+          "锁 历练 还需 899 月开启",
+          "锁 祖地 还需 1800 月开启"
+        ],
+        "装备": [
+          "宝物"
+        ],
+        "成员": [
+          "成员",
+          "改名"
+        ],
+        "系统": [
+          "锁 成就 还需 4 月开启",
+          "设置",
+          "帮助",
+          "锁 福利 还需 29 月开启",
+          "锁 排名 还需 49 月开启",
+          "邮件"
+        ]
+      }
+    },
+    "verdict": "页面不是空白、不是错误页、不是其他 MiniApp（标题/水墨底图/资源栏/功能栏均属本产品）；但族谱为空且无建角色入口"
+  },
+  "settings_window": {
+    "open_screenshot": "02-settings-open.png",
+    "closed_screenshot": "03-settings-closed.png",
+    "operation": "点击顶栏「设置」-> 读取窗口 -> 点「完成」关闭",
+    "visible_when_open": {
+      "title": "设置",
+      "rows": [
+        "背景音乐（已勾选）：大厅背景乐。开启后循环播放，切换页面时暂停；浏览器拦截自动播放时，请再点一次即可开始。",
+        "界面音效（已勾选）：按钮点击、确认、提示、奖励、战斗与建造等界面音效。",
+        "表情音效（已勾选）：成员表情的语音。与界面音效分别开关，关闭后只看表情不出声。",
+        "版本号：当前存档记录的客户端版本。 0.0.0",
+        "存档重置：清空当前存档并回到开局状态，操作前会再次确认。[重置存档...]"
+      ],
+      "buttons": [
+        "x",
+        "重置存档...",
+        "完成"
+      ],
+      "background": "主界面被蒙层压暗，窗口居中（modal）"
+    },
+    "state_change": {
+      "after_close_window_visible": false,
+      "after_close_window_text_gone": true,
+      "main_screen_intact": true
+    },
+    "note": "只打开/关闭，未切换任何开关、未点「重置存档...」，存档未被清除"
+  },
+  "time_advance": {
+    "before": {
+      "date": "第 1 年 · 第 1 月 · 第 1 日",
+      "status_line": "已载入存档（暂无成员）· 第 1 年 · 第 1 月 · 第 1 日",
+      "gold": "1,000",
+      "diamond": "100",
+      "clock_button": "继续"
+    },
+    "action": "点击时间行左侧「继续时间」按钮开始走时（accessible name 为「继续时间」），等待约 9 秒后读取",
+    "after_9s": {
+      "date": "第 1 年 · 第 3 月 · 第 1 日",
+      "status_line": "已载入存档（暂无成员）· 第 1 年 · 第 3 月 · 第 1 日",
+      "gold": "1,000",
+      "diamond": "100",
+      "clock_button": "暂停"
+    },
+    "screenshot_after": "05-time-advanced-main.png",
+    "final_paused_state": {
+      "date": "第 1 年 · 第 5 月 · 第 2 日",
+      "status_line": "已载入存档（暂无成员）· 第 1 年 · 第 5 月 · 第 2 日",
+      "clock_button": "继续",
+      "note": "点「暂停时间」停表后按钮回到「继续」，日期定格"
+    },
+    "changed": {
+      "date_changed": true,
+      "from": "第 1 年 · 第 1 月 · 第 1 日",
+      "to": "第 1 年 · 第 5 月 · 第 2 日",
+      "resources_changed": false,
+      "resources_note": "无成员，时间推进未产生资源收入；灵石 1,000 / 仙晶 100 / 神源 0 保持不变"
+    }
+  },
+  "new_feature_unlock": {
+    "screenshot": "04-newfeature-unlock-modal.png",
+    "trigger": "时间推进到家族总月数满 5 个月时由页面自动弹出（非我点击触发）",
+    "visible": {
+      "title": "新功能开放",
+      "entry_name": "成就",
+      "body": "家族已历总月数达到 5 个月，这项功能现已开放。关闭后可在底部功能栏中找到它的入口。",
+      "button": "知道了",
+      "date_behind_modal": "第 1 年 · 第 5 月 · 第 1 日"
+    },
+    "side_effects_visible": "底部「成就」由「锁 成就 还需 4 月开启」变为可用入口（无锁、图标点亮）；福利 29->25、排名 49->45、祖地 1800->1796、地脉 69->65 等倒计时同步减少",
+    "closed_by": "点击「知道了」后弹窗消失"
+  },
+  "welfare_window": {
+    "screenshot": "06-qiandao-window-before.png",
+    "opened_by": "顶栏「签到」图标（实际打开的是「福利 / 七日签到」窗口）",
+    "visible": {
+      "title": "福利",
+      "desc": "七天签到循环：到达某天即可领取当日礼，领过基础礼后还可再领一份同样的双倍礼。跨过自然日后天序推进，满一轮自动重开。",
+      "progress": "本轮进度 1/7；已领基础礼 0 天 · 双倍礼 0 天（共 7 天）",
+      "day1": "第1天 / 可领取 / 仙晶 100、神源 50 / [领取] [双倍]",
+      "day2_to_7": "第2..7天 / 未开始 / 仙晶 100、神源 50 / 按钮置灰；第 2..6 天分别标注「第 N 天尚未到达」",
+      "footer": "[关闭]"
+    },
+    "claim_performed": false,
+    "reason_not_claimed": "用户追加「只验收与定位、不直接修产品」；为不再改动存档，未点「领取」，资源仍为 灵石 1,000 / 仙晶 100 / 神源 0",
+    "after_close": "点「关闭」后窗口消失，主界面日期仍为第 1 年 · 第 5 月 · 第 2 日"
+  },
+  "rename_window": {
+    "screenshot": "07-rename-window-empty.png",
+    "visible": {
+      "title": "改名",
+      "desc": "选择一个要改名的族人（在世、未出世的胚胎不在列表内）。",
+      "empty": "族中暂无成员可改名。",
+      "footer": "[关闭]"
+    },
+    "point": "空档下成员线没有任何建角色入口，开局不可达"
+  },
+  "root_cause_readonly": {
+    "summary": "首次进入链路漏接：开局向导打开条件被改成「尚无老祖（!shijiaInfo.jzId）」，而冻结的默认存档本身把 jzId 写成 1，条件恒假；全仓唯一把 jzId 写成 >0 的地方正是建族页 commit，形成死锁",
+    "evidence": [
+      {
+        "file": "src/core/defaultSave.ts",
+        "line": 61,
+        "text": "shijiaInfo: { jzId: 1, firstId: 0, zibei: [], titId: 1, impetus: 0, sfbl: 100 }",
+        "note": "全新存档默认 jzId=1"
+      },
+      {
+        "file": "src/ui/shell/hostRules.ts",
+        "line": "10-18",
+        "text": "shouldOpenStartWizard: stackEmpty && !(jzId > 0)",
+        "note": "默认档下恒为 false"
+      },
+      {
+        "file": "P3-内部接口约定.md",
+        "line": 46,
+        "text": "开局向导打开条件：由 guideId<1000 改为「尚无老祖」（!data.shijiaInfo.jzId），避免三页完成后（guideId=1）重开向导",
+        "note": "口径本身与默认档 jzId=1 冲突"
+      },
+      {
+        "file": "src/core/roster.ts",
+        "line": 670,
+        "text": "data.shijiaInfo.jzId = row.id",
+        "note": "全仓唯一写 jzId 之处，位于开局页一 commit（createAncestor）"
+      },
+      {
+        "file": "src/core/saveStore.ts",
+        "line": "81-92",
+        "text": "clear(): 逐键写空串 + 恢复 defaults",
+        "note": "设置「重置存档」-> newGame -> clear() 仍恢复 jzId=1，重置后依旧不打开向导"
+      },
+      {
+        "file": "src/ui/windows/roster.registry.tsx",
+        "line": 4,
+        "text": "roster.startWizard：开局三页（guideId<1000 时由主界面打开）",
+        "note": "注释仍是旧口径，与 hostRules 实现不一致"
+      },
+      {
+        "file": "tests/evidence/p3/app.tsx",
+        "line": "87-92",
+        "text": "默认档本体 jzId=1 是产品既定占位（冻结文件不动），取证页只在内存副本上清零",
+        "note": "既有 P3 证据页用内存清零绕过该缺陷，此前验收因此未暴露"
+      },
+      {
+        "file": "tests/unit/shell.test.ts",
+        "line": "575-585",
+        "text": "用例先 data.shijiaInfo.jzId = 0 再断言 true",
+        "note": "单测从未直接用默认档断言，缺口在此"
+      }
+    ],
+    "hypotheses_ruled_out": [
+      "已有测试存档被带入：首启动时间戳在本次 publish/open 后 3 分钟内，playCount/timeCount=0、资源为初始值、guideId=0，无更早进度",
+      "宿主复用旧状态或串到别的应用：origin 127.0.0.1:62585、title=修仙家族模拟器、壁纸/资源图标均属本产品，运行期间无来源切换",
+      "只是弹窗被遮住：首屏 134 个可交互元素全量枚举无 startWizard/建族/创建角色节点，stackEmpty=true 时也无 modal"
+    ],
+    "not_investigated": [
+      "宿主运行时是否对该 MiniApp 复用 origin（本轮只读产品代码与页面状态，未查宿主运行时源码/日志）",
+      "未做清空 localStorage 的真首装对照：按用户要求不清档，且本轮 provider 无独立 profile 可用"
+    ]
+  },
+  "boundaries_not_covered": [
+    "未覆盖真机/移动端视口（本轮为 1280x720 Electron FilePanel 视口）",
+    "未覆盖领取签到奖励后的资源变化（按追加要求未领取）",
+    "未覆盖音效实际播放、离线结算、战斗等 P2 系统",
+    "未做全新安装对照实验（无独立浏览器 profile，且不清档）"
+  ],
+  "mutations_made_on_host": [
+    "时间从第 1 年 1 月 1 日推进到第 1 年 5 月 2 日（真实点「继续时间」，随后点「暂停时间」停表）",
+    "base.openIcon 因满 5 个月解锁新增 100001（成就），由页面自身逻辑写入",
+    "未点「领取」、未点「重置存档...」，未改任何代码、配置或存档结构"
+  ]
+}

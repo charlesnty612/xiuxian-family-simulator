@@ -1,7 +1,8 @@
 node_modules/
 dist/
-miniapp/client/assets/
-miniapp/client/index.html
+
+# 客户端载荷（miniapp/client）必须随包发布，不能忽略：
+# 宿主以包内文件计算运行时摘要，忽略会让 Client payload 缺失、发布判为无效。
 
 # 自检报告等过程产物（不入库）
 .selfcheck/

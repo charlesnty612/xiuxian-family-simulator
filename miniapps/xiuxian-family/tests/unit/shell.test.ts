@@ -33,8 +33,13 @@ import {
   activateAccelerationVia,
   accelActive,
   formatAccelRemaining,
+  hasAncestorRole,
+  isOpeningCompleted,
   shouldOpenStartWizard,
 } from "../../src/ui/shell/hostRules.js";
+import { MemoryStorage, SaveStore } from "../../src/core/index.js";
+import { commitGeneration, completeOpening, createAncestor, rollAncestor } from "../../src/core/roster.js";
+import { createSeededRandom } from "../../src/core/random.js";
 import { GUIDE_ANCHOR_PAIRS, guideAnchorForWindow } from "../../src/ui/shell/guideAnchors.js";
 import {
   pinchScale,
@@ -572,16 +577,95 @@ describe("P3-B 壳层接线：ctx.activateAcceleration 与开局向导条件", (
     expect(bumped).toBe(2);
   });
 
-  it("开局向导只在「尚无老祖」且无窗口时打开（guideId=1 不得重开）", () => {
+  it("开局向导只在「开局未完成」且无窗口时打开", () => {
     const data = createDefaultSave(0);
-    data.config.guideId = 1;
-    data.shijiaInfo.jzId = 0;
     expect(shouldOpenStartWizard(data, true)).toBe(true);
     expect(shouldOpenStartWizard(data, false)).toBe(false);
-
-    data.shijiaInfo.jzId = 7;
-    expect(shouldOpenStartWizard(data, true)).toBe(false);
     expect(shouldOpenStartWizard(null, true)).toBe(true);
+  });
+
+  /**
+   * 默认档直开回归（不手工改 jzId）：这一组用例只用 createDefaultSave 与真实开局函数，
+   * 目的是锁住「未手工清零的原始默认档必须打开角色创建」——上一版用例先 data.shijiaInfo.jzId = 0
+   * 再断言，把真实默认档（jzId=1 占位、roleInfo1 空）的缺陷完全绕过，本轮把这个绕过删掉。
+   */
+  it("原始默认档（未手工改 jzId）判定为未开局，向导必须打开", () => {
+    const fresh = createDefaultSave(0);
+    // 前置事实：默认档的 jzId 是占位 1，但没有任何成员行——这正是旧谓词被骗的原因。
+    expect(fresh.shijiaInfo.jzId).toBe(1);
+    expect(Object.keys(fresh.roleInfo1.objs)).toHaveLength(0);
+    expect(hasAncestorRole(fresh)).toBe(false);
+    expect(isOpeningCompleted(fresh)).toBe(false);
+    expect(shouldOpenStartWizard(fresh, true)).toBe(true);
+  });
+
+  it("jzId 指向不存在的成员行不算有老祖（占位数字不是老祖）", () => {
+    const data = createDefaultSave(0);
+    data.shijiaInfo.jzId = 7;
+    expect(hasAncestorRole(data)).toBe(false);
+    expect(shouldOpenStartWizard(data, true)).toBe(true);
+  });
+
+  it("三页中途（页一已建老祖、字辈/图腾未落盘）仍算未开局，刷新要回到向导续做", () => {
+    const data = createDefaultSave(0);
+    const deps = { config: defaultGameConfigForShell, rng: createSeededRandom(20261214) };
+    const preview = rollAncestor(defaultGameConfigForShell, createSeededRandom(20261214));
+    const anc = createAncestor(data, deps, preview);
+    // 页一落盘后：jzId 已是真实成员，但 guideId 仍为 0、图腾未定。
+    expect(data.shijiaInfo.jzId).toBe(anc.roleId);
+    expect(hasAncestorRole(data)).toBe(true);
+    expect(data.config.guideId).toBe(0);
+    expect(isOpeningCompleted(data)).toBe(false);
+    expect(shouldOpenStartWizard(data, true)).toBe(true);
+  });
+
+  it("三页完成（guideId=1，13 步引导尚未走完）不再打开向导", () => {
+    const data = createDefaultSave(0);
+    const deps = { config: defaultGameConfigForShell, rng: createSeededRandom(20261214) };
+    const preview = rollAncestor(defaultGameConfigForShell, createSeededRandom(20261214));
+    createAncestor(data, deps, preview);
+    commitGeneration(data, ["文", "武"]);
+    completeOpening(data, deps, 201);
+    expect(data.config.guideId).toBe(1);
+    expect(isOpeningCompleted(data)).toBe(true);
+    expect(shouldOpenStartWizard(data, true)).toBe(false);
+  });
+
+  it("存档往返后判定不变：开局完成档落盘再读回，仍不重开向导", () => {
+    const storage = new MemoryStorage();
+    const store = new SaveStore(storage);
+    const data = store.load();
+    const deps = { config: defaultGameConfigForShell, rng: createSeededRandom(20261214) };
+    const preview = rollAncestor(defaultGameConfigForShell, createSeededRandom(20261214));
+    createAncestor(data, deps, preview);
+    commitGeneration(data, ["文"]);
+    completeOpening(data, deps, 202);
+    store.saveDirty();
+
+    const reopened = new SaveStore(storage).load();
+    expect(reopened.shijiaInfo.jzId).toBe(data.shijiaInfo.jzId);
+    expect(isOpeningCompleted(reopened)).toBe(true);
+    expect(shouldOpenStartWizard(reopened, true)).toBe(false);
+  });
+
+  it("设置重置后（SaveStore.clear 恢复默认快照、随后落盘）重新进入角色创建", () => {
+    const storage = new MemoryStorage();
+    const store = new SaveStore(storage);
+    const data = store.load();
+    const deps = { config: defaultGameConfigForShell, rng: createSeededRandom(20261214) };
+    const preview = rollAncestor(defaultGameConfigForShell, createSeededRandom(20261214));
+    createAncestor(data, deps, preview);
+    completeOpening(data, deps, 203);
+    store.saveDirty();
+    expect(isOpeningCompleted(data)).toBe(true);
+
+    // 与 GameSession.newGame 同序：clear 恢复默认快照 → saveDirty 把默认档落盘。
+    store.clear();
+    store.saveDirty();
+    const fresh = new SaveStore(storage).load();
+    expect(Object.keys(fresh.roleInfo1.objs)).toHaveLength(0);
+    expect(isOpeningCompleted(fresh)).toBe(false);
+    expect(shouldOpenStartWizard(fresh, true)).toBe(true);
   });
 
   it("加速剩余时间格式化为 mm:ss，>0 才算进行中", () => {
@@ -768,6 +852,27 @@ describe("P3-B 壳层表现：时间条/资源条/功能栏/窗口层/家谱", (
     expect(html).toContain("wx-popup-frame");
     expect(html).toContain("frame_popup.webp");
     expect(html).toContain("window-close-t.frame");
+  });
+
+  it("dismissible:false 的窗口不画关闭钮（开局三页向导），其余窗口照旧有关闭钮", () => {
+    const data = createDefaultSave(0);
+    const descriptors: WindowDescriptor[] = [
+      { id: "t.locked", title: "开局建族", dismissible: false, render: () => createElement("div", null, "LOCKED") },
+      { id: "t.normal", title: "普通窗", render: () => createElement("div", null, "NORMAL") },
+    ];
+    const byId = new Map(descriptors.map((d) => [d.id, d]));
+    let stack = pushWindow([], "t.locked", undefined);
+    stack = pushWindow(stack, "t.normal", undefined);
+    const html = renderToString(
+      createElement(WindowLayer, { stack, descriptorsById: byId, ctxFor: (inst) => fakeCtx(data, inst.payload) }),
+    );
+    expect(html).toContain("window-t.locked");
+    expect(html).toContain("LOCKED");
+    expect(html).not.toContain("window-close-t.locked");
+    expect(html).toContain("window-close-t.normal");
+    // 注册表校验：dismissible 非布尔整窗被丢弃，不静默放行非法形状。
+    expect(validateWindowDescriptor({ id: "x", title: "x", render: () => null, dismissible: "no" })).toBeNull();
+    expect(validateWindowDescriptor({ id: "x", title: "x", render: () => null, dismissible: false })?.id).toBe("x");
   });
 
   it("家谱容器挂 bg_map 底图、family-map 锚点与头像", () => {

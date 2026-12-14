@@ -6,7 +6,7 @@
   "description": "Local single-player cultivation family simulator (P0 foundation: save store and deterministic clock; business features pending).",
   "author": "User",
   "icon": "icon.png",
-  "category": "Games",
+  "category": "Other",
   "exampleQueries": [
     "Open the cultivation family simulator development panel."
   ],

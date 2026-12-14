@@ -11,9 +11,9 @@ import { ResourceBar } from "./shell/ResourceBar.js";
 import { getResourceView, getTotemView } from "./shell/resources.js";
 import { TimeControls } from "./shell/TimeControls.js";
 import { WindowLayer } from "./shell/WindowLayer.js";
-import { countModalWindows, pushWindow, removeWindow } from "./shell/windowStack.js";
+import { countModalWindows, hasOpenWindow, pushWindow, removeWindow } from "./shell/windowStack.js";
 import { detectUnlocks, totalMonths } from "./shell/unlock.js";
-import { activateAccelerationVia, shouldOpenStartWizard } from "./shell/hostRules.js";
+import { activateAccelerationVia, isOpeningCompleted, shouldOpenStartWizard } from "./shell/hostRules.js";
 import { createSeededRandom } from "../core/random.js";
 import { checkWubiInfoAdd } from "../core/wubi.js";
 import type { WindowContext, WindowInstance } from "./shell/types.js";
@@ -72,7 +72,6 @@ export default function App() {
   const [notice, setNotice] = useState<string | null>(null);
   const hiddenAtRef = useRef<number | null>(null);
   const offlineHandledForRef = useRef<number | null>(null);
-  const attemptedWizardRef = useRef<string | null>(null);
   const attemptedZhuyanRef = useRef<string | null>(null);
   const pendingNewFeatureRef = useRef<PendingNewFeature[]>([]);
   const audioUnlockedRef = useRef(false);
@@ -85,6 +84,15 @@ export default function App() {
     if (!WINDOWS_BY_ID.has(id)) return false;
     setStack((prev) => pushWindow(prev, id, payload));
     return true;
+  }, []);
+
+  /**
+   * 打开开局向导（幂等）：用函数式更新在栈内判重，
+   * 避免同一帧里两次 effect 各 push 一次，出现叠两层的开局窗。
+   */
+  const openStartWizard = useCallback((): void => {
+    if (!WINDOWS_BY_ID.has("roster.startWizard")) return;
+    setStack((prev) => (hasOpenWindow(prev, "roster.startWizard") ? prev : pushWindow(prev, "roster.startWizard", undefined)));
   }, []);
 
   const mutateData = useCallback(
@@ -126,7 +134,6 @@ export default function App() {
     s.newGame();
     setStack([]);
     pendingNewFeatureRef.current = [];
-    attemptedWizardRef.current = null;
     attemptedZhuyanRef.current = null;
     offlineHandledForRef.current = null;
     hiddenAtRef.current = null;
@@ -286,7 +293,9 @@ export default function App() {
     : memberCount === 0
       ? "已载入存档（暂无成员）· " + dateText
       : "已载入存档 · 成员 " + memberCount + " · " + dateText;
-  const hasAncestor = session ? Number(session.data.shijiaInfo.jzId) > 0 : false;
+  // 开局是否真的走完（有真实老祖行且三页已收口）。只看 jzId>0 会被默认档的占位值 1 骗到，
+  // 改由 hostRules.isOpeningCompleted 用「jzId 指向真实成员 + guideId>=1」判定（本文件不再自算口径）。
+  const openingCompleted = session ? isOpeningCompleted(session.data) : false;
   const zyArr = session ? session.data.infoOt.zyArr ?? [] : [];
   const zyCount = zyArr.length;
   const zySig = zyArr.join(",");
@@ -298,13 +307,15 @@ export default function App() {
   useEffect(() => {
     const s = sessionRef.current;
     if (!s || !session) return;
-    // 开局向导只在「尚无老祖」时打开：三页开局完成会把 guideId 置 1，若仍按 guideId<1000 判定
-    // 会立刻重开向导（P3-内部接口约定 §4 明确改成本地谓词）。
+    // 开局向导只在「开局未完成」时打开（P3-内部接口约定 §4 的本地谓词，口径落在 hostRules）：
+    // 全新默认档、页二/页三半途档、设置重置后的档都算未完成；三页收口（guideId>=1）后不再打开，
+    // 因此三页完成（guideId=1，尚未走完 13 步引导）刷新也不重弹。
+    // 与前版的差别：不再用 attemptedWizardRef 一次性「只试一次」。原作 WKaishi1 没有关闭钮，
+    // 开局未完成时向导就是主界面本身；这里同样在它被关掉后立刻重开，
+    // 否则玩家会落到空族谱的主界面且没有任何入口能补完开局。
     if (shouldOpenStartWizard(s.data, stackEmpty)) {
-      if (attemptedWizardRef.current !== "startWizard") {
-        attemptedWizardRef.current = "startWizard";
-        if (openWindow("roster.startWizard")) return;
-      }
+      openStartWizard();
+      return; // 开局未完成时向导就是主界面，不在这之上再叠别的窗口
     }
     if (!stackEmpty) return;
     if (zyCount > 0 && attemptedZhuyanRef.current !== zySig) {
@@ -336,7 +347,7 @@ export default function App() {
       pendingNewFeatureRef.current.shift();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session, hasAncestor, zySig, zyCount, stackEmpty, monthsNow, openIconSig, openWindow, mutateData]);
+  }, [session, openingCompleted, zySig, zyCount, stackEmpty, monthsNow, openIconSig, openWindow, openStartWizard, mutateData]);
 
   const handleTotemEntry = useCallback((): void => {
     const target =

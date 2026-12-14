@@ -39,6 +39,12 @@ export interface AvatarRoleInput {
   age: number;
   zhuyan: number;
   embryonic: number;
+  /**
+   * 十部位（原作 buwei）：原作立绘按它换装，本地只把十格之和折成 v1–v3 三档。
+   * 提供时**优先于 id** 决定变体——这是「预览的老祖与确认后的成员行同脸」的唯一依据：
+   * 页一还没有成员 id，只有 buwei 是两边都拿得到的同一份数据。缺省时仍按 id 定变体。
+   */
+  buwei?: Record<string, number>;
 }
 
 /** 运行时素材根路径：public/assets/art 由 scripts/sync-art.mjs 生成。 */
@@ -162,9 +168,34 @@ export function avatarStageForAge(age: number): number {
 }
 
 /**
+ * 变体档位：v1–v3。
+ * - 有 buwei（原作十部位）时按其十格之和取档：同一角色确认前后 buwei 不变 → 变体不变（不换脸），
+ *   换一批重抽 buwei → 变体跟着换；
+ * - 无 buwei 时保持既有 id 口径 ((id%3)+3)%3+1，其他成员头像与全局分布零变化。
+ */
+export function avatarVariantOf(role: AvatarRoleInput): number {
+  const cells = role?.buwei;
+  if (cells && typeof cells === "object") {
+    let sum = 0;
+    let seen = 0;
+    for (let i = 1; i <= 10; i++) {
+      const v = Number(cells[String(i)]);
+      if (Number.isFinite(v)) {
+        sum += Math.trunc(v);
+        seen++;
+      }
+    }
+    // 十格都没填（空对象）视为没有 buwei，回落 id 口径，避免所有人挤到同一档。
+    if (seen > 0) return ((sum % 3) + 3) % 3 + 1;
+  }
+  const id = Math.trunc(toFinite(role?.id));
+  return ((id % 3) + 3) % 3 + 1;
+}
+
+/**
  * 角色头像。口径：
  * - 胚胎优先（embryonic>=1 → embryo），驻颜（zhuyan>0）固定 stage4；
- * - sex 非 1/2 视作 1；变体 ((id%3)+3)%3+1，只由稳定 id 决定，刷新/读档不变且不新增分键。
+ * - sex 非 1/2 视作 1；变体见 avatarVariantOf（有 buwei 按 buwei，无 buwei 按稳定 id）。
  */
 export function avatarForRole(role: AvatarRoleInput): ArtRef {
   if (!role) return FALLBACK_ART;
@@ -172,9 +203,7 @@ export function avatarForRole(role: AvatarRoleInput): ArtRef {
 
   const stage = toFinite(role.zhuyan) > 0 ? 4 : avatarStageForAge(role.age);
   const sex = role.sex === 2 ? 2 : 1;
-  const id = Math.trunc(toFinite(role.id));
-  const variant = (((id % 3) + 3) % 3) + 1;
-  return refOrFallback("sex" + sex + "_stage" + stage + "_v" + variant);
+  return refOrFallback("sex" + sex + "_stage" + stage + "_v" + avatarVariantOf(role));
 }
 
 /** 功能栏图标：open_{img}.webp（100001..100015）。 */

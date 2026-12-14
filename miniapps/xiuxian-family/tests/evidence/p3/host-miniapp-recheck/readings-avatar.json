@@ -1,0 +1,123 @@
+{
+  "meta": {
+    "checked_at_local": "2026-12-14 14:07-14:08 (+08:00)",
+    "scope": "最后一轮只读复核：重载后确认开局建族第 1 页出现真实角色头像且图片解码成功",
+    "checker": "mcp_browser / Electron FilePanel（1280x720 视口）",
+    "mini_app_id": "xiuxian-family",
+    "tab_id": 23,
+    "url": "http://127.0.0.1:62585/dashboard",
+    "title": "修仙家族模拟器",
+    "evidence": [
+      "02-startwizard-page1-avatar.png"
+    ]
+  },
+  "build_and_load": {
+    "invisible_build_index_mtime": "2026-12-14 14:02:48",
+    "invisible_build_assets_mtime": "2026-12-14 14:02:48",
+    "invisible_build_js": "index-DYwIX56b.js（本轮为 14:02 构建，上一轮是 index-DmfERj_X.js）",
+    "invisible_timeOrigin_before_reload": "2026-12-14T05:41:25.352Z (13:41:25 +08:00，上一轮重载的页面)",
+    "invisible_timeOrigin_after_reload": "2026-12-14T06:07:58.214Z (14:07:58 +08:00)",
+    "action": "对同一标签页执行 page.reload()，未清档、未改存档",
+    "verdict": "重载后页面晚于 14:02 构建，确为新包；开局建族第 1 页自动出现"
+  },
+  "avatar": {
+    "found": true,
+    "decoded": true,
+    "tag": "IMG",
+    "data_art_key": "sex1_stage4_v2",
+    "src": "/assets/art/avatar/sex1_stage4_v2.webp",
+    "currentSrc_absolute": "http://127.0.0.1:62585/assets/art/avatar/sex1_stage4_v2.webp",
+    "complete": true,
+    "naturalWidth": 256,
+    "naturalHeight": 256,
+    "rendered_width": 140,
+    "rendered_height": 140,
+    "rendered_position_css_px": {
+      "x": 277,
+      "y": 283
+    },
+    "network_status": 200,
+    "visually_confirmed_in_screenshot": true,
+    "note": "截图左侧边框内可见完整角色立绘（青蓝衣袍、发饰、面部五官），非空白框、非碎裂图标"
+  },
+  "page1_visible": {
+    "screenshot": "02-startwizard-page1-avatar.png",
+    "window_title": "开局建族",
+    "heading": "开局建族",
+    "page_indicator": "第 1 / 3 页 · 老祖",
+    "role_fields": {
+      "姓名": "冯桓（姓式：随母姓）",
+      "年龄": "25 岁",
+      "天资": "73",
+      "修为速度": "19",
+      "灵根": "无灵根",
+      "境界": "淬体二层",
+      "印记": "兽王印记",
+      "初始仙峰": "玄灵峰"
+    },
+    "buttons": [
+      "换一批",
+      "确认老祖，立字辈"
+    ],
+    "confirm_button_visible": true,
+    "confirm_button_label": "确认老祖，立字辈",
+    "background_main_screen": {
+      "resources": {
+        "灵石": "1,000",
+        "仙晶": "100",
+        "推演点": "0",
+        "神源": "0",
+        "黑曜宝玉": "0"
+      },
+      "time_row": "继续 · 第 1 年 · 第 5 月 · 第 2 日",
+      "status_line": "已载入存档（暂无成员）· 第 1 年 · 第 5 月 · 第 2 日",
+      "note": "主界面被蒙层压暗，建族窗口居中"
+    },
+    "input_boxes": {
+      "姓": {
+        "visible_text": "冯",
+        "dom_value": "",
+        "placeholder": "冯"
+      },
+      "名": {
+        "visible_text": "桓",
+        "dom_value": "",
+        "placeholder": "桓"
+      },
+      "note": "两个输入框 DOM value 为空串，「冯」「桓」是 placeholder 的展示；姓名实际取自姓名行「冯桓（姓式：随母姓）」。上一轮 readings.json 把 冯/桓 记成了输入值，此处更正"
+    }
+  },
+  "console": {
+    "errors": [],
+    "warnings": [],
+    "image_requests_sampled": 33,
+    "image_requests_all_200": true,
+    "notable": [
+      "sex1_stage4_v2.webp 200",
+      "frame_window.webp 200",
+      "btn_normal.webp 200",
+      "btn_primary.webp 200"
+    ]
+  },
+  "verdict": "PASS：重载后宿主 /dashboard 自动进入开局建族第 1 页，真实角色头像 data-art-key=sex1_stage4_v2 已渲染并解码成功（complete=true, 256x256 原始尺寸，140x140 渲染），第 1 页属性与「确认老祖，立字辈」按钮均可见，控制台 0 error / 0 warning",
+  "not_performed": [
+    "未点「换一批」",
+    "未点「确认老祖，立字辈」",
+    "未修改 姓/名 输入框",
+    "未推进时间（日期仍为第 1 年 · 第 5 月 · 第 2 日）",
+    "未重置、未清档、未改任何存档字段",
+    "未改产品代码、未构建、未发布、未提交、未推送、未建分支或工作树"
+  ],
+  "boundaries_not_covered": [
+    "未验证「确认后换脸」是否已修（由头像与同脸修复的另一路覆盖，本轮只读未见确认后表现）",
+    "未验证第 2、3 页与三页完成落库、半途刷新、重置链路",
+    "未覆盖真机/移动端与其他分辨率",
+    "未验证头像 webp 在不同 DPR 下的清晰度"
+  ],
+  "previous_round_correction": {
+    "file": "readings.json（上一轮 13:43 写入）",
+    "field": "page1_visible.inputs",
+    "was": "{ 姓: 冯, 名: 桓 }",
+    "actual": "DOM value 均为空串，冯/桓 为 placeholder；不影响上一轮「进入第 1 页」的判定"
+  }
+}

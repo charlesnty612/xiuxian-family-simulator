@@ -196,3 +196,60 @@
   padding-right: 2px;
   min-height: 0;
 }
+
+/* ---------- 开局页一：老祖立绘 + 属性表 ----------
+ * 依据：原作 WKaishi1.showPage1 先 this.showPren("Pren", …) 画立绘，再往 YMLayout1 里填
+ * node_1..node_7 的属性标签，立绘与属性是同一页两块，不是只有文字。
+ * 立绘固定正方比例、不参与压缩；属性表吃掉剩余宽度，窄屏改上下堆叠（§5.6 无横向溢出）。
+ */
+.wx-wizard-p1 {
+  display: flex;
+  gap: var(--wx-space-md);
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.wx-wizard-portrait {
+  flex: 0 0 140px;
+  width: 140px;
+  max-width: 100%;
+}
+
+.wx-wizard-portrait-img {
+  display: block;
+  border: 1px solid var(--wx-ink-line);
+  background-color: var(--wx-paper-deep);
+  box-shadow: var(--wx-shadow-soft);
+}
+
+.wx-wizard-facts {
+  flex: 1 1 240px;
+  min-width: 0;
+  margin: 0;
+}
+
+.wx-wizard-facts dt {
+  color: var(--wx-ink-faint);
+  font-size: var(--wx-font-sm);
+}
+
+.wx-wizard-facts dd {
+  margin: 0;
+  color: var(--wx-ink);
+  font-size: var(--wx-font-sm);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 390px) {
+  /* 窄屏：立绘居中独占一行，属性表占满宽度，避免 140px 立绘把 110px 属性列挤到换行 */
+  .wx-wizard-portrait {
+    flex: 0 0 auto;
+    width: 112px;
+    margin: 0 auto;
+  }
+
+  .wx-wizard-facts {
+    flex: 1 1 100%;
+    grid-template-columns: 84px 1fr !important;
+  }
+}

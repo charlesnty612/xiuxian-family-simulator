@@ -102,7 +102,10 @@ export function WindowLayer({ stack, descriptorsById, ctxFor }: WindowLayerProps
               {/* 标题条禁止整图拉伸：panel_title 边角装饰会裁切首行文字；纯纸面+下边线保证标题完整可读（返工阻断①） */}
               <header style={headerStyle} className="wx-shell-window-titlebar">
                 <span style={titleStyle} className="wx-shell-window-title">{descriptor.title}</span>
-                <button type="button" style={closeStyle} className="wx-shell-window-close" data-testid={"window-close-" + descriptor.id} aria-label="关闭窗口" onClick={() => ctx.close()}>×</button>
+                {/* dismissible === false 的窗口不画关闭钮（开局三页向导，对齐原作 WKaishi1 无关闭钮）。 */}
+                {descriptor.dismissible === false ? null : (
+                  <button type="button" style={closeStyle} className="wx-shell-window-close" data-testid={"window-close-" + descriptor.id} aria-label="关闭窗口" onClick={() => ctx.close()}>×</button>
+                )}
               </header>
               <div style={bodyStyle} className="wx-shell-window-body">{renderInstance(instance, descriptor, ctx)}</div>
             </section>

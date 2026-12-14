@@ -1,0 +1,508 @@
+{
+  "generatedAt": "2026-12-14T06:03:16.575Z",
+  "page": "http://127.0.0.1:5207/tests/evidence/p3/app.html?case=first-entry",
+  "profile": "C:\\Users\\AISTAT~1\\AppData\\Local\\Temp\\xxsj-wizard-avatar-mJAY8C",
+  "page1AvatarSequence": {
+    "first": "sex1_stage4_v2",
+    "firstSrc": "/assets/art/avatar/sex1_stage4_v2.webp",
+    "reroll1": "sex2_stage4_v2",
+    "confirmedOnPage1": "sex1_stage4_v2",
+    "afterRename": "sex1_stage4_v2"
+  },
+  "familyNodeAvatar": {
+    "key": "sex1_stage4_v2",
+    "complete": true,
+    "nw": 256,
+    "src": "/assets/art/avatar/sex1_stage4_v2.webp"
+  },
+  "memberDetailAvatar": {
+    "key": "sex1_stage4_v2",
+    "complete": true,
+    "nw": 256,
+    "src": "/assets/art/avatar/sex1_stage4_v2.webp"
+  },
+  "artRequests": [
+    "http://127.0.0.1:5207/assets/art/ui/bg_main.webp",
+    "http://127.0.0.1:5207/assets/art/ui/bg_map.webp",
+    "http://127.0.0.1:5207/assets/art/ui/bar_bottom.webp",
+    "http://127.0.0.1:5207/assets/art/icon/res_1.webp",
+    "http://127.0.0.1:5207/assets/art/icon/res_2.webp",
+    "http://127.0.0.1:5207/assets/art/icon/res_3.webp",
+    "http://127.0.0.1:5207/assets/art/icon/res_4.webp",
+    "http://127.0.0.1:5207/assets/art/icon/res_5.webp",
+    "http://127.0.0.1:5207/assets/art/icon/top_qiandao.webp",
+    "http://127.0.0.1:5207/assets/art/icon/top_shezhi.webp",
+    "http://127.0.0.1:5207/assets/art/icon/top_chengjiu.webp",
+    "http://127.0.0.1:5207/assets/art/icon/top_youjian.webp",
+    "http://127.0.0.1:5207/assets/art/icon/top_paiming.webp",
+    "http://127.0.0.1:5207/assets/art/icon/top_bangzhu.webp",
+    "http://127.0.0.1:5207/assets/art/icon/top_jiasu.webp",
+    "http://127.0.0.1:5207/assets/art/icon/top_jixu.webp",
+    "http://127.0.0.1:5207/assets/art/icon/open_100007aa.webp",
+    "http://127.0.0.1:5207/assets/art/icon/open_100009aa.webp",
+    "http://127.0.0.1:5207/assets/art/icon/open_100013aa.webp",
+    "http://127.0.0.1:5207/assets/art/icon/open_100004aa.webp",
+    "http://127.0.0.1:5207/assets/art/icon/open_100006aa.webp",
+    "http://127.0.0.1:5207/assets/art/icon/open_100008aa.webp",
+    "http://127.0.0.1:5207/assets/art/icon/open_100003aa.webp",
+    "http://127.0.0.1:5207/assets/art/icon/open_100015aa.webp",
+    "http://127.0.0.1:5207/assets/art/icon/open_100011aa.webp",
+    "http://127.0.0.1:5207/assets/art/icon/open_100014aa.webp",
+    "http://127.0.0.1:5207/assets/art/icon/open_100001aa.webp",
+    "http://127.0.0.1:5207/assets/art/icon/open_100002aa.webp",
+    "http://127.0.0.1:5207/assets/art/icon/open_100005aa.webp",
+    "http://127.0.0.1:5207/assets/art/avatar/sex1_stage4_v2.webp",
+    "http://127.0.0.1:5207/assets/art/ui/frame_window.webp",
+    "http://127.0.0.1:5207/assets/art/ui/btn_normal.webp",
+    "http://127.0.0.1:5207/assets/art/ui/btn_primary.webp",
+    "http://127.0.0.1:5207/assets/art/avatar/sex2_stage4_v2.webp",
+    "http://127.0.0.1:5207/assets/art/avatar/sex1_stage4_v2.webp",
+    "http://127.0.0.1:5207/assets/art/icon/res_1.webp",
+    "http://127.0.0.1:5207/assets/art/icon/top_jixu.webp",
+    "http://127.0.0.1:5207/assets/art/icon/top_bangzhu.webp"
+  ],
+  "consoleErrors": [],
+  "shots": [
+    {
+      "file": "01-page1-avatar-default.png",
+      "visible": {
+        "wizardOpen": true,
+        "wizardPage": 1,
+        "avatarPresent": true,
+        "avatarKey": "sex1_stage4_v2",
+        "avatarSrc": "/assets/art/avatar/sex1_stage4_v2.webp",
+        "avatarComplete": true,
+        "avatarNaturalWidth": 256,
+        "avatarNaturalHeight": 256,
+        "avatarCurrentSrc": "http://127.0.0.1:5207/assets/art/avatar/sex1_stage4_v2.webp",
+        "avatarBox": {
+          "w": 140,
+          "h": 140,
+          "left": 269,
+          "top": 325
+        },
+        "portraitBox": {
+          "w": 140,
+          "h": 140,
+          "left": 269,
+          "top": 325
+        },
+        "docScrollWidth": 1264,
+        "docClientWidth": 1264,
+        "viewport": {
+          "w": 1264,
+          "h": 805
+        },
+        "factsText": "姓名冯桓（姓式：随母姓）年龄25 岁天资73修为速度19灵根无灵根境界淬体二层印记兽王印记初始仙峰玄灵峰",
+        "boot": {
+          "id": "eb337157-a5b6-436c-b883-3916b7076c87",
+          "nav": "navigate",
+          "ready": "complete"
+        }
+      },
+      "state": {
+        "invisible_jzId": 1,
+        "invisible_members": 0
+      }
+    },
+    {
+      "file": "02-page1-avatar-reroll-1.png",
+      "visible": {
+        "wizardOpen": true,
+        "wizardPage": 1,
+        "avatarPresent": true,
+        "avatarKey": "sex2_stage4_v2",
+        "avatarSrc": "/assets/art/avatar/sex2_stage4_v2.webp",
+        "avatarComplete": true,
+        "avatarNaturalWidth": 256,
+        "avatarNaturalHeight": 256,
+        "avatarCurrentSrc": "http://127.0.0.1:5207/assets/art/avatar/sex2_stage4_v2.webp",
+        "avatarBox": {
+          "w": 140,
+          "h": 140,
+          "left": 269,
+          "top": 325
+        },
+        "portraitBox": {
+          "w": 140,
+          "h": 140,
+          "left": 269,
+          "top": 325
+        },
+        "docScrollWidth": 1264,
+        "docClientWidth": 1264,
+        "viewport": {
+          "w": 1264,
+          "h": 805
+        },
+        "factsText": "姓名龚流烟（姓式：随母姓）年龄20 岁天资70修为速度17灵根无灵根境界淬体一层印记火璃印记初始仙峰寒月峰",
+        "boot": {
+          "id": "eb337157-a5b6-436c-b883-3916b7076c87",
+          "nav": "navigate",
+          "ready": "complete"
+        }
+      },
+      "state": {
+        "invisible_jzId": 1,
+        "invisible_members": 0
+      }
+    },
+    {
+      "file": "03-page1-avatar-reroll-2.png",
+      "visible": {
+        "wizardOpen": true,
+        "wizardPage": 1,
+        "avatarPresent": true,
+        "avatarKey": "sex1_stage4_v2",
+        "avatarSrc": "/assets/art/avatar/sex1_stage4_v2.webp",
+        "avatarComplete": true,
+        "avatarNaturalWidth": 256,
+        "avatarNaturalHeight": 256,
+        "avatarCurrentSrc": "http://127.0.0.1:5207/assets/art/avatar/sex1_stage4_v2.webp",
+        "avatarBox": {
+          "w": 140,
+          "h": 140,
+          "left": 269,
+          "top": 325
+        },
+        "portraitBox": {
+          "w": 140,
+          "h": 140,
+          "left": 269,
+          "top": 325
+        },
+        "docScrollWidth": 1264,
+        "docClientWidth": 1264,
+        "viewport": {
+          "w": 1264,
+          "h": 805
+        },
+        "factsText": "姓名丁茗（姓式：随父姓）年龄23 岁天资70修为速度17灵根四灵根境界淬体三层印记火璃印记初始仙峰玄灵峰",
+        "boot": {
+          "id": "eb337157-a5b6-436c-b883-3916b7076c87",
+          "nav": "navigate",
+          "ready": "complete"
+        }
+      },
+      "state": {
+        "invisible_jzId": 1,
+        "invisible_members": 0
+      }
+    },
+    {
+      "file": "04-page1-avatar-rename-keeps-face.png",
+      "visible": {
+        "wizardOpen": true,
+        "wizardPage": 1,
+        "avatarPresent": true,
+        "avatarKey": "sex1_stage4_v2",
+        "avatarSrc": "/assets/art/avatar/sex1_stage4_v2.webp",
+        "avatarComplete": true,
+        "avatarNaturalWidth": 256,
+        "avatarNaturalHeight": 256,
+        "avatarCurrentSrc": "http://127.0.0.1:5207/assets/art/avatar/sex1_stage4_v2.webp",
+        "avatarBox": {
+          "w": 140,
+          "h": 140,
+          "left": 269,
+          "top": 325
+        },
+        "portraitBox": {
+          "w": 140,
+          "h": 140,
+          "left": 269,
+          "top": 325
+        },
+        "docScrollWidth": 1264,
+        "docClientWidth": 1264,
+        "viewport": {
+          "w": 1264,
+          "h": 805
+        },
+        "factsText": "姓名欧阳锋（姓式：随父姓）年龄23 岁天资70修为速度17灵根四灵根境界淬体三层印记火璃印记初始仙峰玄灵峰",
+        "boot": {
+          "id": "eb337157-a5b6-436c-b883-3916b7076c87",
+          "nav": "navigate",
+          "ready": "complete"
+        }
+      },
+      "state": {
+        "invisible_jzId": 1,
+        "invisible_members": 0
+      }
+    },
+    {
+      "file": "05-mobile-390-page1-avatar.png",
+      "visible": {
+        "wizardOpen": true,
+        "wizardPage": 1,
+        "avatarPresent": true,
+        "avatarKey": "sex1_stage4_v2",
+        "avatarSrc": "/assets/art/avatar/sex1_stage4_v2.webp",
+        "avatarComplete": true,
+        "avatarNaturalWidth": 256,
+        "avatarNaturalHeight": 256,
+        "avatarCurrentSrc": "http://127.0.0.1:5207/assets/art/avatar/sex1_stage4_v2.webp",
+        "avatarBox": {
+          "w": 112,
+          "h": 112,
+          "left": 139,
+          "top": 265
+        },
+        "portraitBox": {
+          "w": 112,
+          "h": 112,
+          "left": 139,
+          "top": 265
+        },
+        "docScrollWidth": 390,
+        "docClientWidth": 390,
+        "viewport": {
+          "w": 390,
+          "h": 844
+        },
+        "factsText": "姓名欧阳锋（姓式：随父姓）年龄23 岁天资70修为速度17灵根四灵根境界淬体三层印记火璃印记初始仙峰玄灵峰",
+        "boot": {
+          "id": "eb337157-a5b6-436c-b883-3916b7076c87",
+          "nav": "navigate",
+          "ready": "complete"
+        }
+      },
+      "state": {
+        "invisible_jzId": 1,
+        "invisible_members": 0
+      }
+    },
+    {
+      "file": "06-mobile-360-page1-avatar.png",
+      "visible": {
+        "wizardOpen": true,
+        "wizardPage": 1,
+        "avatarPresent": true,
+        "avatarKey": "sex1_stage4_v2",
+        "avatarSrc": "/assets/art/avatar/sex1_stage4_v2.webp",
+        "avatarComplete": true,
+        "avatarNaturalWidth": 256,
+        "avatarNaturalHeight": 256,
+        "avatarCurrentSrc": "http://127.0.0.1:5207/assets/art/avatar/sex1_stage4_v2.webp",
+        "avatarBox": {
+          "w": 112,
+          "h": 112,
+          "left": 124,
+          "top": 233
+        },
+        "portraitBox": {
+          "w": 112,
+          "h": 112,
+          "left": 124,
+          "top": 233
+        },
+        "docScrollWidth": 360,
+        "docClientWidth": 360,
+        "viewport": {
+          "w": 360,
+          "h": 780
+        },
+        "factsText": "姓名欧阳锋（姓式：随父姓）年龄23 岁天资70修为速度17灵根四灵根境界淬体三层印记火璃印记初始仙峰玄灵峰",
+        "boot": {
+          "id": "eb337157-a5b6-436c-b883-3916b7076c87",
+          "nav": "navigate",
+          "ready": "complete"
+        }
+      },
+      "state": {
+        "invisible_jzId": 1,
+        "invisible_members": 0
+      }
+    },
+    {
+      "file": "06b-mobile-320-page1-avatar.png",
+      "visible": {
+        "wizardOpen": true,
+        "wizardPage": 1,
+        "avatarPresent": true,
+        "avatarKey": "sex1_stage4_v2",
+        "avatarSrc": "/assets/art/avatar/sex1_stage4_v2.webp",
+        "avatarComplete": true,
+        "avatarNaturalWidth": 256,
+        "avatarNaturalHeight": 256,
+        "avatarCurrentSrc": "http://127.0.0.1:5207/assets/art/avatar/sex1_stage4_v2.webp",
+        "avatarBox": {
+          "w": 112,
+          "h": 112,
+          "left": 104,
+          "top": 187
+        },
+        "portraitBox": {
+          "w": 112,
+          "h": 112,
+          "left": 104,
+          "top": 187
+        },
+        "docScrollWidth": 320,
+        "docClientWidth": 320,
+        "viewport": {
+          "w": 320,
+          "h": 720
+        },
+        "factsText": "姓名欧阳锋（姓式：随父姓）年龄23 岁天资70修为速度17灵根四灵根境界淬体三层印记火璃印记初始仙峰玄灵峰",
+        "boot": {
+          "id": "eb337157-a5b6-436c-b883-3916b7076c87",
+          "nav": "navigate",
+          "ready": "complete"
+        }
+      },
+      "state": {
+        "invisible_jzId": 1,
+        "invisible_members": 0
+      }
+    },
+    {
+      "file": "07-page2-after-confirm.png",
+      "visible": {
+        "wizardOpen": true,
+        "wizardPage": 2,
+        "avatarPresent": false,
+        "avatarKey": "",
+        "avatarSrc": "",
+        "avatarComplete": false,
+        "avatarNaturalWidth": 0,
+        "avatarNaturalHeight": 0,
+        "avatarCurrentSrc": "",
+        "avatarBox": null,
+        "portraitBox": null,
+        "docScrollWidth": 1264,
+        "docClientWidth": 1264,
+        "viewport": {
+          "w": 1264,
+          "h": 805
+        },
+        "factsText": "",
+        "boot": {
+          "id": "eb337157-a5b6-436c-b883-3916b7076c87",
+          "nav": "navigate",
+          "ready": "complete"
+        }
+      },
+      "state": {
+        "invisible_jzId": 1,
+        "invisible_members": 1
+      }
+    },
+    {
+      "file": "08-page3-totem.png",
+      "visible": {
+        "wizardOpen": true,
+        "wizardPage": 3,
+        "avatarPresent": false,
+        "avatarKey": "",
+        "avatarSrc": "",
+        "avatarComplete": false,
+        "avatarNaturalWidth": 0,
+        "avatarNaturalHeight": 0,
+        "avatarCurrentSrc": "",
+        "avatarBox": null,
+        "portraitBox": null,
+        "docScrollWidth": 1264,
+        "docClientWidth": 1264,
+        "viewport": {
+          "w": 1264,
+          "h": 805
+        },
+        "factsText": "",
+        "boot": {
+          "id": "eb337157-a5b6-436c-b883-3916b7076c87",
+          "nav": "navigate",
+          "ready": "complete"
+        }
+      },
+      "state": {
+        "invisible_jzId": 1,
+        "invisible_members": 1
+      }
+    },
+    {
+      "file": "09-main-family-node-avatar.png",
+      "visible": {
+        "wizardOpen": false,
+        "wizardPage": 0,
+        "avatarPresent": false,
+        "avatarKey": "",
+        "avatarSrc": "",
+        "avatarComplete": false,
+        "avatarNaturalWidth": 0,
+        "avatarNaturalHeight": 0,
+        "avatarCurrentSrc": "",
+        "avatarBox": null,
+        "portraitBox": null,
+        "docScrollWidth": 1264,
+        "docClientWidth": 1264,
+        "viewport": {
+          "w": 1264,
+          "h": 805
+        },
+        "factsText": "",
+        "boot": {
+          "id": "eb337157-a5b6-436c-b883-3916b7076c87",
+          "nav": "navigate",
+          "ready": "complete"
+        }
+      },
+      "state": {
+        "invisible_jzId": 1,
+        "invisible_members": 1
+      }
+    },
+    {
+      "file": "10-member-detail-avatar.png",
+      "visible": {
+        "wizardOpen": false,
+        "wizardPage": 0,
+        "avatarPresent": false,
+        "avatarKey": "",
+        "avatarSrc": "",
+        "avatarComplete": false,
+        "avatarNaturalWidth": 0,
+        "avatarNaturalHeight": 0,
+        "avatarCurrentSrc": "",
+        "avatarBox": null,
+        "portraitBox": null,
+        "docScrollWidth": 1264,
+        "docClientWidth": 1264,
+        "viewport": {
+          "w": 1264,
+          "h": 805
+        },
+        "factsText": "",
+        "boot": {
+          "id": "eb337157-a5b6-436c-b883-3916b7076c87",
+          "nav": "navigate",
+          "ready": "complete"
+        }
+      },
+      "state": {
+        "invisible_jzId": 1,
+        "invisible_members": 1
+      }
+    }
+  ],
+  "log": [
+    "shot 01-page1-avatar-default.png {\"wizardOpen\":true,\"wizardPage\":1,\"avatarPresent\":true,\"avatarKey\":\"sex1_stage4_v2\",\"avatarSrc\":\"/assets/art/avatar/sex1_stage4_v2.webp\",\"avatarComplete\":true,\"avatarNaturalWidth\":256,\"avatarNaturalHeight\":256,\"avatarCurrentSrc\":\"http://127.0.0.1:5207/assets/art/avatar/sex1_stage4_v2.webp\",\"avatarBox\":{\"w\":140,\"h\":140,\"left\":269,\"top\":325},\"portraitBox\":{\"w\":140,\"h\":140,\"left\":269,\"top\":325},\"docScrollWidth\":1264,\"docClientWidth\":1264,\"viewport\":{\"w\":1264,\"h\":805},\"factsText\":\"姓名冯桓（姓式：随母姓）年龄25 岁天资73修为速度19灵根无灵根境界淬体二层印记兽王印记初始仙峰玄灵峰\",\"boot\":{\"id\":\"eb337157-a5b6-436c-b883-3916b7076c87\",\"nav\":\"navigate\",\"ready\":\"complete\"}}",
+    "shot 02-page1-avatar-reroll-1.png {\"wizardOpen\":true,\"wizardPage\":1,\"avatarPresent\":true,\"avatarKey\":\"sex2_stage4_v2\",\"avatarSrc\":\"/assets/art/avatar/sex2_stage4_v2.webp\",\"avatarComplete\":true,\"avatarNaturalWidth\":256,\"avatarNaturalHeight\":256,\"avatarCurrentSrc\":\"http://127.0.0.1:5207/assets/art/avatar/sex2_stage4_v2.webp\",\"avatarBox\":{\"w\":140,\"h\":140,\"left\":269,\"top\":325},\"portraitBox\":{\"w\":140,\"h\":140,\"left\":269,\"top\":325},\"docScrollWidth\":1264,\"docClientWidth\":1264,\"viewport\":{\"w\":1264,\"h\":805},\"factsText\":\"姓名龚流烟（姓式：随母姓）年龄20 岁天资70修为速度17灵根无灵根境界淬体一层印记火璃印记初始仙峰寒月峰\",\"boot\":{\"id\":\"eb337157-a5b6-436c-b883-3916b7076c87\",\"nav\":\"navigate\",\"ready\":\"complete\"}}",
+    "shot 03-page1-avatar-reroll-2.png {\"wizardOpen\":true,\"wizardPage\":1,\"avatarPresent\":true,\"avatarKey\":\"sex1_stage4_v2\",\"avatarSrc\":\"/assets/art/avatar/sex1_stage4_v2.webp\",\"avatarComplete\":true,\"avatarNaturalWidth\":256,\"avatarNaturalHeight\":256,\"avatarCurrentSrc\":\"http://127.0.0.1:5207/assets/art/avatar/sex1_stage4_v2.webp\",\"avatarBox\":{\"w\":140,\"h\":140,\"left\":269,\"top\":325},\"portraitBox\":{\"w\":140,\"h\":140,\"left\":269,\"top\":325},\"docScrollWidth\":1264,\"docClientWidth\":1264,\"viewport\":{\"w\":1264,\"h\":805},\"factsText\":\"姓名丁茗（姓式：随父姓）年龄23 岁天资70修为速度17灵根四灵根境界淬体三层印记火璃印记初始仙峰玄灵峰\",\"boot\":{\"id\":\"eb337157-a5b6-436c-b883-3916b7076c87\",\"nav\":\"navigate\",\"ready\":\"complete\"}}",
+    "shot 04-page1-avatar-rename-keeps-face.png {\"wizardOpen\":true,\"wizardPage\":1,\"avatarPresent\":true,\"avatarKey\":\"sex1_stage4_v2\",\"avatarSrc\":\"/assets/art/avatar/sex1_stage4_v2.webp\",\"avatarComplete\":true,\"avatarNaturalWidth\":256,\"avatarNaturalHeight\":256,\"avatarCurrentSrc\":\"http://127.0.0.1:5207/assets/art/avatar/sex1_stage4_v2.webp\",\"avatarBox\":{\"w\":140,\"h\":140,\"left\":269,\"top\":325},\"portraitBox\":{\"w\":140,\"h\":140,\"left\":269,\"top\":325},\"docScrollWidth\":1264,\"docClientWidth\":1264,\"viewport\":{\"w\":1264,\"h\":805},\"factsText\":\"姓名欧阳锋（姓式：随父姓）年龄23 岁天资70修为速度17灵根四灵根境界淬体三层印记火璃印记初始仙峰玄灵峰\",\"boot\":{\"id\":\"eb337157-a5b6-436c-b883-3916b7076c87\",\"nav\":\"navigate\",\"ready\":\"complete\"}}",
+    "shot 05-mobile-390-page1-avatar.png {\"wizardOpen\":true,\"wizardPage\":1,\"avatarPresent\":true,\"avatarKey\":\"sex1_stage4_v2\",\"avatarSrc\":\"/assets/art/avatar/sex1_stage4_v2.webp\",\"avatarComplete\":true,\"avatarNaturalWidth\":256,\"avatarNaturalHeight\":256,\"avatarCurrentSrc\":\"http://127.0.0.1:5207/assets/art/avatar/sex1_stage4_v2.webp\",\"avatarBox\":{\"w\":112,\"h\":112,\"left\":139,\"top\":265},\"portraitBox\":{\"w\":112,\"h\":112,\"left\":139,\"top\":265},\"docScrollWidth\":390,\"docClientWidth\":390,\"viewport\":{\"w\":390,\"h\":844},\"factsText\":\"姓名欧阳锋（姓式：随父姓）年龄23 岁天资70修为速度17灵根四灵根境界淬体三层印记火璃印记初始仙峰玄灵峰\",\"boot\":{\"id\":\"eb337157-a5b6-436c-b883-3916b7076c87\",\"nav\":\"navigate\",\"ready\":\"complete\"}}",
+    "shot 06-mobile-360-page1-avatar.png {\"wizardOpen\":true,\"wizardPage\":1,\"avatarPresent\":true,\"avatarKey\":\"sex1_stage4_v2\",\"avatarSrc\":\"/assets/art/avatar/sex1_stage4_v2.webp\",\"avatarComplete\":true,\"avatarNaturalWidth\":256,\"avatarNaturalHeight\":256,\"avatarCurrentSrc\":\"http://127.0.0.1:5207/assets/art/avatar/sex1_stage4_v2.webp\",\"avatarBox\":{\"w\":112,\"h\":112,\"left\":124,\"top\":233},\"portraitBox\":{\"w\":112,\"h\":112,\"left\":124,\"top\":233},\"docScrollWidth\":360,\"docClientWidth\":360,\"viewport\":{\"w\":360,\"h\":780},\"factsText\":\"姓名欧阳锋（姓式：随父姓）年龄23 岁天资70修为速度17灵根四灵根境界淬体三层印记火璃印记初始仙峰玄灵峰\",\"boot\":{\"id\":\"eb337157-a5b6-436c-b883-3916b7076c87\",\"nav\":\"navigate\",\"ready\":\"complete\"}}",
+    "shot 06b-mobile-320-page1-avatar.png {\"wizardOpen\":true,\"wizardPage\":1,\"avatarPresent\":true,\"avatarKey\":\"sex1_stage4_v2\",\"avatarSrc\":\"/assets/art/avatar/sex1_stage4_v2.webp\",\"avatarComplete\":true,\"avatarNaturalWidth\":256,\"avatarNaturalHeight\":256,\"avatarCurrentSrc\":\"http://127.0.0.1:5207/assets/art/avatar/sex1_stage4_v2.webp\",\"avatarBox\":{\"w\":112,\"h\":112,\"left\":104,\"top\":187},\"portraitBox\":{\"w\":112,\"h\":112,\"left\":104,\"top\":187},\"docScrollWidth\":320,\"docClientWidth\":320,\"viewport\":{\"w\":320,\"h\":720},\"factsText\":\"姓名欧阳锋（姓式：随父姓）年龄23 岁天资70修为速度17灵根四灵根境界淬体三层印记火璃印记初始仙峰玄灵峰\",\"boot\":{\"id\":\"eb337157-a5b6-436c-b883-3916b7076c87\",\"nav\":\"navigate\",\"ready\":\"complete\"}}",
+    "shot 07-page2-after-confirm.png {\"wizardOpen\":true,\"wizardPage\":2,\"avatarPresent\":false,\"avatarKey\":\"\",\"avatarSrc\":\"\",\"avatarComplete\":false,\"avatarNaturalWidth\":0,\"avatarNaturalHeight\":0,\"avatarCurrentSrc\":\"\",\"avatarBox\":null,\"portraitBox\":null,\"docScrollWidth\":1264,\"docClientWidth\":1264,\"viewport\":{\"w\":1264,\"h\":805},\"factsText\":\"\",\"boot\":{\"id\":\"eb337157-a5b6-436c-b883-3916b7076c87\",\"nav\":\"navigate\",\"ready\":\"complete\"}}",
+    "shot 08-page3-totem.png {\"wizardOpen\":true,\"wizardPage\":3,\"avatarPresent\":false,\"avatarKey\":\"\",\"avatarSrc\":\"\",\"avatarComplete\":false,\"avatarNaturalWidth\":0,\"avatarNaturalHeight\":0,\"avatarCurrentSrc\":\"\",\"avatarBox\":null,\"portraitBox\":null,\"docScrollWidth\":1264,\"docClientWidth\":1264,\"viewport\":{\"w\":1264,\"h\":805},\"factsText\":\"\",\"boot\":{\"id\":\"eb337157-a5b6-436c-b883-3916b7076c87\",\"nav\":\"navigate\",\"ready\":\"complete\"}}",
+    "shot 09-main-family-node-avatar.png {\"wizardOpen\":false,\"wizardPage\":0,\"avatarPresent\":false,\"avatarKey\":\"\",\"avatarSrc\":\"\",\"avatarComplete\":false,\"avatarNaturalWidth\":0,\"avatarNaturalHeight\":0,\"avatarCurrentSrc\":\"\",\"avatarBox\":null,\"portraitBox\":null,\"docScrollWidth\":1264,\"docClientWidth\":1264,\"viewport\":{\"w\":1264,\"h\":805},\"factsText\":\"\",\"boot\":{\"id\":\"eb337157-a5b6-436c-b883-3916b7076c87\",\"nav\":\"navigate\",\"ready\":\"complete\"}}",
+    "shot 10-member-detail-avatar.png {\"wizardOpen\":false,\"wizardPage\":0,\"avatarPresent\":false,\"avatarKey\":\"\",\"avatarSrc\":\"\",\"avatarComplete\":false,\"avatarNaturalWidth\":0,\"avatarNaturalHeight\":0,\"avatarCurrentSrc\":\"\",\"avatarBox\":null,\"portraitBox\":null,\"docScrollWidth\":1264,\"docClientWidth\":1264,\"viewport\":{\"w\":1264,\"h\":805},\"factsText\":\"\",\"boot\":{\"id\":\"eb337157-a5b6-436c-b883-3916b7076c87\",\"nav\":\"navigate\",\"ready\":\"complete\"}}"
+  ],
+  "note": "页一头像变体由该角色的 buwei 十格之和折档（原作 showPren 按 buwei 换装）；同一份 buwei 被 createAncestor 写进成员行，故页一/家谱/成员详情同脸。换一批重抽 buwei → 换脸；改姓名不动 buwei → 不换脸。",
+  "avatarKeyCheck": [
+    "sex1_stage4_v2",
+    "sex2_stage4_v2",
+    "sex1_stage4_v2"
+  ]
+}

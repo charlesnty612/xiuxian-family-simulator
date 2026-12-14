@@ -1,0 +1,362 @@
+{
+  "generatedAt": "2026-12-14T05:28:52.781Z",
+  "page": "http://127.0.0.1:5207/tests/evidence/p3/app.html?case=first-entry",
+  "profile": "C:\\Users\\AISTAT~1\\AppData\\Local\\Temp\\xxsj-first-entry-qww1hl",
+  "afterReloadState": {
+    "invisible_jzId": 1,
+    "invisible_guideId": 1,
+    "invisible_members": 1,
+    "invisible_zibeiLen": 20,
+    "invisible_totemId": 201
+  },
+  "consoleErrors": [],
+  "shots": [
+    {
+      "file": "01-default-save-wizard-page1.png",
+      "visible": {
+        "wizardOpen": true,
+        "wizardTitle": "开局建族",
+        "wizardPage": 1,
+        "wizardText": "开局建族开局建族第 1 / 3 页 · 老祖姓名冯桓（姓式：随母姓）年龄25 岁天资73修为速度19灵根无灵根境界淬体二层印记兽王印记初始仙峰玄灵峰姓 名 换一批确认老祖，立字辈",
+        "wizardHasClose": false,
+        "wizardNext": true,
+        "wizardNextGen": false,
+        "wizardTotem": false,
+        "totemButtons": [],
+        "familyEmpty": true,
+        "familyNodeCount": 0,
+        "familyNodeLabels": [],
+        "saveStatus": "已载入存档（暂无成员）· 第 1 年 · 第 1 月 · 第 1 日",
+        "windowIds": [
+          "window-roster.startWizard"
+        ],
+        "guideOpen": false,
+        "guideText": "",
+        "wizardCount": 1,
+        "boot": {
+          "id": "2a5fd50f-a670-4f06-bd89-639f797ab721",
+          "nav": "navigate",
+          "ready": "complete"
+        }
+      },
+      "state": {
+        "invisible_jzId": 1,
+        "invisible_guideId": 0,
+        "invisible_members": 0,
+        "invisible_zibeiLen": 0,
+        "invisible_totemId": 0
+      }
+    },
+    {
+      "file": "02-wizard-page2-zibei.png",
+      "visible": {
+        "wizardOpen": true,
+        "wizardTitle": "开局建族",
+        "wizardPage": 2,
+        "wizardText": "开局建族开局建族第 2 / 3 页 · 字辈为后世二十代各取一字作字辈（可逐字改；跳过则子嗣不带字辈）。一代二代三代四代五代六代七代八代九代十代十一代十二代十三代十四代十五代十六代十七代十八代十九代二十代换一页字辈确认字辈跳过字辈",
+        "wizardHasClose": false,
+        "wizardNext": false,
+        "wizardNextGen": true,
+        "wizardTotem": false,
+        "totemButtons": [],
+        "familyEmpty": false,
+        "familyNodeCount": 1,
+        "familyNodeLabels": [
+          "冯桓25岁"
+        ],
+        "saveStatus": "已载入存档 · 成员 1 · 第 1 年 · 第 1 月 · 第 1 日",
+        "windowIds": [
+          "window-roster.startWizard"
+        ],
+        "guideOpen": false,
+        "guideText": "",
+        "wizardCount": 1,
+        "boot": {
+          "id": "2a5fd50f-a670-4f06-bd89-639f797ab721",
+          "nav": "navigate",
+          "ready": "complete"
+        }
+      },
+      "state": {
+        "invisible_jzId": 1,
+        "invisible_guideId": 0,
+        "invisible_members": 1,
+        "invisible_zibeiLen": 0,
+        "invisible_totemId": 0
+      }
+    },
+    {
+      "file": "03-reload-midway-resume-page2.png",
+      "visible": {
+        "wizardOpen": true,
+        "wizardTitle": "开局建族",
+        "wizardPage": 2,
+        "wizardText": "开局建族开局建族第 2 / 3 页 · 字辈为后世二十代各取一字作字辈（可逐字改；跳过则子嗣不带字辈）。一代二代三代四代五代六代七代八代九代十代十一代十二代十三代十四代十五代十六代十七代十八代十九代二十代换一页字辈确认字辈跳过字辈",
+        "wizardHasClose": false,
+        "wizardNext": false,
+        "wizardNextGen": true,
+        "wizardTotem": false,
+        "totemButtons": [],
+        "familyEmpty": false,
+        "familyNodeCount": 1,
+        "familyNodeLabels": [
+          "冯桓25岁"
+        ],
+        "saveStatus": "已载入存档 · 成员 1 · 第 1 年 · 第 1 月 · 第 1 日",
+        "windowIds": [
+          "window-roster.startWizard"
+        ],
+        "guideOpen": false,
+        "guideText": "",
+        "wizardCount": 1,
+        "boot": {
+          "id": "b4a8df85-7ef5-419d-ba48-c579e2a20abc",
+          "nav": "reload",
+          "ready": "complete"
+        }
+      },
+      "state": {
+        "invisible_jzId": 1,
+        "invisible_guideId": 0,
+        "invisible_members": 1,
+        "invisible_zibeiLen": 0,
+        "invisible_totemId": 0
+      }
+    },
+    {
+      "file": "04-wizard-page3-totem.png",
+      "visible": {
+        "wizardOpen": true,
+        "wizardTitle": "开局建族",
+        "wizardPage": 3,
+        "wizardText": "开局建族开局建族第 3 / 3 页 · 图腾选一座家族图腾（选定后按该池预解锁初始功法）。神柳伴随图腾升级，总计解锁24种功法，可供族人修炼稍微侧重于提升族人修为增加速度选定神柳玄鉴伴随图腾升级，总计解锁24种功法，可供族人修炼稍微侧重于提升族人攻击选定玄鉴棺材板伴随图腾升级，总计解锁24种功法，可供族人修炼稍微侧重于提升族人生命选定棺材板",
+        "wizardHasClose": false,
+        "wizardNext": false,
+        "wizardNextGen": false,
+        "wizardTotem": true,
+        "totemButtons": [
+          "选定神柳",
+          "选定玄鉴",
+          "选定棺材板"
+        ],
+        "familyEmpty": false,
+        "familyNodeCount": 1,
+        "familyNodeLabels": [
+          "冯桓25岁"
+        ],
+        "saveStatus": "已载入存档 · 成员 1 · 第 1 年 · 第 1 月 · 第 1 日",
+        "windowIds": [
+          "window-roster.startWizard"
+        ],
+        "guideOpen": false,
+        "guideText": "",
+        "wizardCount": 1,
+        "boot": {
+          "id": "b4a8df85-7ef5-419d-ba48-c579e2a20abc",
+          "nav": "reload",
+          "ready": "complete"
+        }
+      },
+      "state": {
+        "invisible_jzId": 1,
+        "invisible_guideId": 0,
+        "invisible_members": 1,
+        "invisible_zibeiLen": 20,
+        "invisible_totemId": 0
+      }
+    },
+    {
+      "file": "05-main-after-wizard.png",
+      "visible": {
+        "wizardOpen": false,
+        "wizardTitle": "",
+        "wizardPage": 0,
+        "wizardText": "",
+        "wizardHasClose": false,
+        "wizardNext": false,
+        "wizardNextGen": false,
+        "wizardTotem": false,
+        "totemButtons": [],
+        "familyEmpty": false,
+        "familyNodeCount": 1,
+        "familyNodeLabels": [
+          "冯桓25岁"
+        ],
+        "saveStatus": "已载入存档 · 成员 1 · 第 1 年 · 第 1 月 · 第 1 日",
+        "windowIds": [],
+        "guideOpen": true,
+        "guideText": "欢迎来到修仙世界，一个强大的修仙世家，即将闪耀全场……",
+        "wizardCount": 0,
+        "boot": {
+          "id": "b4a8df85-7ef5-419d-ba48-c579e2a20abc",
+          "nav": "reload",
+          "ready": "complete"
+        }
+      },
+      "state": {
+        "invisible_jzId": 1,
+        "invisible_guideId": 1,
+        "invisible_members": 1,
+        "invisible_zibeiLen": 20,
+        "invisible_totemId": 201
+      }
+    },
+    {
+      "file": "06-reload-after-wizard-no-wizard.png",
+      "visible": {
+        "wizardOpen": false,
+        "wizardTitle": "",
+        "wizardPage": 0,
+        "wizardText": "",
+        "wizardHasClose": false,
+        "wizardNext": false,
+        "wizardNextGen": false,
+        "wizardTotem": false,
+        "totemButtons": [],
+        "familyEmpty": false,
+        "familyNodeCount": 1,
+        "familyNodeLabels": [
+          "冯桓25岁"
+        ],
+        "saveStatus": "已载入存档 · 成员 1 · 第 1 年 · 第 1 月 · 第 1 日",
+        "windowIds": [],
+        "guideOpen": true,
+        "guideText": "欢迎来到修仙世界，一个强大的修仙世家，即将闪耀全场……",
+        "wizardCount": 0,
+        "boot": {
+          "id": "4aa0947f-fcce-4d19-80e7-b8ccea36b75e",
+          "nav": "reload",
+          "ready": "complete"
+        }
+      },
+      "state": {
+        "invisible_jzId": 1,
+        "invisible_guideId": 1,
+        "invisible_members": 1,
+        "invisible_zibeiLen": 20,
+        "invisible_totemId": 201
+      }
+    },
+    {
+      "file": "07-settings-reset-confirm.png",
+      "visible": {
+        "wizardOpen": false,
+        "wizardTitle": "",
+        "wizardPage": 0,
+        "wizardText": "",
+        "wizardHasClose": false,
+        "wizardNext": false,
+        "wizardNextGen": false,
+        "wizardTotem": false,
+        "totemButtons": [],
+        "familyEmpty": false,
+        "familyNodeCount": 1,
+        "familyNodeLabels": [
+          "冯桓25岁"
+        ],
+        "saveStatus": "已载入存档 · 成员 1 · 第 1 年 · 第 1 月 · 第 1 日",
+        "windowIds": [
+          "window-shell.settings"
+        ],
+        "guideOpen": false,
+        "guideText": "",
+        "wizardCount": 0,
+        "boot": {
+          "id": "4aa0947f-fcce-4d19-80e7-b8ccea36b75e",
+          "nav": "reload",
+          "ready": "complete"
+        }
+      },
+      "state": {
+        "invisible_jzId": 1,
+        "invisible_guideId": 1000,
+        "invisible_members": 1,
+        "invisible_zibeiLen": 20,
+        "invisible_totemId": 201
+      }
+    },
+    {
+      "file": "08-reset-back-to-wizard-page1.png",
+      "visible": {
+        "wizardOpen": true,
+        "wizardTitle": "开局建族",
+        "wizardPage": 1,
+        "wizardText": "开局建族开局建族第 1 / 3 页 · 老祖姓名冯桓（姓式：随母姓）年龄25 岁天资73修为速度19灵根无灵根境界淬体二层印记兽王印记初始仙峰玄灵峰姓 名 换一批确认老祖，立字辈",
+        "wizardHasClose": false,
+        "wizardNext": true,
+        "wizardNextGen": false,
+        "wizardTotem": false,
+        "totemButtons": [],
+        "familyEmpty": true,
+        "familyNodeCount": 0,
+        "familyNodeLabels": [],
+        "saveStatus": "已载入存档（暂无成员）· 第 1 年 · 第 1 月 · 第 1 日",
+        "windowIds": [
+          "window-roster.startWizard"
+        ],
+        "guideOpen": false,
+        "guideText": "",
+        "wizardCount": 1,
+        "boot": {
+          "id": "4aa0947f-fcce-4d19-80e7-b8ccea36b75e",
+          "nav": "reload",
+          "ready": "complete"
+        }
+      },
+      "state": {
+        "invisible_jzId": 1,
+        "invisible_guideId": 0,
+        "invisible_members": 0,
+        "invisible_zibeiLen": 0,
+        "invisible_totemId": 0
+      }
+    },
+    {
+      "file": "09-reset-then-complete-again.png",
+      "visible": {
+        "wizardOpen": false,
+        "wizardTitle": "",
+        "wizardPage": 0,
+        "wizardText": "",
+        "wizardHasClose": false,
+        "wizardNext": false,
+        "wizardNextGen": false,
+        "wizardTotem": false,
+        "totemButtons": [],
+        "familyEmpty": false,
+        "familyNodeCount": 1,
+        "familyNodeLabels": [
+          "冯桓25岁"
+        ],
+        "saveStatus": "已载入存档 · 成员 1 · 第 1 年 · 第 1 月 · 第 1 日",
+        "windowIds": [],
+        "guideOpen": true,
+        "guideText": "欢迎来到修仙世界，一个强大的修仙世家，即将闪耀全场……",
+        "wizardCount": 0,
+        "boot": {
+          "id": "4aa0947f-fcce-4d19-80e7-b8ccea36b75e",
+          "nav": "reload",
+          "ready": "complete"
+        }
+      },
+      "state": {
+        "invisible_jzId": 1,
+        "invisible_guideId": 1,
+        "invisible_members": 1,
+        "invisible_zibeiLen": 20,
+        "invisible_totemId": 201
+      }
+    }
+  ],
+  "log": [
+    "shot 01-default-save-wizard-page1.png {\"wizardOpen\":true,\"wizardTitle\":\"开局建族\",\"wizardPage\":1,\"wizardText\":\"开局建族开局建族第 1 / 3 页 · 老祖姓名冯桓（姓式：随母姓）年龄25 岁天资73修为速度19灵根无灵根境界淬体二层印记兽王印记初始仙峰玄灵峰姓 名 换一批确认老祖，立字辈\",\"wizardHasClose\":false,\"wizardNext\":true,\"wizardNextGen\":false,\"wizardTotem\":false,\"totemButtons\":[],\"familyEmpty\":true,\"familyNodeCount\":0,\"familyNodeLabels\":[],\"saveStatus\":\"已载入存档（暂无成员）· 第 1 年 · 第 1 月 · 第 1 日\",\"windowIds\":[\"window-roster.startWizard\"],\"guideOpen\":false,\"guideText\":\"\",\"wizardCount\":1,\"boot\":{\"id\":\"2a5fd50f-a670-4f06-bd89-639f797ab721\",\"nav\":\"navigate\",\"ready\":\"complete\"}} {\"invisible_jzId\":1,\"invisible_guideId\":0,\"invisible_members\":0,\"invisible_zibeiLen\":0,\"invisible_totemId\":0}",
+    "shot 02-wizard-page2-zibei.png {\"wizardOpen\":true,\"wizardTitle\":\"开局建族\",\"wizardPage\":2,\"wizardText\":\"开局建族开局建族第 2 / 3 页 · 字辈为后世二十代各取一字作字辈（可逐字改；跳过则子嗣不带字辈）。一代二代三代四代五代六代七代八代九代十代十一代十二代十三代十四代十五代十六代十七代十八代十九代二十代换一页字辈确认字辈跳过字辈\",\"wizardHasClose\":false,\"wizardNext\":false,\"wizardNextGen\":true,\"wizardTotem\":false,\"totemButtons\":[],\"familyEmpty\":false,\"familyNodeCount\":1,\"familyNodeLabels\":[\"冯桓25岁\"],\"saveStatus\":\"已载入存档 · 成员 1 · 第 1 年 · 第 1 月 · 第 1 日\",\"windowIds\":[\"window-roster.startWizard\"],\"guideOpen\":false,\"guideText\":\"\",\"wizardCount\":1,\"boot\":{\"id\":\"2a5fd50f-a670-4f06-bd89-639f797ab721\",\"nav\":\"navigate\",\"ready\":\"complete\"}} {\"invisible_jzId\":1,\"invisible_guideId\":0,\"invisible_members\":1,\"invisible_zibeiLen\":0,\"invisible_totemId\":0}",
+    "shot 03-reload-midway-resume-page2.png {\"wizardOpen\":true,\"wizardTitle\":\"开局建族\",\"wizardPage\":2,\"wizardText\":\"开局建族开局建族第 2 / 3 页 · 字辈为后世二十代各取一字作字辈（可逐字改；跳过则子嗣不带字辈）。一代二代三代四代五代六代七代八代九代十代十一代十二代十三代十四代十五代十六代十七代十八代十九代二十代换一页字辈确认字辈跳过字辈\",\"wizardHasClose\":false,\"wizardNext\":false,\"wizardNextGen\":true,\"wizardTotem\":false,\"totemButtons\":[],\"familyEmpty\":false,\"familyNodeCount\":1,\"familyNodeLabels\":[\"冯桓25岁\"],\"saveStatus\":\"已载入存档 · 成员 1 · 第 1 年 · 第 1 月 · 第 1 日\",\"windowIds\":[\"window-roster.startWizard\"],\"guideOpen\":false,\"guideText\":\"\",\"wizardCount\":1,\"boot\":{\"id\":\"b4a8df85-7ef5-419d-ba48-c579e2a20abc\",\"nav\":\"reload\",\"ready\":\"complete\"}} {\"invisible_jzId\":1,\"invisible_guideId\":0,\"invisible_members\":1,\"invisible_zibeiLen\":0,\"invisible_totemId\":0}",
+    "shot 04-wizard-page3-totem.png {\"wizardOpen\":true,\"wizardTitle\":\"开局建族\",\"wizardPage\":3,\"wizardText\":\"开局建族开局建族第 3 / 3 页 · 图腾选一座家族图腾（选定后按该池预解锁初始功法）。神柳伴随图腾升级，总计解锁24种功法，可供族人修炼稍微侧重于提升族人修为增加速度选定神柳玄鉴伴随图腾升级，总计解锁24种功法，可供族人修炼稍微侧重于提升族人攻击选定玄鉴棺材板伴随图腾升级，总计解锁24种功法，可供族人修炼稍微侧重于提升族人生命选定棺材板\",\"wizardHasClose\":false,\"wizardNext\":false,\"wizardNextGen\":false,\"wizardTotem\":true,\"totemButtons\":[\"选定神柳\",\"选定玄鉴\",\"选定棺材板\"],\"familyEmpty\":false,\"familyNodeCount\":1,\"familyNodeLabels\":[\"冯桓25岁\"],\"saveStatus\":\"已载入存档 · 成员 1 · 第 1 年 · 第 1 月 · 第 1 日\",\"windowIds\":[\"window-roster.startWizard\"],\"guideOpen\":false,\"guideText\":\"\",\"wizardCount\":1,\"boot\":{\"id\":\"b4a8df85-7ef5-419d-ba48-c579e2a20abc\",\"nav\":\"reload\",\"ready\":\"complete\"}} {\"invisible_jzId\":1,\"invisible_guideId\":0,\"invisible_members\":1,\"invisible_zibeiLen\":20,\"invisible_totemId\":0}",
+    "shot 05-main-after-wizard.png {\"wizardOpen\":false,\"wizardTitle\":\"\",\"wizardPage\":0,\"wizardText\":\"\",\"wizardHasClose\":false,\"wizardNext\":false,\"wizardNextGen\":false,\"wizardTotem\":false,\"totemButtons\":[],\"familyEmpty\":false,\"familyNodeCount\":1,\"familyNodeLabels\":[\"冯桓25岁\"],\"saveStatus\":\"已载入存档 · 成员 1 · 第 1 年 · 第 1 月 · 第 1 日\",\"windowIds\":[],\"guideOpen\":true,\"guideText\":\"欢迎来到修仙世界，一个强大的修仙世家，即将闪耀全场……\",\"wizardCount\":0,\"boot\":{\"id\":\"b4a8df85-7ef5-419d-ba48-c579e2a20abc\",\"nav\":\"reload\",\"ready\":\"complete\"}} {\"invisible_jzId\":1,\"invisible_guideId\":1,\"invisible_members\":1,\"invisible_zibeiLen\":20,\"invisible_totemId\":201}",
+    "shot 06-reload-after-wizard-no-wizard.png {\"wizardOpen\":false,\"wizardTitle\":\"\",\"wizardPage\":0,\"wizardText\":\"\",\"wizardHasClose\":false,\"wizardNext\":false,\"wizardNextGen\":false,\"wizardTotem\":false,\"totemButtons\":[],\"familyEmpty\":false,\"familyNodeCount\":1,\"familyNodeLabels\":[\"冯桓25岁\"],\"saveStatus\":\"已载入存档 · 成员 1 · 第 1 年 · 第 1 月 · 第 1 日\",\"windowIds\":[],\"guideOpen\":true,\"guideText\":\"欢迎来到修仙世界，一个强大的修仙世家，即将闪耀全场……\",\"wizardCount\":0,\"boot\":{\"id\":\"4aa0947f-fcce-4d19-80e7-b8ccea36b75e\",\"nav\":\"reload\",\"ready\":\"complete\"}} {\"invisible_jzId\":1,\"invisible_guideId\":1,\"invisible_members\":1,\"invisible_zibeiLen\":20,\"invisible_totemId\":201}",
+    "shot 07-settings-reset-confirm.png {\"wizardOpen\":false,\"wizardTitle\":\"\",\"wizardPage\":0,\"wizardText\":\"\",\"wizardHasClose\":false,\"wizardNext\":false,\"wizardNextGen\":false,\"wizardTotem\":false,\"totemButtons\":[],\"familyEmpty\":false,\"familyNodeCount\":1,\"familyNodeLabels\":[\"冯桓25岁\"],\"saveStatus\":\"已载入存档 · 成员 1 · 第 1 年 · 第 1 月 · 第 1 日\",\"windowIds\":[\"window-shell.settings\"],\"guideOpen\":false,\"guideText\":\"\",\"wizardCount\":0,\"boot\":{\"id\":\"4aa0947f-fcce-4d19-80e7-b8ccea36b75e\",\"nav\":\"reload\",\"ready\":\"complete\"}} {\"invisible_jzId\":1,\"invisible_guideId\":1000,\"invisible_members\":1,\"invisible_zibeiLen\":20,\"invisible_totemId\":201}",
+    "shot 08-reset-back-to-wizard-page1.png {\"wizardOpen\":true,\"wizardTitle\":\"开局建族\",\"wizardPage\":1,\"wizardText\":\"开局建族开局建族第 1 / 3 页 · 老祖姓名冯桓（姓式：随母姓）年龄25 岁天资73修为速度19灵根无灵根境界淬体二层印记兽王印记初始仙峰玄灵峰姓 名 换一批确认老祖，立字辈\",\"wizardHasClose\":false,\"wizardNext\":true,\"wizardNextGen\":false,\"wizardTotem\":false,\"totemButtons\":[],\"familyEmpty\":true,\"familyNodeCount\":0,\"familyNodeLabels\":[],\"saveStatus\":\"已载入存档（暂无成员）· 第 1 年 · 第 1 月 · 第 1 日\",\"windowIds\":[\"window-roster.startWizard\"],\"guideOpen\":false,\"guideText\":\"\",\"wizardCount\":1,\"boot\":{\"id\":\"4aa0947f-fcce-4d19-80e7-b8ccea36b75e\",\"nav\":\"reload\",\"ready\":\"complete\"}} {\"invisible_jzId\":1,\"invisible_guideId\":0,\"invisible_members\":0,\"invisible_zibeiLen\":0,\"invisible_totemId\":0}",
+    "shot 09-reset-then-complete-again.png {\"wizardOpen\":false,\"wizardTitle\":\"\",\"wizardPage\":0,\"wizardText\":\"\",\"wizardHasClose\":false,\"wizardNext\":false,\"wizardNextGen\":false,\"wizardTotem\":false,\"totemButtons\":[],\"familyEmpty\":false,\"familyNodeCount\":1,\"familyNodeLabels\":[\"冯桓25岁\"],\"saveStatus\":\"已载入存档 · 成员 1 · 第 1 年 · 第 1 月 · 第 1 日\",\"windowIds\":[],\"guideOpen\":true,\"guideText\":\"欢迎来到修仙世界，一个强大的修仙世家，即将闪耀全场……\",\"wizardCount\":0,\"boot\":{\"id\":\"4aa0947f-fcce-4d19-80e7-b8ccea36b75e\",\"nav\":\"reload\",\"ready\":\"complete\"}} {\"invisible_jzId\":1,\"invisible_guideId\":1,\"invisible_members\":1,\"invisible_zibeiLen\":20,\"invisible_totemId\":201}"
+  ]
+}

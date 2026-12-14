@@ -1,7 +1,8 @@
 
 /**
  * 成员线窗口注册表（契约 §3 形状）：导出 windows。
- * - roster.startWizard：开局三页（guideId<1000 时由主界面打开）；
+ * - roster.startWizard：开局三页（开局未完成时由主界面打开，判定口径见 src/ui/shell/hostRules.ts）；
+ *   不设关闭钮（dismissible:false），对齐原作 WKaishi1 无关闭钮；
  * - roster.memberDetail：成员详情（payload { roleId }），功能栏入口 group「成员」；
  * - roster.rename：改名，功能栏入口 group「成员」；
  * - roster.zhuyan：驻颜询问（infoOt.zyArr 非空时由主界面打开），popup 层。
@@ -28,6 +29,7 @@ export interface WindowDescriptor {
   render: (ctx: WindowContext) => ReactElement;
   layer?: "window" | "popup";
   modal?: boolean;
+  dismissible?: boolean;
   entry?: {
     group: "修炼" | "经营" | "装备" | "成员" | "系统";
     label: string;
@@ -40,6 +42,8 @@ export const windows: WindowDescriptor[] = [
   {
     id: "roster.startWizard",
     title: "开局建族",
+    // 开局未完成时向导就是主界面（原作 WKaishi1 无关闭钮）：不画 × ，玩家只能走完三页。
+    dismissible: false,
     render: (ctx) => <StartWizardView ctx={ctx} />,
   },
   {

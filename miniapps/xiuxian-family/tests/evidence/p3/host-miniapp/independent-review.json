@@ -1,0 +1,53 @@
+{
+  "reviewer": {
+    "preferred": "本机 doubao CLI（DeepSeek V4.1 Flash + effort high）",
+    "preferred_status": "不可用",
+    "preferred_attempts": [
+      "doubao model list => internal_error: 无法启动主任务。请稍后重试。",
+      "doubao -p '只回复两个字：可用' --model person-deepseek-v4-1-flash-261017 --effort high => internal_error: 无法启动主任务。请稍后重试。",
+      "doubao -p '只回复：OK' --json => internal_error: 无法启动主任务。请稍后重试。"
+    ],
+    "auth_status": "登录成功，账号已通过验证（用户 ID 1801440322921129）",
+    "fallback_used": "MCode 插件侧多模态工具 connector__matrix__describe_images（视觉问答，独立于我这边的判读）",
+    "fallback_note": "插件 Connector 目录共 17 个工具，无任何 doubao_* 工具；doubao 只能走本机 CLI，而 CLI 当前无法启动主任务"
+  },
+  "method": "把 readings.json 中每张图对应的可见断言，原样作为 prompt 连同截图 URL 交给视觉工具，要求先逐字转写再逐条判「一致/不一致」",
+  "results": [
+    {
+      "screenshot": "01-dashboard-first-screen.png",
+      "verdict": "全部一致",
+      "reviewer_transcription": "灵石 1,000 / 仙晶 100 / 推演点 0 / 神源 0 / 黑曜宝玉 0；未立图腾 Lv.1 · 不入流家族 ★；继续 / 第 1 年 · 第 1 月 · 第 1 日 / 加速 / 时间流速：每天 0.15 秒；已载入存档（暂无成员）· 第 1 年 · 第 1 月 · 第 1 日；暂无族谱成员。；地脉 69 / 灵纹 399 / 大阵 1799 / 炼丹 89 / 制符 149 / 炼器 599 / 对手 119 / 武比 185 / 历练 899 / 祖地 1800 / 成就 4 / 福利 29 / 排名 49",
+      "reviewer_conclusion": "完全处于正常加载完成的游戏主界面状态，无任何引导弹窗或报错遮罩"
+    },
+    {
+      "screenshot": "02-settings-open.png",
+      "verdict": "全部一致",
+      "reviewer_transcription": "设置；背景音乐/界面音效/表情音效（均勾选）；版本号 0.0.0；存档重置 + 重置存档... ；完成",
+      "reviewer_conclusion": "主界面上弹出的设置模态窗口"
+    },
+    {
+      "screenshot": "04-newfeature-unlock-modal.png",
+      "verdict": "全部一致",
+      "reviewer_transcription": "新功能开放 / 成就 / 家族已历总月数达到 5 个月，这项功能现已开放。关闭后可在底部功能栏中找到它的入口。/ 知道了；日期 第 1 年 · 第 5 月 · 第 1 日",
+      "note": "复核者把「灵纹」读作锁标记、把资源名读成「强化石/混沌宝玉」属识别偏差，但与断言的数值一一对应"
+    },
+    {
+      "screenshot": "05-time-advanced-main.png",
+      "verdict": "全部一致",
+      "reviewer_transcription": "第 1 年 · 第 5 月 · 第 2 日；继续；灵石 1,000 / 仙晶 100 / 神源 0；成就无锁；福利 还需 25 月、排名 还需 45 月、祖地 还需 1796 月；暂无族谱成员。"
+    },
+    {
+      "screenshot": "06-qiandao-window-before.png",
+      "verdict": "全部一致",
+      "reviewer_transcription": "福利；本轮进度 1/7；已领基础礼 0 天 · 双倍礼 0 天（共 7 天）；第1天 可领取 仙晶 100、神源 50 [领取][双倍]；第2..6 天 未开始 + 第 N 天尚未到达",
+      "note": "第7天卡片下端被视口裁掉一部分（截图里也是这样）"
+    },
+    {
+      "screenshot": "07-rename-window-empty.png",
+      "verdict": "全部一致",
+      "reviewer_transcription": "改名；选择一个要改名的族人（在世、未出世的胚胎不在列表内）。；族中暂无成员可改名。；关闭"
+    }
+  ],
+  "discrepancies_found": [],
+  "independent_conclusion": "六张截图与 readings.json 的可见读数逐条一致；首屏确认为本产品主界面且无任何角色创建/开局向导，与「首次进入直接进主界面」的验收结论同向"
+}
