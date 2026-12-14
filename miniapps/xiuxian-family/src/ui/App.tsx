@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { GameSession } from "../app/GameSession.js";
 import { LocalStorageAdapter, createDefaultSave } from "../core/index.js";
 import type { SaveData } from "../core/index.js";
 import { subscribeEvents } from "./shell/eventBus.js";
-import { FeatureBar, unlockConditionText } from "./shell/FeatureBar.js";
+import { DomainBar, type DomainBarItem } from "./shell/DomainBar.js";
+import { EventFeed } from "./shell/EventFeed.js";
 import { FamilyMap } from "./shell/FamilyMap.js";
 import { computeOfflineAward, markOfflineHandled, shouldTriggerOffline } from "./shell/offline.js";
 import { buildWindowIndex, collectWindows, findWindowByEntryLabel } from "./shell/registry.js";
@@ -11,27 +12,44 @@ import { ResourceBar } from "./shell/ResourceBar.js";
 import { getResourceView, getTotemView } from "./shell/resources.js";
 import { TimeControls } from "./shell/TimeControls.js";
 import { WindowLayer } from "./shell/WindowLayer.js";
-import { countModalWindows, hasOpenWindow, pushWindow, removeWindow } from "./shell/windowStack.js";
+import { countModalWindows, hasOpenWindow, pushWindow, removeWindow, replaceWindow } from "./shell/windowStack.js";
 import { detectUnlocks, totalMonths } from "./shell/unlock.js";
 import { activateAccelerationVia, isOpeningCompleted, shouldOpenStartWizard } from "./shell/hostRules.js";
 import { createSeededRandom } from "../core/random.js";
 import { checkWubiInfoAdd } from "../core/wubi.js";
 import type { WindowContext, WindowInstance } from "./shell/types.js";
+import {
+  DOMAINS,
+  WELFARE_DOMAIN,
+  WELFARE_KEY,
+  domainOfWindow,
+  firstOpenEntry,
+  resolveDomainEntries,
+  splitDomainTabs,
+  unlockConditionText,
+  windowIdForAnchor,
+  type DomainEntry,
+  type DomainKey,
+} from "./shell/domains.js";
+import { badgeForDomain, badgeForWindow, computeBadges, type BadgeCounts } from "./shell/badges.js";
+import { deriveFeedItems, snapshotOf, type FeedSnapshot } from "./shell/feedDerive.js";
+import { clearFeed, pushFeedAll } from "./shell/feedStore.js";
+import { estimateMonthlyNetGold } from "./shell/income.js";
 import { activateTriggeredGuides, advanceCurrentGuide, advanceGuideOnAction, advanceGuideOnWindowClose, currentGuide, skipGuideGroup, type GuideWindowContext } from "./guide/index.js";
 import { GuideLayer } from "./guide/GuideLayer.js";
 import { FeedbackHost, toast } from "./feedback/index.js";
 import { noteAudioVisibility, syncAudioSettings, unlockAudio } from "./audio/index.js";
 
 /**
- * 主界面（P1 壳层）：资源条、时间按钮、家谱地图、底部功能栏与窗口层。
- * 业务窗口由各线注册表经 import.meta.glob 发现，本文件不写死任何业务窗口清单；
- * 缺失的注册表（开局向导/成员详情/驻颜/事件弹窗等由其他线交付）只会静默跳过，不报错。
+ * 主界面（P1 壳层 · V2 导航归一）：资源条、时间条、家谱地图 + 家族动态流、底部 5 域导航与窗口层。
  *
- * P3 接线（P3-内部接口约定 §4）：
- * - 引导层 GuideLayer 的暂停映射到 clock 的 "guide" 原因，推进/跳过经 mutate 落盘；
- * - 音频在首个手势解锁，设置随存档同步，页面隐藏/回前台通知音频层；
- * - 加速按钮改为打开 shell.jiasu，ctx.activateAcceleration 接 GameSession.tryActivateAcceleration；
- * - 开局向导只在「尚无老祖」时打开（三页完成 guideId=1 时不得重开）。
+ * V2 改动：
+ * - 顶栏与底栏都不再有「更多」：右上角只有「消息/福利（总红点）+ 设置」；
+ *   底部固定 5 个一级域（家族 / 修炼 / 产业 / 宝库 / 外界），域内用窗口标题条下的页签切换子系统；
+ * - 全站待办红点由 `badges.ts` 只读计算（节流刷新，不逐帧重算）；
+ * - 主屏家谱底部浮置家族动态流（存档快照差分推导，不新增存档字段）。
+ *
+ * 业务窗口由各线注册表经 import.meta.glob 发现，本文件不写死任何业务窗口清单。
  */
 
 const windowModules = import.meta.glob("./windows/*.registry.tsx", { eager: true });
@@ -53,10 +71,13 @@ interface PendingNewFeature {
   num: number;
 }
 
-/** 根容器内联只保留定位与列布局；底色与字体交给 shell.css（原先内联 background 会盖掉 body 的宣纸底图）。 */
+/** 根容器内联只保留定位与列布局；底色与字体交给 shell.css。 */
 const rootStyle: CSSProperties = {
   position: "fixed", inset: 0, display: "flex", flexDirection: "column",
 };
+
+/** 红点 / 净增率的刷新节流：时钟逐帧 bump，这里最多每 800ms 重算一次。 */
+const BADGE_THROTTLE_MS = 800;
 
 export default function App() {
   const sessionRef = useRef<GameSession | null>(null);
@@ -64,11 +85,16 @@ export default function App() {
   const [tick, setTick] = useState(0);
   void tick;
   const [stack, setStack] = useState<WindowInstance[]>([]);
+  const [badges, setBadges] = useState<BadgeCounts | null>(null);
+  const [netGold, setNetGold] = useState<number | null>(null);
   const hiddenAtRef = useRef<number | null>(null);
   const offlineHandledForRef = useRef<number | null>(null);
   const attemptedZhuyanRef = useRef<string | null>(null);
   const pendingNewFeatureRef = useRef<PendingNewFeature[]>([]);
   const audioUnlockedRef = useRef(false);
+  const badgeStampRef = useRef(0);
+  const feedSnapRef = useRef<FeedSnapshot | null>(null);
+  const netGoldRef = useRef<number | undefined>(undefined);
 
   const bump = useCallback((): void => {
     setTick((t) => t + 1);
@@ -78,6 +104,24 @@ export default function App() {
     if (!WINDOWS_BY_ID.has(id)) return false;
     setStack((prev) => pushWindow(prev, id, payload));
     return true;
+  }, []);
+
+  /**
+   * 域内切换 / 底部域入口：栈顶已是某个域的子系统窗口时就地替换（不叠层、不触发关窗引导），
+   * 否则压一个新窗口。
+   */
+  const switchDomainWindow = useCallback((windowId: string): void => {
+    if (!WINDOWS_BY_ID.has(windowId)) return;
+    setStack((prev) => {
+      const top = prev[prev.length - 1];
+      if (top) {
+        const desc = WINDOWS_BY_ID.get(top.descriptorId);
+        if (desc && desc.layer !== "popup" && domainOfWindow(top.descriptorId) !== null) {
+          return replaceWindow(prev, top.instanceId, windowId, undefined);
+        }
+      }
+      return pushWindow(prev, windowId, undefined);
+    });
   }, []);
 
   /**
@@ -131,6 +175,8 @@ export default function App() {
     attemptedZhuyanRef.current = null;
     offlineHandledForRef.current = null;
     hiddenAtRef.current = null;
+    feedSnapRef.current = null;
+    clearFeed();
     bump();
   }, [bump]);
 
@@ -290,15 +336,48 @@ export default function App() {
   const stackEmpty = stack.length === 0;
   const accelRemainingMs = session ? session.accelerationRemainingMs() : 0;
 
+  // ---------- V2：全站红点 + 灵石月净增率（节流重算，纯只读） ----------
+  useEffect(() => {
+    const s = sessionRef.current;
+    if (!s || !session) return;
+    const now = Date.now();
+    if (now - badgeStampRef.current < BADGE_THROTTLE_MS) return;
+    badgeStampRef.current = now;
+    try {
+      setBadges(computeBadges(s.data, { config: s.config, rng: createSeededRandom(20261213) }));
+    } catch {
+      // 红点链路绝不把壳层打崩
+    }
+    try {
+      const net = estimateMonthlyNetGold(s.data, s.config).net;
+      netGoldRef.current = net;
+      setNetGold(net);
+    } catch {
+      // 估算失败就不显示净增率
+    }
+    // 开窗 / 关窗会改变「已看过」的状态，这里随 stack 一起刷新。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session, tick, stack]);
+
+  // ---------- V2：主屏家族动态流（存档快照差分，不新增存档字段） ----------
+  useEffect(() => {
+    const s = sessionRef.current;
+    if (!s || !session) return;
+    const next = snapshotOf(s.data);
+    const prev = feedSnapRef.current;
+    feedSnapRef.current = next;
+    if (!prev) return;
+    const items = deriveFeedItems(prev, next, s.data, s.config, { netGold: netGoldRef.current });
+    if (items.length > 0) pushFeedAll(items);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session, tick]);
+
   useEffect(() => {
     const s = sessionRef.current;
     if (!s || !session) return;
     // 开局向导只在「开局未完成」时打开（P3-内部接口约定 §4 的本地谓词，口径落在 hostRules）：
     // 全新默认档、页二/页三半途档、设置重置后的档都算未完成；三页收口（guideId>=1）后不再打开，
     // 因此三页完成（guideId=1，尚未走完 13 步引导）刷新也不重弹。
-    // 与前版的差别：不再用 attemptedWizardRef 一次性「只试一次」。原作 WKaishi1 没有关闭钮，
-    // 开局未完成时向导就是主界面本身；这里同样在它被关掉后立刻重开，
-    // 否则玩家会落到空族谱的主界面且没有任何入口能补完开局。
     if (shouldOpenStartWizard(s.data, stackEmpty)) {
       openStartWizard();
       return; // 开局未完成时向导就是主界面，不在这之上再叠别的窗口
@@ -380,6 +459,115 @@ export default function App() {
     });
   }, [mutateData]);
 
+  // ---------- V2：导航归一（5 域 + 消息/福利页签） ----------
+  const domainEntries = useMemo<Record<string, DomainEntry[]>>(() => {
+    const out: Record<string, DomainEntry[]> = {};
+    if (!session) {
+      for (const def of DOMAINS) out[def.key] = [];
+      out[WELFARE_KEY] = [];
+      return out;
+    }
+    for (const def of DOMAINS) out[def.key] = resolveDomainEntries(def, WINDOWS_BY_ID, monthsNow, session.config);
+    out[WELFARE_KEY] = resolveDomainEntries(WELFARE_DOMAIN, WINDOWS_BY_ID, monthsNow, session.config);
+    return out;
+    // 解锁只跟总月数与入口登记有关，不随逐帧 tick 变。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session, monthsNow, openIconSig]);
+
+  const domainItems: DomainBarItem[] = useMemo(
+    () =>
+      DOMAINS.map((def) => ({
+        key: def.key as DomainKey,
+        label: def.label,
+        glyph: def.glyph,
+        badge: badges ? badgeForDomain(def.key as DomainKey, badges) : 0,
+        locked: firstOpenEntry(domainEntries[def.key] ?? []) === null,
+      })),
+    [domainEntries, badges],
+  );
+
+  /** 当前高亮的域：取栈里最靠上的域窗口（消息/福利不点亮底部域）。 */
+  const activeDomainKey: DomainKey | null = useMemo(() => {
+    for (let i = stack.length - 1; i >= 0; i -= 1) {
+      const def = domainOfWindow(stack[i].descriptorId);
+      if (!def) continue;
+      return def.key === WELFARE_KEY ? null : (def.key as DomainKey);
+    }
+    return null;
+  }, [stack]);
+
+  const openDomain = useCallback(
+    (key: DomainKey): void => {
+      const entries = domainEntries[key] ?? [];
+      const first = firstOpenEntry(entries);
+      if (first) {
+        switchDomainWindow(first.windowId);
+        return;
+      }
+      // 整域都还没解锁：给可读预告，不给点不开的死入口。
+      const view = splitDomainTabs(entries);
+      const next = view.next ?? entries.find((e) => e.visible && e.locked) ?? null;
+      const label = DOMAINS.find((d) => d.key === key)?.label ?? "";
+      toast(next ? label + "：" + next.label + " " + unlockConditionText(next.remain) : label + "尚未开启", "info");
+    },
+    [domainEntries, switchDomainWindow],
+  );
+
+  const openWelfare = useCallback((): void => {
+    const entries = domainEntries[WELFARE_KEY] ?? [];
+    const first = firstOpenEntry(entries);
+    if (first) switchDomainWindow(first.windowId);
+    else toast("消息中心尚未开启", "info");
+  }, [domainEntries, switchDomainWindow]);
+
+  const domainTabsFor = useCallback(
+    (descriptorId: string) => {
+      const def = domainOfWindow(descriptorId);
+      if (!def) return null;
+      const view = splitDomainTabs(domainEntries[def.key] ?? []);
+      return {
+        domainLabel: def.label,
+        tabs: view.tabs.map((e) => ({
+          windowId: e.windowId,
+          label: e.label,
+          locked: e.locked,
+          remain: e.remain,
+          anchor: e.anchor,
+          badge: badges ? badgeForWindow(e.windowId, badges) : 0,
+        })),
+        next: view.next ? { label: view.next.label, remain: view.next.remain } : null,
+      };
+    },
+    [domainEntries, badges],
+  );
+
+  const handleDomainTab = useCallback(
+    (windowId: string): void => {
+      const def = domainOfWindow(windowId);
+      const entry = def ? (domainEntries[def.key] ?? []).find((e) => e.windowId === windowId) : undefined;
+      if (entry && entry.locked) {
+        toast(entry.label + "：" + unlockConditionText(entry.remain), "info");
+        return;
+      }
+      switchDomainWindow(windowId);
+    },
+    [domainEntries, switchDomainWindow],
+  );
+
+  // 引导当前步指向的子系统入口（feature-xxx）：锚点现在挂在域内页签上，
+  // 栈里没有该子系统时自动打开它，保证引导圈得到、玩家点得到。
+  const guideFocusAnchor = session ? (currentGuide(session.data, guideContext)?.target ?? null) : null;
+  const guideAnchorWindowId = windowIdForAnchor(guideFocusAnchor);
+
+  useEffect(() => {
+    if (!guideAnchorWindowId || !guideFocusAnchor) return;
+    if (stack.some((inst) => inst.descriptorId === guideAnchorWindowId)) return;
+    if (stack.length > 0) return; // 已有别的窗口（含事件弹窗 / 开局向导）在上面，不抢
+    if (typeof document !== "undefined" && document.querySelector('[data-guide-id="' + guideFocusAnchor + '"]')) return;
+    openWindow(guideAnchorWindowId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [guideAnchorWindowId, guideFocusAnchor, stack]);
+
   if (!session) {
     return (
       <main style={rootStyle} className="wx-shell-root">
@@ -388,10 +576,6 @@ export default function App() {
       </main>
     );
   }
-
-  // 引导当前步指向的功能栏入口（如开局第 2 步的 feature-gongfa）：交给 FeatureBar 自动展开所在组，
-  // 否则面板收起时引导圈不到目标、玩家也点不到。
-  const guideFocusAnchor = currentGuide(session.data, guideContext)?.target ?? null;
 
   const togglePause = (): void => {
     const s = sessionRef.current;
@@ -414,6 +598,9 @@ export default function App() {
           onOpenWindow={(id) => {
             openWindow(id);
           }}
+          onOpenWelfare={openWelfare}
+          welfareBadge={badges?.welfare ?? 0}
+          goldNetPerMonth={netGold ?? undefined}
         />
         <TimeControls
           date={dateNow}
@@ -428,30 +615,34 @@ export default function App() {
           onTotemEntry={handleTotemEntry}
         />
       </header>
-      <FamilyMap
-        data={session.data}
-        config={session.config}
-        onEmptyAction={openStartWizard}
-        onSelectMember={(roleId) => {
-          openWindow("roster.memberDetail", { roleId });
-        }}
-        onScaleChange={(v) =>
-          mutateData((data) => {
-            data.shijiaInfo.sfbl = v;
-          })
-        }
+      <div className="wx-shell-map-wrap" data-testid="map-wrap">
+        <FamilyMap
+          data={session.data}
+          config={session.config}
+          onEmptyAction={openStartWizard}
+          onSelectMember={(roleId) => {
+            openWindow("roster.memberDetail", { roleId });
+          }}
+          onScaleChange={(v) =>
+            mutateData((data) => {
+              data.shijiaInfo.sfbl = v;
+            })
+          }
+        />
+        <EventFeed
+          onOpen={(windowId, payload) => {
+            openWindow(windowId, payload);
+          }}
+        />
+      </div>
+      <DomainBar items={domainItems} activeKey={activeDomainKey} onSelect={openDomain} />
+      <WindowLayer
+        stack={stack}
+        descriptorsById={WINDOWS_BY_ID}
+        ctxFor={ctxFor}
+        domainTabsFor={domainTabsFor}
+        onSelectDomainTab={handleDomainTab}
       />
-      <FeatureBar
-        descriptors={ALL_WINDOWS}
-        totalMonths={monthsNow}
-        config={session.config}
-        focusAnchor={guideFocusAnchor}
-        onOpen={(id) => {
-          openWindow(id);
-        }}
-        onLocked={(label, remain) => toast(label + "：" + unlockConditionText(remain), "info")}
-      />
-      <WindowLayer stack={stack} descriptorsById={WINDOWS_BY_ID} ctxFor={ctxFor} />
       <GuideLayer
         data={session.data}
         guideContext={guideContext}

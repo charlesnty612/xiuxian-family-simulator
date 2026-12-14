@@ -1044,6 +1044,13 @@
   cursor: not-allowed;
 }
 
+/* 未解锁页签：仍可点（宿主给可读解锁条件），只做灰显与虚线底边 */
+.wx-tab-locked {
+  color: var(--wx-disabled-ink);
+  border-bottom-style: dashed;
+  border-bottom-color: var(--wx-ink-line);
+}
+
 .wx-tab-badge {
   padding: 0 5px;
   border-radius: var(--wx-radius-pill);

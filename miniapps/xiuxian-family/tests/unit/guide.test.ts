@@ -30,7 +30,8 @@ import { defaultGameConfig } from "../../src/core/configRuntime.js";
 import { createSeededRandom } from "../../src/core/random.js";
 import { addProp } from "../../src/core/propStore.js";
 import type { EventPacket } from "../../src/core/events/types.js";
-import { FeatureBar } from "../../src/ui/shell/FeatureBar.js";
+import { DomainTabs } from "../../src/ui/shell/DomainTabs.js";
+import { DOMAINS, WELFARE_DOMAIN, resolveDomainEntries, splitDomainTabs } from "../../src/ui/shell/domains.js";
 import { GUIDE_ANCHOR_PAIRS } from "../../src/ui/shell/guideAnchors.js";
 import { TimeControls } from "../../src/ui/shell/TimeControls.js";
 import { WindowLayer } from "../../src/ui/shell/WindowLayer.js";
@@ -511,7 +512,7 @@ describe("GuideLayer 渲染（SSR，无 document）", () => {
  *
  * 锚点清单不靠 DOM（vitest 冻结 node 环境），而是把真实承载锚点的入口就地渲染成 HTML 再抽取
  * data-guide-id：
- * - 功能栏 5 个 feature-*：用三份真实注册表（cultivation/baowu/economy）驱动 FeatureBar；
+ * - 功能栏 5 个 feature-*：用三份真实注册表（cultivation/baowu/economy）驱动域内页签 DomainTabs；
  *   这同时验证 guideAnchors 的映射 key 与注册表 id 一致——key 一错，对应按钮就不会带锚点；
  * - 窗口内锚点：宝物/功法/仙峰/图腾/评价五窗 + 事件窗三种形态 + 时间条。
  * 有任何 target 找不到锚点，说明 GuideLayer 会退化成整屏遮罩（目标按钮点不到），用例即失败。
@@ -536,18 +537,24 @@ describe("GUIDE_TARGETS 全表可命中（锚点清单）", () => {
     return Array.from(html.matchAll(/data-guide-id="([^"]*)"/g)).map((m) => m[1] as string);
   }
 
-  /** 功能栏：真实注册表 → FeatureBar → 锚点。 */
-  function featureBarAnchors(): string[] {
-    const html = renderToStaticMarkup(
-      createElement(FeatureBar, {
-        descriptors: REAL_WINDOWS,
-        totalMonths: 100,
-        config: defaultGameConfig,
-        onOpen: () => undefined,
-        onLocked: () => undefined,
-      }),
-    );
-    return anchorsIn(html);
+  /** 域内页签：真实注册表 → DomainTabs → 锚点（feature-* 现在挂在域内页签上）。 */
+  function featureTabAnchors(): string[] {
+    const byId = new Map(REAL_WINDOWS.map((d) => [d.id, d]));
+    const out: string[] = [];
+    for (const def of [...DOMAINS, WELFARE_DOMAIN]) {
+      const view = splitDomainTabs(resolveDomainEntries(def, byId, 100, defaultGameConfig));
+      const html = renderToStaticMarkup(
+        createElement(DomainTabs, {
+          domainLabel: def.label,
+          tabs: view.tabs.map((e) => ({ windowId: e.windowId, label: e.label, locked: e.locked, remain: e.remain, anchor: e.anchor })),
+          currentId: view.tabs[0]?.windowId ?? "",
+          next: view.next ? { label: view.next.label, remain: view.next.remain } : null,
+          onSelect: () => undefined,
+        }),
+      );
+      out.push(...anchorsIn(html));
+    }
+    return out;
   }
 
   /** 宝物窗：宝库有库存 + 存活成员，走非空分支（一键分配/关闭都在工具条上）。 */
@@ -663,7 +670,7 @@ describe("GUIDE_TARGETS 全表可命中（锚点清单）", () => {
   }
 
   const INVENTORY = new Set<string>([
-    ...featureBarAnchors(),
+    ...featureTabAnchors(),
     ...baowuAnchors(),
     ...gongfaAnchors(),
     ...peakAnchors(),

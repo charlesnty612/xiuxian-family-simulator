@@ -611,6 +611,10 @@ export interface TabItem {
   icon?: ArtProp;
   /** 逐项 testid：页签按钮各自要挂锚点时用（容器 testId 仍走 TabsProps.testId）。 */
   testId?: string;
+  /** 逐项引导锚点（data-guide-id）：域内子系统页签要承载原功能栏入口的锚点。 */
+  guideId?: string;
+  /** 未解锁灰显（仍可点，由宿主给可读解锁条件提示）。 */
+  locked?: boolean;
 }
 
 export interface TabsProps {
@@ -635,9 +639,11 @@ export function Tabs({ items, value, onChange, ariaLabel, className, testId }: T
             role="tab"
             aria-selected={selected}
             disabled={item.disabled}
-            className={mergeClass("wx-tab", selected && "wx-tab-selected")}
+            className={mergeClass("wx-tab", selected && "wx-tab-selected", item.locked && "wx-tab-locked")}
             data-tab-key={item.key}
             data-testid={item.testId}
+            data-guide-id={item.guideId}
+            data-locked={item.locked ? "true" : undefined}
             onClick={() => onChange(item.key)}
           >
             {item.icon ? <Icon art={item.icon} size={16} fallbackGlyph="star" /> : null}

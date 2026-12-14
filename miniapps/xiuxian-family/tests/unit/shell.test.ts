@@ -12,9 +12,26 @@ import { countModalWindows, pushWindow, removeWindow } from "../../src/ui/shell/
 import type { OpenRow } from "../../src/ui/shell/tableFallback.js";
 import { defaultGameConfig as defaultGameConfigForShell } from "../../src/core/configRuntime.js";
 import type { WindowContext, WindowDescriptor } from "../../src/ui/shell/types.js";
-import { FeatureBar, groupForAnchor, resolveFeatureEntries } from "../../src/ui/shell/FeatureBar.js";
+import { DomainBar } from "../../src/ui/shell/DomainBar.js";
+import { DomainTabs } from "../../src/ui/shell/DomainTabs.js";
+import {
+  DOMAINS,
+  WELFARE_DOMAIN,
+  domainKeyForAnchor,
+  domainOfWindow,
+  firstOpenEntry,
+  resolveDomainEntries,
+  splitDomainTabs,
+  unlockConditionText,
+  windowIdForAnchor,
+} from "../../src/ui/shell/domains.js";
 import { FamilyMap, baseScaleFromSfbl, clampSfbl } from "../../src/ui/shell/FamilyMap.js";
-import { ResourceBar, TOP_ACTIONS } from "../../src/ui/shell/ResourceBar.js";
+import { ResourceBar } from "../../src/ui/shell/ResourceBar.js";
+import { EventFeed } from "../../src/ui/shell/EventFeed.js";
+import { badgeForDomain, badgeForWindow, computeBadges, estateFreeSlots, todoItems } from "../../src/ui/shell/badges.js";
+import { deriveFeedItems, snapshotOf } from "../../src/ui/shell/feedDerive.js";
+import { clearFeed, listFeed, pushFeed, pushFeedAll, subscribeFeed } from "../../src/ui/shell/feedStore.js";
+import { estimateMonthlyExpense, estimateMonthlyIncome, estimateMonthlyNetGold } from "../../src/ui/shell/income.js";
 import { TimeControls } from "../../src/ui/shell/TimeControls.js";
 import { WindowLayer } from "../../src/ui/shell/WindowLayer.js";
 import { closeAnchorFor } from "../../src/ui/guide/closeAnchors.js";
@@ -444,74 +461,132 @@ describe("shell components render in Node (smoke)", () => {
     expect(enriched).not.toContain("功能编号");
   });
 
-  it("renders the feature bar with locked tip text and hidden type=2 entries absent", () => {
-    const cfg = makeConfig(OPEN_ROWS);
-    const descriptors: WindowDescriptor[] = [
-      { id: "x.locked", title: "炼丹", render: () => createElement("div"), entry: { group: "修炼", label: "炼丹", order: 1, openId: 100004 } },
-      { id: "x.hidden", title: "加速", render: () => createElement("div"), entry: { group: "系统", label: "时间加速", order: 1, openId: 100010 } },
-      { id: "x.settings", title: "设置", render: () => createElement("div"), entry: { group: "系统", label: "设置", order: 90 } },
-    ];
-    const html = renderToString(
-      createElement(FeatureBar, { descriptors, totalMonths: 15, config: cfg, onOpen: () => undefined, onLocked: () => undefined }),
-    );
-    expect(html).toContain("约 7 年后开启");
-    expect(html).not.toContain("时间加速");
-    expect(html).toContain("feature-x.settings");
-    expect(html).toContain("feature-group-系统");
-  });
-
-  it("collects remaining entries into a vertical drawer grouped by group; unlocked slots go to the main bar", () => {
-    const cfg = makeConfig(OPEN_ROWS);
+  it("域内页签：未解锁项带可读解锁条件，type=2 未解锁的远期项不出现", () => {
+    const cfg = makeConfig([...OPEN_ROWS, { id: 100098, type: 1, name: "近期", num: 30 }]);
     const descriptors: WindowDescriptor[] = [
       { id: "x.open", title: "功法", render: () => createElement("div"), entry: { group: "修炼", label: "功法", order: 1 } },
-      { id: "x.locked", title: "地脉", render: () => createElement("div"), entry: { group: "修炼", label: "地脉", order: 2, openId: 100004 } },
-      { id: "x.settings", title: "设置", render: () => createElement("div"), entry: { group: "系统", label: "设置", order: 1 } },
+      { id: "x.locked", title: "炼丹", render: () => createElement("div"), entry: { group: "修炼", label: "炼丹", order: 2, openId: 100098 } },
+      { id: "x.hidden", title: "加速", render: () => createElement("div"), entry: { group: "系统", label: "时间加速", order: 1, openId: 100010 } },
     ];
-    const html = renderToString(
-      createElement(FeatureBar, { descriptors, totalMonths: 15, config: cfg, onOpen: () => undefined, onLocked: () => undefined }),
+    const byId = new Map(descriptors.map((d) => [d.id, d]));
+    const entries = resolveDomainEntries(
+      { key: "cultivation", label: "修炼", glyph: "star", windowIds: ["x.open", "x.locked", "x.hidden"] },
+      byId,
+      15,
+      cfg,
     );
-    // 主栏直出已解锁槽位；抽屉竖排分组收纳其余入口（含未解锁）
+    // type=2 未解锁＝隐藏，绝不进页签
+    expect(entries.find((e) => e.windowId === "x.hidden")?.visible).toBe(false);
+    const view = splitDomainTabs(entries);
+    const html = renderToString(
+      createElement(DomainTabs, {
+        domainLabel: "修炼",
+        tabs: view.tabs.map((e) => ({ windowId: e.windowId, label: e.label, locked: e.locked, remain: e.remain, anchor: e.anchor })),
+        currentId: "x.open",
+        next: view.next ? { label: view.next.label, remain: view.next.remain } : null,
+        onSelect: () => undefined,
+      }),
+    );
     expect(html).toContain("feature-x.open");
     expect(html).toContain("feature-x.locked");
-    expect(html).toContain("feature-x.settings");
-    expect(html).toContain('data-testid="feature-group-修炼"');
-    expect(html).toContain('data-testid="feature-group-系统"');
-
-    const sectionOf = (group: string): string => {
-      const start = html.indexOf('data-testid="feature-group-' + group + '"');
-      expect(start).toBeGreaterThan(-1);
-      const next = html.indexOf('data-testid="feature-group-', start + 1);
-      return html.slice(start, next === -1 ? undefined : next);
-    };
-
-    // 抽屉默认收起：整棵留在 DOM（锚点与引导可用），CSS 隐藏
-    expect(html).toContain('data-open="false"');
-
-    // 未解锁的地脉留在「修炼」组内，整行灰显并写可读解锁条件；不跑到别的组
-    const cultivate = sectionOf("修炼");
-    expect(cultivate).toContain("feature-x.locked");
-    expect(cultivate).toContain("约 7 年后开启");
-    expect(cultivate).not.toContain("feature-x.settings");
-
-    const system = sectionOf("系统");
-    expect(system).toContain("feature-x.settings");
-    expect(system).not.toContain("feature-x.locked");
+    expect(html).toContain('data-locked="true"');
+    expect(html).not.toContain("时间加速");
+    // 未解锁页签仍可点，由宿主给可读条件（不再出现点不开的死按钮）
+    expect(html).not.toContain("disabled");
   });
 
-  it("opens the group that holds the guide anchor so the opening guide can ring its target", () => {
+  it("远期未解锁（剩余 > 60 个月）只留一条「下一个即将解锁」预告，不在页签里平铺", () => {
+    const cfg = makeConfig([
+      ...OPEN_ROWS,
+      { id: 100098, type: 1, name: "近期", num: 30 },
+      { id: 100099, type: 1, name: "远期", num: 200 },
+    ]);
+    const descriptors: WindowDescriptor[] = [
+      { id: "x.open", title: "功法", render: () => createElement("div"), entry: { group: "修炼", label: "功法", order: 1 } },
+      { id: "x.near", title: "炼丹", render: () => createElement("div"), entry: { group: "修炼", label: "炼丹", order: 2, openId: 100098 } },
+      { id: "x.far", title: "仙峰", render: () => createElement("div"), entry: { group: "修炼", label: "仙峰", order: 3, openId: 100099 } },
+    ];
+    const byId = new Map(descriptors.map((d) => [d.id, d]));
+    const def = { key: "cultivation" as const, label: "修炼", glyph: "star" as const, windowIds: ["x.open", "x.near", "x.far"] };
+    // 100098 剩余 15 个月（近期，进页签）；100099 剩余 185 个月（远期，只给预告）
+    const entries = resolveDomainEntries(def, byId, 15, cfg);
+    const view = splitDomainTabs(entries);
+    expect(view.tabs.map((e) => e.windowId)).toEqual(["x.open", "x.near"]);
+    expect(view.next?.windowId).toBe("x.far");
+    const html = renderToString(
+      createElement(DomainTabs, {
+        domainLabel: "修炼",
+        tabs: view.tabs.map((e) => ({ windowId: e.windowId, label: e.label, locked: e.locked, remain: e.remain })),
+        currentId: "x.open",
+        next: view.next ? { label: view.next.label, remain: view.next.remain } : null,
+        onSelect: () => undefined,
+      }),
+    );
+    expect(html).toContain("domain-next-unlock");
+    expect(html).toContain("下一个即将解锁：仙峰");
+    expect(html).toContain(unlockConditionText(185));
+    expect(html).not.toContain("feature-x.far");
+  });
+
+  it("底部固定 5 个一级域：没有「更多」、没有全局抽屉，域入口按已解锁子系统落点", () => {
     const cfg = makeConfig(OPEN_ROWS);
     const descriptors: WindowDescriptor[] = [
       { id: "cultivation.gongfa", title: "功法", render: () => createElement("div"), entry: { group: "修炼", label: "功法", order: 1 } },
       { id: "baowu.baowu", title: "宝物", render: () => createElement("div"), entry: { group: "装备", label: "宝物", order: 1 } },
     ];
-    const props = { descriptors, totalMonths: 0, config: cfg, onOpen: () => undefined, onLocked: () => undefined };
-    const entries = resolveFeatureEntries(props);
-    // 开局引导第 2 步圈的是 feature-gongfa（功法入口），命中即要把「修炼」组展开
-    expect(groupForAnchor(entries, "feature-gongfa")).toBe("修炼");
-    expect(groupForAnchor(entries, "feature-baowu")).toBe("装备");
-    // 锚点为空或不属于任何入口（例如窗内按钮）时不动任何组
-    expect(groupForAnchor(entries, null)).toBe(null);
-    expect(groupForAnchor(entries, "gongfa-member-select")).toBe(null);
+    const byId = new Map(descriptors.map((d) => [d.id, d]));
+    const entriesByKey = new Map(DOMAINS.map((def) => [def.key, resolveDomainEntries(def, byId, 1, cfg)]));
+    // 修炼域第一个已解锁子系统＝功法；宝库域＝宝物；外界域没有注册表条目 → 整域未开启
+    expect(firstOpenEntry(entriesByKey.get("cultivation") ?? [])?.windowId).toBe("cultivation.gongfa");
+    expect(firstOpenEntry(entriesByKey.get("vault") ?? [])?.windowId).toBe("baowu.baowu");
+    expect(firstOpenEntry(entriesByKey.get("world") ?? [])).toBeNull();
+
+    const html = renderToString(
+      createElement(DomainBar, {
+        items: DOMAINS.map((def) => ({
+          key: def.key as "family" | "cultivation" | "industry" | "vault" | "world",
+          label: def.label,
+          glyph: def.glyph,
+          badge: def.key === "industry" ? 3 : 0,
+          locked: firstOpenEntry(entriesByKey.get(def.key) ?? []) === null,
+        })),
+        activeKey: "cultivation",
+        onSelect: () => undefined,
+      }),
+    );
+    expect(html).toContain("domain-family");
+    expect(html).toContain("domain-cultivation");
+    expect(html).toContain("domain-industry");
+    expect(html).toContain("domain-vault");
+    expect(html).toContain("domain-world");
+    expect(html).toContain("domain-badge-industry");
+    expect(html).toContain('data-active="true"');
+    // 彻底干掉「更多」：底栏不再有抽屉与更多槽
+    expect(html).not.toContain("更多");
+    expect(html).not.toContain("feature-drawer");
+  });
+
+  it("引导锚点 → 所属域 / 子系统窗口（锚点现在挂在域内页签上）", () => {
+    const cfg = makeConfig(OPEN_ROWS);
+    const descriptors: WindowDescriptor[] = [
+      { id: "cultivation.gongfa", title: "功法", render: () => createElement("div"), entry: { group: "修炼", label: "功法", order: 1 } },
+      { id: "baowu.baowu", title: "宝物", render: () => createElement("div"), entry: { group: "装备", label: "宝物", order: 1 } },
+    ];
+    const byId = new Map(descriptors.map((d) => [d.id, d]));
+    // 开局引导第 2 步圈的是 feature-gongfa：属于修炼域，对应子系统窗口 cultivation.gongfa
+    expect(domainKeyForAnchor("feature-gongfa")).toBe("cultivation");
+    expect(windowIdForAnchor("feature-gongfa")).toBe("cultivation.gongfa");
+    expect(domainKeyForAnchor("feature-baowu")).toBe("vault");
+    expect(windowIdForAnchor("feature-baowu")).toBe("baowu.baowu");
+    // 锚点为空或不属于任何入口（例如窗内按钮）时不映射
+    expect(domainKeyForAnchor(null)).toBe(null);
+    expect(windowIdForAnchor("gongfa-member-select")).toBe(null);
+    expect(domainOfWindow("cultivation.gongfa")?.key).toBe("cultivation");
+    expect(domainOfWindow("t.unknown")).toBe(null);
+    // 顶栏「消息/福利」三页签也走同一套解析
+    expect(domainOfWindow("youjian.panel")?.key).toBe(WELFARE_DOMAIN.key);
+    const welfare = resolveDomainEntries(WELFARE_DOMAIN, byId, 1, cfg);
+    expect(welfare).toEqual([]);
   });
 
   it("renders the family map with member names and the resource bar with formatted values", () => {
@@ -547,7 +622,9 @@ describe("shell components render in Node (smoke)", () => {
     );
     expect(timeHtml).toContain("totem-entry");
     expect(timeHtml).toContain("神柳");
-    expect(timeHtml).toContain("小家族");
+    expect(timeHtml).toContain("Lv.12");
+    // V2 §1.4：时间条单行紧凑日期
+    expect(timeHtml).toContain("2年3月");
   });
 
   it("renders the window layer for both window and popup descriptors", () => {
@@ -854,48 +931,61 @@ describe("P3-B 壳层表现：时间条/资源条/功能栏/窗口层/家谱", (
     expect(html).not.toContain('data-sec="1000"');
   });
 
-  it("资源条挂「更多」菜单：签到 / 成就 / 邮件 / 排名 / 帮助 / 设置", () => {
+  it("顶栏右上角收敛为「消息/福利 + 设置」：不再有「更多」下拉菜单", () => {
     const data = createDefaultSave(0);
-    const byKey = new Map(TOP_ACTIONS.map((action) => [action.key, action]));
-    expect(byKey.get("settings")?.windowId).toBe("shell.settings");
-    expect(byKey.get("youjian")?.windowId).toBe("youjian.panel");
-    expect(byKey.get("chengjiu")?.windowId).toBe("chengjiu.panel");
-    expect(byKey.get("paiming")?.windowId).toBe("paiming.panel");
-    expect(byKey.get("help")?.windowId).toBe("shell.help");
-    expect(byKey.get("qiandao")?.windowId).toBe("qiandao.panel");
-
     const html = renderToString(
       createElement(ResourceBar, {
         resources: getResourceView(data),
         onOpenWindow: () => undefined,
+        onOpenWelfare: () => undefined,
+        welfareBadge: 3,
+        goldNetPerMonth: 120,
       }),
     );
+    expect(html).toContain("top-welfare");
     expect(html).toContain("top-settings");
-    expect(html).toContain("top-qiandao");
-    expect(html).toContain("top-chengjiu");
-    expect(html).toContain("top-youjian");
-    expect(html).toContain("top-paiming");
-    expect(html).toContain("top-help");
+    expect(html).toContain("top-welfare-badge");
+    // 彻底干掉「更多」：不再有下拉菜单与其中的旧入口
+    expect(html).not.toContain("更多");
+    expect(html).not.toContain("more-menu");
+    expect(html).not.toContain("top-qiandao");
+    expect(html).not.toContain("top-paiming");
+    expect(html).not.toContain("top-help");
     // 顶栏不再放重复的暂停/加速入口
     expect(html).not.toContain("top-jiasu-remaining");
     expect(html).not.toContain("top-pause");
     expect(html).toContain("resource-gold");
     expect(html).toContain("resource-dazhen");
+    // 灵石旁带紧凑月净增率小字
+    expect(html).toContain("resource-gold-net");
+    expect(html).toContain("+120/月");
   });
 
-  it("功能栏按 openId 出图标并带引导锚点；无 openId 的入口只有文字", () => {
-    const cfg = makeConfig(OPEN_ROWS);
+  it("域内页签带原功能栏入口的引导锚点与 testid；不产生 open_undefined 素材键", () => {
     const descriptors: WindowDescriptor[] = [
-      { id: "cultivation.peak", title: "仙峰", render: () => createElement("div"), entry: { group: "修炼", label: "仙峰", order: 1, openId: 100004 } },
+      { id: "cultivation.peak", title: "仙峰", render: () => createElement("div"), entry: { group: "修炼", label: "仙峰", order: 1 } },
       { id: "x.plain", title: "设置", render: () => createElement("div"), entry: { group: "系统", label: "设置", order: 90 } },
     ];
+    const byId = new Map(descriptors.map((d) => [d.id, d]));
+    const entries = resolveDomainEntries(
+      { key: "cultivation", label: "修炼", glyph: "star", windowIds: ["cultivation.peak", "x.plain"] },
+      byId,
+      100,
+      makeConfig(OPEN_ROWS),
+    );
     const html = renderToString(
-      createElement(FeatureBar, { descriptors, totalMonths: 100, config: cfg, onOpen: () => undefined, onLocked: () => undefined }),
+      createElement(DomainTabs, {
+        domainLabel: "修炼",
+        tabs: entries.map((e) => ({ windowId: e.windowId, label: e.label, locked: e.locked, remain: e.remain, anchor: e.anchor })),
+        currentId: "cultivation.peak",
+        next: null,
+        onSelect: () => undefined,
+      }),
     );
     expect(html).toContain(`data-guide-id="feature-xianfeng"`);
-    expect(html).toContain("open_100004aa");
+    expect(html).toContain("feature-cultivation.peak");
     expect(html).toContain("feature-x.plain");
-    // x.plain 没有 openId：用兜底图标，不产生 open_undefined 素材键
+    // 页签不带入口图标，不产生 open_undefined 素材键
     expect(html).not.toContain("open_undefined");
   });
 
@@ -987,5 +1077,152 @@ describe("P3-B 壳层表现：时间条/资源条/功能栏/窗口层/家谱", (
     // 图面缩放由同一档位映射：42 → 0.5 + 0.42*0.5 = 0.71
     expect(html).toContain("scale(0.71)");
     expect(html).not.toContain("scale(1)");
+  });
+});
+
+describe("V2 阶段一：全站红点 / 动态流 / 月净增率", () => {
+  const deps = { config: defaultGameConfigForShell, rng: createSeededRandom(20261213) };
+
+  it("默认档没有任何待办，红点全 0；写入待办后只点亮对应项", () => {
+    const data = createDefaultSave(0);
+    const zero = computeBadges(data, deps);
+    expect(zero.mail).toBe(0);
+    expect(zero.estateFree).toBe(0);
+    expect(zero.lilianBack).toBe(0);
+    // 默认档开局自带可签到的第一天，所以福利红点不强制为 0；口径恒等式要成立
+    expect(zero.welfare).toBe(zero.mail + zero.qiandao + zero.chengjiu);
+    // 合计恒等于五个域红点之和
+    expect(zero.total).toBe(zero.welfare + zero.family + zero.cultivation + zero.industry + zero.vault + zero.world);
+
+    // 未读未领邮件
+    (data.youjian.arr1 as unknown[]).push({ id: 1, title: "测试", content: "正文", create_time: 0, state: 1, enclosure: "1|100" });
+    // 已获得产业里两个空闲岗位
+    data.chanyInfo.objs["1"] = { id: 1, count: 1, lock: [0, 0, -1], add: 0 };
+    // 一支已归来待结算的历练队伍
+    data.lilianInfo.objs["1"] = { id: 1, pos: [1], days: 0, finish: 0 };
+
+    const counts = computeBadges(data, deps);
+    expect(counts.mail).toBe(1);
+    expect(counts.estateFree).toBe(2);
+    expect(counts.lilianBack).toBe(1);
+    expect(counts.welfare).toBe(counts.mail + counts.qiandao + counts.chengjiu);
+    expect(counts.industry).toBeGreaterThanOrEqual(counts.estateFree);
+    expect(counts.world).toBeGreaterThanOrEqual(counts.lilianBack);
+    expect(counts.total).toBeGreaterThan(0);
+
+    // 页签 / 域 / 待办清单三处口径一致
+    expect(badgeForWindow("youjian.panel", counts)).toBe(1);
+    expect(badgeForWindow("economy.estate", counts)).toBe(2);
+    expect(badgeForWindow("lilian.panel", counts)).toBe(1);
+    expect(badgeForWindow("t.unknown", counts)).toBe(0);
+    expect(badgeForDomain("industry", counts)).toBe(counts.industry);
+    expect(badgeForDomain("vault", counts)).toBe(counts.baowuSpare);
+    const todos = todoItems(counts);
+    expect(todos.map((t) => t.key)).toContain("mail");
+    expect(todos.map((t) => t.key)).toContain("estate");
+    expect(todos.map((t) => t.key)).toContain("lilian");
+    expect(todos.every((t) => t.count > 0 && t.windowId !== "")).toBe(true);
+  });
+
+  it("空岗只数已获得产业里 lock===0 的槽位（-1 未解锁、>0 在岗都不算）", () => {
+    const data = createDefaultSave(0);
+    data.chanyInfo.objs["1"] = { id: 1, count: 1, lock: [0, 5, -1], add: 0 };
+    data.chanyInfo.objs["2"] = { id: 2, count: 0, lock: [0, 0], add: 0 };
+    expect(estateFreeSlots(data)).toBe(1);
+  });
+
+  it("动态流缓冲：最新在前、上限截断、可订阅、可清空", () => {
+    clearFeed();
+    expect(listFeed()).toEqual([]);
+    const seen: number[] = [];
+    const off = subscribeFeed(() => seen.push(listFeed().length));
+    pushFeed({ kind: "birth", text: "甲 降生", tone: "jade", year: 1, month: 1, day: 1 });
+    pushFeedAll([
+      { kind: "month", text: "月结", tone: "ink", year: 1, month: 2, day: 1 },
+      { kind: "breakthrough", text: "乙 突破", tone: "gold", year: 1, month: 1, day: 2 },
+    ]);
+    expect(listFeed().map((i) => i.text)).toEqual(["月结", "乙 突破", "甲 降生"]);
+    expect(seen.length).toBe(2);
+    off();
+    clearFeed();
+    expect(listFeed()).toEqual([]);
+  });
+
+  it("动态流派生：首帧不推；新生 / 突破 / 陨落 / 归来 / 月结按存档差分推导", () => {
+    const data = createDefaultSave(0);
+    data.roleInfo1.objs = {
+      "1": makeRole(1, { xing: "李", ming: "玄真", jinjie: 3, death: 0, peiou: 0 }),
+    };
+    data.base.year = 1;
+    data.base.month = 1;
+    const prev = snapshotOf(data);
+    expect(deriveFeedItems(null, prev, data, defaultGameConfigForShell)).toEqual([]);
+
+    const next = createDefaultSave(0);
+    next.roleInfo1.objs = {
+      "1": makeRole(1, { xing: "李", ming: "玄真", jinjie: 4, death: 1, peiou: 2 }),
+      "2": makeRole(2, { xing: "李", ming: "承业", jinjie: 1, death: 0, peiou: 0 }),
+    };
+    next.lilianInfo.objs["1"] = { id: 1, pos: [2], days: 0, finish: 0 };
+    next.base.year = 1;
+    next.base.month = 2;
+    const snap = snapshotOf(next);
+    const items = deriveFeedItems(prev, snap, next, defaultGameConfigForShell, { netGold: 120, limit: 10 });
+    const kinds = items.map((i) => i.kind);
+    expect(kinds).toContain("birth");
+    expect(kinds).toContain("breakthrough");
+    expect(kinds).toContain("death");
+    expect(kinds).toContain("marry");
+    expect(kinds).toContain("lilian");
+    expect(kinds).toContain("month");
+    // 最新在前：月结排在最前
+    expect(items[0].kind).toBe("month");
+    expect(items[0].text).toContain("+120");
+    // 突破条目带境界名与可跳转窗口
+    const bt = items.find((i) => i.kind === "breakthrough");
+    expect(bt?.windowId).toBe("roster.memberDetail");
+    expect(bt?.roleId).toBe(1);
+    // 单次条数有上限
+    expect(deriveFeedItems(prev, snap, next, defaultGameConfigForShell, { limit: 2 }).length).toBe(2);
+  });
+
+  it("主屏动态流渲染 2–3 行半透明条，可点条目带跳转窗口 id", () => {
+    clearFeed();
+    const html0 = renderToString(createElement(EventFeed, { onOpen: () => undefined }));
+    expect(html0).toContain('data-empty="true"');
+    pushFeedAll([
+      { kind: "birth", text: "李承业 降生", tone: "jade", roleId: 3, windowId: "roster.memberDetail", year: 1, month: 1, day: 1 },
+      { kind: "month", text: "1年2月 月结", tone: "ink", windowId: "economy.estate", year: 1, month: 2, day: 1 },
+      { kind: "lilian", text: "历练归来", tone: "cinnabar", windowId: "lilian.panel", year: 1, month: 2, day: 2 },
+      { kind: "chengjiu", text: "达成新成就", tone: "gold", windowId: "chengjiu.panel", year: 1, month: 2, day: 3 },
+    ]);
+    const html = renderToString(createElement(EventFeed, { onOpen: () => undefined, rows: 3, starredRoleIds: new Set([3]) }));
+    expect(html).toContain("event-feed");
+    expect(html).toContain('data-count="4"');
+    expect(html).toContain("李承业 降生");
+    expect(html).toContain('data-starred="true"');
+    expect(html).toContain('data-window="roster.memberDetail"');
+    // 只浮置前 3 行
+    expect(html).not.toContain("达成新成就");
+    clearFeed();
+  });
+
+  it("灵石月净增率：只读估算收入 − 月耗，不写存档", () => {
+    const data = createDefaultSave(0);
+    const before = JSON.stringify(data.base);
+    const income0 = estimateMonthlyIncome(data, defaultGameConfigForShell);
+    const expense0 = estimateMonthlyExpense(data, defaultGameConfigForShell);
+    const net0 = estimateMonthlyNetGold(data, defaultGameConfigForShell);
+    expect(net0.net).toBe(income0 - expense0);
+    expect(net0.paidExpense).toBeLessThanOrEqual(expense0);
+
+    // 一处已获得产业 + 加成
+    const estateRow = defaultGameConfigForShell.row("lz_estate", 1) as Record<string, unknown> | undefined;
+    const output = Number(estateRow?.output ?? 0);
+    data.chanyInfo.objs["1"] = { id: 1, count: 2, lock: [], add: 50 };
+    const income1 = estimateMonthlyIncome(data, defaultGameConfigForShell);
+    expect(income1).toBe(Math.floor(output * 2 * 1.5) + income0);
+    // 只读：不改 base
+    expect(JSON.stringify(data.base)).toBe(before);
   });
 });

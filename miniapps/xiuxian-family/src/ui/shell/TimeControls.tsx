@@ -4,11 +4,12 @@ import { accelActive, formatAccelRemaining } from "./hostRules.js";
 import type { TotemView } from "./resources.js";
 
 /**
- * 时间条（改造规范 §7.1 + 实机验收 P0-2）：日期 + 暂停/继续 + 加速入口，
- * 行尾挂压缩后的图腾·评价 chip（从资源条挪到本行，不再单独占一行）。
+ * 时间条（V2 §1.4）：单行不折行——`X年X月` + 暂停/继续 + 加速 + 紧凑图腾徽标。
  *
- * 加速进行中按钮显示剩余 mm:ss，可再次点开窗查看状态；
- * 时间流速、存档成员数等调试读数不再放在顶栏（移入设置页，由 E 域承接）。
+ * 480 竖屏下这一行必须一行放得下：日期压成「X年X月」（完整日期写在 title 与设置页），
+ * 加速进行中显示「2× mm:ss」，图腾 chip 允许省略号截断。
+ *
+ * 加速按钮改为打开 shell.jiasu（TimeControls 不直接改 session 的加速状态）。
  */
 
 export interface TimeControlsProps {
@@ -19,11 +20,13 @@ export interface TimeControlsProps {
   /** 加速剩余毫秒；用于按钮上的 mm:ss。 */
   accelRemainingMs?: number;
   onTogglePause: () => void;
-  /** 打开 shell.jiasu（TimeControls 不再直接改 session 的加速状态）。 */
+  /** 打开 shell.jiasu。 */
   onAccelerateOpen: () => void;
   /** 图腾·评价视图；不传则该行不渲染图腾 chip。 */
   totem?: TotemView;
   onTotemEntry?: () => void;
+  /** V2.1：时间条旁的附加槽（事件静默化开关等）。 */
+  extra?: React.ReactNode;
   /** @deprecated 兼容旧调用方：时间流速读数已移入设置页，这里只接收不再渲染。 */
   sec?: number;
   /** @deprecated 兼容旧调用方：存档状态文案已移入设置页，这里只接收不再渲染。 */
@@ -31,16 +34,21 @@ export interface TimeControlsProps {
 }
 
 const wrapStyle: CSSProperties = {
-  display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap",
-  padding: "4px 10px",
+  display: "flex", alignItems: "center", gap: 6, flexWrap: "nowrap",
+  padding: "4px 8px",
 };
 const btnStyle: CSSProperties = {
-  minHeight: 44, minWidth: 44, padding: "6px 14px", cursor: "pointer", fontFamily: "inherit",
+  minHeight: 44, minWidth: 44, padding: "4px 10px", cursor: "pointer", fontFamily: "inherit", flexShrink: 0,
 };
 const totemStyle: CSSProperties = {
-  display: "flex", alignItems: "center", gap: 6, flex: "1 1 auto", minWidth: 0, justifyContent: "flex-end",
-  minHeight: 44, padding: "4px 12px", cursor: "pointer", fontFamily: "inherit", textAlign: "right",
+  display: "flex", alignItems: "center", gap: 4, flex: "1 1 auto", minWidth: 0, justifyContent: "flex-end",
+  minHeight: 44, padding: "4px 8px", cursor: "pointer", fontFamily: "inherit", textAlign: "right",
 };
+
+/** 紧凑日期文案：X年X月（完整日期放 title）。 */
+export function formatCompactDate(date: GameDate): string {
+  return date.year + "年" + date.month + "月";
+}
 
 export function TimeControls({
   date,
@@ -51,9 +59,11 @@ export function TimeControls({
   onAccelerateOpen,
   totem,
   onTotemEntry,
+  extra,
 }: TimeControlsProps) {
   const accelOn = accelerated || accelActive(accelRemainingMs);
   const remainText = formatAccelRemaining(accelRemainingMs);
+  const fullDate = "第 " + date.year + " 年 · 第 " + date.month + " 月 · 第 " + date.day + " 日";
   return (
     <div style={wrapStyle} className="wx-shell-time-bar" data-testid="time-controls" aria-label="时间控制">
       <button
@@ -63,12 +73,13 @@ export function TimeControls({
         data-testid="btn-time-pause"
         data-guide-id="time-toggle"
         aria-pressed={manualPaused}
+        aria-label={manualPaused ? "继续时间" : "暂停时间"}
         onClick={onTogglePause}
       >
         {manualPaused ? "继续" : "暂停"}
       </button>
-      <span className="wx-shell-date" data-testid="date-display">
-        {"第 " + date.year + " 年 · 第 " + date.month + " 月 · 第 " + date.day + " 日"}
+      <span className="wx-shell-date" data-testid="date-display" title={fullDate}>
+        {formatCompactDate(date)}
       </span>
       <button
         type="button"
@@ -81,15 +92,15 @@ export function TimeControls({
         title={accelOn ? "加速进行中，点击查看剩余时间" : "打开时间加速（消耗仙晶）"}
         onClick={onAccelerateOpen}
       >
-        {accelOn ? "加速中 " + remainText : "加速"}
+        {accelOn ? "2× " + remainText : "加速"}
       </button>
+      {extra}
       {totem && onTotemEntry ? (
         <button type="button" style={totemStyle} className="wx-shell-totem" data-testid="totem-entry" onClick={onTotemEntry} title="图腾与家族评价">
           <span className="wx-shell-chip-text">
-            <span className="wx-shell-chip-label">图腾 · 评价</span>
+            <span className="wx-shell-chip-label">图腾</span>
             <span className="wx-shell-chip-value wx-shell-totem-value">
-              {totem.guardName} Lv.{totem.lv}
-              {totem.titleName ? " · " + totem.titleName : ""}
+              {totem.guardName + " Lv." + totem.lv}
             </span>
           </span>
         </button>

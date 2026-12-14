@@ -12,6 +12,19 @@ export function removeWindow(stack: readonly WindowInstance[], instanceId: numbe
   return stack.filter((inst) => inst.instanceId !== instanceId);
 }
 
+/**
+ * 域内页签切换（V2 §1.1）：把指定实例就地换成同域的另一个子系统窗口，实例 id 不变。
+ * 不触发「关窗」语义（引导的关窗收口只在真正关窗时发生），也不会让栈叠高一层。
+ */
+export function replaceWindow(
+  stack: readonly WindowInstance[],
+  instanceId: number,
+  descriptorId: string,
+  payload: unknown,
+): WindowInstance[] {
+  return stack.map((inst) => (inst.instanceId === instanceId ? { instanceId: inst.instanceId, descriptorId, payload } : inst));
+}
+
 export function isInstanceModal(instance: WindowInstance, byId: ReadonlyMap<string, WindowDescriptor>): boolean {
   const desc = byId.get(instance.descriptorId);
   return desc ? desc.modal !== false : true;

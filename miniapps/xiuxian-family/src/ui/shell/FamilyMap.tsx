@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from "react";
 import type { GameConfig } from "../../core/configRuntime.js";
 import type { SaveData } from "../../core/index.js";
-import { Avatar, EmptyState, Glyph, Progress, Tag } from "../components/index.js";
+import { Avatar, EmptyState, Glyph, Progress } from "../components/index.js";
 import { uiArt } from "../assets/index.js";
 import { layoutFamilyTree, TREE_NODE_H, TREE_SLOT_W } from "./familyTree.js";
 import { pinchSfbl, pointerDistance, scaleFromSfbl, wheelSfbl } from "./gestures.js";
@@ -83,6 +83,18 @@ function expNeedOf(config: GameConfig | undefined, jinjie: number): number {
   }
 }
 
+/** 境界品阶（lz_realm.grade，1–6）：家谱节点竖条按它染色；查不到按 1 品。 */
+export function realmGradeOf(config: GameConfig | undefined, jinjie: number): number {
+  if (!config) return 1;
+  try {
+    const row = config.row("lz_realm", jinjie) as Record<string, unknown> | undefined;
+    const v = Math.floor(Number(row?.grade));
+    return Number.isFinite(v) && v >= 1 && v <= 6 ? v : 1;
+  } catch {
+    return 1;
+  }
+}
+
 type NodeTone = "danger" | "muted" | "warn" | "success";
 
 interface NodeStatus {
@@ -97,8 +109,25 @@ function statusOf(row: SaveData["roleInfo1"]["objs"][string]): NodeStatus {
   return { text: "修炼中", tone: "success" };
 }
 
+/**
+ * 节点右上角精简角标（V2 §1.4）：只标异常或高价值状态，普通的「修炼中」不再占一个 Tag。
+ * 返回 null 表示不画角标。
+ */
+function flagOf(row: SaveData["roleInfo1"]["objs"][string], canBreakthrough: boolean): { text: string; tone: NodeTone } | null {
+  if (Number(row?.embryonic) >= 1) return { text: "孕育", tone: "danger" };
+  if (row?.death) return null;
+  if (Number(row?.anji) > 0) return { text: "暗疾", tone: "warn" };
+  if (canBreakthrough) return { text: "可破境", tone: "success" };
+  return null;
+}
+
 function sexText(sex: number): string {
   return sex === 2 ? "女" : sex === 1 ? "男" : "—";
+}
+
+/** 节点标题里的性别年龄摘要（title 用，不占卡片空间）。 */
+export function nodeSummaryText(age: number, sex: number): string {
+  return age + " 岁 · " + sexText(sex);
 }
 
 export function FamilyMap({ data, onSelectMember, onScaleChange, config, onEmptyAction }: FamilyMapProps) {
@@ -354,10 +383,14 @@ export function FamilyMap({ data, onSelectMember, onScaleChange, config, onEmpty
             const embryonic = !!row?.embryonic;
             const dead = !!row?.death;
             const status = statusOf(row);
-            const realm = realmName(config, Number(row?.jinjie) || 0);
+            const jinjie = Number(row?.jinjie) || 0;
+            const realm = realmName(config, jinjie);
+            const grade = realmGradeOf(config, jinjie);
             const exp = Number(row?.exp) || 0;
-            const need = expNeedOf(config, Number(row?.jinjie) || 0);
+            const need = expNeedOf(config, jinjie);
             const age = Number(row?.age) || 0;
+            const canBreakthrough = !dead && !embryonic && need > 0 && exp >= need;
+            const flag = row ? flagOf(row, canBreakthrough) : null;
             return (
               <button
                 key={person.id}
@@ -367,31 +400,32 @@ export function FamilyMap({ data, onSelectMember, onScaleChange, config, onEmpty
                 data-testid={"family-node-" + person.id}
                 data-dead={dead ? "true" : "false"}
                 data-status={status.text}
+                data-grade={String(grade)}
                 disabled={embryonic}
                 onClick={() => handleNodeClick(person.id)}
-                title={embryonic ? "胚胎尚未出生" : "查看成员详情"}
+                title={embryonic ? "胚胎尚未出生" : name + " · " + realm + " · " + nodeSummaryText(age, Number(row?.sex) || 0) + " · 点击查看成员详情"}
               >
+                <span className="wx-shell-map-node-bar" aria-hidden="true" />
                 {row ? (
                   <Avatar
                     role={{ id: row.id, sex: row.sex, age: row.age, zhuyan: row.zhuyan ?? 0, embryonic: row.embryonic ?? 0 }}
-                    size={34}
+                    size={32}
                     alt={name}
                     className="wx-shell-map-avatar"
                   />
                 ) : null}
                 <span className="wx-shell-map-node-main">
                   <span className="wx-shell-map-node-name">{name}</span>
-                  <span className="wx-shell-map-node-meta">
-                    <Tag tone="jade">{realm}</Tag>
-                    <span className="wx-shell-map-node-sub">{age + " 岁 · " + sexText(Number(row?.sex) || 0)}</span>
-                  </span>
-                  <span className="wx-shell-map-node-status">
-                    <Tag tone={status.tone}>{status.text}</Tag>
-                  </span>
+                  <span className="wx-shell-map-node-realm">{realm}</span>
                   {!dead && need > 0 ? (
-                    <Progress value={exp} max={need} size="sm" showPercent tone="gold" className="wx-shell-map-node-progress" />
+                    <Progress value={exp} max={need} size="sm" tone="gold" className="wx-shell-map-node-progress" />
                   ) : null}
                 </span>
+                {flag ? (
+                  <span className="wx-shell-map-node-flag" data-tone={flag.tone}>
+                    {flag.text}
+                  </span>
+                ) : null}
               </button>
             );
           })}

@@ -69,6 +69,22 @@
   --wx-disabled-bg: #e6dcc3;
   --wx-disabled-ink: #8d8474;
 
+  /* ---------- 品阶色（V2 §2.1）：1–6 品，宝物卡片 / 名称 / 家谱节点竖条统一染色 ----------
+   * 1 墨灰 · 2 翠绿 · 3 靛蓝 · 4 绛紫 · 5 赤金 · 6 朱红；*_wash 是同色淡底。
+   */
+  --wx-grade-1: #6f675a;
+  --wx-grade-1-wash: rgba(111, 103, 90, 0.14);
+  --wx-grade-2: #3f7d5c;
+  --wx-grade-2-wash: rgba(63, 125, 92, 0.14);
+  --wx-grade-3: #3d5f8a;
+  --wx-grade-3-wash: rgba(61, 95, 138, 0.14);
+  --wx-grade-4: #6f3f86;
+  --wx-grade-4-wash: rgba(111, 63, 134, 0.15);
+  --wx-grade-5: #b8892f;
+  --wx-grade-5-wash: rgba(184, 137, 47, 0.18);
+  --wx-grade-6: #a8402f;
+  --wx-grade-6-wash: rgba(168, 64, 47, 0.16);
+
   /* ---------- 字体：优先国风宋/明体，缺失时退回系统衬线，不引外网字体 ---------- */
   --wx-font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
   --wx-font-sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
