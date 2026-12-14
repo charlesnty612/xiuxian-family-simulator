@@ -13,7 +13,7 @@ import { ensureEstateRow } from "../../src/core/estate.js";
 import { EstateWindowView, type EconomyWindowCtx } from "../../src/ui/windows/EstateWindow.js";
 import { PeakWindow } from "../../src/ui/windows/PeakWindow.js";
 import { GongfaWindow } from "../../src/ui/windows/GongfaWindow.js";
-import { LilianWindowView } from "../../src/ui/windows/LilianWindow.js";
+import { LilianWindowView, filterLilianRows } from "../../src/ui/windows/LilianWindow.js";
 import { LiandanWindow } from "../../src/ui/windows/LiandanWindow.js";
 import { ZhifuWindow } from "../../src/ui/windows/ZhifuWindow.js";
 import { PAIMING_TOP_N, PaimingWindowView, rankVisibleRows } from "../../src/ui/windows/PaimingWindow.js";
@@ -185,5 +185,26 @@ describe("排名窗：长榜默认前 10 名可展开", () => {
     const html2 = renderToStaticMarkup(createElement(PaimingWindowView, { ctx: fakeCtx(small) as never, deps: deps as never }));
     expect(html2).not.toContain('data-testid="paiming-show-toggle"');
     expect((html2.match(/data-testid="paiming-open-member"/g) ?? []).length).toBe(3);
+  });
+});
+
+describe("历练窗：列表状态筛选", () => {
+  it("filterLilianRows：全部/可派遣/在途/待结算分组正确", () => {
+    const rows = [
+      { id: 1, run: null, returned: false },
+      { id: 2, run: { days: 5 }, returned: false },
+      { id: 3, run: { days: 0 }, returned: true },
+    ];
+    expect(filterLilianRows(rows, "all").map((r) => r.id)).toEqual([1, 2, 3]);
+    expect(filterLilianRows(rows, "idle").map((r) => r.id)).toEqual([1, 3]);
+    expect(filterLilianRows(rows, "active").map((r) => r.id)).toEqual([2]);
+    expect(filterLilianRows(rows, "returned").map((r) => r.id)).toEqual([3]);
+  });
+  it("窗口渲染筛选条四个芯片，默认全部显示 24 个历练地", () => {
+    const html = renderToStaticMarkup(createElement(LilianWindowView, { ctx: fakeCtx(newSave()) as never, deps: deps as never }));
+    for (const k of ["all", "idle", "active", "returned"]) {
+      expect(html).toContain('data-testid="lilian-filter-' + k + '"');
+    }
+    expect((html.match(/data-testid="lilian-row-/g) ?? []).length).toBe(24);
   });
 });

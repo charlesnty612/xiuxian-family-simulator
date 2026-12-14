@@ -134,6 +134,18 @@ export function lilianDispatchLabel(picked: number): string {
   return picked > 0 ? "派遣（" + picked + " 人）" : "派遣";
 }
 
+export type LilianListFilter = "all" | "idle" | "active" | "returned";
+
+/** 历练地列表筛选（纯函数）：可派遣＝未在途（含已归来待结算可重新安排）；在途＝天数>0；待结算＝已归来未结算。 */
+export function filterLilianRows<T extends { run: { days: number } | null; returned: boolean }>(
+  rows: readonly T[], filter: LilianListFilter,
+): T[] {
+  if (filter === "idle") return rows.filter((r) => !r.run || r.run.days <= 0);
+  if (filter === "active") return rows.filter((r) => !!r.run && r.run.days > 0);
+  if (filter === "returned") return rows.filter((r) => r.returned);
+  return [...rows];
+}
+
 /** 候选成员的展示信息：境界名 + 综合战力（四维合计）+ 单人不可派原因（沿用 core 校验）。 */
 interface CandidateInfo {
   realmName: string;
@@ -150,6 +162,8 @@ export function LilianWindowView({ ctx, deps }: { ctx: WindowCtxLike; deps?: Set
   const [bad, setBad] = useState(false);
   /** 手风琴：同一时刻只展开一个历练地的选人区（默认全收起，避免 24×40 候选把窗口撑到 60k 像素）。 */
   const [openId, setOpenId] = useState<number | null>(null);
+  /** 列表筛选：全部 / 可派遣 / 在途 / 待结算（24 个历练地默认太长，按状态筛）。 */
+  const [listFilter, setListFilter] = useState<LilianListFilter>("all");
   const say = (text: string, isBad = false) => { setMsg(text); setBad(isBad); };
   const { starredRoleIds } = useUiPrefs();
   const starred = new Set(starredRoleIds);
@@ -252,8 +266,27 @@ export function LilianWindowView({ ctx, deps }: { ctx: WindowCtxLike; deps?: Set
         );
       })()}
 
+      <div className="wx-bat-actions" role="group" aria-label="历练地筛选" data-testid="lilian-filter">
+        {(["all", "idle", "active", "returned"] as const).map((k) => (
+          <Chip
+            key={k}
+            selected={listFilter === k}
+            testId={"lilian-filter-" + k}
+            onClick={() => {
+              playSfx("click");
+              setListFilter(k);
+            }}
+          >
+            {k === "all" ? "全部" : k === "idle" ? "可派遣" : k === "active" ? "在途" : "待结算"}
+          </Chip>
+        ))}
+      </div>
+
       <ScrollRegion className="wx-bat-stack" testId="lilian-scroll">
-        {rows.map((v) => {
+        {filterLilianRows(rows, listFilter).length === 0 ? (
+          <EmptyState text="当前筛选下没有对应的历练地。" />
+        ) : null}
+        {filterLilianRows(rows, listFilter).map((v) => {
           const cands = v.run && v.run.days > 0 ? [] : lilianCandidates(data, v.id);
           const candSet = new Set(cands);
           const picked = (selected[v.id] ?? []).filter((id) => candSet.has(id));
