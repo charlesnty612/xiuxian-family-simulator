@@ -5,6 +5,9 @@
  * 组标题＝type_name＋已解锁/总数、空态）/ WChengJiuxx1.getAward（领取走 addConst，成功播 award 音）。
  * WChengJiuxx2 是「新达成广播窗」（单条 name/des/时间 + 「查看」进主窗）。
  *
+ * 本地扩展：四类分组常驻（0 解锁也显示），每类已解锁行后跟一条「下一档」未解锁目标
+ * （带进度条、无领取按钮）；0 解锁时保留空态提示。
+ *
  * 本地播报口径：
  * 1) 领取时 toast + award 音效；
  * 2) 窗顶「新达成 N 条」播报条：点「播报最新」用 toast 朗读一条；点「查看」定位到该条目。
@@ -15,17 +18,20 @@
  */
 import { useState, type ReactElement } from "react";
 import {
+  CHENGJIU_TABLE,
   chengjiuAwardLabel,
   chengjiuCounters,
   chengjiuGroups,
   chengjiuPendingCount,
   claimChengjiu,
   type ChengjiuDeps,
+  type ChengjiuGroup,
   type ChengjiuItem,
 } from "../../core/chengjiu.js";
+import { parseNeed } from "../../core/configRuntime.js";
 import type { SaveData } from "../../core/types.js";
 import { playSfx } from "../audio/index.js";
-import { EmptyState, Notice, ScrollRegion, Section, StatGrid, Tag, WxButton, type StatItem } from "../components/index.js";
+import { EmptyState, Notice, Progress, ScrollRegion, Section, StatGrid, Tag, WxButton, type StatItem } from "../components/index.js";
 import { toast } from "../feedback/index.js";
 
 // 窗口上下文：契约 §3 形状照抄（各线不从 shell 导入类型）。
@@ -100,6 +106,70 @@ export function announceChengjiu(
   return n;
 }
 
+/** 某类型「下一档」未解锁目标（窗口进度行用）。 */
+export interface ChengjiuNextGoal {
+  id: number;
+  name: string;
+  des: string;
+  threshold: number;
+  current: number;
+  awardType: number;
+  awardAmount: number;
+}
+
+type NextGoalRow = Record<string, unknown> & {
+  id: number; type: number; type_name: string; name: string; des: string; num: number; award: string;
+};
+
+function finiteOrZero(v: unknown): number {
+  return typeof v === "number" && Number.isFinite(v) ? v : 0;
+}
+
+/** 与 core desFor 同文（不导入 core 私有函数，文案口径保持一致）。 */
+function nextDesFor(type: number, threshold: number): string {
+  if (type === 1) return `累计领取福利 ${threshold} 次`;
+  if (type === 2) return `家族走过 ${threshold} 天`;
+  if (type === 3) return `家族人数达到 ${threshold} 人`;
+  return `家族传承满 ${threshold} 年`;
+}
+
+/**
+ * 计算某类型「下一档」未解锁目标：表行按 (num, id) 升序（与 core rowsOfType 同序）取第一条未解锁行，
+ * 进度取存档内四类计数器高水位；该类型已全部解锁返回 null，未知 type 的当前进度按 0。
+ */
+export function chengjiuNextGoal(
+  data: SaveData,
+  group: ChengjiuGroup,
+  deps: ChengjiuDeps,
+): ChengjiuNextGoal | null {
+  const rows = deps.config.group<NextGoalRow>(CHENGJIU_TABLE, group.type, "type");
+  const unlockedIds = new Set(group.items.map((i) => i.id));
+  const row = [...rows]
+    .sort((a, b) => finiteOrZero(a.num) - finiteOrZero(b.num) || finiteOrZero(a.id) - finiteOrZero(b.id))
+    .find((r) => !unlockedIds.has(r.id));
+  if (!row) return null;
+
+  const threshold = finiteOrZero(row.num);
+  const counters = chengjiuCounters(data);
+  let current = 0;
+  if (group.type === 1) current = counters.welfare;
+  else if (group.type === 2) current = counters.day;
+  else if (group.type === 3) current = counters.members;
+  else if (group.type === 4) current = counters.years;
+
+  const parts = parseNeed(row.award);
+  const hasAward = parts.length >= 2 && Number.isFinite(parts[0]) && Number.isFinite(parts[1]);
+  return {
+    id: row.id,
+    name: String(row.name ?? ""),
+    des: nextDesFor(group.type, threshold),
+    threshold,
+    current,
+    awardType: hasAward ? parts[0] : 0,
+    awardAmount: hasAward ? parts[1] : 0,
+  };
+}
+
 export function ChengjiuWindow({ ctx, deps }: { ctx: ChengjiuCtx; deps: ChengjiuDeps }): ReactElement {
   const data = ctx.data;
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -109,8 +179,7 @@ export function ChengjiuWindow({ ctx, deps }: { ctx: ChengjiuCtx; deps: Chengjiu
   const pending = chengjiuPendingCount(data);
   const total = groups.reduce((s, g) => s + g.total, 0);
   const unlocked = groups.reduce((s, g) => s + g.unlocked, 0);
-  const shown = groups.filter((g) => g.unlocked > 0);
-  const newestPending = shown.flatMap((g) => g.items).filter((i) => i.pending).sort((a, b) => b.id - a.id)[0] ?? null;
+  const newestPending = groups.flatMap((g) => g.items).filter((i) => i.pending).sort((a, b) => b.id - a.id)[0] ?? null;
 
   const onClaim = (item: ChengjiuItem): void => {
     let result: { ok: boolean; text: string } = { ok: false, text: "" };
@@ -157,11 +226,14 @@ export function ChengjiuWindow({ ctx, deps }: { ctx: ChengjiuCtx; deps: Chengjiu
         </Notice>
       ) : null}
 
-      {shown.length === 0 ? (
-        <EmptyState text="尚无成就达成。族人增多、家族开枝散叶、累计领取福利，都会陆续解锁四类成就。" />
-      ) : (
-        <ScrollRegion className="wx-sys-scroll" testId="chengjiu-scroll">
-          {shown.map((group) => (
+      {unlocked === 0 ? (
+        <EmptyState text="尚无成就达成。族人增多、家族开枝散叶、累计领取福利，都会陆续解锁四类成就；下面是各类型的下一档目标与进度。" />
+      ) : null}
+
+      <ScrollRegion className="wx-sys-scroll" testId="chengjiu-scroll">
+        {groups.map((group) => {
+          const next = chengjiuNextGoal(data, group, deps);
+          return (
             <Section
               key={group.type}
               title={group.typeName}
@@ -194,11 +266,32 @@ export function ChengjiuWindow({ ctx, deps }: { ctx: ChengjiuCtx; deps: Chengjiu
                     </div>
                   </li>
                 ))}
+                {next ? (
+                  <li key={"next-" + next.id} className="wx-sys-row wx-sys-row-locked" data-testid={"chengjiu-next-" + next.id}>
+                    <div className="wx-sys-row-main">
+                      <div>
+                        <Tag tone="muted">下一档</Tag><strong>{next.name}</strong>
+                      </div>
+                      <div className="wx-sys-meta">
+                        {next.des} · 奖励：{chengjiuAwardLabel(next)}
+                      </div>
+                      <Progress
+                        size="sm"
+                        tone="gold"
+                        value={next.current}
+                        max={next.threshold}
+                        label="进度"
+                        valueText={Math.min(next.current, next.threshold) + " / " + next.threshold}
+                        testId={"chengjiu-next-progress-" + next.id}
+                      />
+                    </div>
+                  </li>
+                ) : null}
               </ul>
             </Section>
-          ))}
-        </ScrollRegion>
-      )}
+          );
+        })}
+      </ScrollRegion>
 
       {msg ? (
         <Notice tone={msg.ok ? "success" : "error"} data-testid="chengjiu-msg">

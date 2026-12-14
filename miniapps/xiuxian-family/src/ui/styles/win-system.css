@@ -177,6 +177,17 @@
   gap: var(--wx-space-sm);
 }
 
+.wx-sys-row-locked {
+  border-style: dashed;
+}
+
+.wx-sys-row-locked .wx-progress {
+  margin-top: var(--wx-space-2xs);
+  width: 100%;
+  min-width: 0;
+  max-width: 420px;
+}
+
 /* ---------- 横幅（成就播报 / 邮件附件 / 乾坤提示） ---------- */
 .wx-sys-banner-main {
   display: block;
@@ -334,6 +345,12 @@
 
   .wx-sys-row {
     flex-direction: column;
+    align-items: stretch;
+  }
+
+  .wx-sys-row-main {
+    flex: 0 1 auto;
+    align-self: stretch;
   }
 
   .wx-sys-row-actions {
