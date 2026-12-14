@@ -215,10 +215,192 @@ describe("ChronicleWindow 族人名录（jsdom 真渲染）", () => {
         head.click();
       });
       expect(section.querySelector('[data-testid="chronicle-roster"]')).toBeNull();
+      expect(section.querySelector('[data-testid="chronicle-roster-filter"]')).toBeNull();
       expect(section.querySelector(".wx-empty")?.textContent).toContain("尚无族人名录");
       expect(open).not.toHaveBeenCalled();
     } finally {
       unmount(host, root);
     }
+  });
+
+  it("摘要按名录取数：共 N 人 = 在世 + 已故，胚胎异常行不进 N", () => {
+    const data = windowSave();
+    // 异常行：embryonic=2、death=0。名录排除它，但 buildChronicle 的 milestones 口径仍会计入 view.alive。
+    putMember(data, 30, { tabId: 1, xing: "王", ming: "畸", age: 0, jinjie: 0, death: 0, embryonic: 2 });
+    const view = buildChronicle(data, depsWith(7));
+    expect(view.people.length).toBe(3);
+    expect(view.alive).toBe(3);
+
+    const { host, root } = mount(createElement(ChronicleWindow, { ctx: makeCtx(data, vi.fn()) }));
+    try {
+      const section = host.querySelector('[data-testid="chronicle-roster-section"]') as HTMLElement;
+      expect(section.querySelector(".wx-section-summary")?.textContent).toBe("共 3 人（在世 2 · 已故 1）");
+
+      act(() => {
+        (section.querySelector("button.wx-section-head") as HTMLButtonElement).click();
+      });
+      const chipCount = (testId: string): string | null | undefined =>
+        section.querySelector('[data-testid="' + testId + '"] .wx-chip-count')?.textContent;
+      expect(chipCount("chronicle-roster-filter-all")).toBe("3");
+      expect(chipCount("chronicle-roster-filter-alive")).toBe("2");
+      expect(chipCount("chronicle-roster-filter-dead")).toBe("1");
+      expect(section.querySelectorAll('[data-testid="chronicle-roster"] [data-testid^="chronicle-person-"]').length).toBe(3);
+    } finally {
+      unmount(host, root);
+    }
+  });
+
+  it("展开态按世代升序分组：组头与族人 li 交替，组计数正确", () => {
+    const data = windowSave();
+    const { host, root } = mount(createElement(ChronicleWindow, { ctx: makeCtx(data, vi.fn()) }));
+    try {
+      const section = host.querySelector('[data-testid="chronicle-roster-section"]') as HTMLElement;
+      act(() => {
+        (section.querySelector("button.wx-section-head") as HTMLButtonElement).click();
+      });
+      const ul = section.querySelector('[data-testid="chronicle-roster"]') as HTMLElement;
+      expect(ul).not.toBeNull();
+
+      const items = Array.from(ul.children) as HTMLElement[];
+      expect(items.map((el) => el.tagName)).toEqual(["LI", "LI", "LI", "LI", "LI", "LI"]);
+      expect(items.map((el) => el.classList.contains("wx-chronicle-roster-group"))).toEqual([
+        true, false, true, false, true, false,
+      ]);
+      expect(items.filter((el) => !el.classList.contains("wx-chronicle-roster-group")).map((el) =>
+        (el.querySelector("button.wx-chronicle-person") as HTMLButtonElement).getAttribute("data-testid"),
+      )).toEqual(["chronicle-person-21", "chronicle-person-5", "chronicle-person-9"]);
+
+      const groupsEls = Array.from(ul.querySelectorAll("li.wx-chronicle-roster-group")) as HTMLElement[];
+      expect(groupsEls.map((el) => el.getAttribute("data-testid"))).toEqual([
+        "chronicle-roster-group-0",
+        "chronicle-roster-group-1",
+        "chronicle-roster-group-2",
+      ]);
+      expect(groupsEls.map((el) => el.textContent)).toEqual([
+        "第 — 代1 人",
+        "第 1 代1 人",
+        "第 2 代1 人",
+      ]);
+      expect(groupsEls.map((el) => el.querySelector(".wx-chronicle-roster-group-count")?.textContent)).toEqual([
+        "1 人",
+        "1 人",
+        "1 人",
+      ]);
+    } finally {
+      unmount(host, root);
+    }
+  });
+
+  it("筛选行切「已故 / 在世 / 全部」：族人、组头与 aria-pressed 同步变化", () => {
+    const data = windowSave();
+    const { host, root } = mount(createElement(ChronicleWindow, { ctx: makeCtx(data, vi.fn()) }));
+    try {
+      const section = host.querySelector('[data-testid="chronicle-roster-section"]') as HTMLElement;
+      act(() => {
+        (section.querySelector("button.wx-section-head") as HTMLButtonElement).click();
+      });
+      const filter = section.querySelector('[data-testid="chronicle-roster-filter"]') as HTMLElement;
+      expect(filter.getAttribute("role")).toBe("group");
+      expect(filter.getAttribute("aria-label")).toBe("筛选族人");
+
+      const all = filter.querySelector('[data-testid="chronicle-roster-filter-all"]') as HTMLButtonElement;
+      const alive = filter.querySelector('[data-testid="chronicle-roster-filter-alive"]') as HTMLButtonElement;
+      const dead = filter.querySelector('[data-testid="chronicle-roster-filter-dead"]') as HTMLButtonElement;
+      const persons = (): (string | null)[] =>
+        Array.from(section.querySelectorAll("[data-testid^='chronicle-person-']")).map((el) => el.getAttribute("data-testid"));
+      const groups = (): (string | null)[] =>
+        Array.from(section.querySelectorAll("[data-testid^='chronicle-roster-group-']")).map((el) => el.getAttribute("data-testid"));
+      const groupCounts = (): (string | null | undefined)[] =>
+        Array.from(section.querySelectorAll(".wx-chronicle-roster-group-count")).map((el) => el.textContent);
+
+      expect([all.getAttribute("aria-pressed"), alive.getAttribute("aria-pressed"), dead.getAttribute("aria-pressed")]).toEqual([
+        "true", "false", "false",
+      ]);
+      expect(persons()).toEqual(["chronicle-person-21", "chronicle-person-5", "chronicle-person-9"]);
+      expect(groups()).toEqual(["chronicle-roster-group-0", "chronicle-roster-group-1", "chronicle-roster-group-2"]);
+
+      act(() => {
+        dead.click();
+      });
+      expect([all.getAttribute("aria-pressed"), alive.getAttribute("aria-pressed"), dead.getAttribute("aria-pressed")]).toEqual([
+        "false", "false", "true",
+      ]);
+      expect(persons()).toEqual(["chronicle-person-9"]);
+      expect(groups()).toEqual(["chronicle-roster-group-2"]);
+      expect(groupCounts()).toEqual(["1 人"]);
+
+      act(() => {
+        alive.click();
+      });
+      expect([all.getAttribute("aria-pressed"), alive.getAttribute("aria-pressed"), dead.getAttribute("aria-pressed")]).toEqual([
+        "false", "true", "false",
+      ]);
+      expect(persons()).toEqual(["chronicle-person-21", "chronicle-person-5"]);
+      expect(groups()).toEqual(["chronicle-roster-group-0", "chronicle-roster-group-1"]);
+      expect(groupCounts()).toEqual(["1 人", "1 人"]);
+
+      act(() => {
+        all.click();
+      });
+      expect([all.getAttribute("aria-pressed"), alive.getAttribute("aria-pressed"), dead.getAttribute("aria-pressed")]).toEqual([
+        "true", "false", "false",
+      ]);
+      expect(persons()).toEqual(["chronicle-person-21", "chronicle-person-5", "chronicle-person-9"]);
+      expect(groups()).toEqual(["chronicle-roster-group-0", "chronicle-roster-group-1", "chronicle-roster-group-2"]);
+    } finally {
+      unmount(host, root);
+    }
+  });
+
+  it("筛选结果为空：不渲染 ul，显示空态文案；切回在世恢复", () => {
+    const data = newSave();
+    putMember(data, 5, { tabId: 1, xing: "王", ming: "启", age: 60, jinjie: 5, death: 0, embryonic: 0 });
+    const { host, root } = mount(createElement(ChronicleWindow, { ctx: makeCtx(data, vi.fn()) }));
+    try {
+      const section = host.querySelector('[data-testid="chronicle-roster-section"]') as HTMLElement;
+      act(() => {
+        (section.querySelector("button.wx-section-head") as HTMLButtonElement).click();
+      });
+      const dead = section.querySelector('[data-testid="chronicle-roster-filter-dead"]') as HTMLButtonElement;
+      const alive = section.querySelector('[data-testid="chronicle-roster-filter-alive"]') as HTMLButtonElement;
+      expect(dead.querySelector(".wx-chip-count")?.textContent).toBe("0");
+
+      act(() => {
+        dead.click();
+      });
+      expect(section.querySelector('[data-testid="chronicle-roster"]')).toBeNull();
+      expect(section.querySelector('[data-testid="chronicle-roster-empty"]')?.textContent).toBe("还没有已故族人。");
+      expect(dead.getAttribute("aria-pressed")).toBe("true");
+
+      act(() => {
+        alive.click();
+      });
+      expect(section.querySelector('[data-testid="chronicle-roster-empty"]')).toBeNull();
+      const buttons = Array.from(
+        section.querySelectorAll('[data-testid="chronicle-roster"] [data-testid^="chronicle-person-"]'),
+      ).map((el) => el.getAttribute("data-testid"));
+      expect(buttons).toEqual(["chronicle-person-5"]);
+    } finally {
+      unmount(host, root);
+    }
+  });
+});
+
+describe("buildChronicle 创始人口径", () => {
+  it("jzId 指向真实成员行优先；失效退最小成员 id；firstId 不参与；空档尚未立族", () => {
+    const data = windowSave();
+    data.shijiaInfo.jzId = 999;
+    data.shijiaInfo.firstId = 9;
+    // firstId=9 指向已故的王承，但它是 lz_frist 模板行 id，不能当成员 id；回退到最小成员 id=5（王启）。
+    expect(buildChronicle(data, depsWith(7)).founderName).toBe("王启");
+
+    data.shijiaInfo.jzId = 9;
+    expect(buildChronicle(data, depsWith(7)).founderName).toBe("王承");
+
+    // jzId 行真实存在但空名：nameOf 退化为 "#21"，不能因 "#id" 再回退到最小成员。
+    data.shijiaInfo.jzId = 21;
+    expect(buildChronicle(data, depsWith(7)).founderName).toBe("#21");
+
+    expect(buildChronicle(newSave(), depsWith(7)).founderName).toBe("（尚未立族）");
   });
 });

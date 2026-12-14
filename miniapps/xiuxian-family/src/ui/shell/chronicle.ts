@@ -189,8 +189,16 @@ export function buildChronicle(data: SaveData, deps: ChronicleDeps): ChronicleVi
   const alive = rows.filter((r) => !r.death && num(r.embryonic) !== 1).length;
   const dead = rows.filter((r) => !!r.death).length;
   const generations = rows.reduce((max, r) => Math.max(max, num(r.tabId)), 0);
-  const founderId = num(data.shijiaInfo.jzId) || num(data.shijiaInfo.firstId);
-  const founderName = founderId > 0 ? nameOf(data, founderId) : "（尚未立族）";
+  // 始祖取真实成员行：优先 shijiaInfo.jzId 指向的成员行；否则退回 id 最小的成员行。
+  // 注意 firstId 是 lz_frist 模板行 id，不是成员 id，不能拿来查角色名。
+  const jzId = num(data.shijiaInfo.jzId);
+  const ids = memberIds(data);
+  let founderName = "（尚未立族）";
+  if (jzId > 0 && data.roleInfo1.objs[String(jzId)]) {
+    founderName = nameOf(data, jzId);
+  } else if (ids.length > 0) {
+    founderName = nameOf(data, ids[0]!);
+  }
 
   const totem = getTotemView(data, config);
   const milestones: ChronicleMilestone[] = [
