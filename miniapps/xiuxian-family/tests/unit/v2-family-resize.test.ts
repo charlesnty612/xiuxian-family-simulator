@@ -177,3 +177,36 @@ describe("家谱视口变化重算平移", () => {
     }
   });
 });
+
+describe("家谱缩放开关：展开 / 收起状态（第 21 批）", () => {
+  it("点开后 aria / title 改为「收起缩放控件」、工具条 data-open=true，图标仍是 zoom；再点收起", () => {
+    const prev = globalThis.ResizeObserver;
+    (globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = ResizeObserverStub;
+    const data = familySave();
+    const { host, root } = render(createElement(FamilyMap, { data, onSelectMember: () => {}, onScaleChange: () => {} }));
+    try {
+      const toggle = host.querySelector('[data-testid="scale-toggle"]') as HTMLButtonElement;
+      const body = host.querySelector(".wx-shell-map-toolbar-body") as HTMLElement;
+      expect(toggle.getAttribute("aria-expanded")).toBe("false");
+      expect(toggle.getAttribute("aria-label")).toBe("展开缩放控件");
+      expect(toggle.getAttribute("title")).toBe("展开缩放控件");
+      expect(toggle.querySelector('svg[data-glyph="zoom"]')).not.toBeNull();
+      expect(body.getAttribute("data-open")).toBe("false");
+
+      act(() => { toggle.click(); });
+      expect(toggle.getAttribute("aria-expanded")).toBe("true");
+      expect(toggle.getAttribute("aria-label")).toBe("收起缩放控件");
+      expect(toggle.getAttribute("title")).toBe("收起缩放控件");
+      expect(body.getAttribute("data-open")).toBe("true");
+
+      act(() => { toggle.click(); });
+      expect(toggle.getAttribute("aria-expanded")).toBe("false");
+      expect(toggle.getAttribute("aria-label")).toBe("展开缩放控件");
+      expect(body.getAttribute("data-open")).toBe("false");
+    } finally {
+      act(() => root.unmount());
+      host.remove();
+      (globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = prev;
+    }
+  });
+});

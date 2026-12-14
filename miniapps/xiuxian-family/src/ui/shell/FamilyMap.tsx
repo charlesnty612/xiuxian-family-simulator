@@ -448,11 +448,11 @@ export function FamilyMap({ data, onSelectMember, onScaleChange, config, onEmpty
           className="wx-shell-map-toolbar-toggle"
           data-testid="scale-toggle"
           aria-expanded={toolbarOpen}
-          aria-label="展开缩放控件"
-          title="缩放家谱"
+          aria-label={toolbarOpen ? "收起缩放控件" : "展开缩放控件"}
+          title={toolbarOpen ? "收起缩放控件" : "展开缩放控件"}
           onClick={() => setToolbarOpen((v) => !v)}
         >
-          <Glyph name="filter" size={20} />
+          <Glyph name="zoom" size={20} />
         </button>
         <div className="wx-shell-map-toolbar-body" data-open={toolbarOpen ? "true" : "false"}>
           <button
@@ -485,10 +485,10 @@ export function FamilyMap({ data, onSelectMember, onScaleChange, config, onEmpty
             type="button"
             style={locateBtnStyle}
             data-testid="scale-locate"
-            aria-label="定位到家谱中心"
-            title="把家谱移回可视区中央"
+            aria-label="重置家谱视角"
+            title="装得下整棵树时居中显示，装不下时回到左上角"
             onClick={centerTree}
-          >定位</button>
+          >复位</button>
           <button
             type="button"
             style={locateBtnStyle}

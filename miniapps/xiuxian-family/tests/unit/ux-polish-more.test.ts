@@ -18,6 +18,7 @@ import { LiandanWindow } from "../../src/ui/windows/LiandanWindow.js";
 import { ZhifuWindow } from "../../src/ui/windows/ZhifuWindow.js";
 import { PAIMING_TOP_N, PaimingWindowView, rankVisibleRows } from "../../src/ui/windows/PaimingWindow.js";
 import { shouldShowStartHint, mainGoalChip } from "../../src/ui/shell/hostRules.js";
+import { FamilyMap } from "../../src/ui/shell/FamilyMap.js";
 import { featureWhereText } from "../../src/ui/shell/domains.js";
 import { NewFeatureWindow, parseNewFeaturePayload } from "../../src/ui/windows/NewFeatureWindow.js";
 import { getOpenRow } from "../../src/ui/shell/tableFallback.js";
@@ -380,5 +381,34 @@ describe("新功能开放窗：简介、入口指引与多合一（第 18 批）
     // 长列表时关闭按钮吸底（样式 wx-sys-newfeature-actions）
     expect(html).toContain("wx-sys-newfeature-actions");
     expect((html.match(/newfeature-close/g) ?? []).length).toBe(1);
+  });
+});
+
+describe("家谱缩放工具条：放大镜图标与「复位」文案（第 21 批，二轮 P2-3）", () => {
+  const html = renderToStaticMarkup(
+    createElement(FamilyMap, { data: newSave(), onSelectMember: () => undefined, onScaleChange: () => undefined }),
+  );
+  /** 按 data-testid 取出所在 <button>…</button> 片段（不靠固定长度切片）。 */
+  function buttonOf(source: string, testId: string): string {
+    const idx = source.indexOf('data-testid="' + testId + '"');
+    if (idx < 0) return "";
+    const start = source.lastIndexOf("<button", idx);
+    const end = source.indexOf("</button>", idx);
+    return start < 0 || end < 0 ? "" : source.slice(start, end + "</button>".length);
+  }
+  it("缩放开关用 zoom 图标（不再是漏斗），未展开时说明可展开", () => {
+    const toggle = buttonOf(html, "scale-toggle");
+    expect(toggle).not.toBe("");
+    expect(toggle).toContain('aria-label="展开缩放控件"');
+    expect(toggle).toContain('title="展开缩放控件"');
+    expect(toggle).toContain('aria-expanded="false"');
+    expect(toggle).toContain('data-glyph="zoom"');
+    expect(toggle).not.toContain('data-glyph="filter"');
+  });
+  it("「定位」改叫「复位」：aria-label 与 title 各自说明真实行为", () => {
+    const locate = buttonOf(html, "scale-locate");
+    expect(locate).toContain(">复位</button>");
+    expect(locate).toContain('aria-label="重置家谱视角"');
+    expect(locate).toContain('title="装得下整棵树时居中显示，装不下时回到左上角"');
   });
 });

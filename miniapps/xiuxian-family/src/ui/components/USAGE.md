@@ -147,7 +147,7 @@ import { WxButton, Card, DescList, StatGrid, Progress, Tabs, Chip, ListItem,
 ```
 
 可用 Glyph：`lock unlock check close chevron-down chevron-up chevron-right chevron-left arrow-right arrow-left
-info warn error plus minus search filter star clock user settings refresh bag empty`。
+info warn error plus minus search zoom filter star clock user settings refresh bag empty`。
 
 ## 4. 数字与百分比（统一口径）
 

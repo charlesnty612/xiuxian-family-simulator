@@ -29,6 +29,7 @@ export type GlyphName =
   | "plus"
   | "minus"
   | "search"
+  | "zoom"
   | "filter"
   | "star"
   | "clock"
@@ -87,6 +88,13 @@ const PATHS: Record<GlyphName, ReactElement> = {
     </>
   ),
   filter: <path d="M4 6h16l-6 7v5l-4 2v-7z" />,
+  zoom: (
+    <>
+      <circle cx="10.5" cy="10.5" r="6.5" />
+      <path d="M15.4 15.4L20 20" />
+      <path d="M10.5 7.8v5.4M7.8 10.5h5.4" />
+    </>
+  ),
   star: <path d="M12 4l2.4 5 5.6.6-4.2 3.7 1.2 5.5L12 16l-5 2.8 1.2-5.5L4 9.6 9.6 9z" />,
   clock: (
     <>
@@ -144,6 +152,7 @@ export function Glyph({ name, size = 18, alt = "", className, style }: GlyphProp
   return (
     <svg
       className={["wx-glyph", className].filter(Boolean).join(" ")}
+      data-glyph={name}
       width={size}
       height={size}
       viewBox="0 0 24 24"
