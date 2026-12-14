@@ -6,12 +6,15 @@
  */
 
 /* ---------- 横向可滚选人条：头像 + 姓名 / 境界 / 战力，整块都是触控目标 ---------- */
+/* 四边留 4px，容纳成员按钮 2px 描边 + 2px 偏移的金色焦点环，避免被横向滚动容器裁成断环。
+   scroll-snap 停靠同样保留 4px，避免首/末项金环被吸到边缘裁掉。 */
 .wx-bao-member-strip {
   display: flex;
   gap: var(--wx-space-sm);
   max-width: 100%;
-  padding-bottom: var(--wx-space-xs);
+  padding: var(--wx-space-xs);
   overflow-x: auto;
+  scroll-padding: 0 var(--wx-space-xs);
   scroll-snap-type: x proximity;
   -webkit-overflow-scrolling: touch;
 }

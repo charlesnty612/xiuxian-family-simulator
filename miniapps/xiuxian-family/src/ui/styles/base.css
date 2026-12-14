@@ -77,6 +77,13 @@ body {
   outline-offset: 2px;
 }
 
+/* 键盘焦点兜底（第 42 批）：自绘按钮、下拉与输入控件统一金色焦点环；已单独定义 focus-visible 的类保持各自口径。
+   复选框/单选框不在此列：开关用隐藏 input + 轨道描边表达焦点。 */
+:where(button:not([disabled]), a[href], select:not([disabled]), textarea:not([disabled]), input:not([disabled]):not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), [role="button"], [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid var(--wx-gold);
+  outline-offset: 2px;
+}
+
 ::selection {
   background: var(--wx-gold-wash);
   color: var(--wx-ink);
