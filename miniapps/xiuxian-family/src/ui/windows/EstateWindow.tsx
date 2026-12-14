@@ -207,7 +207,7 @@ export function EstateWindowView(props: { ctx: EconomyWindowCtx; deps: { config:
                               <WxButton
                                 size="sm"
                                 disabled={e.count <= 0}
-                                disabledReason={e.count <= 0 ? "该产业尚未建成（count 为 0），先保证有产出再扩建岗位" : undefined}
+                                disabledReason={e.count <= 0 ? "该产业尚未建成，先保证有产出再扩建岗位" : undefined}
                                 onClick={() => ctx.mutate(() => { applyResult(unlockEstateSlot(data, st, e.id, slot), "unlock"); ctx.refresh(); })}
                               >
                                 扩建（{needText} {need[1] > 0 ? need[1] : ""}）
@@ -223,7 +223,7 @@ export function EstateWindowView(props: { ctx: EconomyWindowCtx; deps: { config:
                                   size="sm"
                                   className="wx-est-pick-btn"
                                   disabled={e.count <= 0}
-                                  disabledReason={e.count <= 0 ? "该产业尚未建成（count 为 0），先保证有产出再派人" : undefined}
+                                  disabledReason={e.count <= 0 ? "该产业尚未建成，先保证有产出再派人" : undefined}
                                   onClick={() => setPicker({ estateId: e.id, slot })}
                                 >
                                   派人

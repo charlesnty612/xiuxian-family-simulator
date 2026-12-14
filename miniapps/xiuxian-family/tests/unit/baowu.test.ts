@@ -24,6 +24,7 @@ import { addBaowu } from "../../src/core/marriage.js";
 import { domain } from "../../src/core/events/domain/baowu.js";
 import type { EventContext } from "../../src/core/events/types.js";
 import { windows } from "../../src/ui/windows/baowu.registry.js";
+import { baowuGradeOf, baowuReplaceDeltas } from "../../src/ui/windows/BaowuWindow.js";
 import lzBao from "../../src/data/generated/tables/lz_bao.json";
 import lzBaoEvent from "../../src/data/generated/tables/lz_bao_event.json";
 import { addMember, depsWith, newSave, seqRandom } from "./fixture-helpers.js";
@@ -470,5 +471,78 @@ describe("baowu: 窗口注册表与 renderToString 冒烟", () => {
     expect(html).toContain("卸装");
     expect(html).toContain("一键分配");
     expect(html).toContain("出售 1 件");
+  });
+});
+
+describe("baowu: V2 阶段二一键换装与选人条", () => {
+  const deps = depsWith(21);
+
+  function renderWindow(data: SaveData): string {
+    const w = windows.find((x) => x.id === "baowu.baowu")!;
+    const ctx = {
+      data,
+      mutate: (fn: () => void) => fn(),
+      close: () => undefined,
+      open: () => undefined,
+      payload: null,
+      refresh: () => undefined,
+    };
+    return renderToString(createElement(() => w.render(ctx as never)));
+  }
+
+  it("品阶色档：1–6 品原样落到 --wx-grade-N，缺省与越界按 1 品", () => {
+    for (let pin = 1; pin <= 6; pin += 1) expect(baowuGradeOf(pin)).toBe(pin);
+    expect(baowuGradeOf(0)).toBe(1);
+    expect(baowuGradeOf(9)).toBe(1);
+    expect(baowuGradeOf(undefined)).toBe(1);
+  });
+
+  it("换装四维差值 = 新宝 − 旧宝（同一成员、同一炼器系数口径）", () => {
+    const data = newSave();
+    const r1 = member(data, { tianz: 100 });
+    const oldRow = baoById.get(210104)!;
+    const newRow = baoById.get(210101)!;
+    stock(data, 210104, 1);
+    stock(data, 210101, 1);
+    expect(addBaoRole(data, deps, 210104, r1).ok).toBe(true);
+
+    const deltas = baowuReplaceDeltas(data, deps, 210101, 210104, r1);
+    expect(deltas.map((d) => d.key)).toEqual(["att", "hp", "def", "speed"]);
+    for (const d of deltas) {
+      expect(d.value).toBe(num(newRow[d.key]) - num(oldRow[d.key]));
+    }
+    // 未选成员时不给差值（没有可比较的旧宝归属）
+    expect(baowuReplaceDeltas(data, deps, 210101, 210104, 0)).toEqual([]);
+  });
+
+  it("槽位被占时卡片给「替换装备」并展示差值，不再要求先滑到底部卸装", () => {
+    const data = newSave();
+    const r1 = member(data, { tianz: 100, ming: "换" });
+    stock(data, 210104, 1);
+    stock(data, 210101, 1);
+    expect(addBaoRole(data, deps, 210104, r1).ok).toBe(true);
+
+    const html = renderWindow(data);
+    expect(html).toContain("替换装备");
+    expect(html).toContain("替换「");
+    expect(html).not.toContain("槽已被占用");
+    // 已装备的那一件显示为「已装备」而不是再给一次装备入口
+    expect(html).toContain("已装备");
+  });
+
+  it("选人条：横向头像按钮带成员 testid、境界与战力，正文不再用原生 select 选人", () => {
+    const data = newSave();
+    const r1 = member(data, { tianz: 100, ming: "甲" });
+    const r2 = member(data, { tianz: 80, ming: "乙" });
+    stock(data, 210101, 1);
+
+    const html = renderWindow(data);
+    expect(html).toContain(`data-testid="baowu-member-${r1}"`);
+    expect(html).toContain(`data-testid="baowu-member-${r2}"`);
+    expect(html).toContain("战力");
+    expect(html).toContain("wx-bao-member-strip");
+    expect(html).not.toContain('<select aria-label="装备目标成员"');
+    // 品阶染色落在卡片上（1 品 → 墨灰档）
+    expect(html).toContain("wx-bao-grade-" + baowuGradeOf(num(baoById.get(210101)?.pin)));
   });
 });
