@@ -68,21 +68,23 @@ function contrast(foregroundHex: string, backgroundHex: string): number {
 const round2 = (value: number): number => Math.round(value * 100) / 100;
 
 /**
- * 取 CSS 中某个规则块的声明内容：先剔除块注释，再按整行定位选择器
- * （单行 `选择器 {`、多行选择器行 `选择器,` 或单行规则 `选择器 { … }`，也兼容行尾带前缀的选择器），
- * 截到首个整行为 `}` 的行。
+ * 取 CSS 中某个规则块的声明内容：先剔除块注释，再扫描整行选择器
+ * （单行 `选择器 {`、多行选择器行 `选择器,` 或单行规则 `选择器 { … }`），
+ * 截到首个整行为 `}` 的行。`allowSuffix` 为真时兼容行尾带前缀的写法，
+ * 避免 `.wx-bao-pin` 误命中 `.wx-bao-grade-2 .wx-bao-pin`。
  */
-function ruleBody(css: string, selector: string): string {
-  const lines = css.replace(/\/\*[\s\S]*?\*\//g, "").split(/\r?\n/);
+function findRuleBody(lines: string[], selector: string, allowSuffix: boolean): string | null {
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index];
     const trimmed = line.trim();
     const withoutComma = trimmed.replace(/,$/, "");
     const braceAt = line.indexOf(" {");
     const beforeBrace = braceAt >= 0 ? line.slice(0, braceAt).trim().replace(/,$/, "") : null;
-    const isSelectorLine = withoutComma === selector || withoutComma.endsWith(` ${selector}`);
+    const isSelectorLine =
+      withoutComma === selector || (allowSuffix && withoutComma.endsWith(` ${selector}`));
     const isInlineRule =
-      beforeBrace === selector || (beforeBrace !== null && beforeBrace.endsWith(` ${selector}`));
+      beforeBrace === selector ||
+      (allowSuffix && beforeBrace !== null && beforeBrace.endsWith(` ${selector}`));
     if (!isSelectorLine && !isInlineRule) continue;
     const openAt = braceAt >= 0 ? braceAt + 1 : -1;
     if (openAt >= 0) {
@@ -114,6 +116,15 @@ function ruleBody(css: string, selector: string): string {
     }
     throw new Error(`规则 ${selector} 未闭合`);
   }
+  return null;
+}
+
+function ruleBody(css: string, selector: string): string {
+  const lines = css.replace(/\/\*[\s\S]*?\*\//g, "").split(/\r?\n/);
+  const exact = findRuleBody(lines, selector, false);
+  if (exact !== null) return exact;
+  const suffixed = findRuleBody(lines, selector, true);
+  if (suffixed !== null) return suffixed;
   throw new Error(`缺少规则选择器 ${selector}`);
 }
 
@@ -431,5 +442,81 @@ describe("第 34 批：青玉/成功文字加深、深金再加深与选中态�
     expect(badgeBaseRule).toContain("background-color: var(--wx-ink-wash)");
     expect(badgeBaseRule).toContain("color: var(--wx-ink-faint)");
     expectPairAtLeastAA("primary-ink", "primary");
+  });
+});
+
+describe("第 35 批：品阶色文字可读性（1/2/6 品基色加深，品签与品名纸面 AA）", () => {
+  const GRADE_PAPERS = ["paper-light", "paper", "surface"] as const;
+  const DEEPENED_GRADES = ["grade-1", "grade-2", "grade-6"] as const;
+  const GRADE_WASHES = {
+    "grade-1": { rgb: [111, 103, 90], alpha: 0.14 },
+    "grade-2": { rgb: [63, 125, 92], alpha: 0.14 },
+    "grade-3": { rgb: [61, 95, 138], alpha: 0.14 },
+    "grade-4": { rgb: [111, 63, 134], alpha: 0.15 },
+    "grade-5": { rgb: [184, 137, 47], alpha: 0.18 },
+    "grade-6": { rgb: [168, 64, 47], alpha: 0.16 },
+  } as const;
+
+  it("① grade-1/2/6 对 paper-light / paper / surface 三档底均达标", () => {
+    for (const grade of DEEPENED_GRADES) {
+      for (const background of GRADE_PAPERS) {
+        expectPairAtLeastAA(grade, background);
+      }
+    }
+  });
+
+  it("② grade-1/2/6 对真实品阶 wash 叠三档底均达标（旧基色必红）", () => {
+    for (const grade of DEEPENED_GRADES) {
+      const wash = rgbaToken(`--wx-${grade}-wash`);
+      expect(wash.rgb, `${grade}-wash RGB`).toEqual(GRADE_WASHES[grade].rgb);
+      expect(wash.alpha, `${grade}-wash alpha`).toBe(GRADE_WASHES[grade].alpha);
+      for (const background of GRADE_PAPERS) {
+        expectWashPairAtLeastAA(grade, wash.rgb, background, wash.alpha);
+      }
+    }
+  });
+
+  it("③ grade-3/4/5 对各自 wash 叠三档底仍达标（5 品文字走 gold-ink，与 win-baowu.css 一致）", () => {
+    for (const grade of ["grade-3", "grade-4"] as const) {
+      const wash = rgbaToken(`--wx-${grade}-wash`);
+      for (const background of GRADE_PAPERS) {
+        expectWashPairAtLeastAA(grade, wash.rgb, background, wash.alpha);
+      }
+    }
+    const goldWash = rgbaToken("--wx-grade-5-wash");
+    for (const background of GRADE_PAPERS) {
+      expectWashPairAtLeastAA("gold-ink", goldWash.rgb, background, goldWash.alpha);
+    }
+  });
+
+  it("④ 调色板冻结：grade-3/4/5 基色值不变", () => {
+    expect(token("grade-3")).toBe("#3d5f8a");
+    expect(token("grade-4")).toBe("#6f3f86");
+    expect(token("grade-5")).toBe("#b8892f");
+  });
+
+  it("⑤ 调色板冻结：六条品阶 wash 的 rgba RGB 与 alpha 不变", () => {
+    for (const [grade, expected] of Object.entries(GRADE_WASHES)) {
+      const wash = rgbaToken(`--wx-${grade}-wash`);
+      expect(wash.rgb, `${grade}-wash RGB`).toEqual(expected.rgb);
+      expect(wash.alpha, `${grade}-wash alpha`).toBe(expected.alpha);
+    }
+  });
+
+  it("⑥ CSS 守卫：win-baowu.css 默认品签走 grade-1 文字与 wash 底", () => {
+    const pinRule = guardRuleBody("win-baowu.css", ".wx-bao-pin");
+    expect(pinRule).toContain("color: var(--wx-grade-1)");
+    expect(pinRule).toContain("background: var(--wx-grade-1-wash)");
+  });
+
+  it("⑦ CSS 守卫：win-baowu.css 2/6 品品签与 6 品品名走品阶色，5 品品签走 gold-ink", () => {
+    expect(guardRuleBody("win-baowu.css", ".wx-bao-grade-2 .wx-bao-pin")).toContain("color: var(--wx-grade-2)");
+    expect(guardRuleBody("win-baowu.css", ".wx-bao-grade-6 .wx-bao-pin")).toContain("color: var(--wx-grade-6)");
+    expect(guardRuleBody("win-baowu.css", ".wx-bao-grade-6 .wx-bao-name")).toContain("color: var(--wx-grade-6)");
+    expect(guardRuleBody("win-baowu.css", ".wx-bao-grade-5 .wx-bao-pin")).toContain("color: var(--wx-gold-ink)");
+  });
+
+  it("⑧ CSS 守卫：win-baowu.css 5 品品名走 gold-ink（防退回亮金 grade-5）", () => {
+    expect(guardRuleBody("win-baowu.css", ".wx-bao-grade-5 .wx-bao-name")).toContain("color: var(--wx-gold-ink)");
   });
 });
