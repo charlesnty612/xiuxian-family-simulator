@@ -249,6 +249,77 @@
   background: var(--wx-surface-sunken);
 }
 
+/* ---------- 签到周历（七日条 + 当日详情） ---------- */
+.wx-qiandao-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.wx-qiandao-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 56px;
+  min-width: var(--wx-touch);
+  padding: 6px 2px;
+  border: 1px solid var(--wx-ink-line);
+  border-radius: var(--wx-radius-md);
+  background: var(--wx-surface);
+  color: inherit;
+  font: inherit;
+  line-height: 1.1;
+  cursor: pointer;
+}
+
+.wx-qiandao-week .wx-qiandao-day-locked {
+  background: var(--wx-surface-sunken);
+  color: var(--wx-ink-faint);
+}
+
+.wx-qiandao-week .wx-qiandao-day-claimable,
+.wx-qiandao-week .wx-qiandao-day-double {
+  border-color: var(--wx-gold-soft);
+}
+
+.wx-qiandao-day-no {
+  font-size: var(--wx-font-xs);
+  white-space: nowrap;
+}
+
+.wx-qiandao-day-mark {
+  font-size: var(--wx-font-xs);
+  line-height: 1;
+}
+
+.wx-qiandao-week .wx-qiandao-day-claimable .wx-qiandao-day-mark,
+.wx-qiandao-week .wx-qiandao-day-double .wx-qiandao-day-mark {
+  color: var(--wx-gold);
+}
+
+.wx-qiandao-week .wx-qiandao-day-done {
+  background: var(--wx-jade-wash);
+}
+
+.wx-qiandao-week .wx-qiandao-day-done .wx-qiandao-day-mark {
+  color: var(--wx-jade);
+}
+
+.wx-qiandao-week .wx-qiandao-day-on {
+  box-shadow: inset 0 0 0 2px var(--wx-gold);
+}
+
+.wx-qiandao-day:hover {
+  border-color: var(--wx-gold-soft);
+}
+
+.wx-qiandao-day:focus-visible {
+  outline: 2px solid var(--wx-info);
+  outline-offset: 2px;
+}
+
 /* ---------- 离线结算 ---------- */
 .wx-sys-offline-award {
   display: flex;
@@ -356,5 +427,9 @@
   .wx-sys-row-actions {
     align-self: stretch;
     justify-content: flex-end;
+  }
+
+  .wx-qiandao-week {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
