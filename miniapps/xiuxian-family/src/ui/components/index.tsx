@@ -629,7 +629,40 @@ export interface TabsProps {
 /** 页签：受控、横向可滚、选中态明确。内容由调用方按 value 渲染。 */
 export function Tabs({ items, value, onChange, ariaLabel, className, testId }: TabsProps) {
   return (
-    <div className={mergeClass("wx-tabs", className)} role="tablist" aria-label={ariaLabel} data-testid={testId}>
+    <div
+      className={mergeClass("wx-tabs", className)}
+      role="tablist"
+      aria-label={ariaLabel}
+      data-testid={testId}
+      onKeyDown={(e) => {
+        // 方向键 / Home / End 在页签间移动并切换：跳过禁用页签，锁定页签可达，首尾回绕。
+        const key = e.key;
+        if (key !== "ArrowLeft" && key !== "ArrowRight" && key !== "Home" && key !== "End") return;
+        if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+        const raw = e.target as HTMLElement | null;
+        const cur = raw && typeof raw.closest === "function" ? raw.closest<HTMLElement>('[role="tab"]') : null;
+        const container = e.currentTarget;
+        if (!cur || !container.contains(cur)) return;
+        const tabs = [...container.querySelectorAll<HTMLButtonElement>('[role="tab"]')].filter((el) => !el.disabled);
+        const i = tabs.findIndex((el) => el === cur);
+        if (tabs.length === 0 || i < 0) return;
+        const next =
+          key === "ArrowRight"
+            ? (i + 1) % tabs.length
+            : key === "ArrowLeft"
+              ? (i - 1 + tabs.length) % tabs.length
+              : key === "Home"
+                ? 0
+                : tabs.length - 1;
+        const target = tabs[next];
+        e.preventDefault();
+        target.focus();
+        if (target !== cur) {
+          const tabKey = target.getAttribute("data-tab-key");
+          if (tabKey) onChange(tabKey);
+        }
+      }}
+    >
       {items.map((item) => {
         const selected = item.key === value;
         return (
