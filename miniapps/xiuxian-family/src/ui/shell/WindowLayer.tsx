@@ -195,7 +195,8 @@ export function WindowLayer({ stack, descriptorsById, ctxFor, domainTabsFor, onS
                 />
               ) : null}
               {/* 正文容器统一提供内边距与滚动；窗口根节点只负责内容，不再自带 padding / overflow */}
-              <div className="wx-win-body">{renderInstance(instance, descriptor, ctx)}</div>
+              {/* 域内页签就地换窗复用实例时按 descriptor.id 重建正文、滚动回顶；同窗上弹层开关不换 key、滚动保留 */}
+              <div className="wx-win-body" key={descriptor.id}>{renderInstance(instance, descriptor, ctx)}</div>
             </section>
           </div>
         );
