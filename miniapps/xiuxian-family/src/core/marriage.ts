@@ -79,6 +79,7 @@
  *     刷新按钮消失）；而 WTufashijian32 的「换一批」是重绘整窗、按钮保留，可反复点（每次扣 25 仙晶）。
  *     本实现照此区分：孕育刷新一次后不再给该选项，感情换一批不限次。
  */
+import { populationCap } from "./balance.js";
 import type { GameConfig, ConfigRow } from "./configRuntime.js";
 import type { RandomSource } from "./random.js";
 import type { RoleInfo1Row, SaveData } from "./types.js";
@@ -299,6 +300,16 @@ export interface YuanfenGate {
  * 全族可生育成员（findFamilynoBaby）恰 1 人时 rate 升为 5000。骰序：候选 → 门槛骰。
  */
 export function yuanfenGate(data: SaveData, deps: MarriageDeps): YuanfenGate {
+  // 平衡层：成婚会新增一名配偶，达到上限前留一个名额。
+  const cap = populationCap();
+  if (cap > 0) {
+    let alive = 0;
+    for (const r of Object.values(data.roleInfo1.objs)) {
+      if (!num(r.death) && !num(r.embryonic)) alive += 1;
+    }
+    alive += Object.keys(data.embryonicRole.objs).length;
+    if (alive + 1 > cap) return { candidates: [], rate: 0, roll: 0, hit: false };
+  }
   const candidates = findYuanfenRen(data);
   if (candidates.length === 0) return { candidates, rate: 0, roll: 0, hit: false };
   const picked = pickRow(deps.rng, candidates);
@@ -533,6 +544,18 @@ export interface FertilityGate {
  * 骰序与原文一致：门槛骰在取候选之前消耗。
  */
 export function fertilityGate(data: SaveData, deps: MarriageDeps): FertilityGate {
+  // 平衡层：家族在世人数达到上限后不再生育（0 = 不限，默认）。
+  const cap = populationCap();
+  if (cap > 0) {
+    let alive = 0;
+    for (const r of Object.values(data.roleInfo1.objs)) {
+      if (!num(r.death) && !num(r.embryonic)) alive += 1;
+    }
+    // 胚胎也占名额：到上限后不再孕育，避免出生后超出上限
+    if (alive + Object.keys(data.embryonicRole.objs).length >= cap) {
+      return { candidates: [], rate: 0, roll: 0, hit: false };
+    }
+  }
   const rate = fertilityRate(data, deps);
   const roll = randInt1(deps.rng, 1, 10000);
   const candidates = fertilityCandidates(data);

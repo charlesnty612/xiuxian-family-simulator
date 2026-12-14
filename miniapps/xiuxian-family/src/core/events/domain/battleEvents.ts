@@ -26,7 +26,9 @@
  *   两型胜负都会给参战者境界表四维增益（胜 2 项 s_*、败 1 项 f_*）。
  *
  * 本地口径（单机化差异，详见回传差异登记）：
- * - 原作是开战斗窗由玩家手动打（WZhandou 交互）；本线改为 applier 里用 battleFlow.runBattle 自动模拟一场；
+ * - 原作是开战斗窗由玩家手动打（WZhandou 交互）；本线保留手操（事件窗内嵌战斗窗逐手打完），
+ *   战斗结果经 applyEventOption 的 extra.battle 回传后在本 applier 内落盘；无注入（自动选择/脚本）时
+ *   仍由 applier 用 battleFlow.runBattle 自动模拟一场（同一套数值面与注入 rng）；
  * - 敌方四维在处理器阶段按原文区间掷好写入包明细（等价于原作判定阶段就掷好敌人面板），
  *   applier 直接用之开战，包可在测试里确定性复现；
  * - 猎兽首次标记 liesou 的置位时点：原作判定命中即置 1，本线处理器不写盘，改在战斗结算（胜或败）时置 1；
@@ -161,6 +163,11 @@ function readEnemies(packet: EventPacket): EnemyUnit[] {
   return out;
 }
 
+/** 事件包里的敌势（战斗窗 hand-off 与结算共用；返回副本，不让调用方改到包里的明细）。 */
+export function eventEnemiesOf(packet: EventPacket): Array<{ name: string; stats: FighterStats }> {
+  return readEnemies(packet).map((e) => ({ name: e.name, stats: { ...e.stats } }));
+}
+
 /** 部位 buwei：10 格各掷 1..5，第 3 格等于第 6 格（原文 a[3]=a[6]）。 */
 function rollBuwei(rng: EventContext["deps"]["rng"]): Record<number, number> {
   const a: Record<number, number> = {};
@@ -279,13 +286,18 @@ function settleBattle(
     return { ok: false, text: "参战者或对手缺失，无法开战。", packet: clonePacket(packet) };
   }
   let result: ReturnType<typeof runBattle>;
-  try {
-    result = runBattle(ctx.data, ctx.deps, {
-      kind, roleIds,
-      enemies: enemies.map((e) => ({ name: e.name, stats: e.stats })),
-    }, ctx.deps.rng);
-  } catch {
-    return { ok: false, text: "开战失败，未产生消耗。", packet: clonePacket(packet) };
+  if (ctx.battle) {
+    // 手操战斗中继：玩家在战斗窗逐手打完的结果原样结算，这里不再掷第二场。
+    result = ctx.battle;
+  } else {
+    try {
+      result = runBattle(ctx.data, ctx.deps, {
+        kind, roleIds,
+        enemies: enemies.map((e) => ({ name: e.name, stats: e.stats })),
+      }, ctx.deps.rng);
+    } catch {
+      return { ok: false, text: "开战失败，未产生消耗。", packet: clonePacket(packet) };
+    }
   }
   const win = result.winner === "role";
   applyStatGains(ctx, roleIds, win);
@@ -352,7 +364,7 @@ export const h6: EventHandler = (ctx) => {
   const options: EventOption[] = [
     {
       id: "bt:fight6",
-      label: "出手猎兽（自动模拟一场战斗）",
+      label: "出手猎兽（开战斗窗，逐手打完再结算）",
       detail: "胜利得尸体道具入库存并增声势；败北只记四维小账与暗伤",
       rewardPreview: enemies.map((e) => e.name).join("、") + " x" + String(enemyCount),
       applySpec: { fight: true },
@@ -460,7 +472,7 @@ export const h16: EventHandler = (ctx) => {
   const options: EventOption[] = [
     {
       id: "bt:fight16",
-      label: "应下切磋（好聚好散，自动模拟一场）",
+      label: "应下切磋（开战斗窗，逐手打完再结算）",
       detail: "胜利得仙晶 " + String(awardAmount) + " 并增声势 " + String(SPARRING_IMPETUS) + "；败北付同额仙晶、声势 -" + String(SPARRING_IMPETUS),
       rewardPreview: "彩头仙晶 " + String(awardAmount) + "，声势 " + String(SPARRING_IMPETUS),
       applySpec: { fight: true, awardAmount },
@@ -571,7 +583,7 @@ export const h22: EventHandler = (ctx) => {
   const options: EventOption[] = [
     {
       id: "bt:fight22",
-      label: "前往除恶（自动模拟一场战斗）",
+      label: "前往除恶（开战斗窗，逐手打完再结算）",
       detail: "胜利得资源奖励并增声势；败北只记四维小账与暗伤",
       rewardPreview: str(typeRow.name) || ("恶型" + String(evilType)),
       applySpec: { fight: true },

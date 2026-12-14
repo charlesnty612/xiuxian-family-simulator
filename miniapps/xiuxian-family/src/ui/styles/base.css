@@ -16,6 +16,10 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  /* 移动端：禁掉下拉刷新/橡皮筋回弹（整页是固定壳层，回弹只会把底栏拉离手指）；
+   * 点按高亮统一透明，避免浏览器给按钮叠一层蓝色闪块。 */
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {

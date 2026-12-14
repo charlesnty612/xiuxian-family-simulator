@@ -15,6 +15,11 @@ export interface UiPrefs {
   starredRoleIds: number[];
   /** 普通事件静默化：无选项的日常/播报型事件自动结算并写入动态流，不弹窗打断。 */
   silentEvents: boolean;
+  /**
+   * 事件自动选择（V2.2）：需要抉择的事件按规则自动选中并结算，不再弹窗。
+   * 结算仍走会话注入的 `payload.onApply`；没写盘 / 无可选项时回退到弹窗。
+   */
+  autoPickEvents: boolean;
   /** 看面板时保持时间流动：打开非强制阻塞窗口不再自动暂停时钟。 */
   keepTimeFlow: boolean;
   /** 家谱隐藏已故成员。 */
@@ -24,6 +29,7 @@ export interface UiPrefs {
 const DEFAULT_PREFS: UiPrefs = {
   starredRoleIds: [],
   silentEvents: false,
+  autoPickEvents: false,
   keepTimeFlow: false,
   hideDead: false,
 };
@@ -51,7 +57,7 @@ function sanitize(raw: unknown): UiPrefs {
       ),
     );
   }
-  for (const key of ["silentEvents", "keepTimeFlow", "hideDead"] as const) {
+  for (const key of ["silentEvents", "autoPickEvents", "keepTimeFlow", "hideDead"] as const) {
     if (typeof r[key] === "boolean") out[key] = r[key] as boolean;
   }
   return out;

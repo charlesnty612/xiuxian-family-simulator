@@ -20,11 +20,17 @@ import {
   type SaveKey,
   type SettlementEvents,
 } from "../core/index.js";
-import { applyEventOption, runDailyEventChain, type EventPacket as CoreEventPacket } from "../core/events/index.js";
+import {
+  applyEventOption, runDailyEventChain,
+  type EventApplyExtra, type EventPacket as CoreEventPacket,
+} from "../core/events/index.js";
 import { registerAllDomainEvents } from "../core/events/domain/index.js";
 import { aliveMembersOf, checkChengjiu, chengjiuCounters, ensureChengjiu, gameDaysOf } from "../core/chengjiu.js";
 import { ensureYoujian, seedSystemMails } from "../core/youjian.js";
+import { settleEnding } from "../core/endings.js";
+import { consumeGoalMilestones } from "../core/goals.js";
 import { emitEvent } from "../ui/shell/eventBus.js";
+import { pushFeed } from "../ui/shell/feedStore.js";
 
 export interface GameSessionOptions {
   storage: KeyValueStorage;
@@ -125,8 +131,8 @@ export class GameSession {
                     ? {
                         ...packet.payload,
                         // 注入结算器带「当前包」：多步事件的下一步按上一步返回的包结算。
-                        onApply: (current: CoreEventPacket, optionId: string) =>
-                          applyEventOption({ data: this.store.data, deps, date: this.clock.getDate() }, current, optionId),
+                        onApply: (current: CoreEventPacket, optionId: string, extra?: EventApplyExtra) =>
+                          applyEventOption({ data: this.store.data, deps, date: this.clock.getDate() }, current, optionId, extra),
                       }
                     : packet.payload,
                 };
@@ -158,6 +164,44 @@ export class GameSession {
               seedSystemMails(this.store.data, deps, Date.now());
             } catch {
               // 播种异常不影响推进。
+            }
+            // 可玩性重做第 3 阶段：家族结局判定（传承＝立族满 100 年；灭族＝无在世成员且无胚胎）。
+            // 首次达成会写 base 标记并直开结局窗（payload.openWindow）；标记已存在时 settleEnding 返回 null。
+            try {
+              const ending = settleEnding(this.store.data, this.config);
+              if (ending) {
+                emitEvent({
+                  type: 32,
+                  payload: {
+                    title: ending.title,
+                    body: ending.body,
+                    requiresPlayerChoice: false,
+                    options: [],
+                    openWindow: "shell.ending",
+                    details: { ending: ending.kind, year: ending.year },
+                  },
+                } as CoreEventPacket);
+              }
+            } catch {
+              // 结局判定异常不影响时间推进与当日结算。
+            }
+            // 家族目标阶段播报：新达成阶段写一条主屏动态（金调，可点开待办汇总看目标进度）。
+            // 老档/新档首次只记基线不播报（consumeGoalMilestones 内处理），标记写 base.goalStage。
+            try {
+              const arrived = consumeGoalMilestones(this.store.data);
+              for (const step of arrived) {
+                pushFeed({
+                  kind: "event",
+                  tone: "gold",
+                  text: "家族进入新阶段「" + step.title + "」：" + step.desc,
+                  windowId: "shell.todo",
+                  year: d.year,
+                  month: d.month,
+                  day: d.day,
+                });
+              }
+            } catch {
+              // 阶段播报异常不影响时间推进与当日结算。
             }
             userEvents.onDay?.(d);
           },

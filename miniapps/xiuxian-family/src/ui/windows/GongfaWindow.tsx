@@ -257,11 +257,21 @@ export function GongfaWindow({ ctx }: { ctx: WindowCtxLike }): ReactElement {
                     <ListItem
                       key={m.id}
                       avatarRole={m}
-                      title={m.xing + m.ming}
+                      title={(
+                        /* 行本身不再是按钮（原来 onClick 行里又放「装配/撤装」按钮会嵌套 button）：
+                           点名做成可点的 44px 按钮，点名字选中成员。 */
+                        <button
+                          type="button"
+                          className="wx-cul-member-name-btn"
+                          data-testid={"gongfa-member-" + m.id}
+                          onClick={() => { setSelMember(m.id); playSfx("click"); }}
+                        >
+                          {m.xing + m.ming}
+                        </button>
+                      )}
                       subtitle={realmTextOf(num(m.jinjie)) + " · 已装 " + equippedCountOf(m.id) + " 部"}
                       meta={starredSet.has(m.id) ? <Tag tone="gold">星标</Tag> : null}
                       selected={m.id === selMember}
-                      onClick={() => { setSelMember(m.id); playSfx("click"); }}
                       action={occupantOfSlot === m.id ? (
                         <WxButton
                           size="sm"

@@ -234,3 +234,12 @@
     flex: 1 1 100%;
   }
 }
+
+/* 图腾/奇物勾选行：label 作为触控目标需 ≥44px 高（此前 24px） */
+label.wx-eco-row-main {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--wx-touch);
+  cursor: pointer;
+}

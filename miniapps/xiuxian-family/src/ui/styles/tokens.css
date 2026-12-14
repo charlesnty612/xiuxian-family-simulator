@@ -65,6 +65,18 @@
   --wx-info: #45657d;
   --wx-info-ink: #f2f6f9;
   --wx-info-wash: rgba(69, 101, 125, 0.13);
+  /* ---------- 底部一级域导航（V2.2）：底图是深色木石，字必须走浅色 ----------
+   * ground＝素材缺失时的兜底色；veil-*＝压在底图上的深色渐变（保证静态对比度）；
+   * ink＝常态字样、ink-strong＝悬停、ink-locked＝整域未解锁。
+   */
+  --wx-nav-ground: #123028;
+  --wx-nav-veil-top: rgba(20, 44, 36, 0.82);
+  --wx-nav-veil-bottom: rgba(11, 29, 25, 0.93);
+  --wx-nav-ink: #f4ecd9;
+  --wx-nav-ink-strong: #fffaee;
+  --wx-nav-ink-locked: rgba(244, 236, 217, 0.56);
+  --wx-nav-active-bg: #fbf6ea;
+
   /* 禁用态：底与字成对出现，禁用原因另由 WxButton 的 disabledReason 以小字显示 */
   --wx-disabled-bg: #e6dcc3;
   --wx-disabled-ink: #8d8474;

@@ -20,8 +20,10 @@ export {
   registerDomainEvents, clearDomainEvents, registeredDomainTypes, domainApplierOf,
 } from "./domainRegistry.js";
 export type { DomainEvents, DomainRegistrationResult } from "./domainRegistry.js";
+export { eventBattlePlanOf } from "./battleRelay.js";
 export type {
   EventContext, EventHandler, EventApplier, EventPacket, EventPayload, EventOption, EventResourceCost, ApplyEventResult,
+  EventApplyExtra, EventBattlePlan,
 } from "./types.js";
 export {
   tinengTrainHandler, medicinalBathHandler, teachSonHandler, qiyunTuiyanHandler,

@@ -9,6 +9,7 @@ import { parseNeed } from "./configRuntime.js";
 import type { RandomSource } from "./random.js";
 import type { SaveData, RoleInfo1Row, RoleInfo3Row } from "./types.js";
 import type { GameDate } from "./clock.js";
+import { expGainScale, incomeScale, monthlyUseScale } from "./balance.js";
 
 export interface SettlementDeps { config: GameConfig; rng: RandomSource }
 
@@ -145,7 +146,8 @@ export function changeRoleExpGet(data: SaveData, deps: SettlementDeps, roleId: n
   }
   const wb = cfg.row("lz_wbch", r3.wbch);
   if (wb) rate += num(wb.expadd) / 100;
-  const expDay = Math.floor(base * (1 + rate));
+  // 平衡层（默认倍率 1）：按境界归一化的修为曲线，见 core/balance.ts。
+  const expDay = Math.floor(Math.floor(base * (1 + rate)) * expGainScale(cfg, num(r1.jinjie)));
   r3.expDay = expDay;
   return expDay;
 }
@@ -156,7 +158,8 @@ export function lingshiCostRole(data: SaveData, deps: SettlementDeps, roleId: nu
   if (!r1 || !r3) return 0;
   const row = deps.config.row("lz_realm", r1.jinjie);
   const use = row ? num(row.use) : 0;
-  r3.lsUse = use;
+  // 平衡层：月耗倍率（默认 1 = 原作）。
+  r3.lsUse = Math.floor(use * monthlyUseScale());
   return use;
 }
 
@@ -283,7 +286,8 @@ export function initGoldAdd(data: SaveData, deps: SettlementDeps): number {
     const est = deps.config.row("lz_estate", row.id);
     if (est && row.count > 0) total += Math.floor(num(est.output) * row.count * (1 + row.add / 100));
   }
-  data.base.goldAdd = total + (data.base.duishouAdd || 0);
+  // 平衡层：产业月收倍率（默认 1 = 原作）。
+  data.base.goldAdd = Math.floor((total + (data.base.duishouAdd || 0)) * incomeScale());
   return data.base.goldAdd;
 }
 

@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import { Badge, Icon, formatNumber } from "../components/index.js";
 import { iconForResource, iconForTop } from "../assets/index.js";
 import { resourceTypeOf, type ResourceView } from "./resources.js";
@@ -9,7 +8,7 @@ import { resourceTypeOf, type ResourceView } from "./resources.js";
  * - 右上角收敛为两个固定轻按钮：「消息/福利」（带总红点，点开用页签切换 邮件 / 签到 / 成就）与「设置」；
  *   **不再有「更多」下拉菜单**（底部也不再有大抽屉）。
  * - 暂停 / 继续 / 加速只在时间条出现。
- * 触控目标 ≥44px（--wx-touch）；内联样式只留布局骨架，外观走 shell.css。
+ * 触控目标 ≥44px（--wx-touch）；布局与外观都走 shell.css（响应式断点在窄屏/横屏才能改写 padding 与栅格）。
  */
 
 export interface ResourceBarProps {
@@ -28,37 +27,6 @@ export interface ResourceBarProps {
   floatSeq?: number;
 }
 
-const barStyle: CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  gap: 6,
-  padding: "4px 8px",
-};
-const chipsStyle: CSSProperties = { flex: "1 1 auto", minWidth: 0, display: "flex", alignItems: "center", gap: 4 };
-const chipStyle: CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  gap: 4,
-  minHeight: 44,
-  minWidth: 0,
-  padding: "2px 6px",
-};
-const chipTextStyle: CSSProperties = { display: "flex", flexDirection: "column", justifyContent: "center", minWidth: 0 };
-const actionsStyle: CSSProperties = { display: "flex", alignItems: "center", gap: 2, flexShrink: 0 };
-const actionBtnStyle: CSSProperties = {
-  position: "relative",
-  display: "inline-flex",
-  flexDirection: "column",
-  alignItems: "center",
-  justifyContent: "center",
-  minWidth: 44,
-  minHeight: 44,
-  padding: "2px 4px",
-  gap: 1,
-  cursor: "pointer",
-  fontFamily: "inherit",
-};
-
 /** 月净增率文案：正数带 +，负数带 −，0 显示「±0/月」。 */
 export function formatNetPerMonth(value: number): string {
   if (typeof value !== "number" || !Number.isFinite(value)) return "";
@@ -70,22 +38,21 @@ export function formatNetPerMonth(value: number): string {
 export function ResourceBar({ resources, onOpenWindow, onOpenWelfare, welfareBadge = 0, goldNetPerMonth, floats, floatSeq = 0 }: ResourceBarProps) {
   const netText = goldNetPerMonth === undefined ? "" : formatNetPerMonth(goldNetPerMonth);
   return (
-    <div style={barStyle} className="wx-shell-resource-bar" data-testid="resource-bar" aria-label="资源条">
-      <div style={chipsStyle} className="wx-shell-resource-chips">
+    <div className="wx-shell-resource-bar" data-testid="resource-bar" aria-label="资源条">
+      <div className="wx-shell-resource-chips">
         {resources.map((r) => {
           const floatText = floats?.[r.key];
           return (
             <button
               key={r.key}
               type="button"
-              style={chipStyle}
               className="wx-shell-resource-chip"
               data-testid={"resource-" + r.key}
               onClick={() => onOpenWindow?.("economy.resource")}
               title={r.label}
             >
               <Icon art={iconForResource(resourceTypeOf(r.key))} size={20} className="wx-shell-resource-icon" />
-              <span style={chipTextStyle} className="wx-shell-chip-text">
+              <span className="wx-shell-chip-text">
                 <span className="wx-shell-chip-label">{r.label}</span>
                 <span className="wx-shell-chip-value">{formatNumber(r.value)}</span>
                 {r.key === "gold" && netText ? (
@@ -109,10 +76,9 @@ export function ResourceBar({ resources, onOpenWindow, onOpenWelfare, welfareBad
         })}
       </div>
 
-      <div style={actionsStyle} className="wx-shell-top-actions" data-testid="top-actions">
+      <div className="wx-shell-top-actions" data-testid="top-actions">
         <button
           type="button"
-          style={actionBtnStyle}
           className="wx-shell-top-btn"
           data-testid="top-welfare"
           aria-label="消息与福利"
@@ -125,7 +91,6 @@ export function ResourceBar({ resources, onOpenWindow, onOpenWelfare, welfareBad
         </button>
         <button
           type="button"
-          style={actionBtnStyle}
           className="wx-shell-top-btn"
           data-testid="top-settings"
           aria-label="设置"

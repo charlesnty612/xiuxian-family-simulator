@@ -148,6 +148,8 @@ export function LilianWindowView({ ctx, deps }: { ctx: WindowCtxLike; deps?: Set
   const [selected, setSelected] = useState<Record<number, number[]>>(readCachedPicks);
   const [msg, setMsg] = useState("");
   const [bad, setBad] = useState(false);
+  /** 手风琴：同一时刻只展开一个历练地的选人区（默认全收起，避免 24×40 候选把窗口撑到 60k 像素）。 */
+  const [openId, setOpenId] = useState<number | null>(null);
   const say = (text: string, isBad = false) => { setMsg(text); setBad(isBad); };
   const { starredRoleIds } = useUiPrefs();
   const starred = new Set(starredRoleIds);
@@ -231,8 +233,9 @@ export function LilianWindowView({ ctx, deps }: { ctx: WindowCtxLike; deps?: Set
             ? null
             : dispatchBlockReason(data, config, v.id, picked);
 
-          // 候选展示信息：境界名 + 四维合计战力 + 单人不可派原因（只读 core 口径）。
-          const infoMap = new Map<number, CandidateInfo>(cands.map((id) => {
+          const isOpen = openId === v.id;
+          // 候选展示信息：境界名 + 四维合计战力 + 单人不可派原因（只读 core 口径）；收起时不计算。
+          const infoMap = !isOpen ? new Map<number, CandidateInfo>() : new Map<number, CandidateInfo>(cands.map((id) => {
             const r = getRole1(data, id);
             const realmRow = config.row<ConfigRow>("lz_realm", num(r?.jinjie));
             const realmName = realmRow ? String(realmRow.name ?? "未知境界") : "未知境界";
@@ -242,8 +245,8 @@ export function LilianWindowView({ ctx, deps }: { ctx: WindowCtxLike; deps?: Set
             return [id, { realmName, power, block }] as const;
           }));
 
-          // 排序：星标置顶，其余按战力降序。
-          const sorted = [...cands].sort((a, b) => {
+          // 排序：星标置顶，其余按战力降序；收起时不排序。
+          const sorted = !isOpen ? [] : [...cands].sort((a, b) => {
             const sa = starred.has(a) ? 1 : 0;
             const sb = starred.has(b) ? 1 : 0;
             if (sa !== sb) return sb - sa;
@@ -306,11 +309,26 @@ export function LilianWindowView({ ctx, deps }: { ctx: WindowCtxLike; deps?: Set
 
                 {(!v.run || v.run.days <= 0) ? (
                   <div className="wx-bat-stack-sm">
-                    <p className="wx-bat-lead">{"可选成员（点选，最多 " + LILIAN_MAX_MEMBERS + " 人；星标族人置顶，按战力排序）："}</p>
                     {cands.length === 0 ? (
                       <EmptyState text="暂无可派成员（境界不足或都在途中）。" />
                     ) : (
-                      <div className="wx-bat-pick-list wx-lil-pick-list">
+                      <div className="wx-bat-actions">
+                        <WxButton
+                          variant={isOpen ? "ghost" : "secondary"}
+                          testId={"lilian-expand-" + v.id}
+                          onClick={() => {
+                            playSfx("click");
+                            setOpenId(isOpen ? null : v.id);
+                          }}
+                        >
+                          {isOpen ? "收起选人" : (picked.length > 0 ? "选人（已选 " + picked.length + " 人）" : "选人")}
+                        </WxButton>
+                      </div>
+                    )}
+                    {cands.length > 0 && isOpen ? (
+                      <>
+                        <p className="wx-bat-lead">{"可选成员（点选，最多 " + LILIAN_MAX_MEMBERS + " 人；星标族人置顶，按战力排序）："}</p>
+                        <div className="wx-bat-pick-list wx-lil-pick-list">
                         {sorted.slice(0, 40).map((id) => {
                           const on = picked.includes(id);
                           const info = infoMap.get(id);
@@ -344,22 +362,23 @@ export function LilianWindowView({ ctx, deps }: { ctx: WindowCtxLike; deps?: Set
                             </Chip>
                           );
                         })}
-                      </div>
-                    )}
-                    <div className="wx-bat-actions">
-                      <WxButton variant="ghost" testId={"lilian-recommend-" + v.id} onClick={() => recommend(v.id)}>
-                        推荐阵容
-                      </WxButton>
-                      <WxButton
-                        variant="secondary"
-                        onClick={() => doDispatch(v.id)}
-                        disabled={!!reason}
-                        disabledReason={reason ?? undefined}
-                        testId={"lilian-dispatch-" + v.id}
-                      >
-                        {lilianDispatchLabel(picked.length)}
-                      </WxButton>
-                    </div>
+                        </div>
+                        <div className="wx-bat-actions">
+                          <WxButton variant="ghost" testId={"lilian-recommend-" + v.id} onClick={() => recommend(v.id)}>
+                            推荐阵容
+                          </WxButton>
+                          <WxButton
+                            variant="secondary"
+                            onClick={() => doDispatch(v.id)}
+                            disabled={!!reason}
+                            disabledReason={reason ?? undefined}
+                            testId={"lilian-dispatch-" + v.id}
+                          >
+                            {lilianDispatchLabel(picked.length)}
+                          </WxButton>
+                        </div>
+                      </>
+                    ) : null}
                   </div>
                 ) : null}
               </div>

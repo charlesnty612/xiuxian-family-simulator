@@ -177,17 +177,25 @@ describe("排名说明小窗（Wranking.bindTips → WChengyuan3 / WKuFangTips1 
     expect(html).toContain("灵根说明");
   });
 
-  it("窗口：每行一个「说明」按钮；空档渲染不抛错且给出空态", () => {
+  it("窗口：境界榜不逐行放说明按钮（顶部一行提示），切到灵根榜才每行有「说明」；姓名按钮 44px 样式类", () => {
     const empty = newSave();
     const emptyHtml = renderToStaticMarkup(createElement(PaimingWindowView, { ctx: ctxOf(empty), deps }));
     expect(emptyHtml).toContain("paiming-empty");
+    expect(emptyHtml).toContain('data-testid="paiming-info-hint"');
     expect(emptyHtml).not.toContain('data-testid="paiming-info"');
 
     const data = newSave();
     addMember(data, { xing: "欧", ming: "阳", jinjie: 3, age: 20, tianz: 88, body: 6 } as never);
-    const html = renderToStaticMarkup(createElement(PaimingWindowView, { ctx: ctxOf(data), deps }));
-    expect((html.match(/data-testid="paiming-info-open"/g) ?? []).length).toBeGreaterThan(0);
-    expect(html).toContain("说明");
+    const realmHtml = renderToStaticMarkup(createElement(PaimingWindowView, { ctx: ctxOf(data), deps }));
+    expect(realmHtml).toContain('data-testid="paiming-open-member"');
+    expect(realmHtml).toContain('class="wx-paiming-name"');
+    expect(realmHtml).toContain('data-testid="paiming-info-hint"');
+    expect((realmHtml.match(/data-testid="paiming-info-open"/g) ?? []).length).toBe(0);
+
+    const bodyHtml = renderToStaticMarkup(createElement(PaimingWindowView, { ctx: ctxOf(data, { payload: { tab: "body" } }), deps }));
+    expect((bodyHtml.match(/data-testid="paiming-info-open"/g) ?? []).length).toBeGreaterThan(0);
+    expect(bodyHtml).toContain("说明");
+    expect(bodyHtml).not.toContain('data-testid="paiming-info-hint"');
   });
 });
 

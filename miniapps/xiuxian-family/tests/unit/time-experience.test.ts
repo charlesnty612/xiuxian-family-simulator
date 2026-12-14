@@ -174,11 +174,13 @@ describe("离线收益 1×／2× 数值（WLiXian.dealResult 公式，复用 set
 
   it("发放走 addConst：1× 与 2× 都是同一路径（类型 4 神源、类型 2 仙晶）", () => {
     const one = createDefaultSave(0);
+    one.base.shenyuan = 0; // 只验发放路径，起点与新人礼默认值解耦
     creditOfflineAward(one, { shenyuan: 22, diamond: 45 });
     expect(one.base.shenyuan).toBe(22);
     expect(one.base.diamond).toBe(100 + 45);
 
     const two = createDefaultSave(0);
+    two.base.shenyuan = 0;
     const award = computeOfflineAward(90 * 60000);
     creditOfflineAward(two, { shenyuan: award.shenyuan * 2, diamond: award.diamond * 2 });
     expect(two.base.shenyuan).toBe(44);

@@ -367,6 +367,7 @@ describe("type 15 丹道精进", () => {
 
   it("命中：免费档 + 付费档（价目取当前品阶 need），且不写盘", () => {
     const { data, id } = upSetup(1);
+    data.base.shenyuan = 0; // 本用例验「神源不足→付费档禁用」，与新人礼默认值解耦
     const snap = JSON.stringify(data);
     const packet = h15(evCtx(data, [0, 0]));
     expect(packet).not.toBeNull();

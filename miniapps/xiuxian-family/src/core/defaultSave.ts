@@ -34,7 +34,8 @@ export function createDefaultSave(now: number = Date.now()): SaveData {
       gold: 1000,
       diamond: 100,
       tuiyan: 0,
-      shenyuan: 0,
+      // 新人礼：新档直接给 100k 神源（原作默认 0；仅改初始值，43 分键与其它默认值不动）。
+      shenyuan: 100_000,
       playCount: 0,
       timeCount: 0,
       roleCount: 0,

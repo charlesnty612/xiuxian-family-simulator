@@ -8,11 +8,18 @@ import type { GameConfig } from "../configRuntime.js";
 import type { RandomSource } from "../random.js";
 import type { GameDate } from "../clock.js";
 import type { SaveData } from "../types.js";
+import type { BattleKind, BattleRunResult } from "../battleFlow.js";
+import type { FighterStats } from "../battle.js";
 
 export interface EventContext {
   data: SaveData;
   deps: { config: GameConfig; rng: RandomSource };
   date: GameDate;
+  /**
+   * 事件战斗中继（手操战斗）：玩家在战斗窗逐手打完的结果，由 applyEventOption 的 extra 注入。
+   * 缺省时战斗事件由 applier 内部 runBattle 自动模拟（自动选择 / 脚本路径）。
+   */
+  battle?: BattleRunResult;
   /**
    * 当日出世的新生儿 id（timeSettlement.dayRefresh 在胚胎归零时写入 SettlementEvents.bornIds，
    * 由 GameSession 传入链）。非空时链先给 type 3（生育/出生公告）处理器；处理器缺席或未命中照常续链。
@@ -56,7 +63,24 @@ export interface EventPayload {
    * 集成注入的结算回调（绑定会话 rng 时由主界面传入；缺省时窗口用默认配置结算）。
    * 传入当前事件包：多步事件第二步要用上一步返回的包结算，不能再用首包。
    */
-  onApply?: (packet: EventPacket, optionId: string) => ApplyEventResult;
+  onApply?: (packet: EventPacket, optionId: string, extra?: EventApplyExtra) => ApplyEventResult;
+}
+
+/** 结算附加项（当前只有手操战斗结果；缺省走自动模拟）。 */
+export interface EventApplyExtra {
+  battle?: BattleRunResult;
+}
+
+/**
+ * 事件战斗计划（手操战斗中继的「开战前」一半）：由事件包 + 选项推导出战斗窗要的名单与敌势。
+ * 战斗窗（battle.zhandou）只消费这份计划，不写存档；打完把结果经 EventApplyExtra 回传给结算。
+ */
+export interface EventBattlePlan {
+  kind: BattleKind;
+  title: string;
+  subtitle?: string;
+  roleIds: number[];
+  enemies: Array<{ name: string; stats: FighterStats }>;
 }
 
 export interface EventPacket {

@@ -371,6 +371,42 @@
   gap: var(--wx-space-sm);
 }
 
+/* V2.2 事件自动选择：单行常驻开关（引导期不渲染）。
+ * 完整说明放 title 气泡——竖屏事件窗纵向已很紧，不再用两行小字占 88px。 */
+.wx-bat-event-autopick {
+  display: flex;
+  align-items: center;
+  gap: var(--wx-space-sm);
+  padding: 0 var(--wx-space-sm);
+  border: 1px dashed var(--wx-line-strong);
+  border-radius: var(--wx-radius-md);
+  background: var(--wx-gold-wash);
+}
+
+.wx-bat-event-autopick-title {
+  flex: none;
+  color: var(--wx-ink);
+  font-family: var(--wx-font-serif);
+  font-size: var(--wx-font-sm);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.wx-bat-event-autopick-hint {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--wx-ink-faint);
+  font-size: var(--wx-font-2xs);
+  line-height: var(--wx-line-height-tight);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wx-bat-event-autopick .wx-sys-switch {
+  flex: none;
+}
+
 /* 无图事件的水墨题头：类型印章 + 事件名，与有图事件的「图 + 标题」重量对齐 */
 .wx-bat-event-head {
   display: flex;
@@ -588,4 +624,22 @@
   .wx-bat-event-banner {
     aspect-ratio: 16 / 9;
   }
+}
+
+/* ---------- 排名窗：姓名按钮 44px 触控目标（原 29px 宽被挤成竖排） ---------- */
+.wx-paiming-name {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--wx-touch);
+  min-width: var(--wx-touch);
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+  cursor: pointer;
 }

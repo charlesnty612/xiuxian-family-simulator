@@ -1,0 +1,150 @@
+{
+  "topbarRows": {
+    "topbar": [
+      480,
+      210
+    ],
+    "resourceBar": [
+      0,
+      103
+    ],
+    "timeBar": [
+      103,
+      107
+    ],
+    "totem": [
+      161,
+      44
+    ],
+    "chips": [
+      [
+        "resource-gold",
+        10,
+        4,
+        89,
+        44
+      ],
+      [
+        "resource-diamond",
+        105,
+        4,
+        72,
+        44
+      ],
+      [
+        "resource-tuiyan",
+        183,
+        4,
+        77,
+        44
+      ],
+      [
+        "resource-shenyuan",
+        265,
+        4,
+        77,
+        44
+      ],
+      [
+        "resource-dazhen",
+        10,
+        54,
+        72,
+        44
+      ]
+    ]
+  },
+  "mapNodes": {
+    "map": [
+      210,
+      681
+    ],
+    "canvasTransform": "translate(15px, 223px) scale(1)",
+    "nodes": [
+      [
+        "family-node-1",
+        95,
+        401,
+        140,
+        128
+      ],
+      [
+        "family-node-2",
+        245,
+        401,
+        140,
+        128
+      ],
+      [
+        "family-node-3",
+        20,
+        519,
+        140,
+        128
+      ],
+      [
+        "family-node-4",
+        170,
+        519,
+        140,
+        128
+      ],
+      [
+        "family-node-5",
+        320,
+        519,
+        140,
+        128
+      ]
+    ]
+  },
+  "drawerStack": {
+    "drawer": {
+      "position": "absolute",
+      "zIndex": "55",
+      "transform": "none",
+      "filter": "none",
+      "opacity": "1",
+      "isolation": "auto",
+      "willChange": "auto",
+      "contain": "none"
+    },
+    "nav": {
+      "position": "relative",
+      "zIndex": "3",
+      "transform": "none",
+      "filter": "none",
+      "opacity": "1",
+      "isolation": "auto",
+      "willChange": "auto",
+      "contain": "none"
+    },
+    "map": {
+      "position": "relative",
+      "zIndex": "auto",
+      "transform": "none",
+      "filter": "none",
+      "opacity": "1",
+      "isolation": "auto",
+      "willChange": "auto",
+      "contain": "none"
+    },
+    "toolbar": {
+      "position": "absolute",
+      "zIndex": "5",
+      "transform": "none",
+      "filter": "none",
+      "opacity": "1",
+      "isolation": "auto",
+      "willChange": "auto",
+      "contain": "none"
+    },
+    "toggleRect": [
+      427,
+      219,
+      44,
+      44
+    ],
+    "topAtToggle": {}
+  }
+}

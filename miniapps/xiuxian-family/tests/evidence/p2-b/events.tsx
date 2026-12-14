@@ -41,11 +41,12 @@ const boundPacket: EventPacket | null = basePacket
       payload: basePacket.payload
         ? {
             ...basePacket.payload,
-            onApply: (current: EventPacket, optionId: string) =>
+            onApply: (current: EventPacket, optionId: string, extra?: { battle?: unknown }) =>
               applyEventOption(
                 { data, deps: { config: defaultGameConfig, rng: createSeededRandom(4242 + type) }, date },
                 current,
                 optionId,
+                extra as never,
               ),
           }
         : basePacket.payload,

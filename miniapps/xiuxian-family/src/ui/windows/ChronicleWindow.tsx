@@ -4,6 +4,7 @@ import { defaultGameConfig } from "../../core/configRuntime.js";
 import { createSeededRandom } from "../../core/random.js";
 import { DescList, EmptyState, Section, Tag, type DescItem } from "../components/index.js";
 import { buildChronicle } from "../shell/chronicle.js";
+import { GoalPanel } from "./GoalPanel.js";
 import { listFeed, subscribeFeed } from "../shell/feedStore.js";
 import type { WindowContext } from "../shell/types.js";
 
@@ -30,6 +31,10 @@ export function ChronicleWindow({ ctx }: { ctx: WindowContext }): ReactElement {
           始祖 <strong>{view.founderName}</strong> 开基立族，迄今第 {view.year} 年、传 {view.generations} 代。
         </p>
         <DescList dense items={milestoneItems} />
+      </Section>
+
+      <Section title="家族目标" defaultOpen>
+        <GoalPanel data={ctx.data} />
       </Section>
 
       <Section title="历代达到过的境界" defaultOpen>

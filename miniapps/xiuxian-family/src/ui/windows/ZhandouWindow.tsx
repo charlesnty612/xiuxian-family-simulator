@@ -310,7 +310,19 @@ function RosterRow({
   );
 }
 
-export function ZhandouWindow({ ctx, deps }: { ctx: ZhandouCtx; deps?: SettlementDeps }): ReactElement {
+/**
+ * 内嵌模式（事件手操战斗）底部吸底动作：开战前是「开战」，开战后是「结束战斗，结算战果」；
+ * 独立窗口（武比 / 对手家族）返回 null，沿用页面内按钮与外壳关闭钮。纯函数，便于单测。
+ */
+export function zhandouEmbedBarAction(
+  embedded: boolean | undefined, phase: "pre" | "fight" | "error", hasResult: boolean,
+): { testId: string; label: string } | null {
+  if (!embedded || phase === "error") return null;
+  if (phase === "pre") return { testId: "battle-start", label: "开战" };
+  return hasResult ? { testId: "event-battle-finish", label: "结束战斗，结算战果" } : null;
+}
+
+export function ZhandouWindow({ ctx, deps, embedded, onEmbeddedFinish }: { ctx: ZhandouCtx; deps?: SettlementDeps; embedded?: boolean; onEmbeddedFinish?: () => void }): ReactElement {
   const activeDeps = deps ?? fallbackDeps;
   const [posOverride, setPosOverride] = useState<Record<number, number> | null>(null);
   const [phase, setPhase] = useState<"pre" | "fight" | "error">("pre");
@@ -395,7 +407,7 @@ export function ZhandouWindow({ ctx, deps }: { ctx: ZhandouCtx; deps?: Settlemen
         </>
       ) : null}
 
-      {phase === "pre" ? (
+      {phase === "pre" && !embedded ? (
         <div className="wx-bat-actions">
           <WxButton variant="primary" testId="battle-start" onClick={start}>开战</WxButton>
         </div>
@@ -417,7 +429,24 @@ export function ZhandouWindow({ ctx, deps }: { ctx: ZhandouCtx; deps?: Settlemen
       ) : null}
 
       {/* 窗口尾部：结算说明。关闭钮由外壳统一渲染；关闭后自动结算战果，奖励与积分记入家族。 */}
-      <p className="wx-bat-battle-footer">关闭后自动结算战果，奖励与积分会记入家族。</p>
+      <p className="wx-bat-battle-footer">
+        {embedded ? "点下方按钮开战或结算；未开战收起则返回选项、不结算。" : "关闭后自动结算战果，奖励与积分会记入家族。"}
+      </p>
+      {(() => {
+        const bar = zhandouEmbedBarAction(embedded, phase, result !== null);
+        if (!bar) return null;
+        return (
+          <div className="wx-bat-event-battle-bar wx-bat-embed-bar" data-testid="battle-sticky-bar">
+            {phase === "pre" ? (
+              <WxButton variant="primary" testId={bar.testId} onClick={start}>{bar.label}</WxButton>
+            ) : (
+              <WxButton variant="primary" testId={bar.testId} onClick={() => { if (typeof onEmbeddedFinish === "function") onEmbeddedFinish(); }}>
+                {bar.label}
+              </WxButton>
+            )}
+          </div>
+        );
+      })()}
     </section>
   );
 }

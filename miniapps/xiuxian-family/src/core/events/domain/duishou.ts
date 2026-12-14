@@ -12,7 +12,8 @@
  *   一只未死保底 +1 声势；参战者按境界行 s_*（胜）/ f_*（负）加属性，负方每人再掷 0..anjiNum 暗疾。
  *
  * 契约（P1-第二批 §3）：处理器只产包不写盘；applier 末步落盘并返回 wrote:true。
- * 本地兜底：原文战斗为「开战斗窗由玩家操作」，本工程单机事件链在 applier 内自动模拟（见回传差异）。
+ * 本地口径：原作是开战斗窗由玩家操作；本工程保留手操（事件窗内嵌战斗窗逐手打完），战斗结果经
+ * applyEventOption 的 extra.battle 回传再落盘；无注入（自动选择/脚本）时 applier 仍自动模拟一场。
  */
 import { runBattle } from "../../battleFlow.js";
 import { passGate } from "../helpers.js";
@@ -24,7 +25,7 @@ import { addImpetus } from "../../prestige.js";
 import { addProp } from "../../propStore.js";
 import { applyRolePage, getRole1, randInt } from "../../settlement.js";
 import type {
-  ApplyEventResult, DomainApplier, EventHandler, EventPacket, EventPayload,
+  ApplyEventResult, DomainApplier, EventBattlePlan, EventContext, EventHandler, EventPacket, EventPayload,
 } from "../types.js";
 
 /** 访敌事件编号（原作 dealReceive 30）。 */
@@ -78,7 +79,7 @@ export const visitHandler: EventHandler = (ctx) => {
     options: [
       {
         id: "fight",
-        label: "迎战",
+        label: "迎战（开战斗窗，逐手打完再结算）",
         detail: "以族中好手结阵迎敌（自动出战 6 人）",
         rewardPreview: "击毙凶兽得兽尸与声势；败则受伤并染暗疾",
         applySpec: { anjiNum: wave.anjiNum },
@@ -101,6 +102,25 @@ export const visitHandler: EventHandler = (ctx) => {
   };
   return { type: VISIT_EVENT_TYPE, kind: 37, roleIds: wave.sampleIds, payload };
 };
+
+/**
+ * 手操战斗计划（事件窗 → 战斗窗的 hand-off）：只在「迎战」档产出。
+ * 出战名单与 applier 同口径（autoDefenders 只读存档排序、不掷 rng），敌势按包明细还原成战斗数值面。
+ */
+export function visitBattlePlanOf(ctx: EventContext, packet: EventPacket, optionId: string): EventBattlePlan | null {
+  if (optionId !== "fight") return null;
+  const details = detailsOf(packet);
+  if (!details) return null;
+  const roleIds = autoDefenders(ctx.data, ctx.deps, 6);
+  if (roleIds.length === 0) return null;
+  return {
+    kind: "visit",
+    title: "全员访敌",
+    subtitle: "兽潮压境（" + details.enemies.length + " 只凶兽，为首「" + details.enemies[0].name + "」）",
+    roleIds,
+    enemies: details.enemies.map((e) => ({ name: e.name, stats: visitEnemyStats(e) })),
+  };
+}
 
 /**
  * 结算器（WTufashijian77.endEven 的数值面）：
@@ -126,7 +146,8 @@ export const visitApplier: DomainApplier = (ctx, packet, optionId) => {
     roleIds,
     enemies: details.enemies.map((e) => ({ name: e.name, stats: visitEnemyStats(e) })),
   };
-  const result = runBattle(ctx.data, ctx.deps, spec, ctx.deps.rng);
+  // 手操战斗中继：玩家在战斗窗打完的结果原样结算；无注入时自动模拟一场。
+  const result = ctx.battle ?? runBattle(ctx.data, ctx.deps, spec, ctx.deps.rng);
   const win = result.winner === "role";
   const lines: string[] = [];
 

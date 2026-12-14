@@ -238,12 +238,90 @@ export interface TodoItem {
   /** 点击直达的子系统窗口 id。 */
   windowId: string;
   tone: "success" | "warn" | "info";
+  /** 逐条明细（具体是哪些可升级 / 可装配 / 可晋升），无明细时缺省。 */
+  details?: string[];
 }
 
-export function todoItems(counts: BadgeCounts): TodoItem[] {
+/**
+ * 其余待办（需玩家亲自取舍的项）的逐条明细：设施可升哪几项、三师各几人可晋升、
+ * 哪些高品宝物可装配、哪些功法可升级。纯读；单项判定抛错回落空数组，不影响计数。
+ */
+export function todoItemDetails(data: SaveData, deps: BadgeDeps, counts: BadgeCounts): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  const safeList = (fn: () => string[]): string[] => {
+    try {
+      return fn();
+    } catch {
+      return [];
+    }
+  };
+  if (counts.baowuSpare > 0) {
+    out.baowu = safeList(() => {
+      const stock = listBaowuStock(data, deps).filter((b) => b.spare > 0 && num(b.pin) >= HIGH_PIN);
+      const alive = findFamilyNoBaby(data);
+      const emptyTypes = new Set<number>();
+      for (const r of alive) {
+        for (const type of BAOWU_TYPES) {
+          if (equippedIdOf(data, r.id, type) <= 0) emptyTypes.add(type);
+        }
+      }
+      return stock.filter((b) => emptyTypes.has(num(b.type))).map((b) => b.name + " ×" + b.spare);
+    });
+  }
+  if (counts.danUp + counts.qiUp + counts.fuUp > 0) {
+    const lines: string[] = [];
+    if (counts.danUp > 0) lines.push("丹师 " + counts.danUp + " 人可晋升");
+    if (counts.qiUp > 0) lines.push("炼器师 " + counts.qiUp + " 人可晋升");
+    if (counts.fuUp > 0) lines.push("符师 " + counts.fuUp + " 人可晋升");
+    out.promote = lines;
+  }
+  if (counts.dimaiUp + counts.lingwenUp + counts.dazhenUp > 0) {
+    out.facility = safeList(() => {
+      const lines: string[] = [];
+      const dm = dimaiView(data, deps);
+      if (dm.canUpgrade && dm.next) {
+        // 首阶地脉行没有标题（label="无"），直接写「地脉 → 黄阶 1 级」，避免「无 → …」读着别扭。
+        const hasCur = !!dm.label && dm.label !== "无" && dm.label !== "未建";
+        lines.push(hasCur ? "地脉：" + dm.label + " → " + dm.next.label : "地脉 → " + dm.next.label);
+      }
+      const lw = lingwenView(data, deps);
+      if (lw.canUpgrade && lw.next) lines.push("灵纹 → " + lw.next.label);
+      const dz = dazhenView(data, deps);
+      for (const t of dz.types) {
+        if (t.canUpgrade && t.next) lines.push("大阵·" + t.name + "：" + t.lv + " 级 → " + t.next.lv + " 级");
+      }
+      return lines;
+    });
+  }
+  if (counts.gongfaUp > 0) {
+    out.gongfa = safeList(() => {
+      const lines: string[] = [];
+      for (const g of gongfaPool(data, deps)) {
+        if (g.locked) continue;
+        const rows = gongfaUpRows(deps.config, g.id);
+        if (rows.length === 0) continue;
+        if (!rows[num(g.lv)]) continue;
+        const next = rows[num(g.lv)];
+        const cost = next ? parseCost(next.need) : null;
+        if (cost && !checkConst(data, cost)) continue;
+        // 功法名在升级表行上（lz_gong 只有 kind/guard_id/type/lv）；通用池功法名一律取首行。
+        const first = rows[0] as unknown as Record<string, unknown> | undefined;
+        const name = typeof first?.name === "string" && first.name !== "" ? first.name : "#" + g.id;
+        lines.push("功法「" + name + "」" + num(g.lv) + " 级 → " + (num(g.lv) + 1) + " 级");
+      }
+      // 可升功法可能几十门，明细只列前 6 条并标总数，避免刷屏。
+      if (lines.length > 6) return [...lines.slice(0, 6), "等共 " + lines.length + " 门功法可升级"];
+      return lines;
+    });
+  }
+  return out;
+}
+
+export function todoItems(counts: BadgeCounts, details: Partial<Record<string, string[]>> = {}): TodoItem[] {
   const out: TodoItem[] = [];
   const push = (key: string, label: string, count: number, windowId: string, tone: TodoItem["tone"]): void => {
-    if (count > 0) out.push({ key, label, count, windowId, tone });
+    const list = details[key];
+    if (count > 0) out.push({ key, label, count, windowId, tone, ...(list && list.length > 0 ? { details: list } : {}) });
   };
   push("qiandao", "今日可签到", counts.qiandao, "qiandao.panel", "success");
   push("chengjiu", "成就可领取", counts.chengjiu, "chengjiu.panel", "success");

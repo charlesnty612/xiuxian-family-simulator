@@ -37,9 +37,20 @@ const barStyle: CSSProperties = {
 
 export function DomainBar({ items, activeKey, onSelect }: DomainBarProps) {
   const barBg = uiArt("bar_bottom");
+  // 底栏是一张深色木石底图：深墨字压在上面会糊成一片。这里在底图之上再压一层深色渐变
+  // （素材缺失时也有底色），字色统一走 --wx-nav-* 令牌，见 shell.css 的 .wx-shell-domain-slot。
   return (
     <nav
-      style={{ ...barStyle, backgroundImage: "url(" + barBg.url + ")", backgroundSize: "cover", backgroundPosition: "center" }}
+      style={{
+        ...barStyle,
+        backgroundColor: "var(--wx-nav-ground, #123028)",
+        backgroundImage:
+          "linear-gradient(180deg, var(--wx-nav-veil-top, rgba(20, 44, 36, 0.82)) 0%, var(--wx-nav-veil-bottom, rgba(11, 29, 25, 0.93)) 100%), url(" +
+          barBg.url +
+          ")",
+        backgroundSize: "cover",
+        backgroundPosition: "center",
+      }}
       className="wx-shell-domain-bar"
       data-testid="feature-bar"
       aria-label="底部功能栏"

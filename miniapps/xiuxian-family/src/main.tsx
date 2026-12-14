@@ -34,6 +34,20 @@ import "./ui/styles/v21.css";
 import "./ui/styles/guide.css";
 import "./ui/styles/feedback.css";
 
+import { configureBalance } from "./core/balance.js";
+
+// 可玩性平衡层：启用按境界归一化的修为曲线（见 core/balance.ts 与进度存档 §12），
+// 只影响运行时，不动生成数据基线；单测与取证默认不启用。
+configureBalance({
+  expCurve: true,
+  expSpeed: 0.06,
+  // 三段锚点：≤10 层慢热、11–30 层加速、31 层以上长尾（速度按探针标定，见进度存档 §12.3）
+  expBands: [[1, 0.08], [11, 0.072], [31, 0.004]],
+  familyCap: 39,
+  useScale: 0.3,
+  incomeScale: 0.7,
+});
+
 // 上次选过的窗口方向在独立窗口里恢复一次；内嵌面板或旧宿主下自动跳过。
 void restoreOrientation();
 

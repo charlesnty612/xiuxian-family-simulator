@@ -47,7 +47,12 @@ function rowOf(objs: Record<string, RoleInfo1Row>, id: number): RoleInfo1Row | u
   return objs[String(id)];
 }
 
-export function layoutFamilyTree(objs: Record<string, RoleInfo1Row>, rootId: number): FamilyLayout {
+export function layoutFamilyTree(
+  objs: Record<string, RoleInfo1Row>,
+  rootId: number,
+  /** 槽宽：默认 150（480 基准与横屏）；手机窄屏传 112 让 3 张节点卡一屏放得下。 */
+  slotW: number = TREE_SLOT_W,
+): FamilyLayout {
   const root = rowOf(objs, rootId);
   if (!root) return { persons: [], edges: [], width: 0, height: 0, rootId: null };
 
@@ -77,7 +82,7 @@ export function layoutFamilyTree(objs: Record<string, RoleInfo1Row>, rootId: num
     collect(primary.child);
     if (spouseId !== null) collect(rowOf(objs, spouseId)?.child);
     const children = childIds.map((cid) => build(cid));
-    const ownWidth = TREE_SLOT_W * (spouseId !== null ? 2 : 1);
+    const ownWidth = slotW * (spouseId !== null ? 2 : 1);
     const childrenWidth = children.reduce((sum, c) => sum + c.width, 0);
     return { primaryId, spouseId, children, width: Math.max(ownWidth, childrenWidth) };
   }
@@ -91,10 +96,10 @@ export function layoutFamilyTree(objs: Record<string, RoleInfo1Row>, rootId: num
     maxDepth = Math.max(maxDepth, depth);
     const centerX = left + unit.width / 2;
     const y = depth * TREE_ROW_H + TREE_NODE_H / 2;
-    const primaryX = unit.spouseId !== null ? centerX - TREE_SLOT_W / 2 : centerX;
+    const primaryX = unit.spouseId !== null ? centerX - slotW / 2 : centerX;
     persons.push({ id: unit.primaryId, x: primaryX, y, depth, role: "primary", unitPrimaryId: unit.primaryId });
     if (unit.spouseId !== null) {
-      persons.push({ id: unit.spouseId, x: centerX + TREE_SLOT_W / 2, y, depth, role: "spouse", unitPrimaryId: unit.primaryId });
+      persons.push({ id: unit.spouseId, x: centerX + slotW / 2, y, depth, role: "spouse", unitPrimaryId: unit.primaryId });
     }
     const childrenWidth = unit.children.reduce((sum, c) => sum + c.width, 0);
     let childLeft = centerX - childrenWidth / 2;

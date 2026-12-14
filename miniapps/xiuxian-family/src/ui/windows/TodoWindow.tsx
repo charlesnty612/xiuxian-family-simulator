@@ -5,11 +5,13 @@ import { createSeededRandom } from "../../core/random.js";
 import { playSfx } from "../audio/index.js";
 import { EmptyState, Section, Tag, WxButton } from "../components/index.js";
 import { confirmAction, toast } from "../feedback/index.js";
-import { computeBadges, todoItems, type BadgeCounts } from "../shell/badges.js";
+import { computeBadges, todoItemDetails, todoItems, type BadgeCounts } from "../shell/badges.js";
+import { GoalPanel } from "./GoalPanel.js";
 import {
   planTodoActions,
   runAllTodoActions,
   runTodoAction,
+  todoToastText,
   type TodoActionKey,
   type TodoActionResult,
   type TodoDeps,
@@ -42,7 +44,7 @@ export function TodoWindow({ ctx }: { ctx: WindowContext }): ReactElement {
   void version;
 
   const counts = safeCounts(ctx, deps);
-  const items = counts ? todoItems(counts) : [];
+  const items = counts ? todoItems(counts, todoItemDetails(ctx.data, deps, counts)) : [];
   const plans = planTodoActions(ctx.data, deps);
   const planKeys = new Set(plans.map((p) => p.key));
 
@@ -53,18 +55,10 @@ export function TodoWindow({ ctx }: { ctx: WindowContext }): ReactElement {
     });
     setResults(out);
     setVersion((v) => v + 1);
-    const okCount = out.filter((r) => r.ok).length;
-    if (out.length === 0) {
-      toast("当前没有可一键处理的待办。", "info");
-      playSfx("click");
-      return;
-    }
-    const failed = out.filter((r) => !r.ok);
-    toast(
-      failed.length === 0 ? "已收下 " + okCount + " 类待办。" : "有 " + failed.length + " 类待办未能处理。",
-      failed.length === 0 ? "success" : "error",
-    );
-    playSfx(failed.length === 0 ? "award" : "error");
+    // toast 展示逐项具体内容（小类名 + 奖励明细），不再只说「已收下 N 类待办」。
+    const summary = todoToastText(out);
+    toast(summary.text, summary.ok ? "success" : "error");
+    playSfx(out.length === 0 ? "click" : summary.ok ? "award" : "error");
   };
 
   const runOne = (key: TodoActionKey): void => {
@@ -92,6 +86,9 @@ export function TodoWindow({ ctx }: { ctx: WindowContext }): ReactElement {
 
   return (
     <section aria-label="待办汇总" className="wx-stack" data-testid="todo-window">
+      <Section title="家族目标" defaultOpen>
+        <GoalPanel data={ctx.data} />
+      </Section>
       <Section title="一键收菜" defaultOpen>
         {plans.length === 0 ? (
           <EmptyState title="眼下没有可一键处理的事" description="签到、成就、邮件附件与历练结算都办完了。" />
@@ -135,8 +132,19 @@ export function TodoWindow({ ctx }: { ctx: WindowContext }): ReactElement {
           <ul className="wx-todo-results" data-testid="todo-results">
             {results.map((r) => (
               <li key={r.key} data-ok={r.ok ? "true" : "false"}>
-                <span className="wx-todo-result-label">{r.label}</span>
-                <span className="wx-todo-result-text">{r.text}</span>
+                <div className="wx-todo-result-body">
+                  <span className="wx-todo-result-line">
+                    <span className="wx-todo-result-label">{r.label}</span>
+                    <span className="wx-todo-result-text">{r.text}</span>
+                  </span>
+                  {r.details.length > 0 ? (
+                    <ul className="wx-todo-result-details" data-testid={"todo-result-details-" + r.key}>
+                      {r.details.map((line, i) => (
+                        <li key={i}>{line}</li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </div>
               </li>
             ))}
           </ul>
@@ -149,13 +157,20 @@ export function TodoWindow({ ctx }: { ctx: WindowContext }): ReactElement {
         ) : (
           <div className="wx-stack-sm">
             {manual.map((item) => (
-              <div key={item.key} className="wx-todo-row" data-testid={"todo-manual-" + item.key}>
+              <div key={item.key} className="wx-todo-row wx-todo-row--stack" data-testid={"todo-manual-" + item.key}>
                 <span className="wx-todo-row-main">
                   <span className="wx-todo-row-label">{item.label}</span>
                   <Tag tone={item.tone === "warn" ? "warn" : item.tone === "success" ? "success" : "info"}>
                     {item.count + " 项"}
                   </Tag>
                 </span>
+                {item.details && item.details.length > 0 ? (
+                  <ul className="wx-todo-row-details" data-testid={"todo-detail-" + item.key}>
+                    {item.details.map((line, i) => (
+                      <li key={i}>{line}</li>
+                    ))}
+                  </ul>
+                ) : null}
                 <WxButton
                   size="sm"
                   variant="secondary"

@@ -14,7 +14,7 @@ import { TimeControls } from "./shell/TimeControls.js";
 import { WindowLayer } from "./shell/WindowLayer.js";
 import { countBlockingWindows, countModalWindows, hasOpenWindow, pushWindow, removeWindow, replaceWindow } from "./shell/windowStack.js";
 import { detectUnlocks, totalMonths } from "./shell/unlock.js";
-import { activateAccelerationVia, isOpeningCompleted, shouldOpenStartWizard } from "./shell/hostRules.js";
+import { activateAccelerationVia, isOpeningCompleted, shouldAutoStartTimeAfterGuideEnd, shouldOpenStartWizard } from "./shell/hostRules.js";
 import { createSeededRandom } from "../core/random.js";
 import { checkWubiInfoAdd } from "../core/wubi.js";
 import type { WindowContext, WindowInstance } from "./shell/types.js";
@@ -35,6 +35,9 @@ import { badgeForDomain, badgeForWindow, computeBadges, type BadgeCounts } from 
 import { deriveFeedItems, deriveMajorBreakthroughs, snapshotOf, type FeedSnapshot } from "./shell/feedDerive.js";
 import { clearFeed, pushFeed, pushFeedAll } from "./shell/feedStore.js";
 import { shouldSilenceEvent, silentFeedItem } from "./shell/eventSilence.js";
+import { autoPickFeedItem, runAutoPick, shouldAutoPick } from "./shell/autoPick.js";
+import { baowuStockOf, diffBaowuGains, highGradeGains } from "./windows/events/baowuGain.js";
+import type { ApplyEventResult, EventPacket as CoreEventPacket } from "../core/events/types.js";
 import { useGlobalShortcuts } from "./shell/shortcuts.js";
 import { readUiPrefs, updateUiPrefs, useUiPrefs } from "./shell/uiPrefs.js";
 import { estimateMonthlyNetGold } from "./shell/income.js";
@@ -314,13 +317,42 @@ export default function App() {
       // 开局引导未走完（guideId < 1000）时不静默，避免引导里「关闭事件窗」那类步骤等不到窗口。
       const s = sessionRef.current;
       const guidesSettled = s ? Number(s.data.config.guideId) >= GUIDE_GROUP1_DONE : false;
+      // V2.2 事件自动选择：开着偏好时，抉择事件直接按规则结算，不弹窗、不停表。
+      // 结算走会话注入的 onApply（与弹窗同一条 applyEventOption）；引导要玩家自己点的两族事件
+      // （组2 缘分 type 1 / 组4 孕育 type 3）与开局引导期不自动，免得把引导步骤跳过去。任一步没写盘或抛错，
+      // 就落到下面的常规弹窗，让玩家自己改选。
+      /** 回退弹窗要开的包：自动选择跑到中途没落定时，开「停下来的那一屏」而不是首包
+       *  （首包已进结算器的幂等闸，重开它只会显示「该事件已结算」）。 */
+      let openPacket: unknown = packet;
+      if (s && shouldAutoPick(packet, { enabled: readUiPrefs().autoPickEvents, data: s.data })) {
+        const injected = (packet.payload as { onApply?: (p: CoreEventPacket, id: string) => ApplyEventResult } | undefined)?.onApply;
+        if (typeof injected === "function") {
+          // 与弹窗同一份高光口径：结算前后差分 4 品以上宝物。
+          const stockBefore = baowuStockOf(s.data);
+          const outcome = runAutoPick(packet as unknown as CoreEventPacket, injected);
+          if (outcome.failed && outcome.error !== undefined) console.error("[events.autoPick] settlement threw", outcome.error);
+          if (outcome.ok) {
+            s.flush();
+            bump();
+            const gains = highGradeGains(diffBaowuGains(stockBefore, s.data));
+            if (gains.length > 0) {
+              const top = gains[0];
+              celebrate("获得 " + top.name, top.pin + " 品重宝入库" + (gains.length > 1 ? "（另 " + (gains.length - 1) + " 件）" : ""));
+            }
+            const item = autoPickFeedItem(packet as unknown as CoreEventPacket, outcome, s.getDate());
+            if (item) pushFeed(item);
+            return;
+          }
+          if (outcome.steps > 0) openPacket = outcome.packet;
+        }
+      }
       if (s && shouldSilenceEvent(packet, { silentEvents: readUiPrefs().silentEvents && guidesSettled })) {
         const item = silentFeedItem(packet, s.getDate());
         if (item) pushFeed(item);
         bump();
         return;
       }
-      if (!openWindow(id, packet)) openWindow("events.popup", packet);
+      if (!openWindow(id, openPacket)) openWindow("events.popup", openPacket);
     });
   }, [bump, openWindow]);
 
@@ -537,15 +569,29 @@ export default function App() {
     mutateData((data) => {
       const group = currentGuide(data, guideContextRef.current)?.group ?? 1;
       skipGuideGroup(data, group);
+      // 跳过开局引导后若时间还停在默认停表态，自动开始流动（否则新玩家会卡在暂停的主屏）。
+      const s = sessionRef.current;
+      if (s && shouldAutoStartTimeAfterGuideEnd(data, group, Number(data.config.guideId) >= GUIDE_GROUP1_DONE)) {
+        s.resume("manual");
+        toast("引导已跳过，时间开始流动。", "info");
+      }
     });
   }, [mutateData]);
 
   /** V2 §3.3：一次跳完六组（各组写入幂等，已完成的组不受影响）。 */
   const handleGuideSkipAll = useCallback((): void => {
+    let started = false;
     mutateData((data) => {
+      const group = currentGuide(data, guideContextRef.current)?.group ?? 1;
       skipAllGuides(data);
+      // 在第 1 组（开局引导）里点「跳过全部引导」：时间仍停在默认停表态则自动开始流动。
+      const s = sessionRef.current;
+      if (s && shouldAutoStartTimeAfterGuideEnd(data, group, Number(data.config.guideId) >= GUIDE_GROUP1_DONE)) {
+        s.resume("manual");
+        started = true;
+      }
     });
-    toast("已跳过全部引导。", "info");
+    toast(started ? "已跳过全部引导，时间开始流动。" : "已跳过全部引导。", "info");
   }, [mutateData]);
 
   // ---------- V2：导航归一（5 域 + 消息/福利页签） ----------
@@ -770,6 +816,10 @@ export default function App() {
           welfareBadge={badges?.welfare ?? 0}
           goldNetPerMonth={netGold ?? undefined}
         />
+        {/*
+          V2.2：时间条只留「暂停/继续 + 加速」。「看面板时保持时间流动」是界面偏好，
+          收在设置窗（settings-keep-time-flow），不再和暂停键并排争夺「停」的语义。
+        */}
         <TimeControls
           date={dateNow}
           manualPaused={session.clock.getPauseReasons().includes("manual")}
@@ -779,22 +829,6 @@ export default function App() {
           onAccelerateOpen={() => {
             openWindow("shell.jiasu");
           }}
-          extra={
-            <button
-              type="button"
-              className="wx-shell-btn wx-shell-time-extra"
-              data-testid="time-keep-flow"
-              aria-pressed={prefs.keepTimeFlow}
-              aria-label="看面板时保持时间流动"
-              title={prefs.keepTimeFlow ? "已开启：打开普通面板不再暂停时间" : "已关闭：打开面板会暂停时间"}
-              onClick={() => {
-                playSfx("click");
-                updateUiPrefs({ keepTimeFlow: !prefs.keepTimeFlow });
-              }}
-            >
-              {prefs.keepTimeFlow ? "流动" : "停表"}
-            </button>
-          }
           totem={getTotemView(session.data, session.config)}
           onTotemEntry={handleTotemEntry}
         />
@@ -819,28 +853,37 @@ export default function App() {
             })
           }
         />
+        {/*
+          V2.2：「收菜」浮标挂进动态流容器（extra 槽）：有动态时自然浮在三行之上，
+          不再被动态行盖住；没有动态时它仍贴在家谱右下角。
+        */}
         <EventFeed
           starredRoleIds={starredSet}
           onOpen={(windowId, payload) => {
             openWindow(windowId, payload);
           }}
+          extra={
+            /*
+             * V2.3：浮标常驻——有待办叫「收菜」带计数，没待办叫「目标」（点开仍是待办汇总，
+             * 顶部带家族目标面板），保证玩家任何时候都有一个进入待办/目标的总入口。
+             */
+            <button
+              type="button"
+              className="wx-shell-todo-float"
+              data-testid="todo-float"
+              data-empty={todoCount === 0 ? "true" : "false"}
+              aria-label={todoCount > 0 ? "待办汇总，共 " + todoCount + " 项" : "待办汇总与家族目标"}
+              onClick={() => {
+                playSfx("click");
+                openWindow("shell.todo");
+              }}
+            >
+              <Glyph name="bag" />
+              <span className="wx-shell-todo-float-label">{todoCount > 0 ? "收菜" : "目标"}</span>
+              {todoCount > 0 ? <span className="wx-shell-todo-float-count">{todoCount}</span> : null}
+            </button>
+          }
         />
-        {todoCount > 0 ? (
-          <button
-            type="button"
-            className="wx-shell-todo-float"
-            data-testid="todo-float"
-            aria-label={"待办汇总，共 " + todoCount + " 项"}
-            onClick={() => {
-              playSfx("click");
-              openWindow("shell.todo");
-            }}
-          >
-            <Glyph name="bag" />
-            <span className="wx-shell-todo-float-label">收菜</span>
-            <span className="wx-shell-todo-float-count">{todoCount}</span>
-          </button>
-        ) : null}
       </div>
       <DomainBar items={domainItems} activeKey={activeDomainKey} onSelect={openDomain} />
       <WindowLayer

@@ -103,3 +103,19 @@
   gap: var(--wx-space-sm);
   margin-top: var(--wx-space-md);
 }
+
+/* ---------- 功法窗：成员名按钮（44px 触控；行本身不再是 button，避免嵌套 button） ---------- */
+.wx-cul-member-name-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--wx-touch);
+  min-width: var(--wx-touch);
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}

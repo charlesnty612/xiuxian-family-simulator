@@ -19,6 +19,8 @@
  * - 公告时间窗 timeStart/timeEnd 的 0 表示不限（原文线索 + 分析 §9.2）。
  * - pushSystemMail 的 createTime 缺省落 0（UI 显示「—」），核心函数不读墙钟，保持纯函数。
  * - 新增导出 markMailRead（对应原文 _func(false) 的已读回写），不改变约定签名。
+ * - 原作资源表 lz_gonggao 里夹带第三方公众号推广公告（原文对外导流），复刻版不播种该条，
+ *   并在读档时按标记清掉老存档已播入的同一封（不动生成出的数据基线，重新生成数据也不会带回）。
  */
 import { addConst } from "./settlement.js";
 import type { GameConfig } from "./configRuntime.js";
@@ -77,6 +79,47 @@ export function ensureYoujian(data: SaveData): void {
   if (!data.yjIds.objs || typeof data.yjIds.objs !== "object" || Array.isArray(data.yjIds.objs)) {
     data.yjIds.objs = {};
   }
+  purgeLegacyMails(data);
+}
+
+/** 原作 APK 资源里夹带的第三方推广公告（公众号 SKY小肝 / 修仙世家礼包码）标记。 */
+const LEGACY_MAIL_MARKERS = ["SKY小肝", "公众号关注邀请", "修仙世家礼包码"];
+
+function isLegacyPromo(text: string): boolean {
+  return LEGACY_MAIL_MARKERS.some((m) => text.includes(m));
+}
+
+/**
+ * 过渡版遗留：首版清理时曾把替代文案“游戏公告”播种进 arr2，这封也要清掉。
+ * 只认「标题 + 正文开头」这一组合，不按标题泛删同名公告。
+ */
+function isTransitionalPromo(title: string, content: string): boolean {
+  return title === "游戏公告" && content.startsWith("感谢体验《修仙家族模拟器》单机复刻版");
+}
+
+/**
+ * 历史遗留清理：老存档已把原版推广公告播进 arr1/arr2，改表只对新档有效；
+ * 这里在每次 ensureYoujian 时按标记移除并解除 yjIds 去重键，令本地正式公告可重新播种。
+ */
+function purgeLegacyMails(data: SaveData): number {
+  const seen = data.yjIds.objs as Record<string, { id: number }>;
+  const removedIds = new Set<number>();
+  for (const tab of [1, 2] as const) {
+    const rows = rowsFor(data, tab);
+    for (let i = rows.length - 1; i >= 0; i -= 1) {
+      const row = rows[i];
+      const title = typeof row?.title === "string" ? row.title : "";
+      const content = typeof row?.content === "string" ? row.content : "";
+      if (!(isLegacyPromo(title + "\n" + content) || isTransitionalPromo(title, content))) continue;
+      removedIds.add(num(row?.id));
+      rows.splice(i, 1);
+    }
+  }
+  if (removedIds.size === 0) return 0;
+  for (const [key, entry] of Object.entries(seen)) {
+    if (entry && removedIds.has(num(entry.id))) delete seen[key];
+  }
+  return removedIds.size;
 }
 
 /** 返回 tab 对应的真实数组引用（splice/push 直接生效）。调用前需 ensureYoujian。 */
@@ -129,6 +172,9 @@ export function seedSystemMails(data: SaveData, deps: YoujianDeps, nowMs: number
   }>;
   let added = 0;
   for (const row of table) {
+    // 原作资源表夹带的第三方公众号推广公告不播种（见文件头判据差异）。
+    const rowText = (typeof row.title === "string" ? row.title : "") + "\n" + (typeof row.content === "string" ? row.content : "");
+    if (isLegacyPromo(rowText)) continue;
     const start = num(row.timeStart);
     const end = num(row.timeEnd);
     if (start > 0 && nowMs < start) continue;

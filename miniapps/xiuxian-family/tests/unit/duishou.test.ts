@@ -210,6 +210,7 @@ describe("四行动", () => {
 
   it("神源翻倍：扣 10 神源、胜算翻倍；神源不足不执行", () => {
     const { data, deps } = prepared(CLAN_PEAK, [0]);
+    data.base.shenyuan = 0; // 先验「不足」分支，与新人礼默认值解耦
     expect(doAction(data, deps, CLAN_PEAK, "qb", { shenyuan: true }).performed).toBe(false);
     expect(getDsRow(data, CLAN_PEAK)!.qb).toBe(0);
     data.base.shenyuan = SHENYUAN_COST[1];

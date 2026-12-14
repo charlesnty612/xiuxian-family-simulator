@@ -62,7 +62,7 @@ export function strongestMemberId(data: SaveData): number | null {
 
 const viewportStyle: CSSProperties = {
   position: "relative", flex: 1, overflow: "hidden",
-  cursor: "grab", touchAction: "none", minHeight: 220,
+  cursor: "grab", touchAction: "none",
   backgroundSize: "cover", backgroundPosition: "center",
 };
 const toolbarStyle: CSSProperties = {
@@ -75,13 +75,34 @@ const locateBtnStyle: CSSProperties = {
   minHeight: 44, padding: "0 12px", cursor: "pointer", fontFamily: "inherit", fontSize: 13, fontWeight: 600,
 };
 const nodeStyle: CSSProperties = {
-  position: "absolute", width: 140, minHeight: 44, transform: "translate(-50%, -50%)",
+  position: "absolute", minHeight: 44, transform: "translate(-50%, -50%)",
   padding: "6px 8px", textAlign: "left", cursor: "pointer", fontFamily: "inherit",
   display: "flex", alignItems: "center", gap: 8,
 };
 /** 树比容器还宽时不做居中（会把根挤出左边），退回左上贴边。 */
 const EDGE_PAD = 16;
 const TOP_PAD = 24;
+
+/** 视口变小（尤其旋转）时把平移量收进可视区：树至少留 margin 像素在屏幕内，不被整棵推出画面。 */
+export function clampPanToView(
+  pan: { x: number; y: number },
+  vw: number,
+  vh: number,
+  treeW: number,
+  treeH: number,
+  margin = 96,
+): { x: number; y: number } {
+  const keepX = Math.min(margin, Math.max(treeW, 1));
+  const keepY = Math.min(margin, Math.max(treeH, 1));
+  const minX = keepX - treeW;
+  const maxX = Math.max(minX, vw - keepX);
+  const minY = keepY - treeH;
+  const maxY = Math.max(minY, vh - keepY);
+  return {
+    x: Math.min(maxX, Math.max(minX, Math.round(pan.x))),
+    y: Math.min(maxY, Math.max(minY, Math.round(pan.y))),
+  };
+}
 
 export function clampSfbl(v: unknown): number {
   const n = typeof v === "number" && Number.isFinite(v) ? Math.floor(v) : 100;
@@ -173,13 +194,26 @@ export function nodeSummaryText(age: number, sex: number): string {
   return age + " 岁 · " + sexText(sex);
 }
 
+/** 窄屏（手机竖屏 <470）：布局槽宽与节点卡宽同步收窄，3 张节点卡 450 → 336 一屏放得下；
+ * 不靠整体缩放（那会把节点触控压到 44px 以下、文字压到 10px）。≥470 宽（480 基准与横屏）保持原值。 */
+const NARROW_BREAKPOINT = 470;
+const NARROW_SLOT_W = 112;
+const NARROW_NODE_W = 104;
+const NODE_W = 140;
+
 export function FamilyMap({ data, onSelectMember, onScaleChange, config, onEmptyAction, starredRoleIds, hideDead = false, onToggleHideDead, recenterSignal = 0 }: FamilyMapProps) {
-  const layout = layoutFamilyTree(data.roleInfo1.objs, data.shijiaInfo.jzId);
+  /** 视口实测宽度（0＝尚未测量 / SSR）：决定窄屏布局，不写存档。 */
+  const [vpWidth, setVpWidth] = useState(0);
+  const narrow = vpWidth > 0 && vpWidth < NARROW_BREAKPOINT;
+  const slotW = narrow ? NARROW_SLOT_W : TREE_SLOT_W;
+  const nodeW = narrow ? NARROW_NODE_W : NODE_W;
+  const layout = layoutFamilyTree(data.roleInfo1.objs, data.shijiaInfo.jzId, slotW);
   const sfbl = clampSfbl(data.shijiaInfo.sfbl);
   /** null＝跟随存档 sfbl；数字＝捏合/滚轮进行中的即时档位（手势结束一次性落盘后清空）。 */
   const [pendingSfbl, setPendingSfbl] = useState<number | null>(null);
   const shownSfbl = pendingSfbl ?? sfbl;
   const scale = baseScaleFromSfbl(shownSfbl);
+  const treeBaseW = Math.max(layout.width, slotW);
   /** 同一帧内连续事件读不到新 state，用 ref 记住当前即时档位。 */
   const pendingRef = useRef<number | null>(null);
   const wheelTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -193,6 +227,8 @@ export function FamilyMap({ data, onSelectMember, onScaleChange, config, onEmpty
   const [toolbarOpen, setToolbarOpen] = useState(false);
   /** 是否已经做过首次自动居中：只在挂载后做一次，之后玩家拖动/缩放的位置一律不动。 */
   const centeredRef = useRef(false);
+  /** 玩家是否手动定位过（拖动/滑杆/滚轮/定位按钮）：之后尺寸变化只收敛回可视区，不再自动回中。 */
+  const userMovedRef = useRef(false);
 
   /** 按容器实际尺寸把整棵树居中；树比容器宽时退回左上贴边，不把根挤出可视区。 */
   const centerTree = useCallback((): void => {
@@ -201,13 +237,14 @@ export function FamilyMap({ data, onSelectMember, onScaleChange, config, onEmpty
     const vw = el.clientWidth;
     const vh = el.clientHeight;
     if (vw <= 0 || vh <= 0) return;
-    const treeW = Math.max(layout.width, TREE_SLOT_W) * scale;
+    const treeW = treeBaseW * scale;
     const treeH = Math.max(layout.height, TREE_NODE_H) * scale;
     setPan({
       x: treeW <= vw ? Math.round((vw - treeW) / 2) : EDGE_PAD,
-      y: treeH <= vh - TOP_PAD ? Math.round((vh - treeH) / 2) : TOP_PAD,
+      // 高度装得下整棵树就居中（不再额外扣 TOP_PAD，短横屏 239px 也能完整放下 236px 的树）。
+      y: treeH <= vh ? Math.round((vh - treeH) / 2) : TOP_PAD,
     });
-  }, [layout.height, layout.width, scale]);
+  }, [layout.height, treeBaseW, scale]);
 
   // 首次挂载后自动居中一次（SSR/节点渲染不执行 effect，不影响既有快照口径）。
   useLayoutEffect(() => {
@@ -226,12 +263,34 @@ export function FamilyMap({ data, onSelectMember, onScaleChange, config, onEmpty
       const vw = el.clientWidth;
       const vh = el.clientHeight;
       if (vw <= 0 || vh <= 0) return;
+      userMovedRef.current = true;
       setPan({ x: Math.round(vw / 2 - person.x * scale), y: Math.round(vh / 2 - person.y * scale) });
     },
     [layout.persons, scale],
   );
 
   /** 快捷键 R / 浮标触发的回中：信号变化一次执行一次（首次挂载不重复触发）。 */
+  /** 旋转或改窗口尺寸后重算平移：没手动定位过回到居中，手动定位过收敛回可视区。 */
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => {
+      const vw = el.clientWidth;
+      const vh = el.clientHeight;
+      if (vw <= 0 || vh <= 0) return;
+      setVpWidth((prev) => (prev === vw ? prev : vw));
+      if (!userMovedRef.current) {
+        centerTree();
+        return;
+      }
+      const treeW = treeBaseW * scale;
+      const treeH = Math.max(layout.height, TREE_NODE_H) * scale;
+      setPan((prev) => clampPanToView(prev, vw, vh, treeW, treeH));
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [centerTree, layout.height, scale, treeBaseW]);
+
   const recenterSeenRef = useRef(recenterSignal);
   useEffect(() => {
     if (recenterSignal === recenterSeenRef.current) return;
@@ -261,6 +320,7 @@ export function FamilyMap({ data, onSelectMember, onScaleChange, config, onEmpty
   const commit = (next: number): void => {
     clearWheelTimer();
     dropPending();
+    userMovedRef.current = true;
     onScaleChange(clampSfbl(next));
   };
 
@@ -307,7 +367,10 @@ export function FamilyMap({ data, onSelectMember, onScaleChange, config, onEmpty
     const dx = e.clientX - drag.startX;
     const dy = e.clientY - drag.startY;
     if (Math.abs(dx) > 4 || Math.abs(dy) > 4) movedRef.current = true;
-    if (movedRef.current) setPan({ x: drag.panX + dx, y: drag.panY + dy });
+    if (movedRef.current) {
+      userMovedRef.current = true;
+      setPan({ x: drag.panX + dx, y: drag.panY + dy });
+    }
   };
 
   const endPointer = (e: ReactPointerEvent<HTMLDivElement>): void => {
@@ -317,6 +380,7 @@ export function FamilyMap({ data, onSelectMember, onScaleChange, config, onEmpty
       const wasPinching = pinchRef.current !== null;
       pinchRef.current = null;
       if (wasPinching && pendingRef.current !== null) {
+        userMovedRef.current = true;
         onScaleChange(clampSfbl(pendingRef.current));
         dropPending();
       }
@@ -339,6 +403,7 @@ export function FamilyMap({ data, onSelectMember, onScaleChange, config, onEmpty
     // 停止滚动 250ms 后一次性落盘，滚动过程中不写存档。
     wheelTimerRef.current = setTimeout(() => {
       wheelTimerRef.current = null;
+      userMovedRef.current = true;
       onScaleChange(clampSfbl(next));
       dropPending();
     }, 250);
@@ -503,7 +568,7 @@ export function FamilyMap({ data, onSelectMember, onScaleChange, config, onEmpty
               <button
                 key={person.id}
                 type="button"
-                style={{ ...nodeStyle, left: person.x, top: person.y }}
+                style={{ ...nodeStyle, left: person.x, top: person.y, width: nodeW, ...(narrow ? { padding: "4px 4px", gap: 5 } : null) }}
                 className="wx-shell-map-node"
                 data-testid={"family-node-" + person.id}
                 data-dead={dead ? "true" : "false"}

@@ -37,6 +37,16 @@ export interface WindowLayerProps {
   titleExtra?: (descriptor: WindowDescriptor, instance: WindowInstance) => React.ReactNode;
 }
 
+/** 容器内可聚焦元素（DOM 顺序）：跳过禁用、tabindex=-1 与 hidden 子树。 */
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+export function focusablesWithin(root: HTMLElement): HTMLElement[] {
+  return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+    (el) => !el.hasAttribute("disabled") && el.closest("[hidden]") === null && el.getAttribute("aria-hidden") !== "true",
+  );
+}
+
 function renderInstance(_instance: WindowInstance, descriptor: WindowDescriptor, ctx: WindowContext): React.ReactNode {
   try {
     return descriptor.render(ctx);
@@ -84,6 +94,48 @@ export function WindowLayer({ stack, descriptorsById, ctxFor, domainTabsFor, onS
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stack, descriptorsById]);
 
+  /**
+   * V2.2 焦点管理：弹窗是模态的，键盘焦点不能留在背后的主屏上。
+   * - 栈顶变化时把焦点送进窗内（已在窗内则不打扰）；
+   * - Tab / Shift+Tab 在窗内循环，到底就回到第一个，到顶就跳最后一个；
+   * - 只在捕获阶段拦 Tab，不碰 Esc 之外的按键（Esc 由上面的 effect 处理）。
+   * 关闭后不强行还原焦点：窗口可能被业务链直接替换（见 switchDomainWindow），
+   * 还原到已卸载节点会更糟；用户下一次 Tab/点击自然会落到主屏。
+   */
+  const topInstanceId = stack.length > 0 ? stack[stack.length - 1].instanceId : null;
+  useEffect(() => {
+    if (topInstanceId === null) return;
+    const el = document.querySelector<HTMLElement>('[data-instance="' + topInstanceId + '"]');
+    if (!el) return;
+    const active = document.activeElement as HTMLElement | null;
+    if (!active || !el.contains(active)) {
+      const first = focusablesWithin(el)[0];
+      (first ?? el).focus({ preventScroll: true });
+    }
+    const onKeyDown = (e: KeyboardEvent): void => {
+      if (e.key !== "Tab" || e.defaultPrevented) return;
+      const items = focusablesWithin(el);
+      if (items.length === 0) return;
+      const current = document.activeElement as HTMLElement | null;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (!current || !el.contains(current)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+        return;
+      }
+      if (!e.shiftKey && current === last) {
+        e.preventDefault();
+        first.focus();
+      } else if (e.shiftKey && current === first) {
+        e.preventDefault();
+        last.focus();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [topInstanceId]);
+
   const renderStack = (list: WindowInstance[], popup: boolean) => {
     const topInstanceId = list.length > 0 ? list[list.length - 1].instanceId : -1;
     return (
@@ -107,6 +159,7 @@ export function WindowLayer({ stack, descriptorsById, ctxFor, domainTabsFor, onS
               data-testid={"window-" + descriptor.id}
               data-instance={String(instance.instanceId)}
               aria-label={descriptor.title}
+              tabIndex={-1}
             >
               {/* 竖屏 bottom sheet 的抓手：纯装饰，横屏不显示 */}
               <span className="wx-win-grab" aria-hidden="true" />

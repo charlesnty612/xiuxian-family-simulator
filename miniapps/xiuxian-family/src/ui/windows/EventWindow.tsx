@@ -8,11 +8,17 @@ import { defaultGameConfig } from "../../core/configRuntime.js";
 import { createSeededRandom } from "../../core/random.js";
 import { getRole1 } from "../../core/settlement.js";
 import { applyEventOption, isEventPacketSettled } from "../../core/events/apply.js";
-import type { ApplyEventResult, EventPacket, EventPayload } from "../../core/events/types.js";
+import { eventBattlePlanOf } from "../../core/events/battleRelay.js";
+import type { ApplyEventResult, EventBattlePlan, EventPacket, EventPayload } from "../../core/events/types.js";
+import type { BattleRunResult } from "../../core/battleFlow.js";
+import { ZhandouWindow } from "./ZhandouWindow.js";
+import type { ZhandouFinish } from "./battleContract.js";
 import { eventDetailLines, eventImgOf, eventKindTag } from "./events/detail.js";
 import { eventTextLabel } from "./events/labels.js";
 import { eventRoleIdsOf, eventSealOf, parseChoiceMeta } from "./events/choiceMeta.js";
 import { baowuStockOf, diffBaowuGains, highGradeGains } from "./events/baowuGain.js";
+import { autoChoiceId, blockedByGuide } from "../shell/autoPick.js";
+import { readUiPrefs, updateUiPrefs } from "../shell/uiPrefs.js";
 
 /**
  * 结算包装（P2 接口与边界 §6.1）：结算器可以抛错（领域线表外行、脏存档等），
@@ -23,12 +29,15 @@ export function settleOption(params: {
   injected?: EventPayload["onApply"];
   packet: EventPacket;
   optionId: string;
+  /** 手操战斗中继结果：玩家在战斗窗逐手打完的战果；缺省由 applier 自动模拟。 */
+  battle?: BattleRunResult;
   fallback: () => ApplyEventResult;
   failureText?: string;
 }): { result: ApplyEventResult; error?: unknown } {
   try {
-    const { injected, packet, optionId, fallback } = params;
-    const result = typeof injected === "function" ? injected(packet, optionId) : fallback();
+    const { injected, packet, optionId, battle, fallback } = params;
+    const extra = battle ? { battle } : undefined;
+    const result = typeof injected === "function" ? injected(packet, optionId, extra) : fallback();
     return { result };
   } catch (error) {
     return {
@@ -251,6 +260,10 @@ export function EventPopupView({ ctx }: { ctx: WindowContext }): ReactElement {
   // 本屏是否因「婉拒/放弃」而收尾：婉拒在结算器里是 ok=true（没有写盘失败），
   // 但玩家点的是「此事暂缓」「不予理会」「离开摊位」，不能给它配成功句。
   const [declined, setDeclined] = useState(false);
+  // V2.2 事件自动选择：与设置窗同源（localStorage 偏好），本窗只负责「开启时立刻结算本次」。
+  const [autoPickOn, setAutoPickOn] = useState<boolean>(() => readUiPrefs().autoPickEvents);
+  // 手操战斗中继（事件 6/16/22/30）：点了战斗档先切到内嵌战斗窗逐手打完，onFinish 回传战果再结算。
+  const [battleStage, setBattleStage] = useState<{ plan: EventBattlePlan; optionId: string } | null>(null);
   const packet = current ?? initial;
   if (!packet || !packet.payload) {
     return (
@@ -260,6 +273,8 @@ export function EventPopupView({ ctx }: { ctx: WindowContext }): ReactElement {
     );
   }
   const payload = packet.payload;
+  /** 窗口缺省 deps（与结算回退同口径：默认配置 + 由包/存档要点派生的确定性种子，不用墙钟）。 */
+  const coreDeps = { config: defaultGameConfig, rng: createSeededRandom(stableSeed(packet, ctx.data)) };
   const roleName = (id: number) => {
     const r = getRole1(ctx.data, id);
     return r ? (r.xing + r.ming) || ("#" + id) : ("#" + id);
@@ -290,7 +305,11 @@ export function EventPopupView({ ctx }: { ctx: WindowContext }): ReactElement {
   const img = eventImgOf(packet);
   const kindTag = eventKindTag(packet);
   const seal = eventSealOf(packet);
-  const onPick = (optionId: string) => {
+  /**
+   * 结算并刷新本屏（点选项 / 手操战斗打完共用的收口）。
+   * battle 为手操战斗中继回传的战果：缺省时战斗事件由 applier 自动模拟。
+   */
+  const settlePick = (optionId: string, battle?: BattleRunResult) => {
     // 优先走集成注入的结算器（契约 §4：随机一律走注入 rng），并把「当前包」传进去——
     // 多步事件的下一步必须用上一步返回的包结算，不能再用首包。无注入时用
     // 「事件包 + 存档」派生的确定性种子（同包同档同结果），不用墙钟。
@@ -308,11 +327,13 @@ export function EventPopupView({ ctx }: { ctx: WindowContext }): ReactElement {
       injected,
       packet,
       optionId,
+      battle,
       failureText: payload.failureText,
       fallback: () => applyEventOption(
-        { data: ctx.data, deps: { config: defaultGameConfig, rng: createSeededRandom(stableSeed(packet, ctx.data)) }, date },
+        { data: ctx.data, deps: coreDeps, date },
         packet,
         optionId,
+        battle ? { battle } : undefined,
       ),
     });
     if (settled.error !== undefined) console.error("[events.popup] settlement threw", settled.error);
@@ -352,6 +373,78 @@ export function EventPopupView({ ctx }: { ctx: WindowContext }): ReactElement {
     }
     feedbackFor({ ok: r.ok, text: view.result ?? "", declined: isDecline, executed, payload });
   };
+  /**
+   * 点选项入口（手操战斗）：战斗档（6/16/22/30 的出手档）先切到内嵌战斗窗，逐手打完把战果回传
+   * settlePick 再结算；婉拒 / 避战 / 缺名单的包直接走 settlePick（缺名单时由 applier 给失败文案）。
+   */
+  const onPick = (optionId: string): void => {
+    const date = (ctx.data.base.year && ctx.data.base.month && ctx.data.base.day)
+      ? { year: ctx.data.base.year, month: ctx.data.base.month, day: ctx.data.base.day }
+      : { year: 1, month: 1, day: 1 };
+    const plan = eventBattlePlanOf({ data: ctx.data, deps: coreDeps, date }, packet, optionId);
+    if (plan) {
+      playSfx("click");
+      setBattleStage({ plan, optionId });
+      return;
+    }
+    settlePick(optionId);
+  };
+  /**
+   * 自动选择开关：开启即按同一套规则选中本次（并记住偏好，此后同类事件不再弹窗）。
+   * 引导要玩家亲手点的包（组2 缘分 / 组4 孕育 / 开局引导期）不渲染此开关——自动选会把引导要点的档位跳过去。
+   */
+  const onToggleAutoPick = (): void => {
+    const next = !autoPickOn;
+    setAutoPickOn(next);
+    updateUiPrefs({ autoPickEvents: next });
+    playSfx("click");
+    if (!next) return;
+    const id = autoChoiceId(packet);
+    // 自动选择＝自动开打：直接走结算器内的自动模拟，不切战斗窗（否则「自动」还要玩家手点）。
+    if (id) settlePick(id);
+    else toast("本次事件没有可自动选择的选项。", "info");
+  };
+  if (battleStage) {
+    const stage = battleStage;
+    const battlePayload = {
+      kind: stage.plan.kind,
+      title: stage.plan.title,
+      subtitle: stage.plan.subtitle,
+      roleIds: stage.plan.roleIds,
+      enemies: stage.plan.enemies,
+      onFinish: (finish: ZhandouFinish) => {
+        // 一次性闸门（跳过 / 收起 / 弹窗被关卸载兜底）触发后回传战果：先收起战斗舞台再结算。
+        setBattleStage(null);
+        settlePick(stage.optionId, finish.result);
+      },
+    };
+    return (
+      <div data-testid="event-battle-stage" data-event-type={packet.type} className="wx-bat-event">
+        <header className="wx-bat-event-head">
+          <span className="wx-bat-event-seal" data-tone={seal.tone}>{seal.text}</span>
+          <h2 className="wx-bat-event-title">{stage.plan.title}</h2>
+        </header>
+        <p className="wx-bat-event-body">
+          {"手操战斗：在下方战斗窗调整阵位后点底部「开战」，逐手看完（可倍速或跳过），再点底部「结束战斗，结算战果」；未开战收起则返回选项、不结算。"}
+        </p>
+        <ZhandouWindow
+          ctx={{
+            data: ctx.data,
+            mutate: ctx.mutate,
+            close: () => setBattleStage(null),
+            open: ctx.open,
+            payload: battlePayload,
+            refresh: ctx.refresh,
+          }}
+          deps={coreDeps}
+          embedded
+          onEmbeddedFinish={() => setBattleStage(null)}
+        />
+      </div>
+    );
+  }
+  const showAutoPick = !applied && payload.requiresPlayerChoice !== false
+    && payload.options.length > 0 && !blockedByGuide(packet, ctx.data);
   return (
     <div data-testid="event-popup" data-event-type={packet.type} className="wx-bat-event">
       {img > 0 ? (
@@ -394,6 +487,26 @@ export function EventPopupView({ ctx }: { ctx: WindowContext }): ReactElement {
         <ul aria-label="事件明细" className="wx-bat-event-lines">
           {lines.map((line, i) => (<li key={i}>{eventTextLabel(line)}</li>))}
         </ul>
+      ) : null}
+      {showAutoPick ? (
+        <div
+          className="wx-bat-event-autopick"
+          data-testid="event-auto-pick"
+          title="开启后立即按规则结算本次，此后需要抉择的事件不再弹窗，只写一条主屏动态。"
+        >
+          <span className="wx-bat-event-autopick-title">自动选择</span>
+          <span className="wx-bat-event-autopick-hint">开启即结算本次</span>
+          <label className="wx-sys-switch" aria-label="事件自动选择">
+            <input
+              type="checkbox"
+              data-testid="event-auto-pick-switch"
+              checked={autoPickOn}
+              onChange={onToggleAutoPick}
+              aria-label="事件自动选择"
+            />
+            <span className="wx-sys-switch-track" aria-hidden="true" />
+          </label>
+        </div>
       ) : null}
       {(!applied) ? (
         <div aria-label="事件选项" className="wx-bat-event-options">

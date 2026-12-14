@@ -4,28 +4,15 @@
  * 放在 win-* 之后、引导与反馈之前，与 V2 阶段二/三同层。
  */
 
-/* ---------- 时间条旁的「保持时间流动」开关 ---------- */
-.wx-shell-time-extra {
-  flex: none;
-  min-width: var(--wx-touch, 44px);
-  min-height: var(--wx-touch, 44px);
-  padding: 4px 8px;
-  font-family: inherit;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.wx-shell-time-extra[aria-pressed="true"] {
-  border-color: var(--wx-primary, #8a6a3a);
-  color: var(--wx-primary, #8a6a3a);
-  font-weight: 600;
-}
+/* V2.2：「保持时间流动」开关已从时间条移入设置窗（settings-keep-time-flow），
+ * 时间条只保留暂停/继续与加速，避免两个「停」并排产生歧义。 */
 
 /* ---------- 主屏「收菜」浮标 ---------- */
 .wx-shell-todo-float {
-  position: absolute;
-  right: calc(var(--wx-space-2, 8px) + 44px + 8px);
-  bottom: calc(var(--wx-space-2, 8px));
+  /* V2.2：由 App 挂进动态流的 extra 槽（.wx-shell-feed-extra），参与纵向排版；
+   * 父容器 pointer-events:none，所以这里必须自己打开点击。 */
+  position: static;
+  pointer-events: auto;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -118,6 +105,67 @@
 .wx-todo-result-label {
   font-weight: 600;
   white-space: nowrap;
+}
+
+.wx-todo-result-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.wx-todo-result-line {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.wx-todo-results .wx-todo-result-details {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.wx-todo-results .wx-todo-result-details li {
+  display: block;
+  padding: 0;
+  border-left: 0;
+  background: transparent;
+  font-size: 12px;
+  color: var(--wx-ink-muted, #6b6250);
+}
+
+.wx-todo-result-details li::before,
+.wx-todo-row-details li::before {
+  content: "· ";
+}
+
+.wx-todo-row--stack {
+  flex-wrap: wrap;
+}
+
+.wx-todo-row--stack > .wx-todo-row-main {
+  order: 1;
+}
+
+.wx-todo-row--stack > button {
+  order: 2;
+}
+
+.wx-todo-row-details {
+  order: 3;
+  flex: 1 1 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--wx-ink-muted, #6b6250);
 }
 
 /* ---------- 家族编年史 ---------- */
@@ -239,4 +287,108 @@
     opacity: 1;
     transform: none;
   }
+}
+
+/* ---------- 家族目标面板（GoalPanel：待办汇总 / 家族编年史） ---------- */
+.wx-goal-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wx-goal-headline {
+  margin: 0;
+  font-weight: 600;
+}
+
+.wx-goal-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.wx-goal-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.wx-goal-step-dot {
+  flex: 0 0 auto;
+  width: 1.2em;
+  text-align: center;
+  color: var(--wx-ink-muted, #6b6250);
+}
+
+.wx-goal-step[data-current="true"] .wx-goal-step-dot {
+  color: var(--wx-red, #b4463c);
+}
+
+.wx-goal-step[data-done="true"] .wx-goal-step-dot {
+  color: var(--wx-jade, #4c7a5a);
+}
+
+.wx-goal-step-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.wx-goal-step-title {
+  font-weight: 600;
+}
+
+.wx-goal-step-desc {
+  font-size: 12px;
+  color: var(--wx-ink-muted, #6b6250);
+}
+
+.wx-goal-reqs {
+  margin: 0;
+  padding: 6px 8px;
+  list-style: none;
+  border-radius: 6px;
+  background: var(--wx-paper-1, #fffdf7);
+  border: 1px solid var(--wx-line);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+}
+
+.wx-goal-reqs li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wx-goal-req-num {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.wx-goal-legacy {
+  margin: 0;
+  font-size: 13px;
+  color: var(--wx-ink-muted, #6b6250);
+}
+
+/* ---------- 事件手操战斗：结算按钮吸底（竖屏长内容不必滚到底才找得到） ---------- */
+.wx-bat-event-battle-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  margin-top: 8px;
+  padding: 8px 0 calc(8px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(to bottom, transparent, var(--wx-paper-light, #fffdf6) 35%);
+}
+
+.wx-bat-event-battle-bar > * {
+  width: 100%;
 }

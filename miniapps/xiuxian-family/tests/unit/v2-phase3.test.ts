@@ -115,12 +115,17 @@ describe("去说明书化：windowHelp 是常驻规则说明的唯一出处", ()
     for (const id of ["shell.todo", "family.chronicle"]) {
       expect(windowHelpFor(id).length).toBeGreaterThan(0);
     }
-    expect(Object.keys(WINDOW_HELP)).toHaveLength(13);
+    // V2.3 体验打磨补齐：结局 / 设置 / 历练 / 功法 / 图腾也走同一份文案表。
+    for (const id of ["shell.ending", "shell.settings", "lilian.panel", "cultivation.gongfa", "economy.totem"]) {
+      expect(windowHelpFor(id).length, id).toBeGreaterThan(0);
+    }
+    expect(Object.keys(WINDOW_HELP)).toHaveLength(18);
     expect(windowHelpFor("nope.window")).toEqual([]);
   });
 
   it("关键口径逐字保留（搬迁不改写口径）", () => {
-    expect(windowHelpFor("facility.dazhen").join("")).toContain("由「对外 · 祖地」每日探索产出");
+    // 底部域更名后同步：原「对外」→ 现「外界」。
+    expect(windowHelpFor("facility.dazhen").join("")).toContain("由「外界 · 祖地」每日探索产出");
     expect(windowHelpFor("baowu.baowu").join("")).toContain("神兵与宝甲按成员炼器系数放大四维");
     expect(windowHelpFor("battle.zhandou").join("")).toContain("阵位 1..6 对应站位 4/5/6/1/2/3");
     expect(windowHelpFor("economy.prestige").join("")).toContain("无需观看广告");

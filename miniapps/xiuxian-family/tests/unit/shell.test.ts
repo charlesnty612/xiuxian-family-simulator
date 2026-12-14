@@ -318,6 +318,7 @@ describe("offline award", () => {
 describe("resource bar values", () => {
   it("reads gold/diamond/tuiyan/shenyuan from base and dazhen num", () => {
     const data = createDefaultSave(0);
+    data.base.shenyuan = 0; // 只验取值映射，不被新人礼默认值干扰
     expect(getResourceView(data)).toEqual([
       { key: "gold", label: "灵石", value: 1000 },
       { key: "diamond", label: "仙晶", value: 100 },

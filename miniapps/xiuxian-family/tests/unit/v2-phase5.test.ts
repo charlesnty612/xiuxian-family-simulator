@@ -1,0 +1,478 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it } from "vitest";
+import { act, createElement, type ReactElement } from "react";
+import { createRoot } from "react-dom/client";
+import type { ApplyEventResult, EventPacket } from "../../src/core/events/types.js";
+import type { SaveData } from "../../src/core/types.js";
+import {
+  AUTO_PICK_MAX_STEPS,
+  autoChoiceId,
+  autoPickFeedItem,
+  blockedByGuide,
+  guideGroupDone,
+  isDeclineOption,
+  openingGuideSettled,
+  packetOpensWindow,
+  runAutoPick,
+  shouldAutoPick,
+} from "../../src/ui/shell/autoPick.js";
+import { readUiPrefs, resetUiPrefsCacheForTest, UI_PREFS_KEY, updateUiPrefs } from "../../src/ui/shell/uiPrefs.js";
+import { EventPopupView, type WindowContext } from "../../src/ui/windows/EventWindow.js";
+import { EventFeed } from "../../src/ui/shell/EventFeed.js";
+import { WindowLayer, focusablesWithin } from "../../src/ui/shell/WindowLayer.js";
+import { clearFeed, pushFeed } from "../../src/ui/shell/feedStore.js";
+import type { WindowDescriptor, WindowInstance } from "../../src/ui/shell/types.js";
+import { addMember, newSave } from "./fixture-helpers.js";
+
+/**
+ * V2.2 事件自动选择 + 底栏可读性改动的口径测试。
+ *
+ * 自动选择只做两件事：按固定规则挑选项、把多步链跑完；结算一律交回会话注入的 onApply。
+ * 所以这里用假的 apply 驱动纯函数，另用 jsdom 真渲染一次事件窗，验「开关开启即结算本次」。
+ */
+
+(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+function packetOf(payload: Record<string, unknown>, extra: Partial<EventPacket> = {}): EventPacket {
+  return { type: 9, roleIds: [7], payload: payload as unknown as EventPacket["payload"], ...extra };
+}
+
+function choicePacket(options: Array<Record<string, unknown>>, extra: Record<string, unknown> = {}): EventPacket {
+  return packetOf({ title: "切磋邀约", body: "族中晚辈请你指点。", requiresPlayerChoice: true, options, ...extra });
+}
+
+function result(packet: EventPacket, over: Partial<ApplyEventResult> = {}): ApplyEventResult {
+  return { ok: true, text: "已结算。", packet, wrote: true, ...over };
+}
+
+function settledSave(): SaveData {
+  const data = newSave();
+  addMember(data, { id: 7, xing: "龙", ming: "知岐" });
+  // 只收口「组1 开局 + 组2 缘分 + 组4 孕育」——组3/5/6 是窗口按钮引导，未触发时进度就是 0，
+  // 不应拖住自动选择（这条正是本文件的回归重点）。
+  data.config.guideId = 1000;
+  data.yindao.yindao2 = 99;
+  data.yindao.yindao4 = 99;
+  return data;
+}
+
+beforeEach(() => {
+  resetUiPrefsCacheForTest();
+  try { globalThis.localStorage?.clear(); } catch { /* 无 localStorage 也照常跑纯函数用例 */ }
+});
+
+describe("autoChoiceId：选择规则", () => {
+  it("自动型包（requiresPlayerChoice=false）与无选项包不参与自动选择", () => {
+    expect(autoChoiceId(packetOf({ title: "日常", body: "", requiresPlayerChoice: false, options: [{ id: "a", label: "甲" }] }))).toBeNull();
+    expect(autoChoiceId(packetOf({ title: "日常", body: "", requiresPlayerChoice: true, options: [] }))).toBeNull();
+    expect(autoChoiceId(null)).toBeNull();
+  });
+
+  it("取第一个「可点且非婉拒」的选项，跳过禁用与婉拒档", () => {
+    const packet = choicePacket([
+      { id: "x:1", label: "苦修", disabled: true },
+      { id: "x:2", label: "不予理会", applySpec: { decline: true } },
+      { id: "x:3", label: "收下好意" },
+    ]);
+    expect(autoChoiceId(packet)).toBe("x:3");
+  });
+
+  it("全是婉拒档时仍取第一个可点项（开着自动选择就是不想被问）", () => {
+    const packet = choicePacket([
+      { id: "y:1", label: "此事暂缓", applySpec: { decline: true } },
+      { id: "y:2", label: "不予理会", applySpec: { decline: true } },
+    ]);
+    expect(autoChoiceId(packet)).toBe("y:1");
+  });
+
+  it("全部禁用时交回弹窗（null）", () => {
+    const packet = choicePacket([{ id: "z:1", label: "甲", disabled: true }, { id: "z:2", label: "乙", disabled: true }]);
+    expect(autoChoiceId(packet)).toBeNull();
+  });
+
+  it("缘分相遇包按 details.correct 选正确答案，而不是盲选第一项", () => {
+    const packet = choicePacket(
+      [{ id: "meet:1", label: "甲" }, { id: "meet:2", label: "乙" }],
+      { details: { correct: 2 } },
+    );
+    expect(autoChoiceId(packet)).toBe("meet:2");
+  });
+
+  it("isDeclineOption 只认 applySpec.decline === true", () => {
+    expect(isDeclineOption({ id: "a", applySpec: { decline: true } })).toBe(true);
+    expect(isDeclineOption({ id: "a", applySpec: { decline: 1 } })).toBe(false);
+    expect(isDeclineOption({ id: "a" })).toBe(false);
+  });
+});
+
+describe("shouldAutoPick / 引导门禁：生效范围", () => {
+  const packet = choicePacket([{ id: "a:1", label: "收下" }]);
+
+  it("偏好关闭或开局引导未走完时不自动选", () => {
+    const data = settledSave();
+    expect(shouldAutoPick(packet, { enabled: false, data })).toBe(false);
+
+    const opening = settledSave();
+    opening.config.guideId = 999;
+    expect(shouldAutoPick(packet, { enabled: true, data: opening })).toBe(false);
+    expect(shouldAutoPick(packet, { enabled: true, data })).toBe(true);
+  });
+
+  it("直开窗包与无可选项包不自动选", () => {
+    const data = settledSave();
+    const own = choicePacket([{ id: "a:1", label: "收下" }], { openWindow: "baowu.shenwu" });
+    expect(packetOpensWindow(own)).toBe(true);
+    expect(shouldAutoPick(own, { enabled: true, data })).toBe(false);
+    expect(shouldAutoPick(packetOf({ title: "闲话", body: "", requiresPlayerChoice: true, options: [] }), { enabled: true, data })).toBe(false);
+  });
+
+  it("组3/5/6 的进度（未触发＝0）不拖住自动选择", () => {
+    const data = settledSave();
+    expect(data.yindao.yindao3).toBe(0);
+    expect(data.yindao.yindao5).toBe(0);
+    expect(data.yindao.yindao6).toBe(0);
+    expect(guideGroupDone(data, "yindao5")).toBe(false);
+    expect(blockedByGuide(packet, data)).toBe(false);
+  });
+
+  it("组2 未收口时缘分（type 1）交给玩家，收口后放行", () => {
+    const data = settledSave();
+    const meet = packetOf({ title: "缘分", body: "", requiresPlayerChoice: true, options: [{ id: "meet:1", label: "结识" }] }, { type: 1 });
+    expect(blockedByGuide(meet, data)).toBe(false);
+
+    const pending = settledSave();
+    pending.yindao.yindao2 = 1;
+    expect(blockedByGuide(meet, pending)).toBe(true);
+    expect(shouldAutoPick(meet, { enabled: true, data: pending })).toBe(false);
+  });
+
+  it("组4 未收口时孕育（type 3）交给玩家，且只受组4 影响", () => {
+    const child = packetOf({ title: "孕育", body: "", requiresPlayerChoice: true, options: [{ id: "child:1", label: "顺其自然" }] }, { type: 3 });
+    expect(blockedByGuide(child, settledSave())).toBe(false);
+
+    const pending = settledSave();
+    pending.yindao.yindao4 = 0;
+    expect(blockedByGuide(child, pending)).toBe(true);
+
+    const otherGroup = settledSave();
+    otherGroup.yindao.yindao3 = 1;
+    otherGroup.yindao.yindao5 = 1;
+    expect(blockedByGuide(child, otherGroup)).toBe(false);
+  });
+
+  it("openingGuideSettled / guideGroupDone 对脏输入 fail-closed", () => {
+    expect(openingGuideSettled(null)).toBe(false);
+    expect(openingGuideSettled({})).toBe(false);
+    expect(guideGroupDone(null, "yindao2")).toBe(false);
+    expect(guideGroupDone({ yindao: { yindao2: "99" } }, "yindao2")).toBe(true);
+    expect(blockedByGuide(packet, null)).toBe(true);
+  });
+});
+
+describe("runAutoPick：结算与回退", () => {
+  it("单步事件选完即落定，返回选中档位与结果文案", () => {
+    const packet = choicePacket([{ id: "a:1", label: "收下好意" }, { id: "a:2", label: "不予理会", applySpec: { decline: true } }]);
+    const calls: string[] = [];
+    const outcome = runAutoPick(packet, (pkt, optionId) => {
+      calls.push(optionId);
+      return result(pkt, { text: "双方各得 3 次月修。" });
+    });
+    expect(calls).toEqual(["a:1"]);
+    expect(outcome.ok).toBe(true);
+    expect(outcome.steps).toBe(1);
+    expect(outcome.optionLabels).toEqual(["收下好意"]);
+    expect(outcome.text).toBe("双方各得 3 次月修。");
+  });
+
+  it("多步链（相遇→婚礼）按规则一路推进，直到下一步没有选项", () => {
+    const step2 = choicePacket([{ id: "wed:3", label: "大宴宾朋" }]);
+    const packet = choicePacket([{ id: "meet:1", label: "结识" }]);
+    const calls: string[] = [];
+    const outcome = runAutoPick(packet, (pkt, optionId) => {
+      calls.push(optionId);
+      if (optionId === "meet:1") return { ok: true, text: "", packet: step2, next: true };
+      return result(pkt, { text: "婚礼已成。" });
+    });
+    expect(calls).toEqual(["meet:1", "wed:3"]);
+    expect(outcome.ok).toBe(true);
+    expect(outcome.text).toBe("婚礼已成。");
+  });
+
+  it("中间步带 wrote:false + next:true 时仍继续推进（多步事件中间步本就不落盘）", () => {
+    const stepEnd = choicePacket([{ id: "wed:3", label: "大宴宾朋" }]);
+    const packet = choicePacket([{ id: "meet:1", label: "结识" }]);
+    const calls: string[] = [];
+    const outcome = runAutoPick(packet, (pkt, optionId) => {
+      calls.push(optionId);
+      if (optionId === "meet:1") return { ok: true, text: "", packet: stepEnd, next: true, wrote: false };
+      return result(pkt, { text: "婚礼已成。" });
+    });
+    expect(calls).toEqual(["meet:1", "wed:3"]);
+    expect(outcome.ok).toBe(true);
+    expect(outcome.steps).toBe(2);
+  });
+
+  it("末步没落定：停下，并把「停下来的那一屏」交回弹窗（不是首包）", () => {
+    const stepEnd = choicePacket([{ id: "wed:1", label: "简办" }]);
+    const packet = choicePacket([{ id: "meet:1", label: "结识" }]);
+    const outcome = runAutoPick(packet, (pkt, optionId) =>
+      optionId === "meet:1"
+        ? { ok: true, text: "", packet: stepEnd, next: true }
+        : { ok: false, text: "仙晶不足。", packet: pkt, wrote: false });
+    expect(outcome.ok).toBe(false);
+    expect(outcome.steps).toBe(2);
+    expect(outcome.packet).toBe(stepEnd);
+    expect(outcome.text).toBe("仙晶不足。");
+  });
+
+  it("没写盘（资源不足 / 幂等闸未登记）就不算落定，交回弹窗", () => {
+    const packet = choicePacket([{ id: "a:1", label: "买下" }]);
+    const outcome = runAutoPick(packet, (pkt) => ({ ok: false, text: "灵石不足。", packet: pkt, wrote: false }));
+    expect(outcome.ok).toBe(false);
+    expect(outcome.failed).toBe(false);
+    expect(outcome.text).toBe("灵石不足。");
+  });
+
+  it("结算器抛错时带回异常，由宿主回退到弹窗", () => {
+    const packet = choicePacket([{ id: "a:1", label: "买下" }]);
+    const boom = new Error("表外行");
+    const outcome = runAutoPick(packet, () => { throw boom; });
+    expect(outcome.ok).toBe(false);
+    expect(outcome.failed).toBe(true);
+    expect(outcome.error).toBe(boom);
+  });
+
+  it("步数上限只防自循环：到上限仍要推进时不算落定", () => {
+    let i = 0;
+    const loop = (): EventPacket => choicePacket([{ id: "loop:" + (i += 1), label: "继续" }]);
+    const outcome = runAutoPick(loop(), () => ({ ok: true, text: "", packet: loop(), next: true }), { maxSteps: 3 });
+    expect(outcome.ok).toBe(false);
+    expect(outcome.steps).toBe(3);
+    expect(AUTO_PICK_MAX_STEPS).toBeGreaterThanOrEqual(3);
+  });
+
+  it("没有任何可选选项时零步返回", () => {
+    const outcome = runAutoPick(packetOf({ title: "播报", body: "", requiresPlayerChoice: false, options: [] }), () => {
+      throw new Error("不该被调用");
+    });
+    expect(outcome.ok).toBe(false);
+    expect(outcome.steps).toBe(0);
+  });
+});
+
+describe("autoPickFeedItem：动态流文案", () => {
+  it("写出「自动选择·标题（档位）：结果」并关联涉事族人", () => {
+    const packet = choicePacket([{ id: "a:1", label: "收下好意" }]);
+    const item = autoPickFeedItem(packet, { text: "双方各得 3 次月修。\n另有一条", optionLabels: ["收下好意"] }, { year: 5, month: 12, day: 3 });
+    expect(item).not.toBeNull();
+    expect(item?.text).toBe("自动选择·切磋邀约（收下好意）：双方各得 3 次月修。");
+    expect(item?.roleId).toBe(7);
+    expect(item?.windowId).toBe("roster.memberDetail");
+    expect(item?.year).toBe(5);
+    expect(item?.month).toBe(12);
+    expect(item?.day).toBe(3);
+  });
+
+  it("没有标题时不写空行", () => {
+    const packet = packetOf({ title: "  ", body: "", requiresPlayerChoice: true, options: [{ id: "a:1", label: "甲" }] });
+    expect(autoPickFeedItem(packet, { text: "已结算。", optionLabels: ["甲"] }, { year: 1, month: 1, day: 1 })).toBeNull();
+  });
+});
+
+
+describe("V2.2 主屏排版与键盘可达性（jsdom 真渲染）", () => {
+  function render(element: ReactElement): { host: HTMLElement; root: ReturnType<typeof createRoot> } {
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    act(() => {
+      root.render(element);
+    });
+    return { host, root };
+  }
+
+  it("「收菜」挂在动态流的 extra 槽里：有动态时排在动态行上方，不被盖住", () => {
+    clearFeed();
+    const data = settledSave();
+    void data;
+    pushFeed({ kind: "event", tone: "ink", text: "甲：测试动态", year: 1, month: 1, day: 1 });
+    const float = createElement("button", { type: "button", "data-testid": "todo-float" }, "收菜");
+    const { host, root } = render(createElement(EventFeed, { onOpen: () => {}, extra: float }));
+    try {
+      const feed = host.querySelector('[data-testid="event-feed"]') as HTMLElement;
+      const extra = feed.querySelector(".wx-shell-feed-extra") as HTMLElement | null;
+      const list = feed.querySelector(".wx-shell-feed-list") as HTMLElement | null;
+      expect(extra).not.toBeNull();
+      expect(extra?.querySelector('[data-testid="todo-float"]')).not.toBeNull();
+      // 顺序：extra 在动态列表之前（同一纵向流里先浮标、后动态行）。
+      expect(list).not.toBeNull();
+      expect(extra!.compareDocumentPosition(list!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    } finally {
+      act(() => root.unmount());
+      host.remove();
+      clearFeed();
+    }
+  });
+
+  it("空态也保留 extra（没有动态时浮标仍贴在家谱右下角）", () => {
+    clearFeed();
+    const float = createElement("button", { type: "button", "data-testid": "todo-float" }, "收菜");
+    const { host, root } = render(createElement(EventFeed, { onOpen: () => {}, extra: float }));
+    try {
+      expect(host.querySelector('[data-testid="event-feed"]')?.getAttribute("data-empty")).toBe("true");
+      expect(host.querySelector('[data-testid="todo-float"]')).not.toBeNull();
+      expect(host.querySelector(".wx-shell-feed-list")).toBeNull();
+    } finally {
+      act(() => root.unmount());
+      host.remove();
+    }
+  });
+
+  it("弹窗打开把焦点送进窗内，Tab 在窗内循环", () => {
+    const descriptor: WindowDescriptor = {
+      id: "t.demo",
+      title: "测试窗",
+      layer: "window",
+      render: () => createElement("div", null,
+        createElement("button", { type: "button", "data-testid": "t-a" }, "甲"),
+        createElement("button", { type: "button", "data-testid": "t-b" }, "乙"),
+      ),
+    };
+    const stack: WindowInstance[] = [{ instanceId: 7, descriptorId: "t.demo", payload: undefined }];
+    const ctx = {
+      data: settledSave(),
+      mutate: () => {},
+      close: () => {},
+      open: () => {},
+      payload: undefined,
+      refresh: () => {},
+    } as unknown as WindowContext;
+    const { host, root } = render(
+      createElement(WindowLayer, {
+        stack,
+        descriptorsById: new Map([["t.demo", descriptor]]),
+        ctxFor: () => ctx,
+      }),
+    );
+    try {
+      const win = host.querySelector('[data-instance="7"]') as HTMLElement;
+      const first = win.querySelector('[data-testid="t-a"]') as HTMLElement;
+      const last = win.querySelector('[data-testid="t-b"]') as HTMLElement;
+      const close = win.querySelector('[data-testid="window-close-t.demo"]') as HTMLElement;
+      const items = focusablesWithin(win);
+      // DOM 顺序：标题条关闭钮在正文之前，所以它是循环里的第一个。
+      expect(items.map((el) => el.getAttribute("data-testid"))).toEqual(["window-close-t.demo", "t-a", "t-b"]);
+      // 开窗后焦点已经在窗内（送到第一个可聚焦元素＝关闭钮）。
+      expect(document.activeElement).toBe(close);
+
+      // 最后一个元素按 Tab：回到第一个。
+      last.focus();
+      act(() => {
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true }));
+      });
+      expect(document.activeElement).toBe(close);
+
+      // 第一个元素按 Shift+Tab：跳最后一个。
+      act(() => {
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", shiftKey: true, bubbles: true, cancelable: true }));
+      });
+      expect(document.activeElement).toBe(last);
+
+      // 中间元素不该被拦（保持浏览器默认行为，不 preventDefault）。
+      first.focus();
+      const mid = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+      act(() => {
+        window.dispatchEvent(mid);
+      });
+      expect(mid.defaultPrevented).toBe(false);
+    } finally {
+      act(() => root.unmount());
+      host.remove();
+    }
+  });
+});
+describe("uiPrefs.autoPickEvents", () => {
+  it("默认关闭，写入后可从 localStorage 读回", () => {
+    expect(readUiPrefs().autoPickEvents).toBe(false);
+    updateUiPrefs({ autoPickEvents: true });
+    expect(readUiPrefs().autoPickEvents).toBe(true);
+    const raw = globalThis.localStorage.getItem(UI_PREFS_KEY) ?? "";
+    expect(JSON.parse(raw).autoPickEvents).toBe(true);
+    // 缓存清掉后从 localStorage 重新解析，仍为 true（跨会话保持）。
+    resetUiPrefsCacheForTest();
+    expect(readUiPrefs().autoPickEvents).toBe(true);
+  });
+
+  it("非布尔值一律回落 false（脏存档不放大行为）", () => {
+    globalThis.localStorage.setItem(UI_PREFS_KEY, JSON.stringify({ autoPickEvents: "yes" }));
+    resetUiPrefsCacheForTest();
+    expect(readUiPrefs().autoPickEvents).toBe(false);
+  });
+});
+
+describe("事件窗「自动选择」开关（jsdom 真渲染）", () => {
+  function makeCtx(data: SaveData, packet: EventPacket): WindowContext {
+    return {
+      data,
+      mutate: (fn: () => void) => fn(),
+      close: () => {},
+      open: () => {},
+      payload: packet,
+      refresh: () => {},
+      guideAction: () => {},
+    } as WindowContext;
+  }
+
+  function render(element: ReactElement): { host: HTMLElement; root: ReturnType<typeof createRoot> } {
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    act(() => {
+      root.render(element);
+    });
+    return { host, root };
+  }
+
+  it("引导已收口：打开开关即按规则结算本次，并记住偏好", () => {
+    const data = settledSave();
+    const calls: string[] = [];
+    const packet = choicePacket([
+      { id: "a:1", label: "收下好意" },
+      { id: "a:2", label: "不予理会", applySpec: { decline: true } },
+    ], {
+      onApply: (pkt: EventPacket, optionId: string) => {
+        calls.push(optionId);
+        return result(pkt, { text: "双方各得 3 次月修。" });
+      },
+    });
+    const { host, root } = render(createElement(EventPopupView, { ctx: makeCtx(data, packet) }));
+    try {
+      const input = host.querySelector('[data-testid="event-auto-pick-switch"]') as HTMLInputElement | null;
+      expect(input).not.toBeNull();
+      expect(input?.checked).toBe(false);
+      act(() => {
+        input?.click();
+      });
+      expect(calls).toEqual(["a:1"]);
+      expect(readUiPrefs().autoPickEvents).toBe(true);
+      expect(host.textContent).toContain("双方各得 3 次月修。");
+    } finally {
+      act(() => root.unmount());
+      host.remove();
+    }
+  });
+
+  it("开局引导未走完时不渲染该开关", () => {
+    const data = settledSave();
+    data.config.guideId = 12;
+    const packet = choicePacket([{ id: "a:1", label: "收下好意" }]);
+    const { host, root } = render(createElement(EventPopupView, { ctx: makeCtx(data, packet) }));
+    try {
+      expect(host.querySelector('[data-testid="event-auto-pick-switch"]')).toBeNull();
+      expect(host.querySelector('[data-testid="event-option-a:1"]')).not.toBeNull();
+    } finally {
+      act(() => root.unmount());
+      host.remove();
+    }
+  });
+});

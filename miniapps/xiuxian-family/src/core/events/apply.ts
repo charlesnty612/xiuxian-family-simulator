@@ -11,7 +11,7 @@ import {
   STAT_KEYS, num, pairOf, pickByRate, realmOf, roleName, rollScaled, statFactor,
 } from "./helpers.js";
 import { tableRow, tableRows } from "./tables.js";
-import type { ApplyEventResult, EventApplier, EventContext, EventPacket } from "./types.js";
+import type { ApplyEventResult, EventApplier, EventApplyExtra, EventContext, EventPacket } from "./types.js";
 // ---------- 领域结算器登记（第二轮领域线经 registerDomainEvents 接入） ----------
 /** type → 领域结算器；命中则优先于下方内置 switch（内置 9 类行为不变）。 */
 const appliers = new Map<number, EventApplier>();
@@ -265,11 +265,15 @@ function applyDream(ctx: EventContext, packet: EventPacket, optionId: string): A
  * 先查领域线登记的自定义结算器（setEventApplier / registerDomainEvents），
  * 未登记才走内置 switch；内置 9 类行为与返回形状保持不变（多步事件由领域结算器带 next）。
  */
-export function applyEventOption(ctx: EventContext, packet: EventPacket, optionId: string): ApplyEventResult {
+export function applyEventOption(
+  ctx: EventContext, packet: EventPacket, optionId: string, extra?: EventApplyExtra,
+): ApplyEventResult {
   // 幂等闸：同一包只结算一次（见 settledPackets 注释）。已结算的包直接回「已结算」，
   // 不重复扣费/建行；返回形状与失败同形（ok=false），窗口侧据此只显示文案不再写盘。
   if (settledPackets.has(packet)) return { ok: false, text: "该事件已结算。", packet: clonePacket(packet) };
-  const result = applyEventOptionUnguarded(ctx, packet, optionId);
+  // 手操战斗中继：extra.battle 是玩家在战斗窗打完的结果；缺省时战斗事件仍由 applier 自动模拟。
+  const fullCtx: EventContext = extra?.battle ? { ...ctx, battle: extra.battle } : ctx;
+  const result = applyEventOptionUnguarded(fullCtx, packet, optionId);
   // 判据是「是否已执行过」，不是「是否成功」：ok=false 但已经落盘的（type 20 的凶档）也要登记；
   // 真正没写盘的失败（资源不足、选项不存在）不登记，允许换个选项重试。
   if (result.ok || result.wrote === true) {

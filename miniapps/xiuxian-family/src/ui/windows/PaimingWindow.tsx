@@ -36,7 +36,7 @@ import {
 import type { SaveData } from "../../core/types.js";
 import { playSfx } from "../audio/index.js";
 import {
-  EmptyState, ListItem, ScrollRegion, Section, Tabs, Tag, WxButton,
+  EmptyState, ListItem, ScrollRegion, Section, Tabs, WxButton,
 } from "../components/index.js";
 
 /** 窗口上下文：契约 §3 形状照抄（各线不从 shell 导入类型）。 */
@@ -197,16 +197,8 @@ const TAB_EMPTY: Record<PaimingTabKey, string> = {
   stamp: "本族暂无人觉醒印记（印记为 0 的成员不上榜）。",
 };
 
-const TAB_COLUMN: Record<PaimingTabKey, string> = {
-  realm: "境界（品阶配色）",
-  tianz: "天资",
-  power: "战力",
-  body: "灵根（品阶配色）",
-  stamp: "印记（品阶配色）",
-};
-
-/** 禁用的说明入口原因（境界/四维榜原文没有说明窗）。 */
-const TAB_NO_INFO_REASON = "该榜没有可查看的说明（仅天资/灵根/印记榜可查看）";
+/** 当前榜不提供词条说明时的顶部提示（原文只有天资/灵根/印记三榜带说明窗；不再逐行重复禁用原因）。 */
+export const PAIMING_INFO_HINT = "当前榜没有词条说明；切到天资 / 灵根 / 印记榜，可点行尾「说明」查看。";
 
 /**
  * 初始 tab 与初始说明窗（payload {tab, info:{kind,roleId,value,name}}）。
@@ -285,6 +277,10 @@ export function PaimingWindowView({ ctx, deps }: { ctx: PaimingCtx; deps: Paimin
         {TAB_RULE[tab]} 族内成员 {summary.total} 人，本榜 {rows.length} 人。
       </p>
 
+      {paimingInfoSupported(tab) ? null : (
+        <p className="wx-bat-lead" data-testid="paiming-info-hint">{PAIMING_INFO_HINT}</p>
+      )}
+
       {rows.length === 0 ? (
         <div data-testid="paiming-empty">
           <EmptyState text={TAB_EMPTY[tab]} />
@@ -298,6 +294,7 @@ export function PaimingWindowView({ ctx, deps }: { ctx: PaimingCtx; deps: Paimin
               title={
                 <button
                   type="button"
+                  className="wx-paiming-name"
                   data-testid="paiming-open-member"
                   title={"查看 " + row.name + " 的成员详情"}
                   onClick={() => openMemberDetail(ctx, row.id)}
@@ -306,19 +303,16 @@ export function PaimingWindowView({ ctx, deps }: { ctx: PaimingCtx; deps: Paimin
                 </button>
               }
               subtitle={row.age + " 岁 · " + (row.tabId > 0 ? "第 " + row.tabId + " 辈" : "—")}
-              meta={<Tag tone="muted">{TAB_COLUMN[tab]}</Tag>}
               value={"第 " + row.rank + " 名 · " + row.valueText}
-              action={
+              action={paimingInfoSupported(tab) ? (
                 <WxButton
                   variant="ghost"
                   testId="paiming-info-open"
-                  disabled={!paimingInfoSupported(tab)}
-                  disabledReason={TAB_NO_INFO_REASON}
                   onClick={() => openInfo(row)}
                 >
                   说明
                 </WxButton>
-              }
+              ) : undefined}
             />
           ))}
         </ScrollRegion>

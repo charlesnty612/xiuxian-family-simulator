@@ -30,12 +30,22 @@
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
+  /* 刘海/圆角屏：页面开了 viewport-fit=cover，这里用安全区留白把内容顶出刘海与圆角；
+   * 桌面与无刘海设备 env() 为 0，观感不变。 */
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  background-color: var(--wx-paper-light);
 }
 
 /* ---------- 资源条 ---------- */
 .wx-shell-resource-bar {
   position: relative;
   z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
   background: linear-gradient(180deg, var(--wx-paper-light) 0%, var(--wx-paper) 100%);
   border-bottom: 1px solid var(--wx-ink-line);
 }
@@ -43,12 +53,20 @@
 /* 资源 chip 容器：桌面横排可换行；窄屏由 responsive.css 改成等分五列网格 */
 .wx-shell-resource-chips {
   display: flex;
+  flex: 1 1 auto;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
+  min-width: 0;
 }
 
 .wx-shell-resource-chip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 2px 6px;
   border: 1px solid var(--wx-ink-line);
   border-radius: var(--wx-radius-md);
   background-color: var(--wx-surface);
@@ -114,10 +132,25 @@
 
 /* ---------- 顶栏右上角：消息/福利 + 设置（V2 §1.1，不再有「更多」下拉） ---------- */
 .wx-shell-top-actions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
   flex-wrap: nowrap;
+  gap: 2px;
 }
 
 .wx-shell-top-btn {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 2px 4px;
+  gap: 1px;
+  cursor: pointer;
+  font-family: inherit;
   border: 1px solid transparent;
   border-radius: var(--wx-radius-md);
   background: transparent;
@@ -144,6 +177,9 @@
 
 /* 灵石月净增率小字（V2 §1.4） */
 .wx-shell-chip-text {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   min-width: 0;
 }
 
@@ -242,7 +278,7 @@
 
 /* ---------- 家谱区域：底图由组件按素材索引注入，这里只给边界与可选中体验 ---------- */
 .wx-shell-map {
-  min-height: 0;
+  min-height: 120px;
   background-color: var(--wx-paper);
   box-shadow: inset 0 0 32px rgba(36, 33, 28, 0.1);
   -webkit-user-select: none;
@@ -462,13 +498,28 @@
   min-width: 0;
 }
 
+/* 动态流浮在家谱之上：先铺一层自下而上的纸面渐隐，让底下被盖住的节点淡出，
+ * 既避免文字与家谱节点互相干扰，也不像一块生硬的白板压在地图上。 */
 .wx-shell-feed {
   position: absolute;
   left: var(--wx-space-sm);
   right: var(--wx-space-sm);
-  bottom: var(--wx-space-sm);
+  bottom: 0;
   z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: var(--wx-space-xs);
+  padding: var(--wx-space-lg) var(--wx-space-2xs) var(--wx-space-sm);
+  border-radius: var(--wx-radius-md) var(--wx-radius-md) 0 0;
+  background: linear-gradient(180deg, rgba(245, 237, 218, 0) 0%, rgba(245, 237, 218, 0.82) 34%, rgba(245, 237, 218, 0.96) 100%);
   pointer-events: none;
+}
+
+/* V2.2：「收菜」浮标等附加操作与动态行同处一个纵向流，右对齐缩在行上方，
+ * 不再用绝对定位叠在行下面（那样会被动态行整块盖住）。 */
+.wx-shell-feed-extra {
+  display: flex;
+  justify-content: flex-end;
 }
 
 .wx-shell-feed-list {
@@ -487,19 +538,39 @@
   width: 100%;
   /* 触控目标 ≥44px：动态行是可点按钮（点开对应子系统），不能只有 30px 高 */
   min-height: var(--wx-touch);
-  padding: 3px 8px;
+  padding: 4px 10px;
   border: 0;
-  border-left: 3px solid var(--wx-ink-line);
+  border-left: 3px solid var(--wx-ink-faint);
   border-radius: var(--wx-radius-sm);
-  background-color: color-mix(in srgb, var(--wx-surface) 78%, transparent);
+  /* 底图是宣纸水墨，半透明底会让细字被纹理吃掉：这里改用接近实的纸面 + 轻投影，
+   * 正文色从 ink-soft 提到 ink，字号从 12px 提到 13px。 */
+  background-color: color-mix(in srgb, var(--wx-surface) 96%, transparent);
+  box-shadow: 0 1px 3px rgba(36, 33, 28, 0.16);
   backdrop-filter: blur(2px);
-  color: var(--wx-ink-soft);
+  color: var(--wx-ink);
   cursor: pointer;
   font-family: inherit;
-  font-size: var(--wx-font-xs);
+  font-size: var(--wx-font-sm);
   text-align: left;
   pointer-events: auto;
   transition: background-color var(--wx-dur-fast) var(--wx-ease), color var(--wx-dur-fast) var(--wx-ease);
+}
+
+/* 新行进场：160ms 淡入 + 4px 上移；只在新行挂载时跑一次（key 是 item.id）。 */
+@keyframes wx-feed-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.wx-shell-feed-row {
+  animation: wx-feed-in 160ms var(--wx-ease) both;
 }
 
 .wx-shell-feed-row:disabled {
@@ -507,8 +578,8 @@
 }
 
 .wx-shell-feed-row:hover:not(:disabled) {
-  background-color: color-mix(in srgb, var(--wx-surface) 96%, transparent);
-  color: var(--wx-ink);
+  background-color: var(--wx-surface);
+  border-left-color: var(--wx-gold);
 }
 
 .wx-shell-feed-row[data-tone="jade"] {
@@ -529,11 +600,29 @@
 
 .wx-shell-feed-dot {
   flex: 0 0 auto;
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background-color: currentColor;
-  opacity: 0.55;
+  opacity: 0.45;
+}
+
+.wx-shell-feed-row .wx-glyph {
+  flex: 0 0 auto;
+  color: var(--wx-ink-faint);
+}
+
+/* 横屏高度只有 480：三行动态会吃掉三分之一屏并压住家谱，只留最近两条。 */
+@media (orientation: landscape) {
+  .wx-shell-feed-list li:nth-child(n + 3) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wx-shell-feed-row {
+    animation: none;
+  }
 }
 
 .wx-shell-feed-text {
@@ -561,7 +650,9 @@
   align-items: stretch;
   gap: var(--wx-space-2xs);
   min-width: 0;
-  padding: var(--wx-space-xs) var(--wx-space-sm) calc(var(--wx-space-xs) + env(safe-area-inset-bottom, 0px));
+  /* 底栏：左右避让横屏刘海，底部避让 Home 指示条 */
+  padding: var(--wx-space-xs) calc(var(--wx-space-sm) + env(safe-area-inset-right, 0px))
+    calc(var(--wx-space-xs) + env(safe-area-inset-bottom, 0px)) calc(var(--wx-space-sm) + env(safe-area-inset-left, 0px));
 }
 
 /* 域槽位：图标 + 文字，触控 ≥44px */
@@ -578,7 +669,8 @@
   border: 1px solid transparent;
   border-radius: var(--wx-radius-md);
   background: transparent;
-  color: var(--wx-ink-soft);
+  /* 底栏底图是深绿木石：深墨字在上面几乎不可读，字色统一走浅色导航令牌。 */
+  color: var(--wx-nav-ink);
   cursor: pointer;
   font-family: inherit;
   transition: background-color var(--wx-dur-fast) var(--wx-ease), border-color var(--wx-dur-fast) var(--wx-ease),
@@ -587,22 +679,28 @@
 
 .wx-shell-domain-slot:hover {
   border-color: var(--wx-gold-soft);
-  background: var(--wx-gold-wash);
-  color: var(--wx-ink);
+  background: rgba(255, 250, 238, 0.12);
+  color: var(--wx-nav-ink-strong);
 }
 
 .wx-shell-domain-slot:active {
   transform: translateY(1px);
 }
 
+/* 当前域：整块换成浅纸面（不透明），字回到深墨——深底上最亮的一块就是当前页签。 */
 .wx-shell-domain-slot-active {
   border-color: var(--wx-gold);
-  background: linear-gradient(180deg, var(--wx-surface) 0%, var(--wx-gold-wash) 100%);
+  background: linear-gradient(180deg, var(--wx-surface) 0%, var(--wx-nav-active-bg) 100%);
+  box-shadow: inset 0 0 0 1px var(--wx-gold-soft), 0 2px 6px rgba(0, 0, 0, 0.3);
   color: var(--wx-ink);
 }
 
+.wx-shell-domain-slot-active .wx-shell-domain-icon {
+  color: var(--wx-gold);
+}
+
 .wx-shell-domain-slot-locked {
-  color: var(--wx-disabled-ink);
+  color: var(--wx-nav-ink-locked);
 }
 
 .wx-shell-domain-icon {
@@ -616,6 +714,12 @@
   font-weight: 600;
   letter-spacing: 0.04em;
   white-space: nowrap;
+  /* 底图有明暗纹理：给浅色字补一层暗描边，任何位置都不发虚。 */
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+.wx-shell-domain-slot-active .wx-shell-domain-label {
+  text-shadow: none;
 }
 
 /* ---------- 域内子系统页签条（渲染在窗口标题条之下） ---------- */
