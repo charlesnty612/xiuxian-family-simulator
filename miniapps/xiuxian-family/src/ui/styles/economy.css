@@ -243,3 +243,82 @@ label.wx-eco-row-main {
   min-height: var(--wx-touch);
   cursor: pointer;
 }
+
+/* 未建成产业：一张紧凑清单卡，一行一座（小图 + 名称/座数/品阶 + 未建成标签 + 单产），共用一条说明。 */
+.wx-eco-unbuilt {
+  margin-top: var(--wx-space-md);
+  border: 1px solid var(--wx-ink-line);
+  border-radius: var(--wx-radius-md);
+  background: var(--wx-paper-light);
+  padding: var(--wx-space-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--wx-space-sm);
+  min-width: 0;
+}
+.wx-eco-unbuilt-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--wx-space-xs) var(--wx-space-sm);
+}
+.wx-eco-unbuilt-title {
+  margin: 0;
+  font-size: var(--wx-font-md);
+}
+.wx-eco-unbuilt-count {
+  color: var(--wx-ink-soft);
+  font-size: var(--wx-font-xs);
+}
+.wx-eco-unbuilt-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--wx-space-xs);
+}
+.wx-eco-unbuilt-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wx-space-xs) var(--wx-space-sm);
+  padding-top: var(--wx-space-xs);
+  border-top: 1px solid var(--wx-ink-line);
+  min-width: 0;
+}
+.wx-eco-unbuilt-row:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.wx-eco-unbuilt-art {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  object-fit: cover;
+  border-radius: var(--wx-radius-sm);
+  border: 1px solid var(--wx-ink-line);
+  background: var(--wx-paper-deep);
+  filter: grayscale(0.85);
+  opacity: 0.55;
+}
+.wx-eco-unbuilt-name {
+  font-size: var(--wx-font-sm);
+  color: var(--wx-ink-faint);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.wx-eco-unbuilt-tag {
+  flex: none;
+}
+.wx-eco-unbuilt-desc {
+  color: var(--wx-ink-soft);
+  font-size: var(--wx-font-xs);
+}
+.wx-eco-unbuilt-note {
+  margin: 0;
+  color: var(--wx-ink-soft);
+  font-size: var(--wx-font-xs);
+  line-height: var(--wx-line-height);
+}

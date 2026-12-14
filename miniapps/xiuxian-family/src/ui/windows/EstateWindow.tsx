@@ -120,6 +120,8 @@ export function EstateWindowView(props: { ctx: EconomyWindowCtx; deps: { config:
     }
   };
   const estates = listEstates(data, deps as never);
+  const built = estates.filter((e) => e.count > 0);
+  const unbuilt = estates.filter((e) => e.count <= 0);
   const candidates = estateCandidates(data);
   const occupied = estates.reduce((n, e) => n + e.lock.filter((v) => v > 0).length, 0);
   const totalSlots = estates.reduce((n, e) => n + e.lock.length, 0);
@@ -178,91 +180,94 @@ export function EstateWindowView(props: { ctx: EconomyWindowCtx; deps: { config:
         <EmptyState title="尚未建置任何产业行" description="推进家族事件获得产业场所后，可在此派人经营、扩建岗位。" />
       ) : (
         <ScrollRegion testId="estate-scroll">
-          <div className="wx-eco-grid">
-            {estates.map((e) => {
-              const locked = isEstateLocked(e.lock, e.count);
-              const lockedSlots = e.lock.filter((v) => v === -1).length;
-              // 未建成（count<=0）：只留一张摘要卡 + 一句说明；不再平铺 6 个「未建成」槽位与禁用扩建按钮。
-              if (e.count <= 0) {
+          {built.length > 0 ? (
+            <div className="wx-eco-grid">
+              {built.map((e) => {
+                const locked = isEstateLocked(e.lock, e.count);
+                const lockedSlots = e.lock.filter((v) => v === -1).length;
                 return (
-                  <article key={e.id} className="wx-eco-card wx-eco-card-locked" data-testid={"estate-card-" + e.id}>
+                  <article key={e.id} className={"wx-eco-card" + (locked ? " wx-eco-card-locked" : "")} data-testid={"estate-card-" + e.id}>
                     <div className="wx-eco-card-head">
                       <ArtImg art={estateArt(estateImgOf(deps, e.id))} alt={e.name} className="wx-eco-card-art" />
                       <div className="wx-eco-card-head-main">
                         <h3 className="wx-eco-card-title">{e.name}（{e.unit}×{e.count} · 品阶 {e.grade}）</h3>
-                        <Tag tone="muted">未建成</Tag>
-                        <p className="wx-eco-card-desc">单产 {e.output} 灵石 · 境界加成 +{e.add}%</p>
+                        {locked ? <Tag tone="muted">未解锁</Tag> : null}
+                        {lockedSlots > 0 && !locked ? <Tag tone="gold">未解锁岗 {lockedSlots}</Tag> : null}
+                        <p className="wx-eco-card-desc">单产 {e.output} 灵石 · 境界加成 +{e.add}% · 月入约 {e.income} 灵石</p>
                       </div>
                     </div>
-                    <p className="wx-muted wx-eco-unbuilt-note" data-testid={"estate-unbuilt-" + e.id}>
-                      该产业尚未建成：先在家族事件中获得这座产业场所，建成后再来派人经营、扩建岗位。
-                    </p>
-                  </article>
-                );
-              }
-              return (
-                <article key={e.id} className={"wx-eco-card" + (locked ? " wx-eco-card-locked" : "")} data-testid={"estate-card-" + e.id}>
-                  <div className="wx-eco-card-head">
-                    <ArtImg art={estateArt(estateImgOf(deps, e.id))} alt={e.name} className="wx-eco-card-art" />
-                    <div className="wx-eco-card-head-main">
-                      <h3 className="wx-eco-card-title">{e.name}（{e.unit}×{e.count} · 品阶 {e.grade}）</h3>
-                      {locked ? <Tag tone="muted">未解锁</Tag> : null}
-                      {lockedSlots > 0 && !locked ? <Tag tone="gold">未解锁岗 {lockedSlots}</Tag> : null}
-                      <p className="wx-eco-card-desc">单产 {e.output} 灵石 · 境界加成 +{e.add}% · 月入约 {e.income} 灵石</p>
-                    </div>
-                  </div>
-                  <ol className="wx-eco-slot-list">
-                    {e.lock.map((v, slot) => {
-                      const occupant = v > 0 ? nameOf(v) : slotLabel(v);
-                      const need = estateUnlockNeed(deps as never, e.id, slot);
-                      const needText = need[0] === 2 ? "仙晶" : need[0] === 1 ? "灵石" : "免费";
-                      return (
-                        <li key={slot} className="wx-eco-slot">
-                          {/* 标签与动作拆成两个 flex 项：窄屏按钮换行也不压住「未解锁」文字 */}
-                          <span className="wx-eco-slot-label">岗{slot + 1}：{occupant}</span>
-                          {v === -1 ? (
-                            <span className="wx-eco-slot-action">
-                              <WxButton
-                                size="sm"
-                                disabled={e.count <= 0}
-                                disabledReason={e.count <= 0 ? "该产业尚未建成，先保证有产出再扩建岗位" : undefined}
-                                onClick={() => ctx.mutate(() => { applyResult(unlockEstateSlot(data, st, e.id, slot), "unlock"); ctx.refresh(); })}
-                              >
-                                扩建（{needText} {need[1] > 0 ? need[1] : ""}）
-                              </WxButton>
-                            </span>
-                          ) : null}
-                          {v === 0 ? (
-                            <span className="wx-eco-slot-action">
-                              {candidates.length === 0 ? (
-                                <span className="wx-muted">（暂无可派成员）</span>
-                              ) : (
+                    <ol className="wx-eco-slot-list">
+                      {e.lock.map((v, slot) => {
+                        const occupant = v > 0 ? nameOf(v) : slotLabel(v);
+                        const need = estateUnlockNeed(deps as never, e.id, slot);
+                        const needText = need[0] === 2 ? "仙晶" : need[0] === 1 ? "灵石" : "免费";
+                        return (
+                          <li key={slot} className="wx-eco-slot">
+                            {/* 标签与动作拆成两个 flex 项：窄屏按钮换行也不压住「未解锁」文字 */}
+                            <span className="wx-eco-slot-label">岗{slot + 1}：{occupant}</span>
+                            {v === -1 ? (
+                              <span className="wx-eco-slot-action">
                                 <WxButton
                                   size="sm"
-                                  className="wx-est-pick-btn"
                                   disabled={e.count <= 0}
-                                  disabledReason={e.count <= 0 ? "该产业尚未建成，先保证有产出再派人" : undefined}
-                                  onClick={() => setPicker({ estateId: e.id, slot })}
+                                  disabledReason={e.count <= 0 ? "该产业尚未建成，先保证有产出再扩建岗位" : undefined}
+                                  onClick={() => ctx.mutate(() => { applyResult(unlockEstateSlot(data, st, e.id, slot), "unlock"); ctx.refresh(); })}
                                 >
-                                  派人
+                                  扩建（{needText} {need[1] > 0 ? need[1] : ""}）
                                 </WxButton>
-                              )}
-                            </span>
-                          ) : null}
-                          {v > 0 ? (
-                            <span className="wx-eco-slot-action">
-                              <WxButton size="sm" variant="ghost" onClick={() => ctx.mutate(() => { applyResult(removeEstateRole(data, st, e.id, slot), "remove"); ctx.refresh(); })}>撤下</WxButton>
-                              <WxButton size="sm" className="wx-est-pick-btn" onClick={() => setPicker({ estateId: e.id, slot })}>换人</WxButton>
-                            </span>
-                          ) : null}
-                        </li>
-                      );
-                    })}
-                  </ol>
-                </article>
-              );
-            })}
-          </div>
+                              </span>
+                            ) : null}
+                            {v === 0 ? (
+                              <span className="wx-eco-slot-action">
+                                {candidates.length === 0 ? (
+                                  <span className="wx-muted">（暂无可派成员）</span>
+                                ) : (
+                                  <WxButton
+                                    size="sm"
+                                    className="wx-est-pick-btn"
+                                    disabled={e.count <= 0}
+                                    disabledReason={e.count <= 0 ? "该产业尚未建成，先保证有产出再派人" : undefined}
+                                    onClick={() => setPicker({ estateId: e.id, slot })}
+                                  >
+                                    派人
+                                  </WxButton>
+                                )}
+                              </span>
+                            ) : null}
+                            {v > 0 ? (
+                              <span className="wx-eco-slot-action">
+                                <WxButton size="sm" variant="ghost" onClick={() => ctx.mutate(() => { applyResult(removeEstateRole(data, st, e.id, slot), "remove"); ctx.refresh(); })}>撤下</WxButton>
+                                <WxButton size="sm" className="wx-est-pick-btn" onClick={() => setPicker({ estateId: e.id, slot })}>换人</WxButton>
+                              </span>
+                            ) : null}
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  </article>
+                );
+              })}
+            </div>
+          ) : null}
+          {unbuilt.length > 0 ? (
+            <section className="wx-eco-unbuilt" data-testid="estate-unbuilt-group" aria-label="未建成产业">
+              <div className="wx-eco-unbuilt-head">
+                <h3 className="wx-eco-unbuilt-title">未建成产业</h3>
+                <span className="wx-eco-unbuilt-count">{unbuilt.length + " 座 · 待家族事件中获得场所"}</span>
+              </div>
+              <ul className="wx-eco-unbuilt-list">
+                {unbuilt.map((e) => (
+                  <li key={e.id} className="wx-eco-unbuilt-row" data-testid={"estate-card-" + e.id}>
+                    <ArtImg art={estateArt(estateImgOf(deps, e.id))} alt={e.name} className="wx-eco-unbuilt-art" />
+                    <span className="wx-eco-unbuilt-name">{e.name}（{e.unit}×{e.count} · 品阶 {e.grade}）</span>
+                    <span className="wx-eco-unbuilt-tag" data-testid={"estate-unbuilt-" + e.id}><Tag tone="muted">未建成</Tag></span>
+                    <span className="wx-eco-unbuilt-desc">单产 {e.output} 灵石</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="wx-eco-unbuilt-note">该产业尚未建成：先在家族事件中获得这座产业场所，建成后再来派人经营、扩建岗位。</p>
+            </section>
+          ) : null}
         </ScrollRegion>
       )}
 
