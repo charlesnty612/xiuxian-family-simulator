@@ -31,6 +31,7 @@ import { settleEnding } from "../core/endings.js";
 import { consumeGoalMilestones } from "../core/goals.js";
 import { emitEvent } from "../ui/shell/eventBus.js";
 import { pushFeed } from "../ui/shell/feedStore.js";
+import { celebrate } from "../ui/feedback/store.js";
 
 export interface GameSessionOptions {
   storage: KeyValueStorage;
@@ -199,6 +200,14 @@ export class GameSession {
                   month: d.month,
                   day: d.day,
                 });
+              }
+              if (arrived.length > 0) {
+                // 与动态流同步的高光播报（1.2 秒金光印章，不阻塞点击；timer 已 unref，Node 测试安全）。
+                const lastStep = arrived[arrived.length - 1]!;
+                celebrate(
+                  "家族新阶段 · " + lastStep.title,
+                  arrived.length > 1 ? "连达 " + arrived.length + " 阶，最后：" + lastStep.desc : lastStep.desc,
+                );
               }
             } catch {
               // 阶段播报异常不影响时间推进与当日结算。

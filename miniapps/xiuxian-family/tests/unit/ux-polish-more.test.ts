@@ -18,6 +18,9 @@ import { LiandanWindow } from "../../src/ui/windows/LiandanWindow.js";
 import { ZhifuWindow } from "../../src/ui/windows/ZhifuWindow.js";
 import { PAIMING_TOP_N, PaimingWindowView, rankVisibleRows } from "../../src/ui/windows/PaimingWindow.js";
 import { shouldShowStartHint } from "../../src/ui/shell/hostRules.js";
+import { GameSession } from "../../src/app/GameSession.js";
+import { MemoryStorage } from "../../src/core/index.js";
+import { getCelebrates, resetFeedback } from "../../src/ui/feedback/store.js";
 import { RenameWindowView, filterRenameCandidates } from "../../src/ui/windows/RenameWindow.js";
 import type { SaveData } from "../../src/core/types.js";
 import { addMember, newSave } from "./fixture-helpers.js";
@@ -222,5 +225,22 @@ describe("主屏「家族初立」提示判据", () => {
     expect(shouldShowStartHint(dataWith([{ death: 0, embryonic: 1 }]), false)).toBe(false);
     expect(shouldShowStartHint(dataWith([]), false)).toBe(false);
     expect(shouldShowStartHint(null, false)).toBe(false);
+  });
+});
+
+describe("阶段达成高光播报", () => {
+  it("GameSession 跨日达成新阶段时弹出 celebrate 高光（标题含阶段名）", () => {
+    resetFeedback();
+    const session = new GameSession({ storage: new MemoryStorage() });
+    session.newGame();
+    session.start();
+    for (let i = 0; i < 5; i++) addMember(session.data, { xing: "承", ming: "人" + i, stamp: 1, embryonic: 0, death: 0, age: 20, jinjie: 1, tianz: 80 } as never);
+    session.data.base.goalStage = 0;
+    session.advanceDays(1);
+    const list = getCelebrates();
+    expect(list.length).toBe(1);
+    expect(list[0]!.title).toContain("家族新阶段 · 立族安家");
+    resetFeedback();
+    session.stopAutosave();
   });
 });
