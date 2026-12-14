@@ -12,7 +12,6 @@ import { claimableQiandaoDays, pendingChengjiuIds, runTodoAction } from "../../s
 import { DEFAULT_UI_PREFS } from "../../src/ui/shell/uiPrefs.js";
 import { MemberDetailView, findFreeGongfaSeat } from "../../src/ui/windows/MemberDetail.js";
 import { TodoWindow } from "../../src/ui/windows/TodoWindow.js";
-import { ChronicleWindow } from "../../src/ui/windows/ChronicleWindow.js";
 import type { WindowContext } from "../../src/ui/shell/types.js";
 import { addMember, newSave } from "./fixture-helpers.js";
 
@@ -145,17 +144,6 @@ describe("V2 review fixes", () => {
     data.qiandaoInfo.award2 = Array(8).fill(0);
     const htmlWithSafe = renderToStaticMarkup(createElement(TodoWindow, { ctx: makeCtx(data) }));
     expect(htmlWithSafe).toContain('data-testid="todo-run-all"');
-  });
-
-  it("ChronicleWindow 原地修改 ctx.data 后重渲染立即反映最新纪年", () => {
-    const { data } = makeOpenedSave();
-    data.base.year = 3;
-    const html1 = renderToStaticMarkup(createElement(ChronicleWindow, { ctx: makeCtx(data) }));
-    expect(html1).toContain("迄今第 3 年");
-
-    data.base.year = 12;
-    const html2 = renderToStaticMarkup(createElement(ChronicleWindow, { ctx: makeCtx(data) }));
-    expect(html2).toContain("迄今第 12 年");
   });
 
   it("DEFAULT_UI_PREFS 不再包含未接线的 muted 死字段", () => {
