@@ -18,6 +18,10 @@ import { LiandanWindow } from "../../src/ui/windows/LiandanWindow.js";
 import { ZhifuWindow } from "../../src/ui/windows/ZhifuWindow.js";
 import { PAIMING_TOP_N, PaimingWindowView, rankVisibleRows } from "../../src/ui/windows/PaimingWindow.js";
 import { shouldShowStartHint } from "../../src/ui/shell/hostRules.js";
+import { featureWhereText } from "../../src/ui/shell/domains.js";
+import { NewFeatureWindow, parseNewFeaturePayload } from "../../src/ui/windows/NewFeatureWindow.js";
+import { getOpenRow } from "../../src/ui/shell/tableFallback.js";
+import type { WindowDescriptor } from "../../src/ui/shell/types.js";
 import { GameSession } from "../../src/app/GameSession.js";
 import { MemoryStorage } from "../../src/core/index.js";
 import { getCelebrates, resetFeedback } from "../../src/ui/feedback/store.js";
@@ -27,8 +31,8 @@ import { addMember, newSave } from "./fixture-helpers.js";
 
 const deps = { config: defaultGameConfig, rng: createSeededRandom(7) };
 
-function fakeCtx(data: SaveData): EconomyWindowCtx {
-  return { data, mutate: (fn) => fn(), close: () => {}, open: () => {}, payload: undefined, refresh: () => {} };
+function fakeCtx(data: SaveData, payload?: unknown): EconomyWindowCtx {
+  return { data, mutate: (fn) => fn(), close: () => {}, open: () => {}, payload, refresh: () => {} };
 }
 
 describe("产业窗：未建成产业摘要卡", () => {
@@ -264,5 +268,76 @@ describe("功法窗列表：效果与容量摘要", () => {
     expect(expected.length).toBeGreaterThan(0);
     const html = renderToStaticMarkup(createElement(GongfaWindow, { ctx: fakeCtx(data) as never }));
     expect(html).toContain(expected);
+  });
+});
+
+describe("新功能开放窗：简介、入口指引与多合一（第 18 批）", () => {
+  const win = (id: string, label: string, openId: number): WindowDescriptor => ({
+    id, title: label, render: () => createElement("div"), entry: { group: "系统", label, order: 1, openId },
+  });
+  const wins: WindowDescriptor[] = [
+    win("chengjiu.panel", "成就", 100001),
+    win("liandan.pool", "炼丹", 100004),
+    win("wubi.panel", "武比", 100015),
+    win("facility.dimai", "地脉", 100007),
+    win("paiming.panel", "排名", 100005),
+    win("shell.jiasu", "加速", 100010),
+  ];
+
+  it("featureWhereText 按功能给出准确入口位置", () => {
+    expect(featureWhereText(100001, wins)).toBe("顶栏「消息」→ 成就");
+    expect(featureWhereText(100004, wins)).toBe("底栏「产业」→ 炼丹");
+    expect(featureWhereText(100015, wins)).toBe("底栏「外界」→ 武比");
+    expect(featureWhereText(100007, wins)).toBe("底栏「修炼」→ 地脉");
+    expect(featureWhereText(100005, wins)).toBe("底栏「家族」→ 排名");
+    expect(featureWhereText(100010, wins)).toBe("顶栏时间条「加速」按钮");
+    expect(featureWhereText(999999, wins)).toBe("");
+  });
+
+  it("真实 lz_open 表的新功能都有简介（des 非空）", () => {
+    for (const id of [100001, 100002, 100003, 100004, 100005, 100007, 100010, 100015]) {
+      const row = getOpenRow(defaultGameConfig, id);
+      expect(row).toBeTruthy();
+      expect(typeof row?.des).toBe("string");
+      expect((row?.des ?? "").length).toBeGreaterThan(0);
+    }
+  });
+
+  it("单条载荷展示功能简介与入口位置，不再说「底部功能栏」", () => {
+    const html = renderToStaticMarkup(createElement(NewFeatureWindow, {
+      ctx: fakeCtx(newSave(), {
+        openId: 100004, name: "炼丹", num: 90,
+        des: "家族成员成为炼丹师后，可炼丹供应全族使用",
+        where: "底栏「产业」→ 炼丹",
+      }) as never,
+    }));
+    expect(html).toContain('data-testid="newfeature-desc"');
+    expect(html).toContain("家族成员成为炼丹师后，可炼丹供应全族使用");
+    expect(html).toContain("入口：底栏「产业」→ 炼丹。");
+    expect(html).toContain("90 个月");
+    expect(html).not.toContain("底部功能栏");
+  });
+
+  it("一次解锁多项合并成一窗：列出全部功能名、简介与入口", () => {
+    const payload = {
+      openId: 100001, name: "成就", num: 5, des: "成就一", where: "顶栏「消息」→ 成就",
+      items: [
+        { openId: 100001, name: "成就", des: "在游戏中解锁成就后，可以获得丰厚奖励", where: "顶栏「消息」→ 成就" },
+        { openId: 100004, name: "炼丹", des: "家族成员成为炼丹师后，可炼丹供应全族使用", where: "底栏「产业」→ 炼丹" },
+      ],
+    };
+    const parsed = parseNewFeaturePayload(payload);
+    expect(parsed.items.length).toBe(2);
+    const html = renderToStaticMarkup(createElement(NewFeatureWindow, { ctx: fakeCtx(newSave(), payload) as never }));
+    expect(html).toContain("家族迎来 2 项新功能");
+    expect(html).toContain('data-count="2"');
+    expect(html).toContain("newfeature-item-100001");
+    expect(html).toContain("newfeature-item-100004");
+    expect(html).toContain("newfeature-where-100001");
+    expect(html).toContain("入口：底栏「产业」→ 炼丹");
+    expect(html).toContain("在游戏中解锁成就后，可以获得丰厚奖励");
+    // 长列表时关闭按钮吸底（样式 wx-sys-newfeature-actions）
+    expect(html).toContain("wx-sys-newfeature-actions");
+    expect((html.match(/newfeature-close/g) ?? []).length).toBe(1);
   });
 });

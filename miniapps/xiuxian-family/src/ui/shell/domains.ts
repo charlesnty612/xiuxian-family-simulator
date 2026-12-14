@@ -181,3 +181,22 @@ export function windowIdForAnchor(anchor: string | null | undefined): string | n
   }
   return null;
 }
+
+/**
+ * 新功能开放弹窗的入口指引（体验打磨第 18 批）：
+ * - 时间加速（100010）不是页签入口而是顶栏时间条上的「加速」按钮；
+ * - 其余按窗口 entry.openId 找到注册窗口，再由 domainOfWindow 给出「域 → 页签」：
+ *   消息域写「顶栏「消息」→ xx」，底部五域写「底栏「域」→ 页签」；
+ * - 找不到返回空串（由窗口回落为通用说明）。
+ */
+export function featureWhereText(openId: number, windows: readonly WindowDescriptor[]): string {
+  if (openId === 100010) return "顶栏时间条「加速」按钮";
+  const win = windows.find((w) => w.entry?.openId === openId);
+  if (!win || !win.entry) return "";
+  const label = win.entry.label;
+  const domain = domainOfWindow(win.id);
+  if (!domain) return "「" + label + "」";
+  if (domain.key === WELFARE_KEY) return "顶栏「消息」→ " + label;
+  return "底栏「" + domain.label + "」→ " + label;
+}
+

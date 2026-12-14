@@ -23,6 +23,7 @@ import {
   WELFARE_DOMAIN,
   WELFARE_KEY,
   domainOfWindow,
+  featureWhereText,
   firstOpenEntry,
   resolveDomainEntries,
   splitDomainTabs,
@@ -78,6 +79,10 @@ interface PendingNewFeature {
   openId: number;
   name: string;
   num: number;
+  /** lz_open.des 功能简介（可为空串）。 */
+  des: string;
+  /** 解锁后的入口位置（featuresWhereText，可为空串）。 */
+  where: string;
 }
 
 /** 根容器内联只保留定位与列布局；底色与字体交给 shell.css。 */
@@ -516,13 +521,32 @@ export default function App() {
       });
       for (const row of detection.toPopup) {
         if (!pendingNewFeatureRef.current.some((q) => q.openId === row.id)) {
-          pendingNewFeatureRef.current.push({ openId: row.id, name: row.name, num: row.num });
+          pendingNewFeatureRef.current.push({
+            openId: row.id,
+            name: row.name,
+            num: row.num,
+            des: row.des ?? "",
+            where: featureWhereText(row.id, ALL_WINDOWS),
+          });
         }
       }
     }
-    const next = pendingNewFeatureRef.current[0];
-    if (next && openWindow("shell.newFeature", next)) {
-      pendingNewFeatureRef.current.shift();
+    // 体验打磨第 18 批：一次解锁多项时合并成一窗（items），不再「知道了」连点 N 次；
+    // 载荷同时保留首项 openId/name/num/des/where，兼容旧式单条读取。
+    const batch = pendingNewFeatureRef.current;
+    if (batch.length > 0) {
+      const batchPayload = {
+        openId: batch[0].openId,
+        name: batch[0].name,
+        num: batch[0].num,
+        des: batch[0].des,
+        where: batch[0].where,
+        items: batch.map((q) => ({ openId: q.openId, name: q.name, des: q.des, where: q.where })),
+      };
+      if (openWindow("shell.newFeature", batchPayload)) {
+        pendingNewFeatureRef.current = [];
+        playSfx("award");
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, openingCompleted, zySig, zyCount, stackEmpty, monthsNow, openIconSig, openWindow, openStartWizard, mutateData]);

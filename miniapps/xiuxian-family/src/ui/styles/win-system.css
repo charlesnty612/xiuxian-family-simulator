@@ -274,6 +274,51 @@
   margin-bottom: var(--wx-space-xs);
 }
 
+.wx-sys-newfeature-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wx-space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wx-sys-newfeature-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--wx-space-sm) var(--wx-space-md);
+  border: 1px solid var(--wx-ink-line);
+  border-radius: var(--wx-radius-sm);
+  background: var(--wx-paper-light);
+}
+
+.wx-sys-newfeature-item-name {
+  font-family: var(--wx-font-serif);
+  font-size: var(--wx-font-md);
+  color: var(--wx-ink);
+}
+
+.wx-sys-newfeature-item-des {
+  color: var(--wx-ink-soft);
+  font-size: var(--wx-font-sm);
+  line-height: var(--wx-line-height);
+}
+
+.wx-sys-newfeature-item-where {
+  color: var(--wx-ink-faint);
+  font-size: var(--wx-font-xs);
+}
+
+/* 多合一列表偏长时，底部「知道了」吸底，手机竖屏不用滚到底也能关窗。 */
+.wx-sys-newfeature-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  padding: 8px 0 calc(8px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(to bottom, transparent, var(--wx-paper-light) 35%);
+}
+
 /* ---------- 乾坤答题 ---------- */
 .wx-sys-quiz-actions {
   display: flex;
