@@ -14,7 +14,15 @@
     "lifecycle": "on-demand"
   },
   "surface": {
-    "path": "/dashboard"
+    "path": "/dashboard",
+    "window": {
+      "width": 480,
+      "height": 960,
+      "minWidth": 480,
+      "minHeight": 360,
+      "resizable": true,
+      "frame": true
+    }
   },
   "mcpEndpoints": []
 }

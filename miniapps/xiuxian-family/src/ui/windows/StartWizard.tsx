@@ -246,10 +246,10 @@ export function StartWizardView(props: { ctx: RosterWindowCtx }): ReactElement {
       {page === 3 ? (
         <div>
           <p>选一座家族图腾（选定后按该池预解锁初始功法）。</p>
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+          <div className="wx-wizard-totems" data-testid="wizard-totems">
             {totemPool.map((t) => (
-              <article key={num(t.id)} style={{ border: "1px solid #cbb", borderRadius: 8, padding: 10, maxWidth: 220 }}>
-                <h3 style={{ marginTop: 0 }}>{str(t.name)}</h3>
+              <article key={num(t.id)} className="wx-wizard-totem" data-testid={"wizard-totem-" + num(t.id)}>
+                <h3>{str(t.name)}</h3>
                 <p>{str(t.des1)}</p>
                 <p>{str(t.des2)}</p>
                 <button type="button" className="wx-btn wx-btn-primary" data-guide-id="wizard-totem" onClick={() => pickTotem(num(t.id))}>选定{str(t.name)}</button>

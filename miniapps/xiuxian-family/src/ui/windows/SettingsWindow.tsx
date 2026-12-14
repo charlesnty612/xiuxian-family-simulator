@@ -1,10 +1,15 @@
 import { useState, type CSSProperties } from "react";
 import type { SaveData } from "../../core/index.js";
 import { playSfx, syncAudioSettings, unlockAudio } from "../audio/index.js";
+import { useOrientation, type Orientation, type OrientationResult } from "../shell/orientation.js";
 
 /**
  * 设置窗（shell.settings）：音乐/音效/表情音效三开关写 config 并立即生效，
  * 显示版本号，重置入口走二次确认（不照搬原作口令页）；重置执行依赖主界面的 requestReset。
+ *
+ * 屏幕方向（窗口级）：竖屏 = 整个窗口窄而高，横屏 = 整个窗口宽而矮。
+ * 走宿主 window.miniapp.window.update({ width, height }) 改窗口自身尺寸，不是页面内套 iframe；
+ * 只有弹出为独立窗口时可用，内嵌在文件面板里会拒绝改尺寸，因此按钮按窗口模式置灰并给说明。
  *
  * 音频口径（P3-接口与边界.md §5.4；P3-内部接口约定.md §3）：
  * - 字段就是 config.isOpenMusic / isOpenEffect / isOpenEffectEmot（0/1，立即落盘）；
@@ -62,8 +67,19 @@ function ToggleRow(props: { label: string; desc: string; testId: string; checked
   );
 }
 
+/** 方向切换的提示文案：成功与否都据实说明，不装作已切换。 */
+function orientationNotice(result: OrientationResult, next: Orientation): string {
+  const label = next === "portrait" ? "竖屏" : "横屏";
+  if (result === "applied") return "已切换为" + label + "窗口。";
+  if (result === "inline") return "内嵌面板里改不了窗口尺寸：先把 Mini App 弹出为独立窗口，再回来切换。";
+  if (result === "unsupported") return "当前宿主不支持调整窗口尺寸，方向切换不可用。";
+  return "切换失败：宿主没有接受这次窗口尺寸调整，可稍后重试。";
+}
+
 export function SettingsWindow({ ctx }: { ctx: SettingsWindowContext }) {
   const [confirming, setConfirming] = useState(false);
+  const [orientationText, setOrientationText] = useState("");
+  const orientation = useOrientation();
   const cfg = ctx.data.config;
 
   /**
@@ -81,6 +97,22 @@ export function SettingsWindow({ ctx }: { ctx: SettingsWindowContext }) {
     if (key === "isOpenMusic" && nextOn) unlockAudio();
     playSfx("click");
   };
+
+  const orientationDisabled = orientation.busy || !orientation.supported || orientation.mode !== "window";
+  const chooseOrientation = (next: Orientation) => (): void => {
+    void orientation.choose(next).then((result) => {
+      setOrientationText(orientationNotice(result, next));
+      playSfx("click");
+    });
+  };
+  const orientationButtonStyle = (active: boolean): CSSProperties => ({
+    ...btnStyle,
+    borderColor: active ? "#b08b3e" : "#b8a678",
+    background: active ? "#f3e7c8" : "#fffdf6",
+    fontWeight: active ? 600 : 400,
+    opacity: orientationDisabled ? 0.55 : 1,
+    cursor: orientationDisabled ? "not-allowed" : "pointer",
+  });
 
   return (
     <div data-testid="settings-window">
@@ -105,6 +137,50 @@ export function SettingsWindow({ ctx }: { ctx: SettingsWindowContext }) {
         checked={cfg.isOpenEffectEmot === 1}
         onChange={toggle("isOpenEffectEmot")}
       />
+      <div style={rowStyle} data-testid="settings-orientation">
+        <span>
+          <span style={labelStyle}>屏幕方向</span>
+          <span style={descStyle}>
+            竖屏时整个窗口窄而高，横屏时整个窗口变宽变矮；游戏铺满窗口，不套外框。需要把 Mini App 弹出为独立窗口才能切换。
+          </span>
+          <span style={descStyle} data-testid="settings-orientation-state">
+            {orientation.mode === "window"
+              ? "当前：" + (orientation.orientation === "landscape" ? "横屏" : "竖屏") + "窗口"
+              : orientation.mode === "inline"
+                ? "当前：内嵌面板（窗口尺寸由面板决定）"
+                : orientation.supported
+                  ? "当前：读取窗口状态中…"
+                  : "当前：宿主未提供窗口接口"}
+          </span>
+        </span>
+        <span style={{ display: "flex", gap: 8, flex: "none" }}>
+          <button
+            type="button"
+            style={orientationButtonStyle(orientation.orientation === "portrait")}
+            data-testid="settings-orientation-portrait"
+            aria-pressed={orientation.orientation === "portrait"}
+            disabled={orientationDisabled}
+            onClick={chooseOrientation("portrait")}
+          >
+            竖屏
+          </button>
+          <button
+            type="button"
+            style={orientationButtonStyle(orientation.orientation === "landscape")}
+            data-testid="settings-orientation-landscape"
+            aria-pressed={orientation.orientation === "landscape"}
+            disabled={orientationDisabled}
+            onClick={chooseOrientation("landscape")}
+          >
+            横屏
+          </button>
+        </span>
+      </div>
+      {orientationText ? (
+        <div style={{ fontSize: 12, lineHeight: 1.6, color: "#8a7a52", paddingTop: 8 }} data-testid="settings-orientation-notice">
+          {orientationText}
+        </div>
+      ) : null}
       <div style={rowStyle}>
         <span>
           <span style={labelStyle}>版本号</span>

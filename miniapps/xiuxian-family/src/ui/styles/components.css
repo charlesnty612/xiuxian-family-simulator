@@ -253,3 +253,42 @@
     grid-template-columns: 84px 1fr !important;
   }
 }
+
+/* ---------- 开局页三：图腾三选一 ----------
+ * 原先卡片写死 maxWidth 220：正文区 440 宽时每张卡只占左半幅，右半边整片留白（竖屏实测）。
+ * 改成按可用宽度铺开的网格——窄窗单列满宽，桌面宽窗自动两列，卡片等宽拉伸。
+ */
+.wx-wizard-totems {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--wx-space-sm);
+  align-items: start;
+}
+
+.wx-wizard-totem {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: var(--wx-space-sm);
+  border: 1px solid var(--wx-ink-line);
+  border-radius: var(--wx-radius-sm);
+  background: rgba(255, 253, 246, 0.55);
+}
+
+.wx-wizard-totem h3 {
+  margin: 0;
+  font-size: var(--wx-font-md);
+}
+
+.wx-wizard-totem p {
+  margin: 0;
+  font-size: var(--wx-font-sm);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.wx-wizard-totem .wx-btn {
+  align-self: flex-start;
+  margin-top: auto;
+}

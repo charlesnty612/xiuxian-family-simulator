@@ -12,17 +12,16 @@ React + TypeScript + Vite 纯前端本地工程。无后端、无账号、无网
     npm test           # vitest 单元测试 (tests/unit)
     npm run typecheck
 
-## 显示：可选分辨率（手机模拟器外壳）
+## 显示：竖屏 / 横屏窗口
 
-桌面宽屏（视口 > 600px）下，入口默认渲染「工具条 + 手机机身 + iframe」：iframe 的宽高就是所选分辨率，
-游戏内的媒体查询断点（responsive.css 的 1024 / 720 / 360）、vw / dvh、window.innerWidth 都按该尺寸生效。
-业务窗口与样式文件未做任何改动。
+游戏直接铺满整个 Mini App 窗口，不套 iframe 机身，也没有分辨率工具条。
+方向由**宿主窗口自身尺寸**决定：竖屏 = 窗口窄而高（基准 430 × 932），横屏 = 窗口宽而矮（长短边对调），
+按显示器可用区等比缩小。页面内的媒体查询断点（responsive.css 的 1024 / 720 / 360）因此按真实窗口宽度生效。
 
-- 工具条：分辨率预设（320×568 … 768×1024）/ 自定义宽高 / 横竖屏 / 缩放（适应窗口、100%）/ 刷新游戏
-- 选择持久化在 localStorage 键 `xiuxian_emulator_view_v1`（与 `xxsj_` 存档分键无关），切换分辨率不重载游戏
-- URL 开关：`?emulator=1` 强制启用，`?emulator=0` 关闭外壳直接全屏渲染游戏；`?frame=1` 表示处在 iframe 内
-- 真机 / 触屏（hover:none + pointer:coarse）/ 窄屏一律直接全屏渲染游戏，不套外壳
-- 实现：src/ui/emulator/EmulatorShell.tsx、src/ui/emulator/presets.ts、src/ui/styles/emulator.css，入口分流在 src/main.tsx
+- 入口：设置 → 屏幕方向 → 竖屏 / 横屏；选择记在 localStorage 键 `xiuxian_window_orientation_v1`（与 `xxsj_` 存档分键无关）
+- 仅独立窗口可用：内嵌在文件面板里时宿主不接受改尺寸，按钮置灰并给出说明；把 Mini App 弹出为独立窗口后再切
+- 实现：`src/ui/shell/orientation.ts` 调 `window.miniapp.window.update({ width, height })`；manifest 的 `surface.window` 声明默认 430 × 932、minWidth 320（窗口不可缩到 430 以下就切不了竖屏）
+- 打开时按上次选择恢复一次；宿主不支持该接口（旧宿主 / 浏览器直开）时静默跳过
 
 ## 接口
 
