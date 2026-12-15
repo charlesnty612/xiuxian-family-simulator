@@ -5,8 +5,9 @@
  * 末步写盘 wrote 与 applyEventOption 幂等闸、战败档 wrote 语义、buwei 与陪练/恶型推导区间。
  * 期望值由生成表在运行时推导（不手抄表值）；随机用 seqRandom 精确给值（单个值会重复到序列末尾）。
  */
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { defaultGameConfig } from "../../src/core/configRuntime.js";
+import { configureBalance, PLAYABLE_BALANCE, resetBalance } from "../../src/core/balance.js";
 import { getRole1 } from "../../src/core/settlement.js";
 import type { SaveData } from "../../src/core/types.js";
 import { a6, a16, a22, domain, h6, h16, h22 } from "../../src/core/events/domain/battleEvents.js";
@@ -277,6 +278,55 @@ describe("22 除恶 handler", () => {
     expect(d.enemies[0].sourceId).toBe(evil.id);
     expect(d.enemies[0].stats.att).toBe(evil.att1);
     expect(d.awardText).toBe(evil.award);
+  });
+
+  it("命中：选项说明写明「胜得资源/声势、败北声势/暗伤」的具体账目（取自 lz_evil 行）", () => {
+    const data = newSave();
+    member(data, { jinjie: 10, age: 30, tianz: 100 });
+    const pkt = h22(ctxOf(data, [0]))!;
+    const d = details(pkt);
+    const evil = cfg.rows("lz_evil").find((r) => Number(r.id) === Number(d.enemies[0].sourceId))!;
+    const opt = pkt.payload!.options.find((o) => o.id === "bt:fight22")!;
+    const segs = String(evil.award).split("|").map((s) => parseInt(s, 10) || 0);
+    const label = ({ 1: "灵石", 2: "仙晶", 3: "推演点", 4: "神源", 5: "黑曜宝玉" } as Record<number, string>)[segs[0]!]!;
+    expect(opt.detail).toContain(label + " " + String(segs[1]));
+    expect(opt.detail).toContain("声势 +" + String(evil.impetus1));
+    expect(opt.detail).toContain("败北声势 +" + String(evil.impetus2));
+    expect(opt.detail).toContain("暗伤 1~" + String(evil.max));
+  });
+});
+
+describe("22 除恶 handler：平衡层敌境下移", () => {
+  afterEach(() => resetBalance());
+
+  it("开启下移后：敌方境界整体回落 drop 境，查表行随之改变", () => {
+    configureBalance({ evilRealmShift: 3, evilRealmShiftDiv: 0 });
+    const data = newSave();
+    member(data, { jinjie: 10, age: 30, tianz: 100 });
+    const pkt = h22(ctxOf(data, [0]))!;
+    const d = details(pkt);
+    expect(d.evilType).toBe(1);
+    expect(d.enemyJinjie).toBe(6);
+    const evil = cfg.rows("lz_evil").find((r) => Number(r.type) === 1 && Number(r.realm_id) === 6)!;
+    expect(d.enemies[0].sourceId).toBe(evil.id);
+  });
+
+  it("线上 PLAYABLE_BALANCE：每 20 境再多下移 1 境；低境界下钳到 1 境不越界", () => {
+    configureBalance(PLAYABLE_BALANCE);
+    const d20 = newSave();
+    member(d20, { jinjie: 20, age: 30, tianz: 100 });
+    expect(details(h22(ctxOf(d20, [0]))!).enemyJinjie).toBe(15); // 20-1-(3+floor(20/20))
+    const d2 = newSave();
+    member(d2, { jinjie: 2, age: 30, tianz: 100 });
+    expect(details(h22(ctxOf(d2, [0]))!).enemyJinjie).toBe(1); // 2-1-3=-2 → 钳 1
+  });
+
+  it("未配置平衡（resetBalance）仍回到原作口径：敌方境界 = 最高-1", () => {
+    configureBalance(PLAYABLE_BALANCE);
+    resetBalance();
+    const data = newSave();
+    member(data, { jinjie: 10, age: 30, tianz: 100 });
+    expect(details(h22(ctxOf(data, [0]))!).enemyJinjie).toBe(9);
   });
 });
 

@@ -5,8 +5,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { defaultGameConfig } from "../../src/core/configRuntime.js";
 import {
-  balanceSnapshot, configureBalance, expGainScale, incomeScale, monthlyUseScale, populationCap, resetBalance,
-  unlockMonthsFor, PLAYABLE_BALANCE,
+  balanceSnapshot, configureBalance, evilRealmDrop, expGainScale, incomeScale, monthlyUseScale, populationCap,
+  resetBalance, unlockMonthsFor, PLAYABLE_BALANCE,
 } from "../../src/core/balance.js";
 import { getRole3, initGoldAdd, lingshiCostRole } from "../../src/core/settlement.js";
 import { wubiUnlockMonths, wubiUnlockText, checkWubiInfoAdd, isWubiUnlocked, WUBI_OPEN_ID } from "../../src/core/wubi.js";
@@ -21,7 +21,7 @@ afterEach(() => resetBalance());
 
 describe("平衡层：修为曲线", () => {
   it("默认关闭：任何境界倍率都是 1（原作数值逐字不变）", () => {
-    expect(balanceSnapshot()).toEqual({ expCurve: false, expSpeed: 1, familyCap: 0, useScale: 1, incomeScale: 1, expBands: [], openMonths: {} });
+    expect(balanceSnapshot()).toEqual({ expCurve: false, expSpeed: 1, familyCap: 0, useScale: 1, incomeScale: 1, expBands: [], openMonths: {}, evilRealmShift: 0, evilRealmShiftDiv: 0 });
     for (const j of [1, 2, 9, 20, 40]) expect(expGainScale(cfg, j)).toBe(1);
   });
 
@@ -150,5 +150,31 @@ describe("平衡层：系统解锁月份覆盖（openMonths）", () => {
     // 境 31+ 分段速度 0.010：倍率 = 门槛比 × 0.010
     expect(balanceSnapshot().expBands).toEqual([[1, 0.08], [11, 0.072], [31, 0.01]]);
     expect(expGainScale(cfg, 31)).toBeCloseTo((req(32) / req(2)) * 0.01, 6);
+  });
+});
+
+describe("平衡层：除恶敌境下移（evilRealmShift）", () => {
+  it("默认恒 0（原作口径）；开启后按基准 + 每 div 境再 -1，非法值不产生负偏移", () => {
+    expect(evilRealmDrop(10)).toBe(0);
+    expect(evilRealmDrop(60)).toBe(0);
+    configureBalance({ evilRealmShift: 3, evilRealmShiftDiv: 20 });
+    expect(evilRealmDrop(5)).toBe(3);
+    expect(evilRealmDrop(19)).toBe(3);
+    expect(evilRealmDrop(20)).toBe(4);
+    expect(evilRealmDrop(39)).toBe(4);
+    expect(evilRealmDrop(60)).toBe(6);
+    configureBalance({ evilRealmShift: -5, evilRealmShiftDiv: -1 });
+    expect(evilRealmDrop(60)).toBe(0);
+    configureBalance({ evilRealmShift: 3, evilRealmShiftDiv: 0 });
+    expect(evilRealmDrop(60)).toBe(3);
+  });
+
+  it("线上 PLAYABLE_BALANCE：下移 3 境 + 每 20 境多 1 境", () => {
+    expect(PLAYABLE_BALANCE.evilRealmShift).toBe(3);
+    expect(PLAYABLE_BALANCE.evilRealmShiftDiv).toBe(20);
+    configureBalance(PLAYABLE_BALANCE);
+    expect(evilRealmDrop(10)).toBe(3);
+    expect(evilRealmDrop(39)).toBe(4);
+    expect(evilRealmDrop(60)).toBe(6);
   });
 });

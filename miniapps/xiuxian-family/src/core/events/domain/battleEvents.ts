@@ -41,6 +41,8 @@
  */
 import { runBattle } from "../../battleFlow.js";
 import type { FighterStats } from "../../battle.js";
+import { evilRealmDrop } from "../../balance.js";
+import { resourceLabel } from "../../resourceLabels.js";
 import { addConst, addLifeRecord, getRole1, randInt, useConst } from "../../settlement.js";
 import type { SaveData } from "../../types.js";
 import { num, passGate, roleName, str, totalMonths } from "../helpers.js";
@@ -568,7 +570,10 @@ export const h22: EventHandler = (ctx) => {
   let zhuyan = 0;
   if (age >= 30) zhuyan = randInt(rng, 1, 100) >= 80 ? 1 : 0;
   const tianz = rollInt(rng, Math.floor(0.8 * avgTianz), Math.floor(avgTianz * (1 + evilType / 10)));
-  const jinjie = clampInt(rollInt(rng, maxJinjie - 1, maxJinjie - 1 + evilType), 1, 88);
+  // 平衡层：恶修境界区间整体下移 drop 境（默认 0 = 原作 [最高-1, 最高-1+危险级]；
+  // PLAYABLE_BALANCE 下移 3 + 每 20 境再多 1，使危险等级与胜率对应，见 balance.ts evilRealmDrop）。
+  const realmDrop = evilRealmDrop(maxJinjie);
+  const jinjie = clampInt(rollInt(rng, maxJinjie - 1 - realmDrop, maxJinjie - 1 - realmDrop + evilType), 1, 88);
   const sLv = clampInt(rollInt(rng, avgBodyLv - 1, avgBodyLv - 1 + evilType), 1, 12);
   const bodyRows = tableRows(ctx.deps.config, "lz_body").filter((r) => num(r.lv) === sLv);
   const bodyId = bodyRows.length > 0 ? num(bodyRows[randInt(rng, 0, bodyRows.length - 1)]?.id) : 1;
@@ -580,11 +585,18 @@ export const h22: EventHandler = (ctx) => {
   const enemy: EnemyUnit = {
     name: enemyName, stats, anjiMax: num(evilRow.max), sourceId: num(evilRow.id), awardText: str(evilRow.award),
   };
+  // 选项说明写成可见的输赢账（原「胜利得资源奖励并增声势」太含糊，玩家无从判断值不值得打）：
+  // award 串首段为资源类型、次段为数量；败北按原文照样加 impetus2。
+  const awardSegs = parseAwardSegs(str(evilRow.award));
+  const winGain = awardSegs.length >= 2 && awardSegs[0] > 0 && awardSegs[1] > 0
+    ? resourceLabel(awardSegs[0]) + " " + String(awardSegs[1])
+    : "资源奖励";
   const options: EventOption[] = [
     {
       id: "bt:fight22",
       label: "前往除恶（开战斗窗，逐手打完再结算）",
-      detail: "胜利得资源奖励并增声势；败北只记四维小账与暗伤",
+      detail: "胜得" + winGain + "、声势 +" + String(num(evilRow.impetus1))
+        + "；败北声势 +" + String(num(evilRow.impetus2)) + "、暗伤 1~" + String(num(evilRow.max)),
       rewardPreview: str(typeRow.name) || ("恶型" + String(evilType)),
       applySpec: { fight: true },
     },

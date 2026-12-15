@@ -33,10 +33,18 @@ export interface BalanceOptions {
    * 只覆盖明确的 id，未列出的仍走生成表原值。
    */
   openMonths: Record<number, number>;
+  /**
+   * 除恶（事件 22）敌方境界下移基准：enemyRealm = [最强出战者-1-drop, 最强出战者-1-drop+危险级]。
+   * 0 = 原作口径（同境界恶修面板约为族人的 2.5~3 倍，胜率仅个位数）；配合 `evilRealmShiftDiv` 随境界再下移。
+   */
+  evilRealmShift: number;
+  /** 除恶敌方境界额外下移：每 maxJinjie 个境界再 -1（0 = 不额外下移）。 */
+  evilRealmShiftDiv: number;
 }
 
 const DEFAULTS: BalanceOptions = {
   expCurve: false, expSpeed: 1, familyCap: 0, useScale: 1, incomeScale: 1, expBands: [], openMonths: {},
+  evilRealmShift: 0, evilRealmShiftDiv: 0,
 };
 
 /**
@@ -66,6 +74,10 @@ export const PLAYABLE_BALANCE: Readonly<BalanceOptions> = {
     100014: 840, // 神秘祖地：第 70 年末（约 81 分钟；34 境约第 69 年达标）
     100013: 900, // 大阵：第 75 年末（约 89 分钟；此时祖地已有黑曜宝玉产出）
   },
+  // 第 4 轮：除恶原是「必输陷阱」（同境界恶修战力约族人 2.5~3 倍，主种子胜率 6%）；
+  // 下移 3 境 + 每 20 境再下移 1 境后，危险等级真正对应胜率：些许 ~86% / 轻度 ~65% / 中度 ~47% / 高度 ~22%。
+  evilRealmShift: 3,
+  evilRealmShiftDiv: 20,
 };
 let options: BalanceOptions = { ...DEFAULTS };
 
@@ -108,6 +120,17 @@ export function monthlyUseScale(): number {
 /** 产业月收倍率（>0）。 */
 export function incomeScale(): number {
   return options.incomeScale > 0 ? options.incomeScale : 1;
+}
+
+/**
+ * 除恶（事件 22）敌方境界下移量：evilRealmShift + floor(maxJinjie / evilRealmShiftDiv)。
+ * 默认两值皆 0 → 返回 0，事件公式与原作逐字一致（单测不受影响）。
+ */
+export function evilRealmDrop(maxJinjie: number): number {
+  const base = Math.max(0, Math.floor(num(options.evilRealmShift)));
+  const div = Math.floor(num(options.evilRealmShiftDiv));
+  const step = div > 0 ? Math.floor(Math.max(0, num(maxJinjie)) / div) : 0;
+  return base + step;
 }
 
 function realmExp(config: GameConfig, id: number): number {
