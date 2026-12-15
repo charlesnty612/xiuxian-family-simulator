@@ -22,7 +22,7 @@ import type { RoleInfo1Row, SaveData } from "../../types.js";
 import { ensureEstateRow } from "../../estate.js";
 import { addProp } from "../../propStore.js";
 import { addImpetus } from "../../prestige.js";
-import type { ApplyEventResult, DomainApplier, EventContext, EventHandler, EventPacket, EventPayload, EventResourceCost } from "../types.js";
+import type { ApplyEventResult, DomainApplier, EventContext, EventHandler, EventOption, EventPacket, EventPayload, EventResourceCost } from "../types.js";
 import lzEstateEventJson from "../../../data/generated/tables/lz_estate_event.json";
 import lzGuardEventJson from "../../../data/generated/tables/lz_guard_event.json";
 import lzPropGetJson from "../../../data/generated/tables/lz_prop_get.json";
@@ -670,12 +670,98 @@ export const traderHandler: EventHandler = (ctx) => {
   return { type: 11, roleIds: [target.id], payload };
 };
 
-/** 商人结算（WTufashijian31）：单件买完即结算入 kfInfo；框架以返回包刷新承接逐件续选。 */
+// ---------- type 11 奇物商人逐件选购的下一步包构造（纯对象运算，不查表、不碰随机） ----------
+
+function isTraderLeave(opt: EventOption): boolean {
+  const spec = opt.applySpec as { decline?: unknown } | undefined;
+  return spec?.decline === true || opt.id === "decline";
+}
+
+/** 按当前余额重算商品选项的禁用态（不修改入参选项；cost 是选项展示与扣费的唯一权威）。 */
+function withRecomputedAfford(opt: EventOption, data: SaveData): EventOption {
+  const costs = Array.isArray(opt.cost) ? opt.cost : [];
+  const ok = afford(data, costs);
+  return {
+    ...opt,
+    cost: costs.slice(),
+    disabled: !ok,
+    disabledReason: ok ? undefined : "资源不足",
+  };
+}
+
+/** 离店选项：永远可用、不带禁用原因；购买后的包带 autoLeave 供自动选择/Bot 在买 1 件后收口。 */
+function traderLeaveOption(opt?: EventOption): EventOption {
+  const base: EventOption = opt ? { ...opt } : { id: "decline", label: "离开摊位", detail: "本次不购买" };
+  return {
+    ...base,
+    disabled: false,
+    disabledReason: undefined,
+    applySpec: { ...(base.applySpec ?? {}), decline: true, autoLeave: true },
+  };
+}
+
+/**
+ * 买下一件后返回的下一步新包（顶层新对象，避免 applyEventOption 的幂等 WeakSet 自锁）：
+ * - 已购选项消失，已购 tradeId 记入 details.boughtTradeIds（不改旧包/旧数组）；
+ * - 剩余商品选项按扣费后的余额重算 disabled/disabledReason；
+ * - 离开摊位始终保留且可用（旧包缺离店选项时补一个），并带 applySpec.autoLeave；
+ * - 买过之后 failureText 换成「已购 N 种奇物，离开摊位。」，避免离店还显示「未做成买卖」。
+ */
+function traderNextPacket(ctx: EventContext, packet: EventPacket, optionId: string, tradeId: number): EventPacket {
+  const payload = packet.payload!;
+  const d = (payload.details ?? {}) as Record<string, unknown>;
+  const prev = Array.isArray(d.boughtTradeIds) ? d.boughtTradeIds.map(numOf).filter((n) => n > 0) : [];
+  const bought = tradeId > 0 && !prev.includes(tradeId) ? [...prev, tradeId] : [...prev];
+  const out: EventOption[] = [];
+  let hasLeave = false;
+  for (const o of payload.options ?? []) {
+    if (o.id === optionId) continue;
+    if (isTraderLeave(o)) {
+      if (!hasLeave) {
+        out.push(traderLeaveOption(o));
+        hasLeave = true;
+      }
+      continue;
+    }
+    const oSpec = (o.applySpec ?? {}) as { tradeId?: unknown };
+    const oTradeId = numOf(oSpec.tradeId);
+    if (oTradeId > 0 && bought.includes(oTradeId)) continue;
+    if (oTradeId > 0) out.push(withRecomputedAfford(o, ctx.data));
+    else out.push({ ...o });
+  }
+  if (!hasLeave) out.push(traderLeaveOption());
+  const failureText = bought.length > 0
+    ? `已购 ${bought.length} 种奇物，离开摊位。`
+    : payload.failureText;
+  return {
+    ...packet,
+    payload: {
+      ...payload,
+      options: out,
+      failureText,
+      details: { ...d, boughtTradeIds: bought },
+    },
+  };
+}
+
+/**
+ * 商人结算（WTufashijian31）：逐件选购多步链。
+ * - 买下一件：扣费入库后返回全新 next 包（已购项移除、余额重算、离店带 autoLeave），不消耗任何随机数；
+ * - 离开摊位：末步落定（ok=true、无 next、零写盘），买过之后文案如实显示已购种数；
+ * - 余额不足/货物不可用：ok=false 且不写盘、不登记幂等，保留补足或换选重试；
+ * - 已购 tradeId 防御性拒收；首包仍由 traderHandler 原样产出（无 next/无 autoLeave）。
+ */
 export const traderApplier: DomainApplier = (ctx, packet, optionId) => {
   const opt = optOf(packet, optionId);
   if (!opt) return fail(ctx, packet, "选项不存在。");
-  const spec = (opt.applySpec ?? {}) as { decline?: boolean; propId?: number; num?: number; need?: [number, number] };
-  if (spec.decline) return { ok: true, text: packet.payload?.failureText ?? "已离开摊位。" , packet: clonePacket(packet) };
+  const spec = (opt.applySpec ?? {}) as { decline?: boolean; tradeId?: number; propId?: number; num?: number; need?: [number, number] };
+  if (isTraderLeave(opt)) {
+    return { ok: true, text: packet.payload?.failureText ?? "已离开摊位。", packet: clonePacket(packet) };
+  }
+  const tradeId = numOf(spec.tradeId);
+  const details = (packet.payload?.details ?? {}) as Record<string, unknown>;
+  const bought = Array.isArray(details.boughtTradeIds) ? details.boughtTradeIds.map(numOf) : [];
+  if (tradeId > 0 && bought.includes(tradeId)) return fail(ctx, packet, "该货物已售出。");
   const propId = numOf(spec.propId);
   const cnt = Math.max(1, numOf(spec.num) || 1);
   // 先校验货物真实存在再扣费写库：表外/占位 propId（例如合成包里的 0）不能落进 baowuInfo，
@@ -685,7 +771,7 @@ export const traderApplier: DomainApplier = (ctx, packet, optionId) => {
   addProp(ctx.data, propId, cnt);
   const propRow = tableRowOf(ctx, "lz_prop", propId);
   const text = `购得「${propRow ? strOf(propRow.name) : "奇物#" + propId}」×${cnt}，已入库存。`;
-  return { ok: true, text, packet: clonePacket(packet) };
+  return { ok: true, text, packet: traderNextPacket(ctx, packet, optionId, tradeId), next: true };
 };
 
 // ============================ 领域登记 ============================

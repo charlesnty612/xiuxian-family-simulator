@@ -1009,3 +1009,48 @@ type 6 猎兽是最高频战斗事件（r6 active 150 年 204 场），但弹窗
 4. **自动选择重宝 `award` 音没有独立单测**：`EventWindow` 人工弹窗路径已有 jsdom 断言；`App.tsx` 自动选择路径为对称的一行 `playSfx("award")`，靠代码审查/构建产物与 Bot 一致性验证；后续可抽共享 helper 补挂载测试。
 5. **reset 清理只在单测覆盖**：`resetFeedback()` 清空新队列/定时器与 `handleReset` 已接线，由单元测试验证；浏览器未走设置里重置存档流程。
 6. 其余同第 15 轮遗留（低品迎请结果不留在神物窗、旧档 type3 受益人缺名单、celebrate 单槽快速连点覆盖、神物窗无重开入口等）。
+
+## 第 17 轮：奇物商人逐件选购（M3-5 有代价的策略博弈）
+
+### 1. 发现的「无聊点」
+
+1. **文案说「可逐件选购」，实际一买就关窗**：type11 奇物商人货单有 3~5 件商品，但买下第一件后直接结算、窗口关闭，剩余货品全部作废；玩家无法在同一摊位比较后买第二件，也不能把一笔预算拆成两件搭配。
+2. **买完一件后看不到余额重算**：没有第二屏，剩余货品中哪件还买得起、哪件已经买不起根本不会刷新；「再买一件还是留钱」的取舍无从发生。
+3. **买过之后离开仍显示「未做成买卖。」**：即使已买了两件、花了几万灵石，离店结算仍是失败口径，和实际经历矛盾。
+4. **自动选择/无头 Bot 没有摊位收口规则**：每次奇物商人都只买第一件就结束；逐件链上线后若没有 `autoLeave` 标记，自动选择会一路买空或卡在第二步。
+
+### 2. 改动假设
+
+1. **handler 零改动 + applier 返回全新 next 包**：`traderHandler` 的 RNG 序列、初始货单与 options 一字不动（保首包与 r6 基线）；`traderApplier` 购买成功后扣费入库、返回全新顶层 `next` 包（避免 `applyEventOption` 幂等 WeakSet 自锁）。新包移除已购选项、在 `details.boughtTradeIds` 记下已购 `tradeId`、按当前余额重算剩余 trade 选项的 `disabled/disabledReason: "资源不足"`；离开选项始终保留且可用（旧包缺离店项自动补），并带 `applySpec.autoLeave: true`；重复提交已购 `tradeId` 返回 `ok=false`「该货物已售出。」且不写盘。
+2. **买后离店文案如实**：新包 `failureText` 改为「已购 N 种奇物，离开摊位。」（N 为已购种数）；未买过的首包仍沿用「未做成买卖。」。
+3. **购买步骤零 RNG、离开零写盘**：扣费/入库继续走 `payCosts`/`addProp`；离开步骤 `ok=true`、`wrote` 不置真、无 `next`。
+4. **自动选择优先收口**：`autoPick.ts` 导出 `autoLeaveOptionId(packet)`，`autoChoiceId` 在可用选项中优先选带 `autoLeave` 的离店档（优先于 `details.correct`）；`playtest-bot.mts` 事件循环在 `autoLeaveOptionId` 可用时选它，否则保持原 active/idle 规则。手工点选不锁死：离店只是普通可用按钮，买后仍可继续点剩余商品。
+5. **不新增存档字段**：多步状态只存内存 `EventPacket`；不新增 `xxsj_*` 键、不改 `SaveData`，43-key 不变量不变。
+
+### 3. 验证数据
+
+- **单测**：`economy.test.ts` 新增 4 个 type11 用例（首购返回全新 next 包/已购项消失/离店带 `autoLeave`/旧包不变/库存增加；连续购买余额重算禁用/离店常驻/余额不足拒绝/「已购 2 种奇物，离开摊位。」/重复购买拒收；买空只剩离店 + 旧形态包自动补离开；新包 SSR `EventPopupView` 已购项按钮消失、剩余项/禁用原因「资源不足」/离开档正常渲染）；`events.test.ts` 新增集成多步链用例（`applyEventOption` 首步 next 新包、旧包登记幂等重放拦截、新包可继续买/离开、已购 tradeId 拒收、扣费与库存终态）；`v2-phase5.test.ts` 新增 2 例（`autoChoiceId`/`autoLeaveOptionId` 优先收口与回退旧规则；`runAutoPick` 奇物商人买 1 件后自动离开共 2 步、`autoPickFeedItem` 档位「离开摊位」）。全量 `npx vitest run` → **81 files / 1571 tests 全通过**（R16 基线 81/1564 + 新增 7）；`npx tsc -b --noEmit` **0 错误**。
+- **Bot 4 组对照（0→150 年，seedB 用 `BOT_SEED=20260101`）**：`bot-active-r17.json`、`bot-idle-r17.json`、`bot-active-r17-seedB.json`、`bot-idle-r17-seedB.json` 与 `tests/evidence/playtest/bot-*-r6*.json` **4/4 逐字节一致**（购买首件仍走原首包/RNG；随后自动选带 `autoLeave` 的离开档，不写盘、不掷骰、不改事件计数）。
+- **构建**：`npm run build` → `index-YDc1vbpj.js`（CSS 未变，仍为 `index-BtRHFz2n.css`）；删除旧 `index-BgzZMJ0Q.js`（miniapp 与 publish），同步 `publish-xiuxian-family/miniapp/client`，node md5 逐文件对比 **184 files identical, diff 0**；预览 4174 确认已提供新 hash。
+
+### 4. 真实浏览器试玩证据（构建产物 `index-YDc1vbpj.js` / `index-BtRHFz2n.css`，`vite preview` 4174，Chrome headless CDP，端口 9529，390×844 与 1280×800）
+
+脚本：`out/v7-verify/check-r17-trader.mjs`（结果 `out/v7-verify/r17-result.json`，日志 `r17-run.log`，截图 `out/v7-verify/r17-trader-390-initial.png`、`-after-buy1.png`、`-after-buy2.png`、`-leave.png` 及 `r17-trader-1280-initial.png`、`-leave.png`）。夹具：43-key `save-todo.json` → 20-4-30、`stopGame=true`、`liesou=1`、`gold=40002`（推进 31 天途中开销 -2，到弹窗时恰为 40000）、`diamond=100`、`guideId=1000`、清 `wubiInfo`/`yindao` 与 `uiPrefs`。离线临时探针（真实 `GameSession` rng seed 1 + `PLAYABLE_BALANCE`，跑完已删除）确认：从 20-4-30 推进 31 天，途中仅 1 个前置弹窗（type 21 仙路·道基，点 decline），20-6-1 链日命中 type 11；浏览器按同一策略自动处理前置弹窗。
+
+| 步骤 | 结果 |
+| --- | --- |
+| 390 载入与触发 | 20-4-30 暂停载入、`xxsj_*` 键 43、gold 40002/diamond 100；点「继续」约 **8.0s** 后到 20-6-1 弹出 `event-popup[data-event-type="11"]`「奇物商人」，途中仅 type 21（自动点 `decline` 并关闭）；标题/正文含「可逐件选购」、目标铭牌 `event-role-13` 王族8（道基八层）、无配偶卡、选项无 `data-guide-id`；货单 5 项 `trade:105`(灵石4000 凶·七彩角蝰[尸]×1)、`trade:78`(仙晶30 凶·赤甲地龙[尸]×1)、`trade:44`(灵石36000 如意神铁×4)、`trade:43`(灵石36000 九彩玉璃×4)、`decline` 全部可用；`docScrollWidth=390`、弹窗 `overflowX=0`、按钮高 72.4px；`r17-trader-390-initial.png` |
+| 买第 1 件 `trade:44` | 真实 CDP 点击后该选项消失，选项 5→4（`trade:105,trade:78,trade:43,decline`）；gold 40000→**4000**、diamond 100；`kfInfo` 新增 `4120×4`（如意神铁），库存总量 4；剩余 `trade:43` 变 `disabled` + `title="资源不足"` + 可见原因「资源不足」，`trade:105`(4000 恰够)/`trade:78`/`decline` 仍可用；日期仍 20-6-1、`xxsj_*` 键 43；`r17-trader-390-after-buy1.png` |
+| 买第 2 件 `trade:105` | 可手动继续买：点击后该选项消失，选项 4→3（`trade:78,trade:43(禁用),decline`）；gold 4000→**0**、diamond 100；库存新增 `4221×1`（凶·七彩角蝰[尸]），总量 5；`trade:78`/`decline` 仍可用；日期仍 20-6-1、键 43；`r17-trader-390-after-buy2.png` |
+| 离开摊位 | 点 `decline` 后选项收起（0 个）、`event-success` 为空、`event-failure` 与 `note` 为「已购 2 种奇物，离开摊位。」（不再是「未做成买卖。」）；gold 0/diamond 100、库存 `4120×4 + 4221×1 = 5`、日期 20-6-1、键 43；关闭弹窗并立刻暂停后状态不变、`docScrollWidth=390`；`r17-trader-390-leave.png` |
+| 1280 场景 | 同夹具推进约 **8.0s** 弹 type11；`innerWidth=docScrollWidth=1280`、弹窗 rect `left 432.6 / right 847.4`、`overflowX=0`、按钮高 72.4px；真实点击 `trade:78` → 选项 5→4、diamond 100→**70**、`kfInfo` 新增 `4230×1`（凶·赤甲地龙[尸]）；再点 `decline` →「已购 1 种奇物，离开摊位。」；gold 40000 不变、键 43、日期 20-6-1；`r17-trader-1280-initial.png`、`r17-trader-1280-leave.png` |
+| 一致性与错误 | 全程 `xxsj_*` 键 **43**；Console error / Runtime exception **0**；**29/29** 项 checks 全过、`consistent=true` |
+
+### 5. 遗留痛点（第 17 轮更新）
+
+1. **买后离开的结算态有两行相同文案**：红色 `event-failure` 与灰色 `note` 都显示「已购 N 种奇物，离开摊位。」（`EventWindow` 现有婉拒渲染在 `r.text === failureText` 时两行都出，非本轮引入）；若试玩觉得重复，可在 `EventWindow` 统一于 result 与 failure/success 相同时隐藏 note。
+2. **离店仍是婉拒口径**：顶部 toast 带红叉错误图标、`event-failure` 标红；即使已买到奇物也照此样式，语义偏负面，后续可让买后离店走中性/成功文案与音效（会改 `EventWindow`/`feedbackFor` 与相关单测口径）。
+3. **窗内手动打开「自动选择」只结算当前一步**：点开关后自动选首件进入 next 包，需要下一屏再点；完整「买 1 件 → autoLeave 离开」两步链目前只在 App 级自动选择开启的新事件、单测 `runAutoPick` 与 Bot 中验证，浏览器未单独走设置开启自动选择流程。
+4. **中途刷新/关闭页面会丢当前摊位**：多步状态只在内存 `EventPacket`，不落盘以守 43-key 不变量；刷新后未买完的货单不恢复（有意取舍）。
+5. **买空后仍需手动点「离开摊位」**：全部商品售罄时新包只保留离店档，不自动结算关窗；手工多一次点击，自动选择/Bot 会选 `autoLeave` 收口。
+6. 其余同第 16 轮遗留（低品迎请结果不留在神物窗、旧档 type3 受益人缺名单、`celebrate` 单槽快速连点覆盖、跨 grade 口径、破境签短暂盖住动态流等）。

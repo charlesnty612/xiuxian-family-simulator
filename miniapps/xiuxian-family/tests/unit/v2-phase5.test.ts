@@ -7,6 +7,7 @@ import type { SaveData } from "../../src/core/types.js";
 import {
   AUTO_PICK_MAX_STEPS,
   autoChoiceId,
+  autoLeaveOptionId,
   autoPickFeedItem,
   blockedByGuide,
   guideGroupDone,
@@ -103,6 +104,38 @@ describe("autoChoiceId：选择规则", () => {
     expect(isDeclineOption({ id: "a", applySpec: { decline: true } })).toBe(true);
     expect(isDeclineOption({ id: "a", applySpec: { decline: 1 } })).toBe(false);
     expect(isDeclineOption({ id: "a" })).toBe(false);
+  });
+
+  it("带 autoLeave 的离店档优先于商品与正确答案；无标记/禁用时完全回退旧规则", () => {
+    const bought = choicePacket([
+      { id: "trade:1", label: "买下甲" },
+      { id: "trade:2", label: "买下乙" },
+      { id: "decline", label: "离开摊位", applySpec: { decline: true, autoLeave: true } },
+    ]);
+    expect(autoChoiceId(bought)).toBe("decline");
+    expect(autoLeaveOptionId(bought)).toBe("decline");
+    const withCorrect = choicePacket(
+      [
+        { id: "meet:1", label: "甲" },
+        { id: "meet:2", label: "乙" },
+        { id: "decline", label: "离开摊位", applySpec: { decline: true, autoLeave: true } },
+      ],
+      { details: { correct: 2 } },
+    );
+    expect(autoChoiceId(withCorrect)).toBe("decline");
+    const legacy = choicePacket([
+      { id: "trade:1", label: "买下甲" },
+      { id: "decline", label: "离开摊位", applySpec: { decline: true } },
+    ]);
+    expect(autoChoiceId(legacy)).toBe("trade:1");
+    expect(autoLeaveOptionId(legacy)).toBeNull();
+    const disabledLeave = choicePacket([
+      { id: "trade:1", label: "买下甲" },
+      { id: "decline", label: "离开摊位", disabled: true, applySpec: { decline: true, autoLeave: true } },
+    ]);
+    expect(autoLeaveOptionId(disabledLeave)).toBeNull();
+    expect(autoChoiceId(disabledLeave)).toBe("trade:1");
+    expect(autoLeaveOptionId(null)).toBeNull();
   });
 });
 
@@ -258,6 +291,44 @@ describe("runAutoPick：结算与回退", () => {
     });
     expect(outcome.ok).toBe(false);
     expect(outcome.steps).toBe(0);
+  });
+
+  it("奇物商人逐件链：autoLeave 让自动选择买 1 件后离开，共 2 步", () => {
+    const initial = packetOf({
+      title: "奇物商人",
+      body: "可逐件选购。",
+      requiresPlayerChoice: true,
+      options: [
+        { id: "trade:1", label: "买下「甲」×1" },
+        { id: "trade:2", label: "买下「乙」×1" },
+        { id: "decline", label: "离开摊位", applySpec: { decline: true } },
+      ],
+    });
+    const afterBuy = packetOf({
+      title: "奇物商人",
+      body: "可逐件选购。",
+      requiresPlayerChoice: true,
+      details: { boughtTradeIds: [1] },
+      options: [
+        { id: "trade:2", label: "买下「乙」×1" },
+        { id: "decline", label: "离开摊位", applySpec: { decline: true, autoLeave: true } },
+      ],
+    });
+    const calls: string[] = [];
+    const outcome = runAutoPick(initial, (pkt, optionId) => {
+      calls.push(optionId);
+      if (optionId === "trade:1") return { ok: true, text: "购得「甲」×1，已入库存。", packet: afterBuy, next: true };
+      if (optionId === "decline") return { ok: true, text: "已购 1 种奇物，离开摊位。", packet: pkt, wrote: true };
+      throw new Error("不应选到 " + optionId);
+    });
+    expect(calls).toEqual(["trade:1", "decline"]);
+    expect(outcome.ok).toBe(true);
+    expect(outcome.steps).toBe(2);
+    expect(outcome.optionIds).toEqual(["trade:1", "decline"]);
+    expect(outcome.optionLabels).toEqual(["买下「甲」×1", "离开摊位"]);
+    expect(outcome.text).toBe("已购 1 种奇物，离开摊位。");
+    const feed = autoPickFeedItem(initial, outcome, { year: 3, month: 4, day: 1 });
+    expect(feed?.text).toBe("自动选择·奇物商人（离开摊位）：已购 1 种奇物，离开摊位。");
   });
 });
 

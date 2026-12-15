@@ -24,7 +24,7 @@ import {
 import { estateHintFor, type EstateOpResult } from "../../src/core/estate.js";
 import { initGoldAdd } from "../../src/core/settlement.js";
 import { domain } from "../../src/core/events/domain/economy.js";
-import type { EventContext, EventPacket } from "../../src/core/events/types.js";
+import type { EventContext, EventOption, EventPacket } from "../../src/core/events/types.js";
 import { seqRandom } from "./fixture-helpers.js";
 import lzEstateEvent from "../../src/data/generated/tables/lz_estate_event.json";
 import lzGuardEvent from "../../src/data/generated/tables/lz_guard_event.json";
@@ -33,6 +33,7 @@ import lzTrade from "../../src/data/generated/tables/lz_trade.json";
 import lzEventRate from "../../src/data/generated/tables/lz_event_rate.json";
 import { monthRefresh, createSettlementEvents } from "../../src/core/timeSettlement.js";
 import { windows } from "../../src/ui/windows/economy.registry.js";
+import { EventPopupView } from "../../src/ui/windows/EventWindow.js";
 import { addMember, depsWith, newSave } from "./fixture-helpers.js";
 import lzEstate from "../../src/data/generated/tables/lz_estate.json";
 import lzUnlock from "../../src/data/generated/tables/lz_estate_unlock.json";
@@ -757,6 +758,175 @@ describe("type8 qiwu & type11 trader", () => {
     void trade;
     if (spec.need[0] === 1) expect(data.base.gold).toBe(beforeGold - spec.need[1] * spec.num);
     if (spec.need[0] === 2) expect(data.base.diamond).toBe(beforeDiamond - spec.need[1] * spec.num);
+  });
+
+  // ---------- 第 17 轮：奇物商人逐件选购（next 新包 / 余额重算 / 售罄 / 离开 / 旧包兼容） ----------
+  const propIds = (lzProp.rows as Row[]).map((r) => num(r.id)).filter((n) => n > 0);
+  function tradeOpt(tradeId: number, propId: number, cost: number): EventOption {
+    return {
+      id: `trade:${tradeId}`,
+      label: `买下「货${tradeId}」×1`,
+      detail: `总价 灵石 ${cost}`,
+      cost: [{ type: 1, amount: cost, label: "灵石" }],
+      rewardPreview: "奇物 ×1 入库房",
+      disabled: false,
+      applySpec: { tradeId, propId, num: 1, need: [1, cost] },
+    };
+  }
+  function leaveOpt(auto = false): EventOption {
+    return {
+      id: "decline",
+      label: "离开摊位",
+      detail: "本次不购买",
+      applySpec: auto ? { decline: true, autoLeave: true } : { decline: true },
+    };
+  }
+  function traderPacket(options: EventOption[], details: Record<string, unknown> = {}, failureText = "未做成买卖。"): EventPacket {
+    return {
+      type: 11,
+      roleIds: [1],
+      payload: {
+        title: "奇物商人",
+        body: "遇见行商，可逐件选购。",
+        requiresPlayerChoice: true,
+        options,
+        successText: "交易完成，奇物入库。",
+        failureText,
+        details: { targetId: 1, traderId: 0, traderDes: "行商", ...details },
+      },
+    };
+  }
+
+  it("type11 首购返回全新 next 包：已购项消失、离店带 autoLeave、旧包不被原地修改", () => {
+    const data = newSave();
+    data.base.gold = 10000000;
+    data.base.diamond = 1000000;
+    addMember(data, { jinjie: 1, stamp: 1, xing: "买", ming: "家", age: 25, tianz: 50, embryonic: 0, death: 0 } as never);
+    const hit = domain.handlers[11]!(evCtx(data, [0, 0, 0, 0.1, 0.3, 0.5, 0.7, 0.2, 0.4, 0.6, 0.8, 0, 0], { year: 1, month: 1, day: 1 }))!;
+    expect(hit).not.toBeNull();
+    const oldIds = hit.payload!.options.map((o) => o.id);
+    const buy = hit.payload!.options.find((o) => o.id.startsWith("trade:"))!;
+    const spec = buy.applySpec as { tradeId: number; propId: number; num: number; need: [number, number] };
+    const stockBefore = propNum(data, spec.propId);
+    const res = domain.appliers[11]!(evCtx(data, [0], { year: 1, month: 1, day: 1 }), hit!, buy.id);
+    expect(res.ok).toBe(true);
+    expect(res.next).toBe(true);
+    expect(res.packet).not.toBe(hit);
+    const next = res.packet;
+    const nextIds = next.payload!.options.map((o) => o.id);
+    expect(nextIds).not.toContain(buy.id);
+    expect(nextIds).toHaveLength(oldIds.length - 1);
+    const leave = next.payload!.options.find((o) => o.id === "decline")!;
+    expect(leave.disabled).not.toBe(true);
+    expect((leave.applySpec as { decline?: boolean }).decline).toBe(true);
+    expect((leave.applySpec as { autoLeave?: boolean }).autoLeave).toBe(true);
+    expect(next.payload!.details?.targetId).toBe(1);
+    expect(next.payload!.details?.boughtTradeIds).toEqual([spec.tradeId]);
+    // 旧包与旧选项保持原样（clonePacket 共享引用陷阱回归）。
+    expect(hit.payload!.options.map((o) => o.id)).toEqual(oldIds);
+    expect(hit.payload!.details?.boughtTradeIds).toBeUndefined();
+    expect(propNum(data, spec.propId)).toBe(stockBefore + spec.num);
+  });
+
+  it("type11 连续购买：剩余商品按余额重算禁用、离店常驻；余额不足拒绝；离开末步落定并显示已购文案", () => {
+    const data = newSave();
+    data.base.gold = 40;
+    const [p1, p2, p3] = [propIds[0]!, propIds[1]!, propIds[2]!];
+    const initial = traderPacket([tradeOpt(9001, p1, 10), tradeOpt(9002, p2, 20), tradeOpt(9003, p3, 100), leaveOpt(false)]);
+    // 第 1 件：40 → 30，乙(20) 仍买得起、丙(100) 变禁用。
+    const r1 = domain.appliers[11]!(evCtx(data, [0], { year: 1, month: 1, day: 1 }), initial, "trade:9001");
+    expect(r1.ok).toBe(true);
+    expect(r1.next).toBe(true);
+    expect(data.base.gold).toBe(30);
+    const pkt1 = r1.packet;
+    expect(pkt1.payload!.options.map((o) => o.id)).toEqual(["trade:9002", "trade:9003", "decline"]);
+    const b2 = pkt1.payload!.options.find((o) => o.id === "trade:9002")!;
+    const b3 = pkt1.payload!.options.find((o) => o.id === "trade:9003")!;
+    expect(b2.disabled).not.toBe(true);
+    expect(b3.disabled).toBe(true);
+    expect(b3.disabledReason).toBe("资源不足");
+    expect(pkt1.payload!.details?.boughtTradeIds).toEqual([9001]);
+    // 第 2 件：30 → 10，丙仍禁用；离店自动标记在新鲜包里。
+    const r2 = domain.appliers[11]!(evCtx(data, [0], { year: 1, month: 1, day: 1 }), pkt1, "trade:9002");
+    expect(r2.ok).toBe(true);
+    expect(r2.next).toBe(true);
+    expect(data.base.gold).toBe(10);
+    const pkt2 = r2.packet;
+    expect(pkt2.payload!.options.map((o) => o.id)).toEqual(["trade:9003", "decline"]);
+    const b3b = pkt2.payload!.options.find((o) => o.id === "trade:9003")!;
+    expect(b3b.disabled).toBe(true);
+    expect(b3b.disabledReason).toBe("资源不足");
+    const lv2 = pkt2.payload!.options.find((o) => o.id === "decline")!;
+    expect(lv2.disabled).not.toBe(true);
+    expect((lv2.applySpec as { autoLeave?: boolean }).autoLeave).toBe(true);
+    expect(pkt2.payload!.failureText).toBe("已购 2 种奇物，离开摊位。");
+    expect(pkt2.payload!.details?.boughtTradeIds).toEqual([9001, 9002]);
+    expect(propNum(data, p1)).toBe(1);
+    expect(propNum(data, p2)).toBe(1);
+    // 余额不足：直接结算被拒，零写盘、无 next、不扣钱、不入库。
+    const poor = domain.appliers[11]!(evCtx(data, [0], { year: 1, month: 1, day: 1 }), pkt2, "trade:9003");
+    expect(poor.ok).toBe(false);
+    expect(poor.next).toBeUndefined();
+    expect(poor.text).toContain("资源不足");
+    expect(data.base.gold).toBe(10);
+    expect(propNum(data, p3)).toBe(0);
+    // 离开：末步落定，不写盘。
+    const left = domain.appliers[11]!(evCtx(data, [0], { year: 1, month: 1, day: 1 }), pkt2, "decline");
+    expect(left.ok).toBe(true);
+    expect(left.next).toBeUndefined();
+    expect(left.text).toBe("已购 2 种奇物，离开摊位。");
+    expect(data.base.gold).toBe(10);
+    // 防重复购买：伪造带旧 tradeId 的选项仍会被拒。
+    const forged = traderPacket([tradeOpt(9001, p1, 10), leaveOpt(true)], { boughtTradeIds: [9001] });
+    const dup = domain.appliers[11]!(evCtx(data, [0], { year: 1, month: 1, day: 1 }), forged, "trade:9001");
+    expect(dup.ok).toBe(false);
+    expect(dup.text).toContain("已售出");
+    expect(data.base.gold).toBe(10);
+    expect(propNum(data, p1)).toBe(1);
+  });
+
+  it("type11 买空摊位只剩可用的离开档；旧形态包无 boughtTradeIds/无离店选项自动补离开", () => {
+    const data = newSave();
+    data.base.gold = 1000;
+    const p1 = propIds[0]!;
+    const p2 = propIds[1]!;
+    const initial = traderPacket([tradeOpt(9101, p1, 5), tradeOpt(9102, p2, 6)]); // 无 decline
+    const r1 = domain.appliers[11]!(evCtx(data, [0], { year: 1, month: 1, day: 1 }), initial, "trade:9101");
+    expect(r1.ok).toBe(true);
+    expect(r1.next).toBe(true);
+    expect(data.base.gold).toBe(995);
+    const r2 = domain.appliers[11]!(evCtx(data, [0], { year: 1, month: 1, day: 1 }), r1.packet, "trade:9102");
+    expect(r2.ok).toBe(true);
+    expect(r2.next).toBe(true);
+    expect(data.base.gold).toBe(989);
+    const soldOut = r2.packet;
+    expect(soldOut.payload!.options.map((o) => o.id)).toEqual(["decline"]);
+    const leave = soldOut.payload!.options[0]!;
+    expect(leave.disabled).not.toBe(true);
+    expect((leave.applySpec as { decline?: boolean; autoLeave?: boolean }).decline).toBe(true);
+    expect((leave.applySpec as { autoLeave?: boolean }).autoLeave).toBe(true);
+    expect(soldOut.payload!.failureText).toBe("已购 2 种奇物，离开摊位。");
+    expect(soldOut.payload!.details?.boughtTradeIds).toEqual([9101, 9102]);
+    const left = domain.appliers[11]!(evCtx(data, [0], { year: 1, month: 1, day: 1 }), soldOut, "decline");
+    expect(left.ok).toBe(true);
+    expect(left.next).toBeUndefined();
+    expect(left.text).toBe("已购 2 种奇物，离开摊位。");
+    expect(data.base.gold).toBe(989);
+  });
+
+  it("type11 新包 SSR：已购项按钮消失，剩余项/禁用原因/离开档正常渲染", () => {
+    const data = newSave();
+    data.base.gold = 30;
+    const initial = traderPacket([tradeOpt(9201, propIds[0]!, 10), tradeOpt(9202, propIds[1]!, 50), leaveOpt(false)]);
+    const r = domain.appliers[11]!(evCtx(data, [0], { year: 1, month: 1, day: 1 }), initial, "trade:9201");
+    expect(r.next).toBe(true);
+    const ctx = { data, mutate: (fn: () => void) => fn(), close: () => undefined, open: () => undefined, payload: r.packet, refresh: () => undefined };
+    const html = renderToString(createElement(EventPopupView, { ctx: ctx as never }));
+    expect(html).not.toContain("event-option-trade:9201");
+    expect(html).toContain("event-option-trade:9202");
+    expect(html).toContain("event-option-decline");
+    expect(html).toContain("资源不足");
+    expect(html).toContain("离开摊位");
   });
 });
 

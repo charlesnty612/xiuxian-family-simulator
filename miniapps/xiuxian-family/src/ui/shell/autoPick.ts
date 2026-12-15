@@ -7,9 +7,10 @@
  *
  * 选择规则（顺序固定，便于解释与测试）：
  * 1. 自动型包（`requiresPlayerChoice=false`）与无选项包不参与，返回 null；
- * 2. 缘分相遇包带 `details.correct`（1/2）时优先选正确选项（`meet:1` / `meet:2`）；
- * 3. 其余取第一个「可点且非婉拒」的选项（婉拒 = `applySpec.decline`：不予理会 / 暂缓 / 离开）；
- * 4. 全是婉拒档时取第一个可点项（开着自动选择就是不想被问），全被禁用才返回 null。
+ * 2. 可用选项带 `applySpec.autoLeave`（奇物商人买过 1 件后的离店档）时优先选它，自动/Bot 买 1 件即收手；
+ * 3. 缘分相遇包带 `details.correct`（1/2）时优先选正确选项（`meet:1` / `meet:2`）；
+ * 4. 其余取第一个「可点且非婉拒」的选项（婉拒 = `applySpec.decline`：不予理会 / 暂缓 / 离开）；
+ * 5. 全是婉拒档时取第一个可点项（开着自动选择就是不想被问），全被禁用才返回 null。
  */
 import type { ApplyEventResult, EventPacket } from "../../core/events/types.js";
 import { GUIDE_COMPLETE, GUIDE_GROUP1_DONE } from "../guide/index.js";
@@ -59,6 +60,20 @@ export function isDeclineOption(option: OptionLike | null | undefined): boolean 
   return (spec as { decline?: unknown }).decline === true;
 }
 
+/** 买后收手档：奇物商人逐件链的离店选项带 `applySpec.autoLeave = true`。 */
+function isAutoLeaveOption(option: OptionLike | null | undefined): boolean {
+  const spec = option?.applySpec;
+  if (!spec || typeof spec !== "object") return false;
+  return (spec as { autoLeave?: unknown }).autoLeave === true;
+}
+
+/** 本包可用选项里的 autoLeave 档 id（供 Bot/idle 策略与测试共用）；没有或全禁用时返回 null。 */
+export function autoLeaveOptionId(packet: PacketLike | null | undefined): string | null {
+  const usable = optionsOf(packet).filter((o) => o.disabled !== true);
+  const leave = usable.find((o) => isAutoLeaveOption(o));
+  return leave ? leave.id : null;
+}
+
 /**
  * 本屏该自动选哪一项；null＝不自动选（自动型包 / 无选项 / 全被禁用）。
  * 纯函数：只看包形状，不读存档、不读偏好、不碰时钟。
@@ -70,6 +85,9 @@ export function autoChoiceId(packet: PacketLike | null | undefined): string | nu
   const options = optionsOf(packet);
   const usable = options.filter((o) => o.disabled !== true);
   if (usable.length === 0) return null;
+  // 买后收手（奇物商人逐件链）：优先选带 autoLeave 的离店档，保持「自动只买 1 件」的节奏。
+  const leave = usable.find((o) => isAutoLeaveOption(o));
+  if (leave) return leave.id;
   // 缘分相遇包带正确答案（details.correct 1/2）：优先按正确答案选，别把好姻缘自动推掉。
   const details = payload.details;
   const correct = details && typeof details === "object" ? (details as { correct?: unknown }).correct : undefined;

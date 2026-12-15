@@ -1017,6 +1017,72 @@ describe("集成：applyEventOption 末步幂等闸", () => {
   });
 });
 
+describe("集成：奇物商人逐件选购多步链（next 新包 / 幂等 / 离开）", () => {
+  it("买 1 件 → next 新包；重放旧包被幂等闸拦截；新包可继续买并离开落定", () => {
+    registerAllDomainEvents();
+    resetSettledEventPackets();
+    const data = createDefaultSave(1000);
+    data.base.gold = 100;
+    const targetId = richMember(data, { jinjie: 5, age: 20, tianz: 100 });
+    const propRows = defaultGameConfig.rows("lz_prop") as Array<{ id: number }>;
+    const p1 = propRows[0]!.id;
+    const p2 = propRows[1]!.id;
+    const pkt: EventPacket = {
+      type: 11,
+      roleIds: [targetId],
+      payload: {
+        title: "奇物商人",
+        body: "可逐件选购。",
+        requiresPlayerChoice: true,
+        successText: "交易完成，奇物入库。",
+        failureText: "未做成买卖。",
+        details: { targetId, traderId: 0, traderDes: "行商" },
+        options: [
+          { id: "trade:1", label: "买下甲", cost: [{ type: 1, amount: 10, label: "灵石" }], applySpec: { tradeId: 1, propId: p1, num: 1, need: [1, 10] } },
+          { id: "trade:2", label: "买下乙", cost: [{ type: 1, amount: 20, label: "灵石" }], applySpec: { tradeId: 2, propId: p2, num: 1, need: [1, 20] } },
+          { id: "decline", label: "离开摊位", detail: "本次不购买", applySpec: { decline: true } },
+        ],
+      },
+    };
+    const ctx = ctxOf(data, [0], { year: 20, month: 1, day: 1 });
+    const step1 = applyEventOption(ctx, pkt, "trade:1");
+    expect(step1.ok).toBe(true);
+    expect(step1.next).toBe(true);
+    expect(step1.packet).not.toBe(pkt);
+    expect(isEventPacketSettled(pkt)).toBe(true);
+    expect(isEventPacketSettled(step1.packet)).toBe(false);
+    expect(data.base.gold).toBe(90);
+    expect(step1.packet.payload!.options.map((o) => o.id)).toEqual(["trade:2", "decline"]);
+    // 旧包重放被幂等闸拦截：不二次扣费/入库。
+    const replay = applyEventOption(ctx, pkt, "trade:1");
+    expect(replay.ok).toBe(false);
+    expect(replay.text).toBe("该事件已结算。");
+    expect(data.base.gold).toBe(90);
+    // 新包上用旧选项 id 失败但不登记幂等，仍可继续买或离开。
+    const stale = applyEventOption(ctx, step1.packet, "trade:1");
+    expect(stale.ok).toBe(false);
+    expect(stale.text).toContain("选项不存在");
+    expect(isEventPacketSettled(step1.packet)).toBe(false);
+    const step2 = applyEventOption(ctx, step1.packet, "trade:2");
+    expect(step2.ok).toBe(true);
+    expect(step2.next).toBe(true);
+    expect(isEventPacketSettled(step1.packet)).toBe(true);
+    expect(data.base.gold).toBe(70);
+    expect(step2.packet.payload!.options.map((o) => o.id)).toEqual(["decline"]);
+    expect(step2.packet.payload!.details?.boughtTradeIds).toEqual([1, 2]);
+    const left = applyEventOption(ctx, step2.packet, "decline");
+    expect(left.ok).toBe(true);
+    expect(left.next).toBeUndefined();
+    expect(left.text).toBe("已购 2 种奇物，离开摊位。");
+    expect(isEventPacketSettled(step2.packet)).toBe(true);
+    expect(data.base.gold).toBe(70);
+    const leftReplay = applyEventOption(ctx, step2.packet, "decline");
+    expect(leftReplay.ok).toBe(false);
+    expect(leftReplay.text).toBe("该事件已结算。");
+    resetSettledEventPackets();
+  });
+});
+
 
 describe("P2-A 集成：结算器抛错不卡窗（P2 接口与边界 §6.1）", () => {
   const packet: EventPacket = {

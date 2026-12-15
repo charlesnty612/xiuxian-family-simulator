@@ -31,7 +31,7 @@ import {
 import { applyEventOption } from "../src/core/events/index.js";
 import type { EventPacket } from "../src/core/events/types.js";
 import { subscribeEvents } from "../src/ui/shell/eventBus.js";
-import { autoChoiceId } from "../src/ui/shell/autoPick.js";
+import { autoChoiceId, autoLeaveOptionId } from "../src/ui/shell/autoPick.js";
 import { gongfaFenpei } from "../src/core/gongfa.js";
 import { fenpeiXianfengSorted } from "../src/core/peak.js";
 import { initEstateRoleset, unlockEstateSlot } from "../src/core/estate.js";
@@ -400,8 +400,11 @@ for (let day = 1; day <= DAYS; day++) {
       if (!pl || pl.requiresPlayerChoice === false) break;
       const opts = pl.options.filter((o) => o && !o.disabled);
       if (opts.length === 0) break;
+      const autoLeave = autoLeaveOptionId(cur as unknown as Parameters<typeof autoLeaveOptionId>[0]);
       const auto = autoChoiceId(cur as unknown as Parameters<typeof autoChoiceId>[0]);
-      const optId = STRATEGY === "active" ? (auto && opts.some((o) => o.id === auto) ? auto : opts[0]!.id) : opts[0]!.id;
+      const optId = autoLeave && opts.some((o) => o.id === autoLeave)
+        ? autoLeave
+        : STRATEGY === "active" ? (auto && opts.some((o) => o.id === auto) ? auto : opts[0]!.id) : opts[0]!.id;
       const chosen = pl.options.find((o) => o.id === optId);
       pickedId = optId;
       const res = applyEventOption({ data, deps, date: session.getDate() }, cur, optId);
