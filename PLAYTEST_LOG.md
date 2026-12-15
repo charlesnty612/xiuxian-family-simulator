@@ -220,3 +220,67 @@ Console error / Runtime exception：**0**（全部 3 个场景）。
 4. **事件过密**：全期约 3100 次（约 154 次/10 名义分钟），选择疲劳风险高。
 5. **奇遇战斗胜率**：type 22/30 依然低（active 主种子 82 次 5 胜、29 次 5 胜），需结合多 seed 判断是否数值问题。
 6. **Bot 单种子**：已补第二种子复核，尚未做多 seed 批量统计。
+
+---
+
+## 第 3 轮：接上自然日重置（签到跨日推进、祖地每日可再探索）
+
+- 日期：2026-12-15
+- 提交主题：`feat(gameplay): 接上自然日重置（签到跨日推进、祖地每日可再探索）`
+
+### 1. 发现的「无聊点」
+
+第 2 轮遗留痛点第 1 条：`timeSettlement.eveDayCz`（原作 `checkTimeToday` 的跨自然日结算）在运行时**从未被调用**，只在测试/证据脚本里出现。玩家能直接感受到的后果：
+
+| 系统 | 界面承诺 | 实际（改动前） |
+| --- | --- | --- |
+| 七日福利签到 | 「到日子即可领当日礼……跨过自然日后天序推进，满七日自动重开」 | 领完第 1 天后 `dayy` 永远停在 1，第 2–7 天格子永远锁着；双倍礼同理 |
+| 神秘祖地 | 「每日可前往一次（真实自然日重置）」 | `zudiInfo.state` 永远是 1：一生只能探索一次，大阵宝玉来源断流（第 2 轮 Bot 150 年长跑里祖地只探索 1 次、大阵只升 2 级） |
+| 聚灵阵 / 活动红点 | 每日领取、红点日清 | `lingjiang.now`、`huodong.infoRed` 永不重置 |
+
+玩家第二天打开游戏发现签到不前进、祖地仍写着「已派族人前往」，是直接的功能失信；而大阵这条第 2 轮刚打通的百年闭环也因通货断供而半瘫。
+
+### 2. 改动假设
+
+1. 在 `GameSession` 新增 `syncNaturalDay(nowMs)`：读取 `data.config.outTime`（旧存档缺失/为 0 时只补写时间戳不推进），跨自然日则调用既有 `eveDayCz(data, nowMs, true)` 并 `saveDirty()`；同自然日直接返回 `false`，**幂等**。不改任何存档结构，43-key 旧存档字段全部沿用。
+2. 三个调用点覆盖真实玩家的三种「跨日」路径：
+   - 载入时（`App.tsx` init effect，对标原作 `checkTimeToday`）；
+   - 页面从后台切回前台（`visibilitychange` → visible）；
+   - 长开页面跨零点（`startAutosave` 定时巡检里顺手调用）。
+3. **不破坏离线奖励**：原先离线判定把 `config.outTime` 当「上次离开时刻」。若载入时先 `syncNaturalDay` 会把 `outTime` 改写成 now，离线窗（阈值 60 秒）就会永远不弹。因此 init 里先捕获 `prevOutTime` 交给 `hiddenAtRef.current`，再执行 `syncNaturalDay()`——离线奖励按「上次存档时刻」算，自然日推进按「今天 vs 上次」算，两者互不吞掉。
+4. 预期量化收益：签到可连续 7 天领完并自动开新一轮；祖地每天（真实自然日）可再派一次，按实测一次约 106 宝玉、四型大阵各 50 级合计需 5100 宝玉，连续约 48 天可点满（改动前约需 2550 天）。
+
+### 3. 验证数据
+
+自然日推进依赖真实日历，单自然日内跑完的 Bot 长跑不会触发 `eveDayCz`（Bot 的 0→150 年数值面与第 2 轮完全一致，证据 `tests/evidence/playtest/bot-{active,idle}-r2.json` 继续有效），因此本轮以**单测 + 真实浏览器跨日夹具**验收：
+
+- 新增 `tests/unit/daily-reset.test.ts`（4 条，`GameSession` + `MemoryStorage`）：
+  1. 同自然日 `syncNaturalDay` 不推进 `dayy`、不改写 `outTime`；
+  2. 跨日：`dayy` 2→3、`zudiInfo.state` 1→0 且 `arr` 清空、`huodong.infoRed` 清空、`lingjiang.now` 归 0、`config.outTime` 写到当前时刻并落盘（新 `GameSession` `loadFromStorage` 仍保持跨日状态、同日再调幂等）；
+  3. `dayy=7` 跨日回卷为 1 并清空 `award/award2`；未登记 100002 时不推进签到，但祖地仍重置；
+  4. `outTime=0`（极老存档）只补写时间戳、不推进任何日序。
+- 全量：`npx tsc -b --noEmit` 0 错；`npx vitest run` **75 files / 1426 tests passed**（第 2 轮 1422 + 新增 4）。
+- 构建：`index-DEEgpyIn.js`，`miniapp/client` 与 `publish-xiuxian-family/miniapp/client` 镜像一致。
+
+### 4. 真实浏览器试玩证据（构建产物 `index-DEEgpyIn.js`，`vite preview` 4173，Chrome headless CDP，390×844）
+
+脚本：`out/v5-verify/check-playtest-r3.mjs`（结果 `out/v5-verify/playtest-r3-result.json`，截图 `out/v5-verify/playtest-r3-*.png`）；存档包为 43-key `save-todo.json` 改写 `outTime`/`zudiInfo`/`qiandaoInfo`/`huodong`/`lingjiang`。
+
+| 场景 | 操作 | 结果 |
+| --- | --- | --- |
+| A：`outTime`=昨天中午，祖地 `state=1,arr=[1,2]`，签到 `dayy=2` 已领第 2 天 | 载入 | localStorage：`dayy=3`、`award[1]` 保留、`zudiInfo.state=0,arr=[]`、`infoRed=[]`、`lingjiang.now=0`、`outTime` 前进；**离线窗照常弹出**（约 1548 分钟，神源 60/仙晶 120），证明 `hiddenAtRef` 保护生效 |
+| A 续 | 关离线窗 → `top-welfare` → 福利 → 签到 | 页签无锁；进度「本轮进度 3/7」，第 3 天可领；点第 3 天 → 领取 → toast「第 3 日签到礼领到手：仙晶 100、神源 50 已入账」，`award[3]=1` |
+| A 续 | 外界 → 祖地 | 今日状态「尚未出发」；点「出发探索」→「已派族人前往（30 人）」，携回黑曜宝玉 106（当前 106），本轮已前往 30 人 |
+| A 续 | 去掉注入脚本后同日重载 | 再载入不重置：`dayy=3`、`award[3]=1`、`zudiInfo.state=1`、无离线窗；祖地显示「已派族人前往（30 人）」且无出发按钮（幂等） |
+| B：同自然日对照（`outTime`=现在，`state=1,arr=[1,2,3]`，`dayy=2`） | 载入 → 外界 → 祖地 | 不重置（`dayy=2`、`state=1`）；无离线窗；祖地显示「已派族人前往（3 人）」，无出发按钮 |
+| C：`dayy=7`、award/award2 有已领标记、`outTime`=昨天 | 载入 | `dayy=1`，`award`、`award2` 全清 0（新一轮签到重开） |
+
+Console error / Runtime exception：**0**（全部 3 个场景）。
+
+### 5. 遗留痛点
+
+1. **神物窗口 390px 布局拥挤**（第 2 轮遗留，M2 演出阶段重排）。
+2. **早期第 3–9 年停滞**（第 1 轮遗留：前 10 分钟人口 3→5、境 2 停留），下一轮候选。
+3. **事件过密**：全期约 3100 次（约 154 次/10 名义分钟），选择疲劳风险高。
+4. **奇遇战斗胜率**：type 22/30 依然低（active 主种子 82 次 5 胜、29 次 5 胜），需结合多 seed 判断是否数值问题。
+5. **Bot 单种子**：已补第二种子复核，尚未做多 seed 批量统计；另 Bot 为单自然日长跑，跨日行为目前靠单测 + 浏览器夹具覆盖，尚缺「模拟多天游玩」的 Bot 模式。

@@ -307,6 +307,11 @@ export default function App() {
       onFrame: () => bump(),
     });
     s.loadFromStorage();
+    const prevOutTime = typeof s.data.config.outTime === "number" && s.data.config.outTime > 0 ? s.data.config.outTime : 0;
+    // 原作 checkTimeToday → eveDayCz：载入时先做自然日同步（跨日则推进签到日序、清祖地当日状态）。
+    s.syncNaturalDay();
+    // syncNaturalDay 会把 outTime 写成当前时刻；离线奖励仍需按「上次存档时刻」判定，先留给 hiddenAtRef。
+    if (hiddenAtRef.current === null && prevOutTime > 0) hiddenAtRef.current = prevOutTime;
     sessionRef.current = s;
     setSession(s);
     syncAudioSettings(s.data.config);
@@ -321,6 +326,7 @@ export default function App() {
         s.data.config.outTime = now;
         s.flush();
       } else {
+        if (s.syncNaturalDay()) bump();
         checkOffline();
       }
     };

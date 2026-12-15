@@ -5,6 +5,8 @@ import {
   createSeededRandom,
   createSettlementEvents,
   defaultGameConfig,
+  eveDayCz,
+  isSameNaturalDay,
   settleOneDay,
   dayRefresh as settleDayRefresh,
   monthRefresh as settleMonthRefresh,
@@ -253,6 +255,24 @@ export class GameSession {
     return data;
   }
 
+  /**
+   * 自然日同步（原作 checkTimeToday → eveDayCz）：页面载入 / 回到前台 / autosave 巡检时调用。
+   * - 上次记录时间 config.outTime 与 nowMs 不在同一自然日 → 跨日：签到日序 +1（满 8 回卷）、
+   *   清祖地当日状态（zudiInfo.state/arr）、清活动红点、令奖计数归零，并把 outTime 写为 nowMs；
+   * - outTime 缺失（旧档/半损档）：只补写时间戳，不推进任何日序；
+   * - 同一自然日：不写盘（避免每拍 autosave 误标脏）。
+   * 返回 true 表示本次跨入了新自然日。
+   */
+  syncNaturalDay(nowMs: number = Date.now()): boolean {
+    const prev = this.data.config.outTime;
+    const prevMs = typeof prev === "number" && Number.isFinite(prev) && prev > 0 ? prev : 0;
+    const rolled = prevMs > 0 && !isSameNaturalDay(prevMs, nowMs);
+    if (prevMs > 0 && !rolled) return false;
+    eveDayCz(this.data, nowMs, rolled);
+    this.store.saveDirty();
+    return rolled;
+  }
+
   newGame(): SaveData {
     this.store.clear();
     this.store.saveDirty();
@@ -379,6 +399,8 @@ export class GameSession {
     this.stopAutosave();
     this.timer = setInterval(() => {
       try {
+        // 长开页面跨过午夜时，靠 autosave 巡检触发自然日重置（签到日序 / 祖地当日状态）。
+        if (this.syncNaturalDay()) this.onAutosave?.(this.getSaveStatus());
         this.clock.syncToBase(this.data.base);
         const written = this.store.saveDirty();
         if (written.length > 0) this.onAutosave?.(this.getSaveStatus());
