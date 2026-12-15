@@ -22,6 +22,7 @@ import { EventFeed } from "../../src/ui/shell/EventFeed.js";
 import { WindowLayer, focusablesWithin } from "../../src/ui/shell/WindowLayer.js";
 import { clearFeed, pushFeed } from "../../src/ui/shell/feedStore.js";
 import type { WindowDescriptor, WindowInstance } from "../../src/ui/shell/types.js";
+import { closeAnchorFor } from "../../src/ui/guide/closeAnchors.js";
 import { addMember, newSave } from "./fixture-helpers.js";
 
 /**
@@ -552,6 +553,62 @@ describe("事件窗「自动选择」开关（jsdom 真渲染）", () => {
     try {
       expect(host.querySelector('[data-testid="event-auto-pick-switch"]')).toBeNull();
       expect(host.querySelector('[data-testid="event-option-a:1"]')).not.toBeNull();
+    } finally {
+      act(() => root.unmount());
+      host.remove();
+    }
+  });
+
+  it("多步事件换屏时把新包回写宿主（updatePayload），缘分相遇→婚礼后关闭钮锚点按新阶段取到 marriage-close", () => {
+    const data = settledSave();
+    const replaced: unknown[] = [];
+    const wedding: EventPacket = {
+      type: 1,
+      roleIds: [7],
+      payload: {
+        title: "议定婚事",
+        body: "排场越大，声势越盛。",
+        requiresPlayerChoice: true,
+        options: [{ id: "wed:3", label: "大宴宾朋（引导期本次免费，0 仙晶）" }],
+        details: { stage: "wedding" },
+      },
+    };
+    const meet: EventPacket = {
+      type: 1,
+      roleIds: [7],
+      payload: {
+        title: "缘分",
+        body: "偶遇。",
+        requiresPlayerChoice: true,
+        options: [
+          { id: "meet:1", label: "上前结识" },
+          { id: "meet:2", label: "含糊应对" },
+          { id: "meet:reroll", label: "换一段缘分" },
+        ],
+        details: { stage: "meet", correct: 1 },
+        onApply: () => ({ ok: true, text: "", packet: wedding, next: true, wrote: true }),
+      },
+    };
+    const ctx = { ...makeCtx(data, meet), updatePayload: (p: unknown) => replaced.push(p) } as WindowContext;
+    const { host, root } = render(createElement(EventPopupView, { ctx }));
+    try {
+      const opt = host.querySelector('[data-testid="event-option-meet:1"]') as HTMLButtonElement | null;
+      expect(opt).not.toBeNull();
+      act(() => {
+        opt?.click();
+      });
+      expect(replaced).toHaveLength(1);
+      // carryOnApply 会把注入的 onApply 带到下一屏包上（新对象），按内容核对回写的是婚礼包。
+      const written = replaced[0] as EventPacket;
+      expect(written.payload).toMatchObject({
+        title: "议定婚事",
+        body: "排场越大，声势越盛。",
+        details: { stage: "wedding" },
+        options: [{ id: "wed:3", label: "大宴宾朋（引导期本次免费，0 仙晶）" }],
+      });
+      expect(typeof written.payload?.onApply).toBe("function");
+      expect(host.textContent).toContain("大宴宾朋");
+      expect(closeAnchorFor("events.popup", replaced[0])).toBe("marriage-close");
     } finally {
       act(() => root.unmount());
       host.remove();

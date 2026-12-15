@@ -47,6 +47,12 @@ export interface WindowContext {
   activateAcceleration?: () => boolean;
   /** 引导动作收口：动作类步骤完成后通知宿主推进（不命中则 no-op）。 */
   guideAction?: (signal: { windowId: string; eventType?: number; anchors: readonly string[] }) => void;
+  /**
+   * 多步窗口（事件窗换屏）用（可选）：把「当前屏的包」回写宿主窗口栈，供依赖 payload 的外壳逻辑
+   * （如关闭钮引导锚点 closeAnchorFor：缘分相遇→婚礼换屏后应看到最新阶段）使用。
+   * 不关心此字段的窗口忽略即可。
+   */
+  updatePayload?: (payload: unknown) => void;
 }
 
 export interface WindowDescriptor {

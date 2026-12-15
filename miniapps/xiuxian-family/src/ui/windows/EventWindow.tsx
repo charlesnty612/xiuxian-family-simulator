@@ -61,6 +61,8 @@ export interface WindowContext {
   refresh: () => void;
   /** 引导动作收口：动作类步骤完成后通知宿主推进（不命中则 no-op）。 */
   guideAction?: (signal: { windowId: string; eventType?: number; anchors: readonly string[] }) => void;
+  /** 第 48 批：多步换屏时把当前屏的包回写宿主窗口栈（供外壳关闭钮引导锚点按最新阶段计算）。 */
+  updatePayload?: (payload: unknown) => void;
 }
 export interface WindowDescriptor {
   id: string;
@@ -363,7 +365,10 @@ export function EventPopupView({ ctx }: { ctx: WindowContext }): ReactElement {
     // 「是否真的落定」以幂等闸为准，而不是无条件 true：资源不足这类没写盘的失败不算落定，
     // 选项要留着让玩家换个档再试（apply.ts 的幂等闸注释承诺了这条重试通道）。
     const executed = wasExecuted(isEventPacketSettled(packet), r, payload.requiresPlayerChoice);
-    setCurrent(carryOnApply(view.packet, injected));
+    const nextPacket = carryOnApply(view.packet, injected);
+    setCurrent(nextPacket);
+    // 第 48 批：换屏（同包结算除外）时把新包回写窗口栈，外壳关闭钮锚点按最新阶段计算
+    if (nextPacket !== packet) ctx.updatePayload?.(nextPacket);
     setResult(view.result);
     setApplied(view.settled && executed);
     setOkState(r.ok);

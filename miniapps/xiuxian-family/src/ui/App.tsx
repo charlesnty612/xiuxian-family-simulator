@@ -250,6 +250,10 @@ export default function App() {
           };
           mutateData((data) => advanceGuideOnAction(data, signal, ctxBefore));
         },
+        // 第 48 批：多步事件换屏（缘分相遇→婚礼）时把当前屏的包回写窗口栈，外壳关闭钮锚点才看得到最新阶段。
+        updatePayload: (payload) => {
+          setStack((prev) => prev.map((inst) => (inst.instanceId === instance.instanceId ? { ...inst, payload } : inst)));
+        },
       };
     },
     [bump, closeInstance, handleReset, mutateData, openWindow, stack],
