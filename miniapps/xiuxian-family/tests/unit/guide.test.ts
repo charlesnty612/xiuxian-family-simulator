@@ -454,13 +454,36 @@ describe("关窗即继续：advanceGuideOnWindowClose", () => {
     expect(data.yindao.yindao4).toBe(2);
   });
 
-  it("组1 显示中关任意窗 → 不推进（组1 走「下一步」），返回 false", () => {
+  it("组1 非关闭步（步 5）关任意窗 → 不推进", () => {
     const data = marriageCandidateData();
     data.config.guideId = 5;
     const ctx = { openWindowIds: ["events.popup"], eventTypes: [1] };
     expect(currentGuide(data, ctx)?.group).toBe(1);
     expect(advanceGuideOnWindowClose(data, "events.popup", ctx)).toBe(false);
     expect(data.config.guideId).toBe(5);
+  });
+
+  it("组1 第6步（gongfa-close）关功法窗 → 推进到第7步，返回 true", () => {
+    const data = marriageCandidateData();
+    data.config.guideId = 6;
+    expect(advanceGuideOnWindowClose(data, "cultivation.gongfa")).toBe(true);
+    expect(data.config.guideId).toBe(7);
+    expect(currentGuide(data)?.target).toBe("feature-xianfeng");
+  });
+
+  it("组1 第10步（xianfeng-close）关仙峰窗 → 推进到第11步，返回 true", () => {
+    const data = marriageCandidateData();
+    data.config.guideId = 10;
+    expect(advanceGuideOnWindowClose(data, "cultivation.peak")).toBe(true);
+    expect(data.config.guideId).toBe(11);
+    expect(currentGuide(data)?.target).toBe("time-toggle");
+  });
+
+  it("组1 第6步关不相关窗口（图腾窗）→ 不推进，返回 false", () => {
+    const data = marriageCandidateData();
+    data.config.guideId = 6;
+    expect(advanceGuideOnWindowClose(data, "economy.totem")).toBe(false);
+    expect(data.config.guideId).toBe(6);
   });
 });
 

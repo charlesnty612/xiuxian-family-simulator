@@ -18,6 +18,7 @@
 import { defaultGameConfig } from "../../core/configRuntime.js";
 import { canPromotePrestige } from "../../core/prestige.js";
 import type { SaveData } from "../../core/types.js";
+import { closeAnchorFor } from "./closeAnchors.js";
 
 export type GuideGroup = 1 | 2 | 3 | 4 | 5 | 6;
 
@@ -275,7 +276,8 @@ export interface GuideWindowContext {
 
 /**
  * 组2..6 各自需要的目标窗（原作 WYingdao 各步的圈选节点所属窗口）。
- * 组2..6 的「关闭类」步骤由 advanceGuideOnWindowClose 在关窗时收口，不再依赖玩家点「下一步」。
+ * 组2..6 的「关闭类」步骤、以及组1 的关闭步（步 6 功法窗 / 步 10 仙峰窗）由 advanceGuideOnWindowClose
+ * 在关窗时收口，不再依赖玩家点「下一步」；组1 其余步骤仍由「下一步」推进。
  */
 const GUIDE_REQUIRED_WINDOW: Readonly<Record<2 | 3 | 4 | 5 | 6, { windowId: string; eventType?: number }>> = {
   2: { windowId: "events.popup", eventType: 1 }, // WTufashijian1 缘分窗
@@ -366,13 +368,23 @@ export function advanceCurrentGuide(data: GuideData, guideContext?: GuideWindowC
  * 关闭某个窗口时按原作「关窗即继续」推进 gated 组（组2..6）：
  * 只有当该窗口正是当前展示组的必需窗口、且当前步是「关闭类」步骤（target 以 -close 结尾，或 target 为 null 的收尾步）时才推进；
  * 连推的上限是 3 步（组3 第3步关窗后还需把第4步「回到主界面」一并收掉）。
- * 组1 及其它窗口关闭一律不动（组1 气泡常驻，玩家用「下一步」推进）。
+ * 组1 只认「关闭步」（当前步 target 以 -close 结尾，且关闭该窗时外壳关闭钮的锚点正是该 target），
+ * 命中则收口到下一步；组1 其余步骤与其它窗口关闭仍不动（由「下一步」推进）。
  * 返回是否发生了推进。
  */
 export function advanceGuideOnWindowClose(data: GuideData, windowId: string, ctx?: GuideWindowContext): boolean {
   // ctx 必须仍是「窗口还没被移除」的上下文，否则 gated 组被门控掉，拿不到当前步。
   const cur = currentGuide(data, ctx);
-  if (!cur || cur.group === 1) return false;
+  if (!cur) return false;
+  if (cur.group === 1) {
+    // 组 1 的关闭步（步 6 gongfa-close / 步 10 xianfeng-close）：玩家真点了圈选的关闭钮就收口到下一步，
+    // 与组 2..6「关窗即继续」同口径；组 1 其余步骤仍由「下一步」推进。
+    const target = GUIDE_STEPS[1][cur.step - 1]?.target ?? null;
+    if (!target || !/-close$/.test(target)) return false;
+    if (closeAnchorFor(windowId, undefined) !== target) return false;
+    data.config.guideId = cur.step >= GUIDE_STEPS[1].length ? GUIDE_GROUP1_DONE : cur.step + 1;
+    return true;
+  }
   if (GUIDE_REQUIRED_WINDOW[cur.group].windowId !== windowId) return false;
   const field = guideField(cur.group);
   const total = GUIDE_STEPS[cur.group].length;
