@@ -26,6 +26,7 @@ import {
   hasUnownedBaowu,
   initialGongfaName,
   skipGuideGroup,
+  timeTogglePlan,
 } from "../../src/ui/guide/index.js";
 import { GuideLayer, isGuideTargetVisible } from "../../src/ui/guide/GuideLayer.js";
 import { defaultGameConfig } from "../../src/core/configRuntime.js";
@@ -551,6 +552,46 @@ describe("开局引导第 13 步点时间条继续即收口：advanceGuideOnTime
     expect(currentGuide(data)?.group).toBe(2);
     expect(advanceGuideOnTimeResume(data)).toBe(false);
     expect(data.yindao.yindao2).toBe(1);
+  });
+});
+
+describe("时间条点击判定：timeTogglePlan（第 59 批边界）", () => {
+  it("组1 第13步：manual 暂停中与已解除都走 finish，且判定本身不改存档", () => {
+    const data = marriageCandidateData();
+    data.config.guideId = 13;
+    expect(timeTogglePlan(data, true)).toBe("finish");
+    expect(timeTogglePlan(data, false)).toBe("finish");
+    expect(data.config.guideId).toBe(13);
+  });
+  it("组1 步 11/12（说明步，同为 time-toggle）：仍按 manual 走 resume/pause（不抢动作）", () => {
+    const a = marriageCandidateData();
+    a.config.guideId = 11;
+    expect(timeTogglePlan(a, true)).toBe("resume");
+    expect(timeTogglePlan(a, false)).toBe("pause");
+    const b = marriageCandidateData();
+    b.config.guideId = 12;
+    expect(timeTogglePlan(b, true)).toBe("resume");
+    expect(timeTogglePlan(b, false)).toBe("pause");
+  });
+  it("无引导（guideId 1000、六组均完成）：resume/pause 普通切换", () => {
+    const data = marriageCandidateData();
+    data.config.guideId = GUIDE_GROUP1_DONE;
+    data.yindao.yindao2 = GUIDE_COMPLETE;
+    data.yindao.yindao3 = GUIDE_COMPLETE;
+    data.yindao.yindao4 = GUIDE_COMPLETE;
+    data.yindao.yindao5 = GUIDE_COMPLETE;
+    data.yindao.yindao6 = GUIDE_COMPLETE;
+    expect(timeTogglePlan(data, true)).toBe("resume");
+    expect(timeTogglePlan(data, false)).toBe("pause");
+  });
+  it("组1 第13步收口后（advanceGuideOnTimeResume 已置 1000）：判定回到 resume/pause，不重复 finish", () => {
+    const data = marriageCandidateData();
+    data.config.guideId = 13;
+    expect(timeTogglePlan(data, false)).toBe("finish");
+    expect(advanceGuideOnTimeResume(data)).toBe(true);
+    expect(data.config.guideId).toBe(GUIDE_GROUP1_DONE);
+    expect(timeTogglePlan(data, true)).toBe("resume");
+    expect(timeTogglePlan(data, false)).toBe("pause");
   });
 });
 

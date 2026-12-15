@@ -42,7 +42,7 @@ import type { ApplyEventResult, EventPacket as CoreEventPacket } from "../core/e
 import { useGlobalShortcuts } from "./shell/shortcuts.js";
 import { readUiPrefs, updateUiPrefs, useUiPrefs } from "./shell/uiPrefs.js";
 import { estimateMonthlyNetGold } from "./shell/income.js";
-import { activateTriggeredGuides, advanceCurrentGuide, advanceGuideOnAction, advanceGuideOnTimeResume, advanceGuideOnWindowClose, currentGuide, GUIDE_GROUP1_DONE, skipAllGuides, skipGuideGroup, type GuideWindowContext } from "./guide/index.js";
+import { activateTriggeredGuides, advanceCurrentGuide, advanceGuideOnAction, advanceGuideOnTimeResume, advanceGuideOnWindowClose, currentGuide, GUIDE_GROUP1_DONE, skipAllGuides, skipGuideGroup, timeTogglePlan, type GuideWindowContext } from "./guide/index.js";
 import { GuideLayer } from "./guide/GuideLayer.js";
 import { isShellTargetAnchor, windowIdForTargetAnchor } from "./guide/windowTargets.js";
 import { FeedbackHost, celebrate, toast } from "./feedback/index.js";
@@ -174,18 +174,26 @@ export default function App() {
   const togglePause = useCallback((): void => {
     const s = sessionRef.current;
     if (!s) return;
-    if (s.clock.getPauseReasons().includes("manual")) {
-      s.resume("manual");
-      // 第 56 批：开局引导第 13 步「请点击按钮，使时间从暂停中变为进行中！」——玩家真点了「继续」就收口引导
-      // （guideId 置 1000），引导层卸载后即释放 guide 暂停，时间立刻开始流动。
-      let ended = false;
-      mutateData((data) => {
-        ended = advanceGuideOnTimeResume(data, guideContextRef.current);
-      });
-      if (ended) toast("引导完成，时间开始流动。", "info");
-    } else {
+    const manualPaused = s.clock.getPauseReasons().includes("manual");
+    const plan = timeTogglePlan(s.data, manualPaused, guideContextRef.current);
+    if (plan === "pause") {
       s.pause("manual");
+      bump();
+      return;
     }
+    if (plan === "resume") {
+      s.resume("manual");
+      bump();
+      return;
+    }
+    // 第 59 批：步 13 边界——玩家在步 11/12 先点了「继续」时按钮已是「暂停」，再点一次同样按文案收口并让时间流动。
+    // 第 56 批：玩家真点了「继续」就收口引导（guideId 置 1000），引导层卸载后即释放 guide 暂停，时间立刻开始流动。
+    if (manualPaused) s.resume("manual");
+    let ended = false;
+    mutateData((data) => {
+      ended = advanceGuideOnTimeResume(data, guideContextRef.current);
+    });
+    if (ended) toast("引导完成，时间开始流动。", "info");
     bump();
   }, [bump, mutateData]);
 
