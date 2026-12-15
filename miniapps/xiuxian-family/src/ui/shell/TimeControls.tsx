@@ -96,7 +96,7 @@ export function TimeControls({
       </button>
       {extra}
       {totem && onTotemEntry ? (
-        <button type="button" style={totemStyle} className="wx-shell-totem" data-testid="totem-entry" onClick={onTotemEntry} title="图腾与家族评价">
+        <button type="button" style={totemStyle} className="wx-shell-totem" data-testid="totem-entry" onClick={onTotemEntry} title="打开家族图腾（奇物祭）">
           <span className="wx-shell-chip-text">
             <span className="wx-shell-chip-label">图腾</span>
             <span className="wx-shell-chip-value wx-shell-totem-value">

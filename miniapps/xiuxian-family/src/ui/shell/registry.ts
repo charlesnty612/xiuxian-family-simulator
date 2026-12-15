@@ -68,4 +68,12 @@ export function findWindowByEntryLabel(descriptors: readonly WindowDescriptor[],
   return descriptors.find((d) => d.entry?.label.includes(needle));
 }
 
+/**
+ * 主屏时间条「图腾」入口（totem-entry）的落点窗口（第 58 批）：先按入口标签找「图腾」窗（奇物祭），
+ * 缺位时退回「评价」窗（老兜底，图腾未接入时曾落到评价）；两者都缺返回 undefined（调用方走 toast）。
+ */
+export function totemEntryWindow(descriptors: readonly WindowDescriptor[]): WindowDescriptor | undefined {
+  return findWindowByEntryLabel(descriptors, "图腾") ?? findWindowByEntryLabel(descriptors, "评价");
+}
+
 export const WINDOW_GROUPS: readonly WindowGroup[] = ["修炼", "经营", "对外", "装备", "成员", "系统"];

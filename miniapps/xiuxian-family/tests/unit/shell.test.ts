@@ -5,7 +5,7 @@ import { createDefaultSave, offlineAward as coreOfflineAward, type GameConfig, t
 import { clearEventListeners, emitEvent, subscribeEvents } from "../../src/ui/shell/eventBus.js";
 import { TREE_SLOT_W, layoutFamilyTree } from "../../src/ui/shell/familyTree.js";
 import { computeOfflineAward, parseOfflinePayload, shouldTriggerOffline } from "../../src/ui/shell/offline.js";
-import { collectWindows, findWindowByEntryLabel, validateWindowDescriptor } from "../../src/ui/shell/registry.js";
+import { collectWindows, findWindowByEntryLabel, totemEntryWindow, validateWindowDescriptor } from "../../src/ui/shell/registry.js";
 import { formatCount, getResourceView, getTotemView } from "../../src/ui/shell/resources.js";
 import { detectUnlocks, entryAvailability, totalMonths, unlockStateFor } from "../../src/ui/shell/unlock.js";
 import { countModalWindows, pushWindow, removeWindow } from "../../src/ui/shell/windowStack.js";
@@ -182,6 +182,17 @@ describe("registry validation", () => {
     expect(findWindowByEntryLabel(descriptors, "评价")?.id).toBe("some.line");
     expect(findWindowByEntryLabel(descriptors, "图腾")?.id).toBe("other.line");
     expect(findWindowByEntryLabel(descriptors, "不存在")).toBeUndefined();
+  });
+
+  it("totemEntryWindow 优先图腾窗、缺位退回评价窗（主屏时间条『图腾』入口落点）", () => {
+    const render = () => createElement("div");
+    const prestige: WindowDescriptor = { id: "economy.prestige", title: "家族评价", render, entry: { group: "经营", label: "评价", order: 12 } };
+    const totem: WindowDescriptor = { id: "economy.totem", title: "图腾（奇物祭）", render, entry: { group: "经营", label: "图腾", order: 11 } };
+    // 旧顺序（先评价后图腾）会让「图腾」芯片落到评价窗——这里锁死必须先图腾
+    expect(totemEntryWindow([prestige, totem])?.id).toBe("economy.totem");
+    expect(totemEntryWindow([totem, prestige])?.id).toBe("economy.totem");
+    expect(totemEntryWindow([prestige])?.id).toBe("economy.prestige");
+    expect(totemEntryWindow([])).toBeUndefined();
   });
 
   it("collectWindows reads windows exports, skips junk modules and dedupes by id", () => {
@@ -626,6 +637,7 @@ describe("shell components render in Node (smoke)", () => {
     expect(timeHtml).toContain("totem-entry");
     expect(timeHtml).toContain("神柳");
     expect(timeHtml).toContain("Lv.12");
+    expect(timeHtml).toContain('title="打开家族图腾（奇物祭）"');
     // V2 §1.4：时间条单行紧凑日期
     expect(timeHtml).toContain("2年3月");
   });

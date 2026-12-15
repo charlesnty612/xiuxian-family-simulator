@@ -7,7 +7,7 @@ import { DomainBar, type DomainBarItem } from "./shell/DomainBar.js";
 import { EventFeed } from "./shell/EventFeed.js";
 import { FamilyMap } from "./shell/FamilyMap.js";
 import { computeOfflineAward, markOfflineHandled, shouldTriggerOffline } from "./shell/offline.js";
-import { buildWindowIndex, collectWindows, findWindowByEntryLabel } from "./shell/registry.js";
+import { buildWindowIndex, collectWindows, totemEntryWindow } from "./shell/registry.js";
 import { ResourceBar } from "./shell/ResourceBar.js";
 import { getResourceView, getTotemView } from "./shell/resources.js";
 import { TimeControls } from "./shell/TimeControls.js";
@@ -573,9 +573,7 @@ export default function App() {
   }, [session, openingCompleted, zySig, zyCount, stackEmpty, monthsNow, openIconSig, openWindow, openStartWizard, mutateData]);
 
   const handleTotemEntry = useCallback((): void => {
-    const target =
-      findWindowByEntryLabel(ALL_WINDOWS, "评价") ??
-      findWindowByEntryLabel(ALL_WINDOWS, "图腾");
+    const target = totemEntryWindow(ALL_WINDOWS);
     if (target) {
       openWindow(target.id);
     } else {
