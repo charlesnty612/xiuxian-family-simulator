@@ -627,3 +627,49 @@ Console error / Runtime exception：**0**；`consistent=true`（15 项检查全�
 3. **内嵌战斗吸底条时机**：事件手操战斗的「结束战斗，结算战果」在 result 一产生（开战即）就显示，容易误触跳过整场演出；留给 R12 战斗胜利战果条一并调整文案/时机。
 4. **印章窄屏定位依赖敌方在下**：当前 480 以下印章贴舞台底部（敌方骨骼/灵兽区）避免遮挡我方立绘；若未来敌方也换成带立绘卡片（`avatarRole`），需重新测量遮挡。
 5. 浏览器验收夹具临时抬高了 `roleInfo2` 四维与暴击率（原夹具 1100 占位），只用于验证演出，不能代表真实中期数值平衡；R12/R19 做战果与恶战生平时应换成更接近真实中期的存档或在 Bot 中验证数值。
+
+## 第 9 轮：猎兽补敌情与输赢账目（M3 有代价的策略博弈）
+
+- 日期：2026-12-15
+- 提交主题：`feat(gameplay): 猎兽弹窗明示敌境/尸体道具/声势/暗伤与首猎强敌标识`
+
+### 1. 发现的「无聊点」
+
+type 6 猎兽是最高频战斗事件（r6 active 150 年 204 场），但弹窗前仍是盲赌：body 只写「N 头兽名」，选项 detail 只写「胜利得尸体道具入库存并增声势；败北只记四维小账与暗伤」——不显示敌方境界、首猎强敌（5003 盘角羊）、尸体道具名与数量、声势数值、败北暗伤范围。玩家无从判断「3 头约 44 境青魔貂」值不值得让三个结丹去拼，也不知道首猎 5003 是必打的强敌。
+
+### 2. 改动假设
+
+只改事件展示数据（`src/core/events/domain/battleEvents.ts` 的 `h6`），在已掷定的 `chosen` 行 / `award` 串上补展示派生值，**不新增任何 `rng` 调用、不改选项 id/顺序、不改 applier 结算**：
+
+- body：`… 围住了 N 头凶·XX（约R境），可出手猎取尸身。`；首猎加前缀 `【首次猎兽 · 强敌】`。
+- `bt:fight6.detail`：`胜得 <lz_prop 道具名> ×<总数> — 声势 +<总声势>；败北参战者暗伤 0~<max>`（总数 = 每只数量 × enemyCount；道具名取 `lz_prop` 表 name，如「凶·盘角羊[尸]」）。
+- `rewardPreview`：`[首次强敌 · ]凶·XX ×N（约R境）`（单名一次，不再重复列出同名敌人）。
+- `details` 追加只读展示字段 `firstMark / enemyRealm / lootPropId / lootPropName / lootAmount / impetus / anjiMax`（旧包缺这些字段的读取路径不受影响，存档不新增键）。
+
+### 3. 验证数据
+
+- 单测：`npx tsc -b --noEmit` 0 错；`npx vitest run` **76 files / 1474 tests passed**（上一轮 1471 + 3，`tests/unit/battleEvents.test.ts` 新增 3 条）：
+  - 普通猎兽（3 人、2 头）：body 含约 R 境与兽名、不含首猎标记；detail 含「凶·狼名[尸] ×2」「声势 +N」「败北参战者暗伤 0~max」；rewardPreview 含 `×2（约R境）`；details 派生字段一致；敌方四维仍取第 7 位骰子起的区间下限（证明骰序未变）；
+  - 首猎 5003：body 含「【首次猎兽 · 强敌】」「凶·盘角羊（约1境）」，detail「胜得凶·盘角羊[尸] ×1 — 声势 +1；败北参战者暗伤 0~2」，rewardPreview 以「首次强敌 · 」开头；
+  - 同 seed 两次生成：整包 JSON 逐字一致，确认纯展示派生。
+- Bot 150 年与第 6 轮对照：`out/v7-verify/bot-{active,idle}-r8.json`、`bot-{active,idle}-r8-seedB.json` 与 `tests/evidence/playtest/bot-*-r6*.json` 逐文件**字节级完全一致（4/4 0 diff）**——选项 id/顺序/自动选择未变，猎兽次数、胜率、声势、库存、RNG 序列全部不变。
+- 构建：`npm run build` → `index-66cb7Om5.js` + `index-wlVSLFKc.css`；删除旧 hash（`index-bvXi-e4S.js`、`index-DnXU4op_.js`、`index-Dmsremcp.js`），`miniapp/client` 与 `publish-xiuxian-family/miniapp/client` 同步（`cp -r` + 删旧 hash），node md5 逐文件对比 **184 files identical, diff 0**。
+
+### 4. 真实浏览器试玩证据（构建产物 `index-66cb7Om5.js` / `index-wlVSLFKc.css`，`vite preview` 4174，Chrome headless CDP，390×844）
+
+脚本：`out/v7-verify/check-r8-hunt.mjs`（结果 `out/v7-verify/r8-result.json`，截图 `out/v7-verify/r8-hunt-{first,normal}-390-{popup,settled}.png`）。夹具：43-key `save-todo.json`（60 年 6 月 1 日起、引导关闭、时间流动），两段会话分别 `liesou=0 / 1`，其余不改。
+
+| 步骤 | 结果 |
+| --- | --- |
+| 首猎（liesou=0，60-6-11 触发，等 1.9s） | body：「【首次猎兽 · 强敌】王族10、王族23 在林野间围住了 1 头凶·盘角羊（约1境），可出手猎取尸身。」；选项签：`声势 +1`、`胜得凶·盘角羊[尸] ×1`、`败北参战者暗伤 0~2`、`首次强敌 · 凶·盘角羊 ×1（约1境）`；弹窗右缘 371.7、`docScrollWidth=390`、popup/body/choice 溢出均 0 |
+| 首猎结算 | 点出手 → 内嵌战斗窗开战 → 跳过：提示「猎兽得手，尸体入了库房。」+「猎兽获胜（7合）：尸体x1，声势 +1。」；`xxsj_base.liesou` 0→1；关窗后键数 43 |
+| 普通猎兽（liesou=1，60-8-21 触发，等 20.2s） | body：「王族9、王族12、王族24 在林野间围住了 3 头凶·青魔貂（约44境），可出手猎取尸身。」；选项签：`声势 +9`、`胜得凶·青魔貂[尸] ×3`、`败北参战者暗伤 0~5`、`凶·青魔貂 ×3（约44境）`；无首猎标识；`docScrollWidth=390`、三项溢出均 0 |
+| 普通猎兽结算 | 提示「此行未成，且待来日。」+「猎兽失手（3合）：人且退回，只记四维小账与暗伤，无尸体掉落。」（走真实战败分支）；关窗后键数 43 |
+| 存档兼容与错误 | 两段会话前后 `xxsj_*` 键均 **43** 个；Console error / Runtime exception **0**；`consistent=true`（30 项检查全过） |
+| 截图自检 | 首猎截图清晰显示「【首次猎兽 · 强敌】」题头句与四行账目；普通猎兽截图「约44境」「×3」「暗伤 0~5」一行内换行不截断；结算截图成功/失败提示与明细均完整可读 |
+
+### 5. 遗留痛点（第 9 轮更新）
+
+1. **切磋 16 仍只写彩头未写敌情**：陪练只写「约 X 境上下」，未给敌方四维区间/体质/胜率参考；R12 战果条或后续可沿用猎兽口径补。
+2. **猎兽胜利结算文案仍是「尸体xN」**：`a6.onWin` 的结算 text 尚未用 `lz_prop` 道具名（现由事件选项与战果展示承担）；留给 R12 战果条统一展示道具名。
+3. 其余同第 8 轮遗留（暴击/击败音效、倍速重置、嵌战斗吸底条时机、印章窄屏位置、验收夹具四维占位）。

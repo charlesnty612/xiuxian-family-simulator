@@ -363,19 +363,39 @@ export const h6: EventHandler = (ctx) => {
       awardText: str(chosen.award),
     });
   }
+  // 输赢账目（第 9 轮 M3-1）：从已掷定的 chosen 行与 award 串直接取展示数字，不新增任何随机调用。
+  // award 串：[7, 尸体道具 id, 每只数量, 6, 0, 每只声势]；暗伤败北按 0..max 掷。
+  const awardSegs = parseAwardSegs(str(chosen.award));
+  const propId = awardSegs[1] ?? 0;
+  const perAmount = propId > 0 ? (awardSegs[2] ?? 0) : 0;
+  const totalAmount = perAmount * enemyCount;
+  const perImpetus = (awardSegs[3] ?? 0) === 6 ? (awardSegs[5] ?? 0) : 0;
+  const totalImpetus = perImpetus * enemyCount;
+  const propRow = propId > 0 ? tableRow(ctx.deps.config, "lz_prop", propId) : undefined;
+  const propName = (propRow ? str(propRow.name) : "") || (propId > 0 ? "兽尸" : "无尸体掉落");
+  const enemyRealm = num(chosen.realm_id);
+  const anjiMax = enemies[0]?.anjiMax ?? 0;
+  const firstMark = first ? "首次猎兽 · 强敌" : "";
+  const lootText = totalAmount > 0
+    ? propName + " ×" + String(totalAmount)
+    : "无尸体掉落";
   const options: EventOption[] = [
     {
       id: "bt:fight6",
       label: "出手猎兽（开战斗窗，逐手打完再结算）",
-      detail: "胜利得尸体道具入库存并增声势；败北只记四维小账与暗伤",
-      rewardPreview: enemies.map((e) => e.name).join("、") + " x" + String(enemyCount),
+      detail: "胜得" + lootText + " — 声势 +" + String(totalImpetus)
+        + "；败北参战者暗伤 0~" + String(anjiMax),
+      rewardPreview: (first ? "首次强敌 · " : "") + (str(chosen.name) || "凶兽")
+        + " ×" + String(enemyCount) + "（约" + String(enemyRealm) + "境）",
       applySpec: { fight: true },
     },
     declineOption(),
   ];
   const payload: EventPayload = {
     title: "猎兽",
-    body: namesOf(data, fighters) + " 在林野间围住了 " + String(enemyCount) + " 头" + (str(chosen.name) || "凶兽") + "，可出手猎取尸身。",
+    body: (first ? "【" + firstMark + "】" : "") + namesOf(data, fighters)
+      + " 在林野间围住了 " + String(enemyCount) + " 头" + (str(chosen.name) || "凶兽")
+      + "（约" + String(enemyRealm) + "境），可出手猎取尸身。",
     requiresPlayerChoice: true,
     options,
     successText: "猎兽得手，尸体入了库房。",
@@ -384,9 +404,16 @@ export const h6: EventHandler = (ctx) => {
     failureText: "此行未成，且待来日。",
     details: {
       first,
+      firstMark,
       avgRealm: avg,
+      enemyRealm,
       enemySourceId: num(chosen.id),
       enemyCount,
+      lootPropId: propId,
+      lootPropName: propName,
+      lootAmount: totalAmount,
+      impetus: totalImpetus,
+      anjiMax,
       enemies: enemies.map(serializeEnemy),
     },
   };

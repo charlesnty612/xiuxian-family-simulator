@@ -134,6 +134,82 @@ describe("6 猎兽 handler", () => {
   });
 });
 
+describe("6 猎兽 敌情与输赢账目（第 9 轮 M3-1）", () => {
+  it("普通猎兽：body 与 bt:fight6 展示敌境、尸体道具名×总数、声势总数与暗伤 0~max", () => {
+    const data = newSave();
+    data.base.liesou = 1;
+    member(data, { jinjie: 5, ming: "甲" }, STRONG2);
+    member(data, { jinjie: 6, ming: "乙" }, STRONG2);
+    member(data, { jinjie: 7, ming: "丙" }, STRONG2);
+    const pkt = h6(ctxOf(data, [0, 0, 0, 0, 0.9, 0.5, 0]));
+    expect(pkt).not.toBeNull();
+    const d = details(pkt!);
+    const row = cfg.row("lz_chita", d.enemySourceId)!;
+    const segs = awardSegsOf(row);
+    const prop = cfg.rows("lz_prop").find((r) => Number(r.id) === segs[1])!;
+    const propName = String(prop.name);
+    const total = segs[2]! * 2;
+    const impetus = segs[5]! * 2;
+    const opt = pkt!.payload!.options.find((o) => o.id === "bt:fight6")!;
+    const body = pkt!.payload!.body ?? "";
+    expect(body).toContain("约" + String(row.realm_id) + "境");
+    expect(body).toContain(String(row.name));
+    expect(body).not.toContain("首次猎兽");
+    expect(opt.detail).toContain("胜得" + propName + " ×" + String(total));
+    expect(opt.detail).toContain("声势 +" + String(impetus));
+    expect(opt.detail).toContain("败北参战者暗伤 0~" + String(row.max));
+    expect(opt.rewardPreview).toContain("×2");
+    expect(opt.rewardPreview).toContain("约" + String(row.realm_id) + "境");
+    expect(d.lootPropId).toBe(segs[1]);
+    expect(d.lootPropName).toBe(propName);
+    expect(d.lootAmount).toBe(total);
+    expect(d.impetus).toBe(impetus);
+    expect(d.anjiMax).toBe(row.max);
+    // 随机消耗与结算口径不变：四维仍取第 7 位起的区间下限。
+    expect(d.enemies[0].stats.att).toBe(row.att1);
+    expect(d.enemies[0].stats.hp).toBe(row.hp1);
+  });
+
+  it("首猎 5003：标注「首次猎兽 · 强敌」，账目给出盘角羊尸×1、声势 +1、暗伤 0~2", () => {
+    const data = newSave();
+    member(data, {}, STRONG2);
+    const pkt = h6(ctxOf(data, [0]));
+    expect(pkt).not.toBeNull();
+    const row = cfg.row("lz_chita", 5003)!;
+    const segs = awardSegsOf(row);
+    const prop = cfg.rows("lz_prop").find((r) => Number(r.id) === segs[1])!;
+    const propName = String(prop.name);
+    const opt = pkt!.payload!.options.find((o) => o.id === "bt:fight6")!;
+    const body = pkt!.payload!.body ?? "";
+    expect(body).toContain("首次猎兽 · 强敌");
+    expect(body).toContain(String(row.name));
+    expect(body).toContain("约" + String(row.realm_id) + "境");
+    expect(opt.detail).toContain("胜得" + propName + " ×1");
+    expect(opt.detail).toContain("声势 +1");
+    expect(opt.detail).toContain("败北参战者暗伤 0~" + String(row.max));
+    expect(opt.rewardPreview).toContain("首次强敌 · ");
+    expect(opt.rewardPreview).toContain("约" + String(row.realm_id) + "境");
+    expect(details(pkt!).firstMark).toBe("首次猎兽 · 强敌");
+  });
+
+  it("同 seed 两次生成：随机序列、敌情与账目逐字一致（只补展示不改骰序）", () => {
+    const build = () => {
+      const data = newSave();
+      data.base.liesou = 1;
+      member(data, { jinjie: 5 }, STRONG2);
+      member(data, { jinjie: 6 }, STRONG2);
+      member(data, { jinjie: 7 }, STRONG2);
+      return h6(ctxOf(data, [0.01, 0.2, 0.3, 0.4, 0.9, 0.5, 0.6]));
+    };
+    const p1 = build();
+    const p2 = build();
+    expect(p1).not.toBeNull();
+    expect(JSON.stringify(p1)).toBe(JSON.stringify(p2));
+    expect(p1!.payload!.body).toContain("约");
+    expect(p1!.payload!.options[0]!.detail).toContain("败北参战者暗伤 0~");
+  });
+});
+
 describe("6 猎兽 applier", () => {
   it("胜利：尸体道具入 kfInfo、声势按 award 第 6 段、liesou 置 1、四维走胜档 2 项", () => {
     const data = newSave();
