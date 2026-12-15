@@ -21,8 +21,9 @@ import { createSeededRandom } from "../../src/core/random.js";
 import { createSettlementEvents, dayRefresh } from "../../src/core/timeSettlement.js";
 import { upgradeDazhen } from "../../src/core/facility.js";
 import {
-  LILIAN_MAX_MEMBERS, activeRuns, dispatchBlockReason, dispatchLilian, ensureLilianState,
-  lilianCandidates, rollLootTier, lootCandidates, settleLilian,
+  LILIAN_MAX_MEMBERS, activeRuns, dispatchBlockReason, dispatchLilian, dispatchRecommendedBatchLilian,
+  ensureLilianState, lilianCandidates, lilianPower, lootCandidates, planBatchLilian,
+  recommendedLilianLineup, returnedRuns, rollLootTier, settleAndRedispatchLilian, settleLilian,
 } from "../../src/core/lilian.js";
 import {
   ZUDI_MAX_MEMBERS, ZUDI_REALM_GATE, dazhenNextNeed, ensureZudiState, exploreBlockReason,
@@ -327,6 +328,234 @@ describe("窗口与注册表", () => {
     expect(zudiHtml).toContain("神秘祖地");
     expect(zudiHtml).toContain("黑曜宝玉");
     expect(zudiHtml).toContain("出发探索");
+  });
+});
+
+describe("历练批量调度（第 11 轮 M4-1）", () => {
+  /** 造一个指定战力（四维只放 att）的达标族人。 */
+  function strongMember(data: SaveData, name: string, jinjie: number, power: number): number {
+    return addMember(data, { xing: "测", ming: name, jinjie, age: 30 }, {}, { att: power, hp: 0, def: 0, speed: 0 });
+  }
+
+  it("推荐阵容按战力降序取满上限；一键派满与逐地手动推荐+派遣逐字段等价且不耗 RNG", () => {
+    const data = newSave();
+    // 门槛从高到低分配，验证高门槛先挑走最强的人
+    const m0 = strongMember(data, "零", 10, 100);
+    const m1 = strongMember(data, "一", 10, 300);
+    const m2 = strongMember(data, "二", 30, 200);
+    const m3 = strongMember(data, "三", 30, 400);
+    const m4 = strongMember(data, "四", 30, 50);
+    const m5 = strongMember(data, "五", 6, 500);
+    const deps = { config: defaultGameConfig, rng: seqRandom([0.5]) };
+    expect(lilianPower(data, deps, m3)).toBe(400);
+
+    const before = JSON.parse(JSON.stringify(data)) as SaveData;
+    const plan = planBatchLilian(data, deps);
+    // 20008(门槛 29, 上限 3) 拿走 m3,m2,m4；20003(门槛 10) 拿走 m0,m1；20001(门槛 5) 拿走 m5。
+    const byId = Object.fromEntries(plan.dispatch.map((e) => [e.lilianId, e]));
+    expect(byId[20008]).toBeTruthy();
+    expect(byId[20008]!.memberIds).toEqual([m3, m2, m4]);
+    expect(byId[20003]).toBeTruthy();
+    expect(byId[20003]!.memberIds).toEqual([m1, m0]);
+    expect(byId[20001]).toBeTruthy();
+    expect(byId[20001]!.memberIds).toEqual([m5]);
+    expect(plan.dispatch.length).toBe(3);
+    expect(plan.memberTotal).toBe(6);
+    // 24 地：3 地可派，其余跳过并给出分类计数（含无人达标与无空闲族人）
+    expect(plan.skipped.length).toBe(21);
+    expect(plan.skipped.some((s) => s.kind === "gate")).toBe(true);
+    expect(plan.skipped.some((s) => s.kind === "busy")).toBe(true);
+    expect(plan.skipByKind.gate! + plan.skipByKind.busy!).toBe(21);
+    // 全员只入一队，不重复
+    const allIds = plan.dispatch.flatMap((e) => e.memberIds);
+    expect(new Set(allIds).size).toBe(allIds.length);
+    // 首个（门槛最高）地点与当前空档下「推荐阵容」一致；后续地点在手动逐地派遣后逐队一致（见下）
+    expect(recommendedLilianLineup(data, deps, plan.dispatch[0]!.lilianId)).toEqual(plan.dispatch[0]!.memberIds);
+
+    // 批处理不耗 RNG（用会抛错的 rng 做守卫）
+    expect(() => dispatchRecommendedBatchLilian(data, { config: defaultGameConfig, rng: { next: () => { throw new Error("不应耗 RNG"); } } })).not.toThrow();
+    // 派完后所有队伍行 day/pos 正确：days = 表 day，pos 与 memberIds 对齐
+    const st = ensureLilianState(data);
+    for (const e of plan.dispatch) {
+      const row = lilianRows.find((r) => Number(r.id) === e.lilianId)!;
+      const run = st.objs[String(e.lilianId)]!;
+      expect(run.days).toBe(num(row.day));
+      expect(run.finish).toBe(0);
+      expect(run.pos.filter((x) => x > 0)).toEqual(e.memberIds);
+      expect(run.pos.slice(0, e.memberIds.length)).toEqual(e.memberIds);
+    }
+
+    // 逐地手动「推荐阵容→派遣」克隆对照：结果与一键派满整档逐字段一致
+    const manual = JSON.parse(JSON.stringify(before)) as SaveData;
+    for (const e of plan.dispatch) {
+      const lineup = recommendedLilianLineup(manual, deps, e.lilianId);
+      expect(lineup).toEqual(e.memberIds);
+      expect(dispatchLilian(manual, defaultGameConfig, e.lilianId, lineup).ok).toBe(true);
+    }
+    expect(manual).toEqual(JSON.parse(JSON.stringify(data)) as SaveData);
+    // 再点一次一键派满：全部跳过、不改档
+    const againData = JSON.parse(JSON.stringify(data)) as SaveData;
+    const again = dispatchRecommendedBatchLilian(againData, deps);
+    expect(again.ok).toBe(false);
+    expect(again.dispatched).toEqual([]);
+    expect(again.text).toContain("暂无可一键派满");
+    expect(JSON.parse(JSON.stringify(againData))).toEqual(JSON.parse(JSON.stringify(data)));
+  });
+
+  it("在途/待结算地点跳过不覆盖，在途成员不被侵占；达标者全在队时按无空闲跳过", () => {
+    const data = newSave();
+    const a = strongMember(data, "甲", 10, 500);
+    const b = strongMember(data, "乙", 10, 400);
+    const c = strongMember(data, "丙", 10, 300);
+    // 20001 在途（甲）；20002 已归来待结算（乙）
+    expect(dispatchLilian(data, defaultGameConfig, 20001, [a]).ok).toBe(true);
+    expect(dispatchLilian(data, defaultGameConfig, 20002, [b]).ok).toBe(true);
+    const st = ensureLilianState(data);
+    st.objs["20002"]!.days = 0;
+    const deps = { config: defaultGameConfig, rng: seqRandom([0.5]) };
+    // 待结算地点不可再派（否则会覆盖丢奖励）
+    expect(dispatchBlockReason(data, defaultGameConfig, 20002, [c])).toContain("待结算");
+    expect(recommendedLilianLineup(data, deps, 20002)).toEqual([]);
+
+    const plan = planBatchLilian(data, deps);
+    expect(plan.dispatch.map((e) => e.lilianId)).toEqual([20003]);
+    expect(plan.dispatch[0]!.memberIds).toEqual([c]);
+    expect(plan.skipped.find((s) => s.lilianId === 20001)?.kind).toBe("active");
+    expect(plan.skipped.find((s) => s.lilianId === 20002)?.kind).toBe("returned");
+    const res = dispatchRecommendedBatchLilian(data, deps);
+    expect(res.ok).toBe(true);
+    expect(res.text).toContain("跳过");
+    // 原在途/待结算队伍原样保留，未被覆盖
+    expect(ensureLilianState(data).objs["20001"]!.days).toBe(120);
+    expect(ensureLilianState(data).objs["20002"]!.days).toBe(0);
+    expect(ensureLilianState(data).objs["20002"]!.finish).toBe(0);
+    expect(ensureLilianState(data).objs["20003"]!.pos.filter((x) => x > 0)).toEqual([c]);
+    // 所有队伍成员无重复且不侵占在途者
+    const all = Object.values(ensureLilianState(data).objs).flatMap((r) => r.pos.filter((x) => x > 0));
+    expect(all.sort((x, y) => x - y)).toEqual([a, b, c]);
+
+    // 若达标者全部已在队中（丙未加入前），可派地按 busy 跳过且不派任何人
+    const data2 = newSave();
+    const d1 = strongMember(data2, "丁", 10, 500);
+    const d2 = strongMember(data2, "戊", 10, 400);
+    expect(dispatchLilian(data2, defaultGameConfig, 20001, [d1]).ok).toBe(true);
+    expect(dispatchLilian(data2, defaultGameConfig, 20002, [d2]).ok).toBe(true);
+    ensureLilianState(data2).objs["20002"]!.days = 0;
+    const plan2 = planBatchLilian(data2, deps);
+    expect(plan2.dispatch).toEqual([]);
+    expect(plan2.skipped.find((s) => s.lilianId === 20003)?.kind).toBe("busy");
+    const res2 = dispatchRecommendedBatchLilian(data2, deps);
+    expect(res2.ok).toBe(false);
+    expect(res2.text).toContain("无空闲族人");
+  });
+
+  it("结算并再派：结算全部归来队伍后再派，returned 归零、新队伍 day/成员正确且与手动同 RNG 等价", () => {
+    const data = newSave();
+    const a = strongMember(data, "甲", 10, 600);
+    const b = strongMember(data, "乙", 10, 500);
+    const c = strongMember(data, "丙", 10, 400);
+    const d = strongMember(data, "丁", 10, 300);
+    const e = strongMember(data, "戊", 10, 200);
+    // 20002 在途（甲）；20001 待结算（乙、丙）；20003 待结算（丁）
+    expect(dispatchLilian(data, defaultGameConfig, 20002, [a]).ok).toBe(true);
+    expect(dispatchLilian(data, defaultGameConfig, 20001, [b, c]).ok).toBe(true);
+    expect(dispatchLilian(data, defaultGameConfig, 20003, [d]).ok).toBe(true);
+    const st = ensureLilianState(data);
+    st.objs["20001"]!.days = 0;
+    st.objs["20003"]!.days = 0;
+    // 戊空闲
+    const deps = { config: defaultGameConfig, rng: createSeededRandom(4242) };
+    const manual = JSON.parse(JSON.stringify(data)) as SaveData;
+    const manualDeps = { config: defaultGameConfig, rng: createSeededRandom(4242) };
+    expect(e).toBeGreaterThan(0);
+
+    const preview = planBatchLilian(data, deps, { assumeSettledReturned: true });
+    // 预览：在途 20002 仍跳过；待结算 20001/20003 空出；高门槛 20003(门槛10) 先挑最强，再 20001(门槛5)
+    expect(preview.skipped.find((s) => s.lilianId === 20002)?.kind).toBe("active");
+    expect(preview.skipped.some((s) => s.lilianId === 20001)).toBe(false);
+    expect(preview.dispatch.map((x) => x.lilianId)).toEqual([20003, 20001]);
+    expect(preview.dispatch[0]!.memberIds).toEqual([b, c, d]); // 乙500/丙400/丁300
+    expect(preview.dispatch[1]!.memberIds).toEqual([e]);       // 戊200 剩给 20001
+
+    const res = settleAndRedispatchLilian(data, deps);
+    expect(res.ok).toBe(true);
+    expect(res.settledCount).toBe(2);
+    expect(res.returnedLeft).toBe(0);
+    expect(returnedRuns(data).length).toBe(0);
+    expect(res.dispatched).toEqual(preview.dispatch);
+    expect(res.memberTotal).toBe(4);
+    expect(res.text).toContain("历练队已归来并再出发");
+    expect(res.details.length).toBe(4); // 2 条归来结算 + 2 条再派地点明细
+    expect(res.details.filter((x) => x.includes("归来")).length).toBe(2);
+    expect(res.details.filter((x) => x.startsWith("再派「")).length).toBe(2);
+    // 新 run：days 取表 day，成员正确；在途 20002 原样不动
+    const stAfter = ensureLilianState(data);
+    for (const entry of res.dispatched) {
+      const row = lilianRows.find((r) => Number(r.id) === entry.lilianId)!;
+      const run = stAfter.objs[String(entry.lilianId)]!;
+      expect(run.days).toBe(num(row.day));
+      expect(run.finish).toBe(0);
+      expect(run.pos.filter((x) => x > 0)).toEqual(entry.memberIds);
+    }
+    expect(stAfter.objs["20002"]!.pos.filter((x) => x > 0)).toEqual([a]);
+    expect(stAfter.objs["20002"]!.days).toBe(120);
+    // 天资已入账（每人 +add_flair）
+    for (const id of [b, c, d]) {
+      expect(num(getRole1(data, id)!.tianz)).toBeGreaterThan(0);
+    }
+
+    // 逐地手动对照：同 seed rng 按 id 升序逐队结算，再按预览顺序逐地推荐+派遣 → 整档一致
+    const manualSettled: string[] = [];
+    for (const id of [20001, 20003]) {
+      const r = settleLilian(manual, manualDeps, id);
+      expect(r.ok).toBe(true);
+      manualSettled.push(r.text);
+    }
+    expect(manualSettled).toEqual(res.settled.map((x) => x.text));
+    for (const entry of preview.dispatch) {
+      expect(recommendedLilianLineup(manual, manualDeps, entry.lilianId)).toEqual(entry.memberIds);
+      expect(dispatchLilian(manual, defaultGameConfig, entry.lilianId, entry.memberIds).ok).toBe(true);
+    }
+    expect(JSON.parse(JSON.stringify(data))).toEqual(JSON.parse(JSON.stringify(manual)));
+
+    // 无待结算队伍时明确失败且不改档
+    const emptyData = newSave();
+    strongMember(emptyData, "孤", 10, 100);
+    const snapshot = JSON.stringify(emptyData);
+    const none = settleAndRedispatchLilian(emptyData, deps);
+    expect(none.ok).toBe(false);
+    expect(none.text).toContain("没有归来待结算");
+    expect(JSON.stringify(emptyData)).toBe(snapshot);
+  });
+
+  it("窗口渲染批量区：预览写明将派人数，待结算时出「结算并再派（N 支）」，无待办时给禁用原因", () => {
+    const data = newSave();
+    const a = strongMember(data, "甲", 10, 600);
+    const b = strongMember(data, "乙", 10, 500);
+    expect(dispatchLilian(data, defaultGameConfig, 20001, [a]).ok).toBe(true);
+    ensureLilianState(data).objs["20001"]!.days = 0;
+    const ctx = {
+      data, mutate: (fn: () => void) => fn(), close: () => {}, open: () => {},
+      payload: undefined, refresh: () => {},
+    };
+    const deps = { config: defaultGameConfig, rng: createSeededRandom(20261213) };
+    const html = renderToString(createElement(LilianWindowView, { ctx, deps }));
+    expect(html).toContain('data-testid="lilian-batch"');
+    expect(html).toContain('data-testid="lilian-batch-preview"');
+    expect(html).toContain('data-testid="lilian-batch-preview-dispatch"');
+    expect(html).toContain("将派 1 人");
+    expect(html).toContain("结算并再派（1 支）");
+    expect(html).toContain('data-testid="lilian-batch-dispatch"');
+    expect(b).toBeGreaterThan(0);
+
+    // 空档：两个按钮禁用并显示原因
+    const empty = newSave();
+    const emptyCtx = { ...ctx, data: empty };
+    const emptyHtml = renderToString(createElement(LilianWindowView, { ctx: emptyCtx, deps }));
+    expect(emptyHtml).toContain("暂无归来待结算的队伍。");
+    expect(emptyHtml).toContain("暂无可一键派满的历练地");
+    expect(emptyHtml).toContain('data-testid="lilian-batch-settle-redispatch-reason"');
+    expect(emptyHtml).toContain('data-testid="lilian-batch-dispatch-reason"');
   });
 });
 

@@ -27,11 +27,12 @@ import type { ConfigRow } from "../../core/configRuntime.js";
 import { createSeededRandom } from "../../core/random.js";
 import type { SettlementDeps } from "../../core/settlement.js";
 import type { SaveData } from "../../core/types.js";
-import { getRole1, getShowRoleAttInfo } from "../../core/settlement.js";
+import { getRole1 } from "../../core/settlement.js";
 import {
   LILIAN_MAX_MEMBERS, activeRuns, dispatchBlockReason, dispatchLilian, ensureLilianState,
-  lilianCandidates, lilianGateText, lilianList, returnedRuns, settleLilian,
-  type LilianRun,
+  dispatchRecommendedBatchLilian, lilianBatchSkipText, lilianCandidates, lilianGateText, lilianList,
+  lilianPower, planBatchLilian, recommendedLilianLineup, returnedRuns, settleAndRedispatchLilian,
+  settleLilian, type LilianRun,
 } from "../../core/lilian.js";
 import { playSfx } from "../audio/index.js";
 import {
@@ -171,6 +172,21 @@ export function LilianWindowView({ ctx, deps }: { ctx: WindowCtxLike; deps?: Set
   const rows = lilianView(data, config);
   const active = activeRuns(data).length;
   const waiting = returnedRuns(data).length;
+  // 批量预览（纯读、不耗 RNG）：「一键派满」与「结算并再派」各自将派几地几人、跳过几地。
+  const planNow = planBatchLilian(data, activeDeps);
+  const planAfterSettle = waiting > 0
+    ? planBatchLilian(data, activeDeps, { assumeSettledReturned: true })
+    : planNow;
+  const batchPreviewLine = (prefix: string, plan: typeof planNow): string =>
+    prefix + "：" + (plan.dispatch.length > 0
+      ? "可派 " + plan.dispatch.length + " 地，将派 " + plan.memberTotal + " 人"
+      : "暂无可派地点，将派 0 人")
+    + (plan.skipped.length > 0
+      ? "；跳过 " + plan.skipped.length + " 地（" + lilianBatchSkipText(plan.skipped) + "）"
+      : "") + "。";
+  const dispatchDisabledReason = planNow.dispatch.length === 0
+    ? "暂无可一键派满的历练地" + (planNow.skipped.length > 0 ? "：" + lilianBatchSkipText(planNow.skipped) : "") + "。"
+    : undefined;
 
   /** 写状态并同步模块级缓存（空名单不落缓存）。 */
   const commit = (next: Record<number, number[]>) => {
@@ -223,6 +239,38 @@ export function LilianWindowView({ ctx, deps }: { ctx: WindowCtxLike; deps?: Set
     playSfx(ok ? "award" : "error");
   };
 
+  /** 一键按推荐阵容派满所有可派遣地（与逐地手动推荐+派遣等价）。 */
+  const doBatchDispatch = () => {
+    playSfx("click");
+    let text = "";
+    let ok = false;
+    ctx.mutate(() => {
+      const res = dispatchRecommendedBatchLilian(data, activeDeps);
+      text = res.text;
+      ok = res.ok;
+    });
+    if (ok) commit({});
+    say(text, !ok);
+    toast(text, ok ? "success" : "error");
+    playSfx(ok ? "confirm" : "error");
+  };
+
+  /** 归来一键：全部结算并按推荐阵容再派空出的地点。 */
+  const doSettleRedispatch = () => {
+    playSfx("click");
+    let text = "";
+    let ok = false;
+    ctx.mutate(() => {
+      const res = settleAndRedispatchLilian(data, activeDeps);
+      text = res.text;
+      ok = res.ok;
+    });
+    if (ok) commit({});
+    say(text, !ok);
+    toast(text, ok ? "success" : "error");
+    playSfx(ok ? "award" : "error");
+  };
+
   return (
     <section aria-label="历练" data-testid="lilian-panel" className="wx-bat-window">
       <StatGrid
@@ -237,6 +285,39 @@ export function LilianWindowView({ ctx, deps }: { ctx: WindowCtxLike; deps?: Set
       {msg ? (
         <Notice tone={bad ? "error" : "success"} testId="lilian-msg">{msg}</Notice>
       ) : null}
+
+      <div className="wx-bat-stack-sm" data-testid="lilian-batch">
+        {waiting > 0 ? (
+          <p className="wx-bat-lead" data-testid="lilian-batch-preview">
+            {batchPreviewLine("结算并再派预览（结算 " + waiting + " 支后）", planAfterSettle)}
+          </p>
+        ) : null}
+        <p className="wx-bat-lead" data-testid="lilian-batch-preview-dispatch">
+          {batchPreviewLine("一键派满预览", planNow)}
+        </p>
+        <div className="wx-bat-actions">
+          <WxButton
+            variant={waiting > 0 ? "primary" : "secondary"}
+            testId="lilian-batch-settle-redispatch"
+            onClick={doSettleRedispatch}
+            disabled={waiting === 0}
+            disabledReason={waiting === 0 ? "暂无归来待结算的队伍。" : undefined}
+          >
+            {"结算并再派（" + waiting + " 支）"}
+          </WxButton>
+          <WxButton
+            variant={waiting > 0 ? "secondary" : "primary"}
+            testId="lilian-batch-dispatch"
+            onClick={doBatchDispatch}
+            disabled={planNow.dispatch.length === 0}
+            disabledReason={dispatchDisabledReason}
+          >
+            {planNow.dispatch.length > 0
+              ? "一键派满（" + planNow.dispatch.length + " 地 · " + planNow.memberTotal + " 人）"
+              : "一键派满"}
+          </WxButton>
+        </div>
+      </div>
 
       {(() => {
         const returnedRows = rows.filter((r) => r.returned);
@@ -300,8 +381,7 @@ export function LilianWindowView({ ctx, deps }: { ctx: WindowCtxLike; deps?: Set
             const r = getRole1(data, id);
             const realmRow = config.row<ConfigRow>("lz_realm", num(r?.jinjie));
             const realmName = realmRow ? String(realmRow.name ?? "未知境界") : "未知境界";
-            const att = getShowRoleAttInfo(data, activeDeps, id);
-            const power = num(att.att) + num(att.hp) + num(att.def) + num(att.speed);
+            const power = lilianPower(data, activeDeps, id);
             const block = dispatchBlockReason(data, config, v.id, [id]);
             return [id, { realmName, power, block }] as const;
           }));
@@ -316,18 +396,14 @@ export function LilianWindowView({ ctx, deps }: { ctx: WindowCtxLike; deps?: Set
 
           const recommend = (lilianId: number) => {
             playSfx("click");
-            const eligible = cands
-              .filter((id) => !infoMap.get(id)?.block)
-              .sort((a, b) => (infoMap.get(b)?.power ?? 0) - (infoMap.get(a)?.power ?? 0));
-            const cap = Math.max(1, Math.min(LILIAN_MAX_MEMBERS, num(v.row.number2) || LILIAN_MAX_MEMBERS));
-            const next = eligible.slice(0, cap);
+            const next = recommendedLilianLineup(data, activeDeps, lilianId);
             commit({ ...selected, [lilianId]: next });
             if (next.length === 0) {
               say("暂无人满足该历练地的境界门槛。", true);
               toast("暂无人满足该历练地的境界门槛。", "error");
               playSfx("error");
             } else {
-              const top = infoMap.get(next[0])?.power ?? 0;
+              const top = lilianPower(data, activeDeps, next[0]);
               const text = "已按战力勾选 " + next.length + " 人（最高战力 " + top + "）。";
               say(text);
               toast(text, "success");
@@ -361,14 +437,19 @@ export function LilianWindowView({ ctx, deps }: { ctx: WindowCtxLike; deps?: Set
                 ) : null}
 
                 {v.returned ? (
-                  <div className="wx-bat-actions">
-                    <WxButton variant="primary" testId={"lilian-settle-" + v.id} onClick={() => doSettle(v.id)}>
-                      {"归来结算（" + v.members.length + " 人）"}
-                    </WxButton>
+                  <div className="wx-bat-stack-sm">
+                    <p className="wx-bat-lead">
+                      {"归来：" + v.members.map((id) => nameOf(data, id)).join("、") + "（先结算，结算后可再派）"}
+                    </p>
+                    <div className="wx-bat-actions">
+                      <WxButton variant="primary" testId={"lilian-settle-" + v.id} onClick={() => doSettle(v.id)}>
+                        {"归来结算（" + v.members.length + " 人）"}
+                      </WxButton>
+                    </div>
                   </div>
                 ) : null}
 
-                {(!v.run || v.run.days <= 0) ? (
+                {(!v.run || v.run.days <= 0) && !v.returned ? (
                   <div className="wx-bat-stack-sm">
                     {cands.length === 0 ? (
                       <EmptyState text="暂无可派成员（境界不足或都在途中）。" />

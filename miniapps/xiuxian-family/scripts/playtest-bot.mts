@@ -43,6 +43,9 @@ import { ensureLiandanState, pillRows, settleLiandan, togglePill, liandanCandida
 import { isShenwuUnlocked, receiveShenwu, shenwuOffers } from "../src/core/shenwu.js";
 import { exploreBlockReason, exploreZudi, ZUDI_OPEN_ID } from "../src/core/zudi.js";
 import { upgradeDazhen } from "../src/core/facility.js";
+import {
+  LILIAN_OPEN_ID, activeRuns, dispatchRecommendedBatchLilian, returnedRuns, settleAndRedispatchLilian,
+} from "../src/core/lilian.js";
 
 configureBalance(PLAYABLE_BALANCE);
 
@@ -60,6 +63,14 @@ const session = new GameSession({ storage, rng: createSeededRandom(SEED) });
 const data = session.data;
 const config = defaultGameConfig;
 const deps = { config, rng: createSeededRandom(777001) };
+// 第 11 轮：历练批量调度代理分支（默认关闭，保证既有四组证据 0 diff）。
+// 独立 rng，避免历练结算扰动事件随机序列，便于隔离观察历练奖励是否膨胀。
+const LILIAN_ON = process.env.BOT_LILIAN === "1";
+const lilianDeps = { config, rng: createSeededRandom(Number(process.env.BOT_LILIAN_SEED ?? 990011)) };
+const lilianStats = {
+  activated: false, dispatchAttempts: 0, settleRedispatchAttempts: 0,
+  teamsDispatched: 0, membersDispatched: 0, teamsSettled: 0, baoGained: 0,
+};
 const preview = rollAncestor(config, createSeededRandom(SEED));
 createAncestor(data, deps, { ...preview, xing: "王", ming: "玄德" });
 commitGeneration(data, rollGeneration(config, createSeededRandom(778)));
@@ -75,6 +86,8 @@ const roleName = (id: number) => {
   return r ? String(r.xing ?? "") + String(r.ming ?? "") : "#" + id;
 };
 const realmName = (jinjie: number) => String((config.row("lz_realm", jinjie) as { name?: unknown } | undefined)?.name ?? ("境界" + jinjie));
+const totalBaowu = () => Object.values((data.baowuInfo?.objs ?? {}) as Record<string, { num?: unknown }>)
+  .reduce((s, r) => s + num(r?.num), 0);
 
 interface Milestone { day: number; year: number; min1x: number; min2x: number }
 const MILESTONE_KEYS = [
@@ -198,6 +211,33 @@ function runUnlocks(day: number): void {
   }
 }
 
+/** 第 11 轮 opt-in 代理：历练解锁后，每月按推荐阵容一键派满；有归来队伍先结算并再派。 */
+function lilianActions(): void {
+  if (!LILIAN_ON || STRATEGY !== "active") return;
+  try {
+    if (!(data.base.openIcon as number[] | undefined)?.includes(LILIAN_OPEN_ID)) return;
+    lilianStats.activated = true;
+    if (returnedRuns(data).length > 0) {
+      const baoBefore = totalBaowu();
+      const res = settleAndRedispatchLilian(data, lilianDeps);
+      lilianStats.settleRedispatchAttempts += 1;
+      if (res.ok) {
+        lilianStats.teamsSettled += res.settledCount;
+        lilianStats.baoGained += Math.max(0, totalBaowu() - baoBefore);
+        lilianStats.teamsDispatched += res.dispatched.length;
+        lilianStats.membersDispatched += res.memberTotal;
+      }
+    } else {
+      const res = dispatchRecommendedBatchLilian(data, lilianDeps);
+      lilianStats.dispatchAttempts += 1;
+      if (res.ok) {
+        lilianStats.teamsDispatched += res.dispatched.length;
+        lilianStats.membersDispatched += res.memberTotal;
+      }
+    }
+  } catch { /* 代理动作失败不中止 */ }
+}
+
 function monthlyActions(day: number): void {
   if (STRATEGY !== "active") return;
   try { gongfaFenpei(data, deps); } catch { /* 代理动作失败不中止 */ }
@@ -269,6 +309,7 @@ function monthlyActions(day: number): void {
       }
     }
   } catch { /* 同上 */ }
+  lilianActions();
 }
 
 /** 每日动作（active）：祖地每日可探索一次，解锁且有人达到境界门槛就出发。 */
@@ -510,6 +551,16 @@ const report = {
   unlockLog,
   battleLog,
   perYear,
+  ...(LILIAN_ON ? {
+    lilian: {
+      ...lilianStats,
+      endTeams: Object.keys(data.lilianInfo?.objs ?? {}).length,
+      endActive: activeRuns(data).length,
+      endReturned: returnedRuns(data).length,
+      endBaowuStored: totalBaowu(),
+      endRoleTianzTotal: aliveRows().reduce((s, r) => s + num(r.tianz), 0),
+    },
+  } : {}),
 };
 
 mkdirSync(dirname(OUT), { recursive: true });
@@ -522,5 +573,6 @@ const brief = {
   end: report.end,
   dull: report.dull,
   beats: report.beats,
+  ...(LILIAN_ON ? { lilian: (report as { lilian?: unknown }).lilian } : {}),
 };
 console.log(JSON.stringify(brief, null, 2));

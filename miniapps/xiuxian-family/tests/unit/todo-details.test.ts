@@ -11,7 +11,8 @@ import { defaultGameConfig } from "../../src/core/configRuntime.js";
 import { createSeededRandom } from "../../src/core/random.js";
 import { ensureQiandao } from "../../src/core/qiandao.js";
 import { computeBadges, todoItemDetails, todoItems } from "../../src/ui/shell/badges.js";
-import { runTodoAction, todoToastText, type TodoActionResult, type TodoDeps } from "../../src/ui/shell/todoActions.js";
+import { planTodoActions, runTodoAction, todoToastText, type TodoActionResult, type TodoDeps } from "../../src/ui/shell/todoActions.js";
+import { ensureLilianState, returnedRuns } from "../../src/core/lilian.js";
 import { TodoWindow } from "../../src/ui/windows/TodoWindow.js";
 import { addMember, newSave } from "./fixture-helpers.js";
 
@@ -93,6 +94,40 @@ describe("一键收菜：结果逐项带回具体内容", () => {
     expect(res.details).toHaveLength(1);
     expect(res.details[0]).toContain("归来");
     expect(res.details[0]).toContain("王探");
+  });
+
+  it("历练：结算后按推荐阵容自动再派，明细含归来结算与再派地点/成员；待办动作写明「结算并再派」", () => {
+    const data = newSave();
+    const rows = cfg.rows("lz_lilian") as Array<{ id?: number; name?: string; realm_id?: number; day?: number }>;
+    const sorted = [...rows].sort((a, b) => Number(a.realm_id) - Number(b.realm_id));
+    const low = sorted[0]!;
+    const lowId = Number(low.id);
+    const high = [...sorted].reverse().find((r) => Number(r.realm_id) <= 10)!;
+    const highId = Number(high.id);
+    const m1 = addMember(data, { xing: "王", ming: "探", sex: 1, age: 20, jinjie: 10 }, {}, { att: 300, hp: 0, def: 0, speed: 0 });
+    const m2 = addMember(data, { xing: "王", ming: "强", sex: 1, age: 20, jinjie: 10 }, {}, { att: 200, hp: 0, def: 0, speed: 0 });
+    (data.lilianInfo as unknown as { objs: Record<string, unknown> }).objs[String(lowId)] = {
+      id: lowId, pos: [m1, 0, 0, 0, 0, 0], days: 0, finish: 0,
+    };
+    const plan = planTodoActions(data, deps);
+    const lilianPlan = plan.find((p) => p.key === "lilian");
+    expect(lilianPlan?.actionLabel).toBe("结算并再派");
+
+    const res = runTodoAction(data, deps, "lilian");
+    expect(res.ok).toBe(true);
+    expect(res.text).toContain("历练队已归来并再出发");
+    expect(res.text).toContain("结算 1 支");
+    expect(res.text).toContain("再派 1 支（2 人）");
+    expect(res.details).toHaveLength(2);
+    expect(res.details[0]).toContain("归来");
+    expect(res.details[0]).toContain("王探");
+    expect(res.details[1]).toContain("再派「" + String(high.name ?? "") + "」");
+    expect(res.details[1]).toContain("王探");
+    expect(res.details[1]).toContain("王强");
+    expect(returnedRuns(data)).toHaveLength(0);
+    const run = ensureLilianState(data).objs[String(highId)]!;
+    expect(run.days).toBe(Number(high.day));
+    expect(run.pos.filter((x) => x > 0)).toEqual([m1, m2]);
   });
 
   it("产业：明细写出补上的空岗数", () => {

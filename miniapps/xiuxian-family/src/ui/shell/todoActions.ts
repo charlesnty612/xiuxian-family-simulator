@@ -3,7 +3,7 @@ import type { RandomSource } from "../../core/random.js";
 import type { SaveData } from "../../core/types.js";
 import { claimChengjiu, chengjiuGroups } from "../../core/chengjiu.js";
 import { initEstateRoleset } from "../../core/estate.js";
-import { returnedRuns, settleLilian } from "../../core/lilian.js";
+import { returnedRuns, settleAndRedispatchLilian } from "../../core/lilian.js";
 import { claimQiandao, qiandaoDays } from "../../core/qiandao.js";
 import { claimMail, mailDetail, mailList } from "../../core/youjian.js";
 import { resourceLabel } from "../../core/resourceLabels.js";
@@ -102,7 +102,7 @@ export function planTodoActions(data: SaveData, deps: TodoDeps): TodoActionPlan[
   push("qiandao", "今日签到礼", claimableQiandaoDays(data, deps).length, false, "全部领取");
   push("chengjiu", "成就奖励", pendingChengjiuIds(data, deps).length, false, "全部领取");
   push("mail", "邮件附件", claimableMails(data).length, false, "全部领取");
-  push("lilian", "历练归来", settleableLilianIds(data).length, false, "全部结算");
+  push("lilian", "历练归来", settleableLilianIds(data).length, false, "结算并再派");
   push("estate", "产业空岗", estateFreeSlots(data), true, "一键最优派工");
   return out;
 }
@@ -202,22 +202,11 @@ export function runTodoAction(data: SaveData, deps: TodoDeps, key: TodoActionKey
         : fail(key, label, firstError || "当前没有可领取的邮件附件。");
     }
     if (key === "lilian") {
-      const ids = settleableLilianIds(data);
-      let done = 0;
-      let firstError = "";
-      const details: string[] = [];
-      for (const id of ids) {
-        const res = settleLilian(data, deps, id);
-        if (res.ok) {
-          done += 1;
-          details.push(res.text);
-        } else if (!firstError) {
-          firstError = res.text;
-        }
-      }
-      return done > 0
-        ? { key, label, ok: true, done, text: "已结算 " + done + " 支归来队伍。", details }
-        : fail(key, label, firstError || "当前没有待结算的队伍。");
+      // 第 11 轮：一键收菜不再只结算——结算归来队伍后按推荐阵容把空出的历练地再派满。
+      const res = settleAndRedispatchLilian(data, deps);
+      return res.ok && res.settledCount > 0
+        ? { key, label, ok: true, done: res.settledCount, text: res.text, details: res.details }
+        : fail(key, label, res.text || "当前没有待结算的队伍。");
     }
     // estate：core 的一键安排会先清空现有派工再按加成降序重排（原作 initRoleset 口径）。
     const freeBefore = estateFreeSlots(data);

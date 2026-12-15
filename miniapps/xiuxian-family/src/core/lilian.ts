@@ -20,7 +20,7 @@ import type { ConfigRow, GameConfig } from "./configRuntime.js";
 import { addBaowu } from "./marriage.js";
 import type { RandomSource } from "./random.js";
 import {
-  addLifeRecord, findFamilyNoBaby, getRole1, lilianSettle, randInt, randInt1,
+  addLifeRecord, findFamilyNoBaby, getRole1, getShowRoleAttInfo, lilianSettle, randInt, randInt1,
   type SettlementDeps,
 } from "./settlement.js";
 import type { SaveData } from "./types.js";
@@ -77,6 +77,11 @@ export function lilianGateText(row: ConfigRow | undefined): string {
   return name || ("境界 " + num(row.realm_id));
 }
 
+/** 该历练地单队人数上限（表 number2，钳 1..LILIAN_MAX_MEMBERS）。 */
+function lilianCap(row: ConfigRow): number {
+  return Math.max(1, Math.min(LILIAN_MAX_MEMBERS, num(row.number2) || LILIAN_MAX_MEMBERS));
+}
+
 /** 派遣候选：在世且非胚胎（`findFamilyNoBaby` 口径），且不在任何一支队伍里。 */
 export function lilianCandidates(data: SaveData, lilianId: number): number[] {
   const st = ensureLilianState(data);
@@ -99,8 +104,10 @@ export function dispatchBlockReason(data: SaveData, config: GameConfig, lilianId
   const st = ensureLilianState(data);
   const exist = st.objs[String(lilianId)];
   if (exist && exist.days > 0) return "该历练地已有队伍在途，归来后方可再派。";
+  if (exist && exist.days <= 0 && exist.finish === 0) return "该历练地已有归来队伍待结算，先结算后再派遣。";
+  if (exist) return "该历练地队伍正在结算中。";
   if (roleIds.length === 0) return "至少选派 1 人。";
-  const maxNum = Math.max(1, Math.min(LILIAN_MAX_MEMBERS, num(row.number2) || LILIAN_MAX_MEMBERS));
+  const maxNum = lilianCap(row);
   if (roleIds.length > maxNum) return "该历练地最多 " + maxNum + " 人。";
   const gate = num(row.realm_id);
   for (const id of roleIds) {
@@ -237,6 +244,271 @@ export function settleLilian(
     members,
     totalBao: loot.length,
     tiers,
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* 批量调度（第 11 轮 M4-1）：一键按推荐阵容派满 + 归来一键「结算并再派」 */
+/* ------------------------------------------------------------------ */
+
+/** 单名族人综合战力（攻/命/防/速四维合计，与历练窗候选展示同口径）；只读、不耗 RNG。 */
+export function lilianPower(data: SaveData, deps: SettlementDeps, roleId: number): number {
+  const att = getShowRoleAttInfo(data, deps, roleId);
+  return num(att.att) + num(att.hp) + num(att.def) + num(att.speed);
+}
+
+function lilianMemberName(data: SaveData, id: number): string {
+  const r = getRole1(data, id);
+  return (String(r?.xing ?? "") + String(r?.ming ?? "")) || ("#" + id);
+}
+
+/**
+ * 推荐阵容（纯读、不耗 RNG）：该历练地当前可派且过门槛的成员里，
+ * 按战力降序（同战力 id 升序）取至多 number2 人；地点已有队伍（在途/待结算/结算中）时返回空。
+ */
+export function recommendedLilianLineup(data: SaveData, deps: SettlementDeps, lilianId: number): number[] {
+  const row = lilianRowOf(deps.config, lilianId);
+  if (!row) return [];
+  const st = ensureLilianState(data);
+  if (st.objs[String(lilianId)]) return [];
+  const eligible = lilianCandidates(data, lilianId).filter(
+    (id) => dispatchBlockReason(data, deps.config, lilianId, [id]) === null,
+  );
+  return eligible
+    .map((id) => ({ id, power: lilianPower(data, deps, id) }))
+    .sort((a, b) => (b.power - a.power) || (a.id - b.id))
+    .slice(0, lilianCap(row))
+    .map((x) => x.id);
+}
+
+export interface LilianBatchDispatchEntry {
+  lilianId: number;
+  name: string;
+  memberIds: number[];
+  /** 该地单队人数上限（人数不足时为实际派出人数）。 */
+  cap: number;
+}
+
+export type LilianBatchSkipKind = "active" | "returned" | "gate" | "busy" | "error";
+
+export interface LilianBatchSkip {
+  lilianId: number;
+  name: string;
+  kind: LilianBatchSkipKind;
+  reason: string;
+}
+
+export interface LilianBatchPlan {
+  dispatch: LilianBatchDispatchEntry[];
+  skipped: LilianBatchSkip[];
+  memberTotal: number;
+  skipByKind: Partial<Record<LilianBatchSkipKind, number>>;
+}
+
+export interface LilianBatchOptions {
+  /**
+   * 预览「结算并再派」：把归来待结算队伍视为已结算、地点空出且成员释放（纯读，不写档、不耗 RNG）。
+   * 结算只加天资/宝物，不改四维战力，因此预览阵容与实际结算后再派一致。
+   */
+  assumeSettledReturned?: boolean;
+}
+
+function addSkip(
+  skipped: LilianBatchSkip[],
+  skipByKind: Partial<Record<LilianBatchSkipKind, number>>,
+  lilianId: number,
+  name: string,
+  kind: LilianBatchSkipKind,
+  reason: string,
+): void {
+  skipped.push({ lilianId, name, kind, reason });
+  skipByKind[kind] = (skipByKind[kind] ?? 0) + 1;
+}
+
+/**
+ * 批量派遣计划（纯读、不耗 RNG）：
+ * - 按门槛从高到低（同门槛 id 升序）遍历 24 个历练地，高门槛先用最强的人，
+ *   避免「简单地点把高手挑走、难地点没人达标」；
+ * - 已占用地点（在途/待结算）跳过；全体在世非胚胎成员里无量级达标者跳过（gate）；
+ *   有达标者但都已入队跳过（busy）；否则按推荐阵容取至多 cap 人，成员不重复入队；
+ * - assumeSettledReturned=true 时先忽略归来待结算队伍（释放地点与成员），供「结算并再派」预览。
+ */
+export function planBatchLilian(
+  data: SaveData, deps: SettlementDeps, opts: LilianBatchOptions = {},
+): LilianBatchPlan {
+  const config = deps.config;
+  const st = ensureLilianState(data);
+  const busy = new Set<number>();
+  for (const run of Object.values(st.objs)) {
+    const returned = run.days <= 0 && run.finish === 0;
+    if (opts.assumeSettledReturned && returned) continue;
+    for (const id of run.pos) if (id > 0) busy.add(id);
+  }
+  const rows = [...lilianList(config)].sort(
+    (a, b) => (num(b.realm_id) - num(a.realm_id)) || (num(a.id) - num(b.id)),
+  );
+  const alive = findFamilyNoBaby(data).sort((a, b) => a.id - b.id);
+  const powerCache = new Map<number, number>();
+  const powerOf = (id: number): number => {
+    const hit = powerCache.get(id);
+    if (hit !== undefined) return hit;
+    const p = lilianPower(data, deps, id);
+    powerCache.set(id, p);
+    return p;
+  };
+  const dispatch: LilianBatchDispatchEntry[] = [];
+  const skipped: LilianBatchSkip[] = [];
+  const skipByKind: Partial<Record<LilianBatchSkipKind, number>> = {};
+  for (const row of rows) {
+    const lilianId = num(row.id);
+    const name = String(row.name ?? "");
+    const exist = st.objs[String(lilianId)];
+    if (exist) {
+      const returned = exist.days <= 0 && exist.finish === 0;
+      if (!(opts.assumeSettledReturned && returned)) {
+        if (returned) addSkip(skipped, skipByKind, lilianId, name, "returned", "归来待结算，先结算再派");
+        else if (exist.days > 0) addSkip(skipped, skipByKind, lilianId, name, "active", "队伍在途（剩 " + exist.days + " 天）");
+        else addSkip(skipped, skipByKind, lilianId, name, "active", "队伍结算中");
+        continue;
+      }
+    }
+    const gate = num(row.realm_id);
+    const eligible = alive.filter((r) => num(r.jinjie) >= gate);
+    if (eligible.length === 0) {
+      addSkip(skipped, skipByKind, lilianId, name, "gate", "无人达到" + lilianGateText(row) + "门槛");
+      continue;
+    }
+    const free = eligible.filter((r) => !busy.has(num(r.id)));
+    if (free.length === 0) {
+      addSkip(skipped, skipByKind, lilianId, name, "busy", "达标族人已全部在队中");
+      continue;
+    }
+    const cap = lilianCap(row);
+    const chosen = free
+      .map((r) => ({ id: num(r.id), power: powerOf(num(r.id)) }))
+      .sort((a, b) => (b.power - a.power) || (a.id - b.id))
+      .slice(0, cap)
+      .map((x) => x.id);
+    for (const id of chosen) busy.add(id);
+    dispatch.push({ lilianId, name, memberIds: chosen, cap });
+  }
+  const memberTotal = dispatch.reduce((sum, e) => sum + e.memberIds.length, 0);
+  return { dispatch, skipped, memberTotal, skipByKind };
+}
+
+const SKIP_KIND_LABEL: Record<LilianBatchSkipKind, string> = {
+  active: "在途",
+  returned: "待结算",
+  gate: "无人达标",
+  busy: "无空闲族人",
+  error: "派遣失败",
+};
+
+/** 跳过原因汇总（只列非零类别），如「在途 2、待结算 1、无人达标 12」。 */
+export function lilianBatchSkipText(skipped: readonly LilianBatchSkip[]): string {
+  const order: LilianBatchSkipKind[] = ["active", "returned", "gate", "busy", "error"];
+  const counts: Partial<Record<LilianBatchSkipKind, number>> = {};
+  for (const s of skipped) counts[s.kind] = (counts[s.kind] ?? 0) + 1;
+  return order.filter((k) => (counts[k] ?? 0) > 0).map((k) => SKIP_KIND_LABEL[k] + " " + counts[k]).join("、");
+}
+
+export interface LilianBatchDispatchResult {
+  ok: boolean;
+  dispatched: LilianBatchDispatchEntry[];
+  skipped: LilianBatchSkip[];
+  memberTotal: number;
+  text: string;
+}
+
+/**
+ * 一键按推荐阵容派满：与「逐地手动点推荐阵容→派遣」完全等价
+ * （对 plan.dispatch 里每个地点，按同一阵容逐个调用 dispatchLilian；不耗 RNG）。
+ */
+export function dispatchRecommendedBatchLilian(
+  data: SaveData, deps: SettlementDeps, opts: LilianBatchOptions = {},
+): LilianBatchDispatchResult {
+  const plan = planBatchLilian(data, deps, opts);
+  const dispatched: LilianBatchDispatchEntry[] = [];
+  const skipped: LilianBatchSkip[] = [...plan.skipped];
+  const skipByKind: Partial<Record<LilianBatchSkipKind, number>> = { ...plan.skipByKind };
+  let memberTotal = 0;
+  for (const entry of plan.dispatch) {
+    const res = dispatchLilian(data, deps.config, entry.lilianId, entry.memberIds);
+    if (res.ok) {
+      dispatched.push(entry);
+      memberTotal += entry.memberIds.length;
+    } else {
+      addSkip(skipped, skipByKind, entry.lilianId, entry.name, "error", res.text);
+    }
+  }
+  const ok = dispatched.length > 0;
+  const skipText = lilianBatchSkipText(skipped);
+  const text = ok
+    ? "一键派满：已派 " + dispatched.length + " 支历练队（" + memberTotal + " 人）"
+      + (skipped.length > 0 ? "；跳过 " + skipped.length + " 地（" + skipText + "）" : "") + "。"
+    : "暂无可一键派满的历练地"
+      + (skipped.length > 0 ? "（跳过 " + skipped.length + " 地：" + skipText + "）" : "") + "。";
+  return { ok, dispatched, skipped, memberTotal, text };
+}
+
+export interface LilianSettleRedispatchResult {
+  ok: boolean;
+  settledCount: number;
+  settled: Array<{ lilianId: number; name: string; ok: boolean; text: string }>;
+  dispatched: LilianBatchDispatchEntry[];
+  skipped: LilianBatchSkip[];
+  memberTotal: number;
+  returnedLeft: number;
+  text: string;
+  /** 逐项明细：各队归来结算文案 + 再派地点与成员。 */
+  details: string[];
+}
+
+/**
+ * 归来一键「结算并再派」：先按历练地 id 升序逐队 settleLilian（与手动逐队结算同 RNG 口径），
+ * 再对空出的地点/释放的成员执行一次一键派满。结算失败的行保留，不吞奖励。
+ */
+export function settleAndRedispatchLilian(
+  data: SaveData, deps: SettlementDeps,
+): LilianSettleRedispatchResult {
+  const ids = returnedRuns(data).map((r) => r.id).filter((id) => id > 0).sort((a, b) => a - b);
+  if (ids.length === 0) {
+    return {
+      ok: false, settledCount: 0, settled: [], dispatched: [], skipped: [], memberTotal: 0,
+      returnedLeft: returnedRuns(data).length, text: "当前没有归来待结算的历练队伍。", details: [],
+    };
+  }
+  const settled: LilianSettleRedispatchResult["settled"] = [];
+  const details: string[] = [];
+  let settledCount = 0;
+  for (const id of ids) {
+    const res = settleLilian(data, deps, id);
+    const row = lilianRowOf(deps.config, id);
+    const name = String(row?.name ?? ("#" + id));
+    settled.push({ lilianId: id, name, ok: res.ok, text: res.text });
+    if (res.ok) {
+      settledCount += 1;
+      details.push(res.text);
+    }
+  }
+  const batch = dispatchRecommendedBatchLilian(data, deps);
+  for (const entry of batch.dispatched) {
+    details.push("再派「" + entry.name + "」：" + entry.memberIds.map((id) => lilianMemberName(data, id)).join("、"));
+  }
+  const returnedLeft = returnedRuns(data).length;
+  const ok = settledCount > 0;
+  let text = "";
+  if (ok) {
+    text = batch.dispatched.length > 0
+      ? "历练队已归来并再出发：结算 " + settledCount + " 支，再派 " + batch.dispatched.length + " 支（" + batch.memberTotal + " 人）"
+        + (batch.skipped.length > 0 ? "，跳过 " + batch.skipped.length + " 地" : "") + "。"
+      : "已结算 " + settledCount + " 支归来队伍；暂无可再派的历练地。";
+  } else {
+    text = settled.find((s) => !s.ok)?.text || "归来结算未成功。";
+  }
+  return {
+    ok, settledCount, settled, dispatched: batch.dispatched, skipped: batch.skipped,
+    memberTotal: batch.memberTotal, returnedLeft, text, details,
   };
 }
 
