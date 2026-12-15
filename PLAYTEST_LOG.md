@@ -527,3 +527,48 @@ Console error / Runtime exception：**0**；`consistent=true`。本轮浏览器�
 4. **进展长草年均值 4.25 → 6.0 年**：弹窗减少后个别年份节拍间隙变宽，需结合下一轮早期经验曲线一起看，避免减密换来新的发呆年。
 5. **浏览器夹具局限**：仍是 `save-todo.json`（`roleInfo2` 占位四维、仅测败北/搁置分支）与离线探针预测序列；浏览器只覆盖 110 天里的 8 个事件，长窗口多步事件链（缘分→婚礼等）未在真实浏览器走完。
 6. 历史遗留不变：神物窗口 390px 布局拥挤（M2）、跨自然日 Bot 模式缺失、访敌兽潮种类单一、真实中期存档快照缺口。
+
+## 第 7 轮：神物窗口 390px 重排（M2 爽感演出与反馈 · 第一步）
+
+- 日期：2026-12-15
+- 提交主题：`feat(feel): 神物窗口窄屏两行重排，禁用原因不再挤爆主列`
+
+### 1. 发现的「无聊点」
+
+每年正月初一天降神物直开窗，是玩家一年里最期待的奖励时刻之一；但在 390px 竖屏上，神物卡是「图 64px + 主信息 + 操作列」三列横排。非六品档位在仙晶不足时，按钮内的禁用原因（如「仙晶不足：现有 0，需 80」）会把操作列撑宽，主列被挤到不足 160px，效果文案逐字折行成竖条；玩家在最想读「这件神物到底给多少」的瞬间反而读不动，卡片也显得杂乱拥挤。
+
+### 2. 改动假设
+
+纯 CSS 窄屏重排（只在 `src/ui/styles/win-battle.css` 神物段追加一个 `@media (max-width: 480px)`，**不改 TSX、不改 core、不碰 RNG 与存档**）：
+
+1. `.wx-bat-offer` 在 ≤480px 改为两行网格 `grid-template-columns: 64px minmax(0, 1fr)`：第一行「图 + 主信息」，主信息拿到图旁整段宽度；
+2. `.wx-bat-offer-actions` `grid-column: 1 / -1; align-items: stretch` 通栏占第二行；
+3. `.wx-bat-offer-actions .wx-btn` `width: 100%; min-height: var(--wx-touch)`：按钮与禁用原因都拿到整行宽度，原因不再挤爆主列；
+4. 不新增任何动画/关键帧；桌面端（>480px）沿用原横排 flex 规则，三列布局不变；SSR 结构、全部既有 `data-testid`（`shenwu-window/banner/scroll/offer-*/receive-*/-reason/beneficiaries`）原样保留。
+
+预期（玩家瞬间）：年初神物窗每张卡「一段话能一口气读完 + 一个通栏按钮（原因一行放下）」，不再有竖排文字。
+
+### 3. 验证数据
+
+- 单测：`npx tsc -b --noEmit` 0 错；`npx vitest run` **75 files / 1451 tests passed**（上一轮 1448 + 3：`shenwu.test.ts` 新增 3 条——SSR 保留全部既有 testid 与未领/已领/资源不足三态、`mediaBlock("max-width: 480px")` 断言两行网格/操作列通栏/按钮 100% 宽且高 ≥44px 且无新增 `animation`/`@keyframes`、桌面基础规则仍是 flex 横排且通栏只在断点内）。
+- Bot 150 年与第 6 轮对照（纯表现层改动，预期 0 diff）：`out/v7-verify/bot-{active,idle}-r7.json`、`bot-{active,idle}-r7-seedB.json` 与 `tests/evidence/playtest/bot-*-r6*.json` 逐文件**字节级完全一致（4/4 0 diff）**；证据基线仍为 `bot-*-r6*.json`。
+- 构建：`npm run build` → `index-C8A4idEF.js` + `index-B8SjZj7z.css`；删除旧 `index-DIrWkn11.js`、`index-wbOYoDFG.css`；`miniapp/client` 与 `publish-xiuxian-family/miniapp/client` 同步（`cp -r` + 删旧 hash），node md5 逐文件对比 **184 files identical, diff []**。
+
+### 4. 真实浏览器试玩证据（构建产物 `index-C8A4idEF.js` / `index-B8SjZj7z.css`，`vite preview` 4174，Chrome headless CDP）
+
+脚本：`out/v7-verify/check-r9-shenwu.mjs`（结果 `out/v7-verify/r9-result.json`，截图 `out/v7-verify/r9-shenwu-{mobile-before,mobile-after,desktop-1280}.png`）。夹具：43-key `save-todo.json` 改写为 23 年 12 月 30 日、`stopGame=false`、`openIcon` 含 100012、`diamond=0`、关闭引导；时间流动跨到 24 年 1 月 1 日触发事件 33 直开神物窗（本年 6 件：因 t=2 抽到 2 件六品免费档 + 4 件仙晶不足档）。
+
+| 步骤 | 结果 |
+| --- | --- |
+| 390×844 开窗（未领/资源不足态） | `shenwu-window` 打开，6 张卡；文档 `scrollWidth=390`（无横向溢出）、滚动区溢出 0、单卡溢出 0；卡片 `display=grid`，6 张全部两行（`actionsTop > artBottom`）且操作列 `align-items: stretch`；**主列最小宽 262px**（≥180）；**按钮最小高 44px**；6 张按钮均为操作列 100% 宽（334/334px）；状态：未领可用 2 件、资源不足 4 件（原因「仙晶不足：现有 0，需 10/20/30/50」单行显示）、已迎请 0 |
+| 点击免费档（百灵幡 10012）→ 已迎请态 | toast「百灵幡化入族运，全族每人得修为 120。」、窗口内 `shenwu-hint` 提示、横幅更新为「已迎请 1 件」；该卡按钮变为禁用 + 原因「本年已迎请，不可重复」；此时三态同屏：已迎请 1 / 未领可用 1 / 资源不足 4；重排几何不变（主列 262、按钮 100% 宽，已迎请卡按钮高 58.8 含原因行，文档仍 390 无溢出） |
+| 1280×800 桌面 | 卡片恢复 `display: flex` 横排（操作列与立绘同排：`actionsTop < artBottom`），主列 369.3~372.9px、按钮保持自然宽 ~200/70px（未被窄屏通栏规则影响），文档 `scrollWidth=1280`；截图布局与改前一致 |
+| 存档兼容 | 运行前后 `localStorage` 的 `xxsj_*` 键均为 **43** 个（未新增键、未触碰 `uiPrefs` 之外偏好） |
+| 截图自检 | 移动端前后两张：每卡「图 + 名称/品阶/类型/效果/消耗」一段读完，按钮通栏一行、禁用原因一行居中显示，无竖排逐字换行、无遮挡/截断；桌面截图神物卡横排三列如旧 |
+
+Console error / Runtime exception：**0**；`consistent=true`（全部 14 项检查通过）。
+
+### 5. 遗留痛点（第 7 轮更新）
+
+1. **神物领取后的受益名单需滚动才见**：type3 领奖后受益成员列表在 6 张卡之后，390px 下需滚到底才看到；后续做神物迎请高光时把受益人卡片就地挂到对应神物卡内。
+2. 其余同第 6 轮遗留（事件减密空间、定时型 21/28、早期突破里程碑、真实中期存档快照缺口）；M2 下一步：战斗打击感（R7）、战斗胜利战果条、神物迎请高光、升境反馈、音频闭环。神物窗口 390px 布局拥挤一项本轮已关闭。

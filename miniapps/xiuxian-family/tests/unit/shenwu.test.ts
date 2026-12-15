@@ -17,8 +17,10 @@
  * settlement.tianjiangReceive 的 stamp 过滤、文案自撰）。
  */
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
+import { byTestId, mediaBlock, parseHtml } from "./ssr-structure.js";
 import { defaultGameConfig } from "../../src/core/configRuntime.js";
 import type { SaveData } from "../../src/core/types.js";
 import {
@@ -371,5 +373,85 @@ describe("窗口 shenwu.panel 冒烟", () => {
     expect(html).toContain("甲一");
     expect(html).toContain("乙二");
     expect(renderToString(createElement(ShenwuBeneficiaries, { data, members: [] }))).toBe("");
+  });
+});
+
+describe("神物窗口 390px 重排（第 7 轮 M2-2）", () => {
+  const WIN_BATTLE_CSS = readFileSync(
+    new URL("../../src/ui/styles/win-battle.css", import.meta.url),
+    "utf8",
+  );
+
+  it("SSR 保留全部既有 testid 与三态文案（未领 / 已领 / 资源不足）", () => {
+    const data = newSave();
+    prepareShenwuYear(data, depsWith(20261213));
+    const offers = shenwuOffers(data, depsWith(1));
+    const claimedRow = offers[0].row;
+    const poor = offers.find((o) => o.row.grade !== 6)!;
+    const poorRow = poor.row;
+    data.tjshenwuInfo.objs[String(claimedRow.id)].you = 1;
+    data.base.diamond = 0;
+    const html = renderToString(windows[0].render(fakeCtx(data)));
+    const roots = parseHtml(html);
+    expect(byTestId(roots, "shenwu-window")).toBeDefined();
+    expect(byTestId(roots, "shenwu-banner")).toBeDefined();
+    expect(byTestId(roots, "shenwu-scroll")).toBeDefined();
+    for (const o of offers) {
+      const card = byTestId(roots, "shenwu-offer-" + o.row.id);
+      expect(card, "卡片 " + o.row.id).toBeDefined();
+      const btn = byTestId(roots, "shenwu-receive-" + o.row.id);
+      expect(btn, "按钮 " + o.row.id).toBeDefined();
+      expect(btn!.parent!.cls).toContain("wx-bat-offer-actions");
+    }
+    const claimedBtn = byTestId(roots, "shenwu-receive-" + claimedRow.id)!;
+    expect(claimedBtn.attrs.disabled).toBeDefined();
+    expect(byTestId(roots, "shenwu-receive-" + claimedRow.id + "-reason")).toBeDefined();
+    const poorBtn = byTestId(roots, "shenwu-receive-" + poorRow.id)!;
+    expect(poorBtn.attrs.disabled).toBeDefined();
+    expect(byTestId(roots, "shenwu-receive-" + poorRow.id + "-reason")).toBeDefined();
+    expect(html).toContain("本年已迎请，不可重复");
+    expect(html).toContain("不足：现有");
+    const free = offers.find((o) => o.row.grade === 6)!;
+    const freeRow = free.row;
+    const freeBtn = byTestId(roots, "shenwu-receive-" + freeRow.id)!;
+    expect(freeBtn.attrs.disabled).toBeUndefined();
+    // 每张卡仍是无障碍 article，图/主列/操作列三段都在。
+    for (const o of offers) {
+      const card = byTestId(roots, "shenwu-offer-" + o.row.id)!;
+      expect(card.tag).toBe("article");
+      expect(card.children.some((c) => c.cls.includes("wx-bat-offer-main"))).toBe(true);
+      expect(card.children.some((c) => c.cls.includes("wx-bat-offer-actions"))).toBe(true);
+    }
+  });
+
+  it("480px 断点：卡片改两行网格、操作列通栏、按钮 100% 宽且不新增动画", () => {
+    const block = mediaBlock(WIN_BATTLE_CSS, "max-width: 480px");
+    const offerRule = /\.wx-bat-offer\s*\{([^}]*)\}/.exec(block);
+    expect(offerRule).not.toBeNull();
+    expect(offerRule![1]).toMatch(/display:\s*grid/);
+    expect(offerRule![1]).toMatch(/grid-template-columns:\s*64px\s+minmax\(0,\s*1fr\)/);
+    const actionsRule = /\.wx-bat-offer-actions\s*\{([^}]*)\}/.exec(block);
+    expect(actionsRule).not.toBeNull();
+    expect(actionsRule![1]).toMatch(/grid-column:\s*1\s*\/\s*-1/);
+    expect(actionsRule![1]).toMatch(/align-items:\s*stretch/);
+    const btnRule = /\.wx-bat-offer-actions\s+\.wx-btn\s*\{([^}]*)\}/.exec(block);
+    expect(btnRule).not.toBeNull();
+    expect(btnRule![1]).toMatch(/width:\s*100%/);
+    expect(btnRule![1]).toMatch(/min-height:\s*var\(--wx-touch\)/);
+    expect(block).not.toMatch(/animation\s*:/);
+    expect(block).not.toMatch(/@keyframes/);
+  });
+
+  it("桌面横排基线不变：基础规则仍是 flex 横排、操作列右对齐，通栏只在 480px 断点内", () => {
+    const mediaAt = WIN_BATTLE_CSS.indexOf("@media (max-width: 480px)");
+    expect(mediaAt).toBeGreaterThan(0);
+    const baseCss = WIN_BATTLE_CSS.slice(0, mediaAt);
+    const baseOffer = /\.wx-bat-offer\s*\{([^}]*)\}/.exec(baseCss);
+    expect(baseOffer).not.toBeNull();
+    expect(baseOffer![1]).toMatch(/display:\s*flex/);
+    const baseActions = /\.wx-bat-offer-actions\s*\{([^}]*)\}/.exec(baseCss);
+    expect(baseActions).not.toBeNull();
+    expect(baseActions![1]).toMatch(/align-items:\s*flex-end/);
+    expect(baseCss).not.toMatch(/\.wx-bat-offer-actions\s+\.wx-btn\s*\{/);
   });
 });
