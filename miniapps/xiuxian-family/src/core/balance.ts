@@ -27,10 +27,39 @@ export interface BalanceOptions {
    * 单一倍率做不到（门槛指数增长，见 §12.2）。
    */
   expBands: Array<[number, number]>;
+  /**
+   * 系统解锁月份覆盖（lz_open.id → 总月数）。空对象 = 全按原作表值（默认）。
+   * 用途：把功能解锁对齐到加速后的修为/家族节奏，避免「炼器第 50 年、历练第 75 年才见」。
+   * 只覆盖明确的 id，未列出的仍走生成表原值。
+   */
+  openMonths: Record<number, number>;
 }
 
 const DEFAULTS: BalanceOptions = {
-  expCurve: false, expSpeed: 1, familyCap: 0, useScale: 1, incomeScale: 1, expBands: [],
+  expCurve: false, expSpeed: 1, familyCap: 0, useScale: 1, incomeScale: 1, expBands: [], openMonths: {},
+};
+
+/**
+ * 线上可玩性平衡配置（main.tsx 与无头试玩脚本共用同一份，避免调参漂移）。
+ * 数值口径见 V2重构进度存档 §12.3 / §13.4：三段修为锚点、39 人上限、月耗 0.3、月收 0.7。
+ * openMonths 见 PLAYTEST_LOG 第 1 轮：把炼丹/武比/制符/炼器/历练/灵纹前移到开局 2~16 分钟。
+ * 单测与取证默认不启用（resetBalance 后全部回到 DEFAULTS）。
+ */
+export const PLAYABLE_BALANCE: Readonly<BalanceOptions> = {
+  expCurve: true,
+  expSpeed: 0.06,
+  expBands: [[1, 0.08], [11, 0.072], [31, 0.004]],
+  familyCap: 39,
+  useScale: 0.3,
+  incomeScale: 0.7,
+  openMonths: {
+    100004: 30,  // 炼丹：第 2.5 年（约 2.1 分钟）
+    100015: 48,  // 武比：第 4 年（约 3.3 分钟）
+    100006: 72,  // 制符：第 6 年（约 5 分钟）
+    100008: 96,  // 炼器：第 8 年（约 6.6 分钟）
+    100011: 144, // 历练：第 12 年（约 10 分钟）
+    100009: 240, // 灵纹：第 20 年（约 16.5 分钟）
+  },
 };
 let options: BalanceOptions = { ...DEFAULTS };
 
@@ -39,15 +68,25 @@ function num(v: unknown): number {
 }
 
 export function configureBalance(next: Partial<BalanceOptions>): void {
-  options = { ...options, ...next };
+  options = { ...options, ...next, openMonths: { ...(next.openMonths ?? options.openMonths) } };
 }
 
 export function resetBalance(): void {
-  options = { ...DEFAULTS };
+  options = { ...DEFAULTS, openMonths: {} };
 }
 
 export function balanceSnapshot(): BalanceOptions {
-  return { ...options };
+  return { ...options, openMonths: { ...options.openMonths } };
+}
+
+/** 某功能实际生效的解锁总月数：命中 openMonths 覆盖则用覆盖值，否则返回表值。 */
+export function unlockMonthsFor(openId: number, tableMonths: number): number {
+  const over = options.openMonths;
+  if (over && Object.prototype.hasOwnProperty.call(over, openId)) {
+    const v = num(over[openId]);
+    if (v > 0) return Math.floor(v);
+  }
+  return tableMonths;
 }
 
 /** 在世人数上限；0 表示不限（默认，单测与取证不受影响）。 */

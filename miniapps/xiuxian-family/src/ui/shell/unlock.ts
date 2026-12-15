@@ -1,5 +1,6 @@
 import type { GameConfig } from "../../core/configRuntime.js";
 import type { SaveData } from "../../core/types.js";
+import { unlockMonthsFor } from "../../core/balance.js";
 import { getOpenRow, getOpenRows, type OpenRow } from "./tableFallback.js";
 import type { WindowEntry } from "./types.js";
 
@@ -30,8 +31,10 @@ export function unlockStateFor(openId: number | undefined, months: number, confi
   const row = getOpenRow(config, openId);
   if (!row) return { kind: "open" };
   if (row.type === 0) return { kind: "registeredOnly", row };
-  if (months >= row.num) return { kind: "open" };
-  const remain = row.num - months;
+  // 平衡层可覆盖解锁月份（默认不改；见 core/balance.ts unlockMonthsFor）。
+  const required = unlockMonthsFor(row.id, row.num);
+  if (months >= required) return { kind: "open" };
+  const remain = required - months;
   if (row.type === 2) return { kind: "hidden", row };
   return { kind: "locked", remain, row };
 }
@@ -79,7 +82,7 @@ export function detectUnlocks(
   const toPopup: OpenRow[] = [];
   for (const row of getOpenRows(config)) {
     if (registered.has(row.id)) continue;
-    if (months < row.num) continue;
+    if (months < unlockMonthsFor(row.id, row.num)) continue;
     toRegister.push(row);
     if (row.type > 0 && (!registeredOpenIds || registeredOpenIds.has(row.id))) toPopup.push(row);
   }

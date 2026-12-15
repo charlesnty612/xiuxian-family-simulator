@@ -17,6 +17,7 @@ import { detectUnlocks, totalMonths } from "./shell/unlock.js";
 import { activateAccelerationVia, familySummary, isOpeningCompleted, mainGoalChip, shouldAutoStartTimeAfterGuideEnd, shouldOpenStartWizard, shouldShowStartHint } from "./shell/hostRules.js";
 import { createSeededRandom } from "../core/random.js";
 import { checkWubiInfoAdd } from "../core/wubi.js";
+import { unlockMonthsFor } from "../core/balance.js";
 import type { WindowContext, WindowInstance } from "./shell/types.js";
 import {
   DOMAINS,
@@ -25,6 +26,7 @@ import {
   domainOfWindow,
   featureWhereText,
   firstOpenEntry,
+  nextLockedEntry,
   resolveDomainEntries,
   splitDomainTabs,
   unlockConditionText,
@@ -556,7 +558,7 @@ export default function App() {
           pendingNewFeatureRef.current.push({
             openId: row.id,
             name: row.name,
-            num: row.num,
+            num: unlockMonthsFor(row.id, row.num),
             des: row.des ?? "",
             where: featureWhereText(row.id, ALL_WINDOWS),
           });
@@ -705,9 +707,8 @@ export default function App() {
         switchDomainWindow(first.windowId);
         return;
       }
-      // 整域都还没解锁：给可读预告，不给点不开的死入口。
-      const view = splitDomainTabs(entries);
-      const next = view.next ?? entries.find((e) => e.visible && e.locked) ?? null;
+      // 整域都还没解锁：给可读预告（取最早解锁的那个），不给点不开的死入口。
+      const next = nextLockedEntry(entries);
       const label = DOMAINS.find((d) => d.key === key)?.label ?? "";
       toast(next ? label + "：" + next.label + " " + unlockConditionText(next.remain) : label + "尚未开启", "info");
     },

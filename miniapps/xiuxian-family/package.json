@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "playtest": "vite-node scripts/playtest-bot.mts"
   },
   "dependencies": {
     "react": "^19.1.0",

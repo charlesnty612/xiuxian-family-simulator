@@ -6,8 +6,12 @@ import { afterEach, describe, expect, it } from "vitest";
 import { defaultGameConfig } from "../../src/core/configRuntime.js";
 import {
   balanceSnapshot, configureBalance, expGainScale, incomeScale, monthlyUseScale, populationCap, resetBalance,
+  unlockMonthsFor,
 } from "../../src/core/balance.js";
 import { getRole3, initGoldAdd, lingshiCostRole } from "../../src/core/settlement.js";
+import { wubiUnlockMonths, wubiUnlockText, checkWubiInfoAdd, isWubiUnlocked, WUBI_OPEN_ID } from "../../src/core/wubi.js";
+import { detectUnlocks, unlockStateFor } from "../../src/ui/shell/unlock.js";
+import { nextLockedEntry } from "../../src/ui/shell/domains.js";
 import { addMember, depsWith, newSave } from "./fixture-helpers.js";
 
 const cfg = defaultGameConfig;
@@ -17,7 +21,7 @@ afterEach(() => resetBalance());
 
 describe("平衡层：修为曲线", () => {
   it("默认关闭：任何境界倍率都是 1（原作数值逐字不变）", () => {
-    expect(balanceSnapshot()).toEqual({ expCurve: false, expSpeed: 1, familyCap: 0, useScale: 1, incomeScale: 1, expBands: [] });
+    expect(balanceSnapshot()).toEqual({ expCurve: false, expSpeed: 1, familyCap: 0, useScale: 1, incomeScale: 1, expBands: [], openMonths: {} });
     for (const j of [1, 2, 9, 20, 40]) expect(expGainScale(cfg, j)).toBe(1);
   });
 
@@ -68,5 +72,62 @@ describe("平衡层：修为曲线", () => {
     expect(gold1).toBeGreaterThan(0);
     // 收入在「求和后一次性 floor」，故精确式为 floor(原始月收 × 0.7)
     expect(gold07).toBe(Math.floor(gold1 * 0.7));
+  });
+});
+
+describe("平衡层：系统解锁月份覆盖（openMonths）", () => {
+  it("默认不改表值；覆盖只作用于列出的 openId，非法值回落表值", () => {
+    const table = Number((cfg.row("lz_open", 100008) as { num?: number } | undefined)?.num ?? 0);
+    expect(table).toBeGreaterThan(0);
+    expect(unlockMonthsFor(100008, table)).toBe(table);
+    configureBalance({ openMonths: { 100008: 96, 100004: 0 } });
+    expect(unlockMonthsFor(100008, table)).toBe(96);
+    expect(unlockMonthsFor(100004, 90)).toBe(90); // 0 视为未配置
+    expect(unlockMonthsFor(100011, 900)).toBe(900);
+    resetBalance();
+    expect(unlockMonthsFor(100008, table)).toBe(table);
+  });
+
+  it("unlockStateFor / detectUnlocks 按覆盖后的月份放行（未配置时仍按表值）", () => {
+    configureBalance({ openMonths: { 100008: 96 } });
+    const locked = unlockStateFor(100008, 95, cfg);
+    expect(locked.kind).toBe("locked");
+    if (locked.kind === "locked") expect(locked.remain).toBe(1);
+    expect(unlockStateFor(100008, 96, cfg).kind).toBe("open");
+    // 未覆盖的 100011 仍按原表（900 月）锁定
+    expect(unlockStateFor(100011, 96, cfg).kind).toBe("locked");
+
+    const data = newSave();
+    const early = detectUnlocks(data, 96, cfg);
+    expect(early.toRegister.map((r) => r.id)).toContain(100008);
+    expect(early.toRegister.map((r) => r.id)).not.toContain(100011);
+    const before = detectUnlocks(data, 95, cfg);
+    expect(before.toRegister.map((r) => r.id)).not.toContain(100008);
+  });
+
+  it("武比解锁月份/文案/配对解锁口径与覆盖一致", () => {
+    const table = wubiUnlockMonths(cfg);
+    expect(table).toBeGreaterThan(0);
+    configureBalance({ openMonths: { [WUBI_OPEN_ID]: 48 } });
+    expect(wubiUnlockMonths(cfg)).toBe(48);
+    expect(wubiUnlockText(cfg)).toContain("第 4 年");
+    const data = newSave();
+    expect(isWubiUnlocked(data)).toBe(false);
+    expect(checkWubiInfoAdd(data, depsWith(7))).toEqual([]);
+    (data.base.openIcon as number[]).push(WUBI_OPEN_ID);
+    addMember(data, { age: 20, stamp: 1 });
+    addMember(data, { age: 22, stamp: 1 });
+    expect(checkWubiInfoAdd(data, depsWith(7))).toHaveLength(2);
+    expect(data.wubiInfo.wubirole).toHaveLength(1);
+  });
+
+  it("整域未解锁时预告取最早解锁项：近期待解锁页签不被远期项抢走文案", () => {
+    const mk = (windowId: string, remain: number, locked = true, visible = true) =>
+      ({ windowId, label: windowId, visible, locked, remain, descriptor: {} as never });
+    // 远期 84 月、隐藏项 10 月（不可见）、已解锁项 0 月、但最近的是 1 月后的武比
+    const entries = [mk("duishou", 84), mk("hid", 10, true, false), mk("open", 0, false), mk("wubi", 1)];
+    expect(nextLockedEntry(entries)?.windowId).toBe("wubi");
+    expect(nextLockedEntry([mk("a", 30), mk("b", 12)])?.windowId).toBe("b");
+    expect(nextLockedEntry([mk("open", 0, false)])).toBeNull();
   });
 });

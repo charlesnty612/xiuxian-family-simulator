@@ -151,6 +151,20 @@ export function splitDomainTabs(entries: readonly DomainEntry[]): DomainTabView 
   return { tabs, next: far[0] ?? null };
 }
 
+/**
+ * 整域都未解锁时，底栏点该域给出的「最早解锁」预告项：
+ * 在全部可见且锁定的子系统里取剩余月数最小者（含剩余 ≤ FAR_LOCK_MONTHS 的页签项与远期项），
+ * 而不是只看远期预告条——否则近在眼前的子系统会被更晚的远期项抢走文案。
+ */
+export function nextLockedEntry(entries: readonly DomainEntry[]): DomainEntry | null {
+  let best: DomainEntry | null = null;
+  for (const e of entries) {
+    if (!e.visible || !e.locked) continue;
+    if (!best || e.remain < best.remain) best = e;
+  }
+  return best;
+}
+
 /** 总月数 → 可读解锁条件：按月折成年，不足一年按一年计。 */
 export function unlockConditionText(remain: number): string {
   const years = Math.max(1, Math.ceil(remain / 12));

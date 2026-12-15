@@ -30,6 +30,7 @@
  * 不新增存档分键——只读写既有的 `wubiInfo{rank,role,wubirole}`。
  */
 import type { ConfigRow, GameConfig } from "./configRuntime.js";
+import { unlockMonthsFor } from "./balance.js";
 import {
   changeRoleExpGet, getRole1, getRole3, getShowRoleAttInfo, randInt,
 } from "./settlement.js";
@@ -119,10 +120,10 @@ export function isWubiUnlocked(data: SaveData): boolean {
   return open.some((v) => Number(v) === WUBI_OPEN_ID);
 }
 
-/** 解锁所需总月数（lz_open 行 100015 的 num；缺行返回 0）。 */
+/** 解锁所需总月数（lz_open 行 100015 的 num；缺行返回 0；平衡层可覆盖）。 */
 export function wubiUnlockMonths(config: GameConfig): number {
   const row = config.row("lz_open", WUBI_OPEN_ID);
-  return num(row?.num);
+  return unlockMonthsFor(WUBI_OPEN_ID, num(row?.num));
 }
 
 /** 解锁门槛文案（总月数 → 年/月，与 clock 的 `12*(year-1)+month` 口径一致）。 */
