@@ -30,7 +30,7 @@ describe("移动端静态口径（index.html / 样式表）", () => {
     expect(compact).toMatch(/\.wx-shell-topbar \{[^}]*flex-wrap: nowrap/);
   });
 
-  it("窄屏资源 chip 的名称标签视觉收起但留在无障碍树（第 45 批）", () => {
+  it("窄屏资源 chip 的名称标签可见（第 50 批取代第 45 批 sr-only 方案）", () => {
     const narrowBlock = /@media \(max-width: 520px\) \{([\s\S]*?)\n\}/.exec(RESPONSIVE);
     expect(narrowBlock).not.toBeNull();
     const labelSelector = ".wx-shell-resource-chip .wx-shell-chip-label";
@@ -41,14 +41,14 @@ describe("移动端静态口径（index.html / 样式表）", () => {
     const inBlock = /\.wx-shell-resource-chip \.wx-shell-chip-label \{([^}]*)\}/.exec(narrowBlock![1]);
     expect(inBlock).not.toBeNull();
     const body = inBlock![1] as string;
+    // 名称可见：不做视觉隐藏（sr-only 三件套一票否决），改为 11px 小字标签。
     expect(body).not.toMatch(/display:\s*none/);
-    expect(body).toMatch(/position:\s*absolute/);
-    expect(body).toMatch(/clip-path:\s*inset\(50%\)/);
-    // sr-only 其余要件：1px 盒、裁切溢出、nowrap，保证视觉收起但仍留在无障碍树。
-    expect(body).toMatch(/width:\s*1px/);
-    expect(body).toMatch(/height:\s*1px/);
-    expect(body).toMatch(/overflow:\s*hidden/);
-    expect(body).toMatch(/white-space:\s*nowrap/);
+    expect(body).not.toMatch(/position:\s*absolute/);
+    expect(body).not.toMatch(/clip-path/);
+    expect(body).toMatch(/font-size:\s*var\(--wx-font-2xs\)/);
+    expect(body).toMatch(/line-height:\s*1\.1/);
+    expect(body).toMatch(/text-align:\s*center/);
+    expect(body).toMatch(/max-width:\s*100%/);
   });
 
   it("壳层安全区：顶栏避让刘海、底栏避让横屏刘海与 Home 条", () => {
