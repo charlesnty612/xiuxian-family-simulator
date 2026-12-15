@@ -17,10 +17,12 @@
  *
  * 本地差异（逐条登记进回传台账）：
  * 1) 6 级视频档 → 「免费」必成（单机不做广告/网络层）。
- * 2) `WTianjiangshenwu1` 的成员展示合并进本窗（原作为另一 window），领取后在本窗列出受益人。
+ * 2) `WTianjiangshenwu1` 的成员展示合并进本窗，且就地长在已迎请的 type3 卡片里（受益人名单随行落盘）。
  * 3) 效果文案由 core/shenwu.shenwuEffectText 自撰（原作文案取静态串表，静态未知）。
  * 4) 不可用按钮一律保留并置灰 + 原因文案（P2-A 台账 D19 口径），不隐藏按钮。
  * 5) 窗口不挂功能栏 entry（原文 100012 为 type=0，只在年度事件直开）。
+ * 6) 第 15 轮高光：六品天赐卡带金印，五/六品迎请成功起 celebrate 金光并配 award 音效；
+ *    成功只留全局 toast（窗内 Notice 收起，不重复播报），失败保留窗内错误 Notice 与 error toast。
  *
  * 纯 Node 下 renderToString 不抛错：无 useEffect、无墙钟、无 DOM API；保留既有 data-testid。
  */
@@ -38,7 +40,7 @@ import { playSfx } from "../audio/index.js";
 import {
   ArtImg, EmptyState, Notice, ScrollRegion, StatGrid, Tag, WxButton,
 } from "../components/index.js";
-import { toast } from "../feedback/index.js";
+import { celebrate, toast } from "../feedback/index.js";
 
 /** 契约 §3 窗口上下文（照抄进本文件，不从 shell 导入）。 */
 export interface ShenwuWindowCtx {
@@ -68,6 +70,42 @@ function roleNameOf(data: SaveData, id: number): string {
   return r.xing + r.ming || "#" + id;
 }
 
+/**
+ * 迎请成功的「高光档」：只有五品、六品神物触发 celebrate 金光播报（六品天赐免费档另带金印）。
+ * 一~四品属于日常领赏，只留窗内结果，不打断玩家。
+ */
+export function isShenwuHighlight(grade: number): boolean {
+  return grade === 5 || grade === 6;
+}
+
+/** 六品天赐：卡片带金印与金线描边（本年免费档）。 */
+export function isShenwuBlessed(grade: number): boolean {
+  return grade === 6;
+}
+
+/** 高光播报文案（title / detail）：type3 且带受益人时点出「福泽 N 人」。 */
+export function shenwuCelebrateCopy(
+  row: { name?: unknown; grade?: unknown; type?: unknown },
+  memberCount = 0,
+): { title: string; detail: string } {
+  const grade = Number(row.grade) || 0;
+  const name = typeof row.name === "string" && row.name.trim() !== "" ? row.name.trim() : "神物";
+  const kind = grade === 6 ? "天赐神物" : "神物";
+  const tail = (Number(row.type) || 0) === 3 && memberCount > 0 ? "福泽 " + memberCount + " 人" : "已入族中";
+  return { title: "迎请 " + name, detail: shenwuGradeLabel(grade) + kind + " · " + tail };
+}
+
+/**
+ * 已迎请的 type3 神物受益人名单（只读派生）：优先取 receiveShenwu 落盘在
+ * tjshenwuInfo.objs[id].members 的 id 列表；旧档/脏字段返回空数组不崩。
+ */
+export function shenwuClaimMembers(data: SaveData, id: number): number[] {
+  const entry = data.tjshenwuInfo?.objs?.[String(id)] as { members?: unknown } | undefined;
+  const raw = entry?.members;
+  if (!Array.isArray(raw)) return [];
+  return raw.filter((v): v is number => typeof v === "number" && Number.isFinite(v));
+}
+
 /** 资源现值（用于「不足」原因文案；与 settlement.checkConst 的 type 口径一致）。 */
 function heldOf(data: SaveData, type: number): number {
   if (type === 1) return data.base.gold;
@@ -78,12 +116,18 @@ function heldOf(data: SaveData, type: number): number {
   return 0;
 }
 
-/** type3 领取后的受益成员列表（原 WTianjiangshenwu1 的展示面，合并进本窗）。 */
-export function ShenwuBeneficiaries(props: { data: SaveData; members: number[] }): ReactElement | null {
-  const { data, members } = props;
+/** type3 领取后的受益成员列表（原 WTianjiangshenwu1 的展示面，合并进本窗并就地长在卡片里）。 */
+export function ShenwuBeneficiaries(props: {
+  data: SaveData; members: number[]; offerId?: number; className?: string;
+}): ReactElement | null {
+  const { data, members, offerId, className } = props;
   if (members.length === 0) return null;
   return (
-    <div data-testid="shenwu-beneficiaries" className="wx-bat-beneficiaries">
+    <div
+      data-testid="shenwu-beneficiaries"
+      data-offer-id={offerId}
+      className={"wx-bat-beneficiaries" + (className ? " " + className : "")}
+    >
       <p className="wx-bat-lead">福泽所及（{members.length} 人）：</p>
       <ul>
         {members.map((id) => (<li key={id}>{roleNameOf(data, id)}</li>))}
@@ -98,7 +142,6 @@ export function ShenwuWindowView(props: { ctx: ShenwuWindowCtx; deps: ShenwuDeps
   const offers = shenwuOffers(data, deps);
   const bag = data.tjshenwuInfo as unknown as Record<string, number>;
   const [hint, setHint] = useState<{ text: string; error: boolean }>({ text: "", error: false });
-  const [lastMembers, setLastMembers] = useState<number[]>([]);
   const unlocked = isShenwuUnlocked(data);
   const speed = bag[1] || 0;
   const expFix = bag[2] || 0;
@@ -107,6 +150,8 @@ export function ShenwuWindowView(props: { ctx: ShenwuWindowCtx; deps: ShenwuDeps
 
   const doReceive = (id: number): void => {
     playSfx("click");
+    const offer = offers.find((o) => o.row.id === id);
+    const grade = offer ? Number(offer.row.grade) : 0;
     let text = "";
     let ok = false;
     let members: number[] = [];
@@ -114,13 +159,28 @@ export function ShenwuWindowView(props: { ctx: ShenwuWindowCtx; deps: ShenwuDeps
       const r = receiveShenwu(data, deps, id);
       text = r.text;
       ok = r.ok;
-      members = r.members && r.members.length > 0 ? r.members : [];
-      setHint({ text, error: !ok });
-      setLastMembers(members);
+      members = r.ok && Array.isArray(r.members) ? r.members : [];
+      if (ok) {
+        // 成功去重：只留全局 toast（固定在顶部，滚到第 6 张卡也看得见），窗内 Notice 收起。
+        setHint({ text: "", error: false });
+      } else {
+        setHint({ text, error: true });
+      }
       ctx.refresh();
     });
     toast(text, ok ? "success" : "error");
-    playSfx(ok ? "award" : "error");
+    if (!ok) {
+      playSfx("error");
+      return;
+    }
+    // 只有 5/6 品迎请成功才起金光播报，并配 award 重宝音；低品用轻确认音不打扰。
+    if (isShenwuHighlight(grade)) {
+      const copy = offer ? shenwuCelebrateCopy(offer.row, members.length) : { title: "迎请神物", detail: "已入族中" };
+      celebrate(copy.title, copy.detail);
+      playSfx("award");
+    } else {
+      playSfx("confirm");
+    }
   };
 
   return (
@@ -158,25 +218,46 @@ export function ShenwuWindowView(props: { ctx: ShenwuWindowCtx; deps: ShenwuDeps
             const affordable = cost === null || checkConst(data, [cost.type, cost.amount]);
             const claimed = you > 0;
             const held = cost ? heldOf(data, cost.type) : 0;
+            const blessed = isShenwuBlessed(Number(row.grade));
+            const claimMembers = Number(row.type) === 3 && claimed ? shenwuClaimMembers(data, row.id) : [];
             const reason = claimed
               ? "本年已迎请，不可重复"
               : !affordable && cost
                 ? resourceLabel(cost.type) + "不足：现有 " + held + "，需 " + cost.amount
                 : undefined;
             return (
-              <article key={row.id} className="wx-bat-offer" data-testid={"shenwu-offer-" + row.id}>
+              <article
+                key={row.id}
+                className={"wx-bat-offer" + (blessed ? " wx-bat-offer--blessed" : "")}
+                data-testid={"shenwu-offer-" + row.id}
+                data-grade={row.grade}
+                data-blessed={blessed ? "1" : undefined}
+              >
                 <ArtImg art={shenwuOfferArt(row)} alt={row.name} className="wx-bat-offer-art" />
                 <div className="wx-bat-offer-main">
                   <div className="wx-bat-row-head">
                     <strong>{row.name}</strong>
                     <Tag tone="gold">{shenwuGradeLabel(row.grade)}</Tag>
                     <Tag tone="jade">{shenwuTypeLabel(row.type)}</Tag>
+                    {blessed ? (
+                      <span className="wx-bat-offer-seal" data-testid={"shenwu-seal-" + row.id} aria-label="天赐金印">
+                        天赐
+                      </span>
+                    ) : null}
                     {claimed ? <Tag tone="muted">已迎请</Tag> : null}
                   </div>
                   <p className="wx-bat-lead">{shenwuEffectText(row)}</p>
                   <p className="wx-bat-lead">
                     消耗：{cost ? resourceLabel(cost.type) + " " + cost.amount : "免费（六品天赐，必定成功）"}
                   </p>
+                  {claimMembers.length > 0 ? (
+                    <ShenwuBeneficiaries
+                      data={data}
+                      members={claimMembers}
+                      offerId={row.id}
+                      className="wx-bat-offer-beneficiaries"
+                    />
+                  ) : null}
                 </div>
                 <div className="wx-bat-offer-actions">
                   <WxButton
@@ -194,8 +275,6 @@ export function ShenwuWindowView(props: { ctx: ShenwuWindowCtx; deps: ShenwuDeps
           })}
         </ScrollRegion>
       )}
-
-      <ShenwuBeneficiaries data={data} members={lastMembers} />
     </section>
   );
 }

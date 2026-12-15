@@ -280,6 +280,9 @@ export function receiveShenwu(
       : [];
     for (const pid of picks) addRoleInfoOne(data, deps, { tianz: number }, pid);
     members = picks;
+    // 受益人名单随已迎请行落盘（可选字段，仍在既有 tjshenwuInfo 键内，不新增存档键）：
+    // 关闭/重开窗口或刷新后，已迎请卡仍能在卡内就地显示这批受益成员；旧档无此字段照常显示「已迎请」。
+    (entry as Record<string, unknown>).members = picks.slice();
   }
   return { ok: true, text: shenwuGrantText(row, members ?? []), granted: number, members };
 }

@@ -913,3 +913,53 @@ type 6 猎兽是最高频战斗事件（r6 active 150 年 204 场），但弹窗
 3. **引导期不完全免单**：第 2 组引导首次相遇仍可免费换一次，但之后要 10 仙晶（默认开局 100 仙晶通常够用）；这样避免引导期无限刷配偶。若新手反馈「第一次免费点完还想换却缺晶」，可再评估给引导期一个明确上限的免单。
 4. **婚礼步未重复展示资质卡**：相遇步已亮明底细，婚礼步只留「议定婚事」与档位；若试玩觉得议婚时想再看一眼对方资质，可复用 `spouseCardOf` 在 wedding 步也渲染（需同步评估 390×844 高度）。
 5. 其余同第 13 轮遗留（纪事 24 条截断、突破/征伐不进纪事、首位按世代非年份、旧档 sp7/sp8 写反不自动纠正、子嗣计数口径、批量预览、全自动偏快、生平缺家族纪年、音效分级、倍速重置等）。
+
+## 第 15 轮：神物迎请高光「六品天赐金印 + 受益人就地显示」（M2 爽感演出与反馈）
+
+### 1. 发现的「无聊点」
+
+1. **六品天赐与普通付费神物长得一模一样**：岁首 6 件神物卡只有品阶 Tag 与「免费（六品天赐，必定成功）」一行小字；一年一度的天赐免费档没有金边/金印之类的视觉礼遇，玩家扫一眼分不出哪件是「天赐」。
+2. **迎请成功同一条结果播两遍**：`doReceive` 同时写窗内 Notice（`shenwu-hint`）与全局 toast，同一句话上下重复；而且新增 Notice 会把下方卡片整体下推。
+3. **type3 受益人藏在 6 张卡最底部的独立区块**：玩家在 390 屏上点第 5/6 张卡时根本看不到底部名单，名单还会被下一次 type3 迎请覆盖（单 `lastMembers` 状态）；对「福泽给了谁」没有就地确认感。
+4. **所有品阶迎请都放 `award` 重宝音**：一~四品日常领赏与五六品天赐同声，重宝音被摊薄；低品成功也没有差别。
+5. **六品卡即使勾了「天赐」也没有专门的金印标识**；5/6 品迎请完也没有全屏金光印章（celebrate）的高光时刻。
+
+### 2. 改动假设
+
+1. **六品天赐金印**：`ShenwuWindow` 对 `grade === 6` 的卡加 `wx-bat-offer--blessed` 金线描边/金晕渐变与 `data-grade/data-blessed`，并在标题行加竖排金印「天赐」（`shenwu-seal-<id>`，`aria-label="天赐金印"`）；一~五品不带金印。
+2. **仅 5/6 品触发高光**：新增 `isShenwuHighlight(grade)`、`shenwuCelebrateCopy(row, memberCount)`；五六品迎请成功调用 `celebrate("迎请 <神物名>", "<品阶><天赐神物|神物> · <福泽 N 人|已入族中>")` 并配 `playSfx("award")`；一~四品只用 `confirm` 轻音、不触发金印。`isShenwuBlessed(grade)` 只认六品。
+3. **成功 toast 与窗内 Notice 去重**：成功只发 1 条全局 `success` toast（固定顶部，滚到第 6 张卡也可见），同时把 `shenwu-hint` 置空不渲染 (Notice testid 保留给失败态)；失败仍保留窗内错误 Notice + `error` toast + 报错音。
+4. **type3 受益人就地显示并随行落盘**：`receiveShenwu` 把抽中的成员 id 写入既有 `tjshenwuInfo.objs[id].members`（可选字段，仍在原 43 键内、不新增顶层键；旧档无此字段照常显示「已迎请」）；`ShenwuBeneficiaries` 增加可选 `offerId/className`，保留原 `data-testid="shenwu-beneficiaries"` 与旧调用形状，渲染在对应卡的 `.wx-bat-offer-main` 内（`data-offer-id`），删除窗口底部旧区块；多件 type3 各自保留名单不互相覆盖。
+5. **样式与 R9 约束**：只新增 `.wx-bat-offer--blessed`、`.wx-bat-offer-seal`、`.wx-bat-offer-beneficiaries` 规则，全部用 `--wx-*` token；不改 480px 两行网格/通栏按钮/≥44px 规则，断点内无新增动画/关键帧。
+
+### 3. 验证数据
+
+- **单测**：新增 `tests/unit/shenwu-highlight.test.ts`（14 tests，jsdom 实渲染 + SSR 结构）：高光档位/金印判定；`shenwuCelebrateCopy` 六品天赐/五品/type3 福泽人数/空名兜底；`receiveShenwu` type3 落盘 `members`、type1 不写、重复迎请不清名单、旧档/非法 members 安全回落；六品卡金边+金印、五/三品无金印；type3 已迎请卡内就地显示姓名且旧档无名单不崩；两张 type3 各自显示自己的名单不覆盖；`ShenwuBeneficiaries` 旧调用与 `offerId/className`；jsdom 点击六品 type3（1 次 celebrate + success toast + 无 Notice + 卡内 4 名受益人 + 免费不扣晶）、五品（celebrate + 扣 50）、三品（无 celebrate + 扣 30 + 只有 success toast）、并发余额不足失败（error toast + 错误 Notice + 无 celebrate）；CSS 金边/竖排金印/卡内受益人规则与 480px 无动画守卫。
+- **全量测试**：`npx vitest run` → **80 files / 1552 tests 全通过**（R14 基线 79/1538 + 新增 14）；`npx tsc -b --noEmit` **0 错误**。
+- **Bot 4 组对照（0→150 年，`BOT_SEED=20260101` 为 seedB）**：`bot-active-r15.json`、`bot-idle-r15.json`、`bot-active-r15-seedB.json`、`bot-idle-r15-seedB.json` 与 `tests/evidence/playtest/bot-*-r6*.json` **4/4 逐字节一致**（窗口反馈与 type3 名单落盘不在 Bot 自动路径，事件链/RNG/经济零漂移）。
+- **构建**：`npm run build` → `index-BvL57iqi.js` + `index-BZh3pck5.css`；删除旧 `index-Dv60fvNs.js`、`index-DZfuE4qK.css`（miniapp 与 publish 两处），同步 `publish-xiuxian-family/miniapp/client`，node md5 逐文件对比 **184 files identical, diff 0**。
+
+### 4. 真实浏览器试玩证据（构建产物 `index-BvL57iqi.js` / `index-BZh3pck5.css`，`vite preview` 4174，Chrome headless CDP，390×844 与 1280×800）
+
+脚本：`out/v7-verify/check-r15-shenwu.mjs`（结果 `out/v7-verify/r15-result.json`，截图 `out/v7-verify/r15-shenwu-{initial-390,g6-390,beneficiary-390,g3-390,g5-390,desktop-1280}.png`）。夹具：43-key `save-todo.json` → 23-12-30 时间流动、已解锁 100012、仙晶临时置 200；跨年 24-01-01 天降神物直开窗，确定性显物 6 件：10001/10008/10009/10012/10017/10018（6 品 10012+10018、5 品 10017、3 品 10009）。不改表、不增删 `xxsj_*` 键。
+
+| 步骤 | 结果 |
+| --- | --- |
+| 岁首开窗（390） | 6 张卡：混沌青莲/崆峒印/天雷鼓/百灵幡/雷音琴/女娲石；六品 10012 百灵幡、10018 女娲石带金边 + 竖排「天赐」金印（`data-blessed="1"`、`aria-label="天赐金印"`），3 品/5 品无金印；390 两行网格不溢出，`r15-shenwu-initial-390.png` |
+| 点六品 type3 女娲石（免费） | 居中金印 `迎请 女娲石 / 六品天赐神物 · 福泽 4 人`；顶部 success toast「女娲石洒下福泽，4 名族人各得天资 12。」且无 `shenwu-hint`（成功去重）；仙晶保持 200；横幅「已迎请 1 件」；`r15-shenwu-g6-390.png` |
+| 六品卡内受益人 | 女娲石卡按钮禁用「本年已迎请，不可重复」；卡内 `.wx-bat-offer-main` 就地出现「福泽所及（4 人）：王族3 王族21 王启正 王族8」（`data-offer-id="10018"`、无横向溢出、未溢卡外），`objs["10018"].members` 持久化为 4 人；`r15-shenwu-beneficiary-390.png` |
+| 1.2s 后 | 金印自动消失、无残留；期间时间停表日期保持 24-1-1 |
+| 点三品 天雷鼓（30 仙晶） | **无**金印；success toast「天雷鼓化入族运，全族每人得修为 50。」、无 Notice；仙晶 200→170；按钮禁用、卡内无受益人；`r15-shenwu-g3-390.png`；等 1.3s 仍无金印 |
+| 点五品 type3 雷音琴（50 仙晶） | 金印 `迎请 雷音琴 / 五品神物 · 福泽 4 人`；success toast「雷音琴洒下福泽，4 名族人各得天资 10。」；仙晶 170→120；卡内就地显示「福泽所及（4 人）：王族2 王族6 王族23 王族24」，与 10018 名单各自独立；横幅「已迎请 3 件」；`r15-shenwu-g5-390.png` |
+| 1280×800 桌面复核 | 6 张卡仍 flex 横排、主列宽 ≥369.3px、按钮自然宽、卡无横向溢出；两张 type3 受益人块在卡内正常换行；`r15-shenwu-desktop-1280.png` |
+| 布局与持久化 | 390 全程 `docScrollWidth=390`、主列 ≥180px、按钮高 ≥44px、卡与受益人块无横向溢出；关闭前 `xxsj_*` 键始终 **43**，`tjshenwuInfo.objs` 仍 6 件只多可选 `members`；日期全程稳定 24-1-1 |
+| 错误与一致性 | Console error / Runtime exception **0**；`consistent=true`（33/33 项检查全过） |
+
+### 5. 遗留痛点（第 15 轮更新）
+
+1. **低品迎请结果不留在窗口里**：成功只走 3 秒全局 toast，窗内不再保留结果句；若玩家立刻去点下一件，前一瞬的成功文案会消失（但卡片已变「已迎请」且聚合数字更新）。这样换来的是不把列表下推、滚到底也能看见，若试玩觉得缺记录可再评估在卡内加一行「已得：…」。
+2. **六品金印样式统一为「天赐」**：三件六品（昆仑神玉/百灵幡/女娲石）共用同一种金印，不区分类型；五行类型已有绿/金 Tag 区分，视觉上若嫌重复可换成各系纹样。
+3. **旧档已迎请的 type3 无受益人名单**：本轮之前已存的 `tjshenwuInfo.objs[id]` 没有 `members` 字段，卡内只能显示「已迎请」；新迎请及刷新后保留，旧档不补造名单（避免误报）。
+4. **连续快速迎请两件 5/6 品时 `celebrate` 单槽会覆盖前一条金印**（既有 1.2 秒单槽契约，未改）；真实操作间隔一般大于 1.2 秒，影响很小。
+5. **神物窗没有常驻入口，无法随时重看本年天赐卡**：仍沿用年度 1/1 事件 33 直开窗；关闭后当年不可重开（R21 神物一键迎请时会再评估入口与自动迎请）。
+6. 其余同第 14 轮遗留（缘分同池重掷、首次免费口径、引导期换人不全免、婚礼步未重复展示配偶资质、纪事 24 条截断、突破/征伐不进纪事、旧档 sp7/sp8 写反、批量预览、全自动偏快、音效分级、倍速重置等）。

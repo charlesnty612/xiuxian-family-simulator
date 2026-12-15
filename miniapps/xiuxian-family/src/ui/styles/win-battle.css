@@ -237,6 +237,50 @@
   flex: 0 0 auto;
 }
 
+/* 第 15 轮：六品天赐卡金线描边 + 金印；type3 已迎请受益人就地显示在卡内 */
+.wx-bat-offer--blessed {
+  border-color: var(--wx-gold);
+  background: linear-gradient(180deg, var(--wx-gold-wash), var(--wx-paper-light) 72%);
+  box-shadow: var(--wx-shadow-soft);
+}
+
+.wx-bat-offer-seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 32px;
+  border: 2px solid var(--wx-gold);
+  border-radius: var(--wx-radius-sm);
+  background: var(--wx-surface);
+  color: var(--wx-gold-ink);
+  font-family: var(--wx-font-serif);
+  font-size: var(--wx-font-xs);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: 0;
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  flex: 0 0 auto;
+}
+
+.wx-bat-offer-beneficiaries {
+  margin-top: var(--wx-space-2xs);
+  padding: var(--wx-space-xs) var(--wx-space-sm);
+  border-top: 1px dashed var(--wx-gold-soft);
+  border-radius: var(--wx-radius-sm);
+  background: var(--wx-jade-wash);
+}
+
+.wx-bat-offer-beneficiaries .wx-bat-lead {
+  color: var(--wx-gold-ink);
+  font-weight: 700;
+}
+
+.wx-bat-offer-beneficiaries li {
+  overflow-wrap: anywhere;
+}
+
 .wx-bat-beneficiaries {
   display: flex;
   flex-direction: column;
