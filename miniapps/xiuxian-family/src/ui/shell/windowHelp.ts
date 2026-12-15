@@ -12,6 +12,8 @@ import { WUBI_MAX_PAIRS } from "../../core/wubi.js";
 import { QIANKUN_UNLOCK_MONTHS } from "../../core/qiankun.js";
 import { ACCELERATION_COST_DIAMOND, ACCELERATION_DURATION_MS } from "../windows/JiasuWindow.js";
 import { PAIMING_NOTE_TEXT } from "../windows/PaimingWindow.js";
+import { FACTION_OPEN_YEAR, FACTION_ROUTES } from "../../core/factionRules.js";
+import { factionBonuses } from "../../core/faction.js";
 
 /** 窗口 id → 帮助气泡里的规则说明（每条一行）。没有条目的窗口不渲染 `?` 入口。 */
 export const WINDOW_HELP: Readonly<Record<string, readonly string[]>> = {
@@ -64,6 +66,11 @@ export const WINDOW_HELP: Readonly<Record<string, readonly string[]>> = {
   "family.chronicle": [
     "全部内容来自现有存档与本次会话动态，不新增任何存档字段；人物之最与家族纪事均从族人履历派生，点条目直达族人详情。",
     "生平记录只记年龄不记家族纪年，所以这里不编时间轴，只按世代列出历代境界、人物之最与带名字的家族纪事。",
+  ],
+  "family.faction": [
+    "第 " + FACTION_OPEN_YEAR + " 年 1 月起可定下家族志向，二选一、一经定下不可更改："
+      + FACTION_ROUTES.map((r) => r.name + "（" + factionBonuses(r).join("、") + "）").join(" / ") + "。",
+    "定志即时生效：全族修为与产业月收按新倍率重算，四维在战斗与面板里现算；结局落款会记下定志路线与年份（百年落款定卷后再补选的不改写落款）。",
   ],
   "duishou.panel": [
     "每页 16 家对手家族；交涉四行动的成功率与代价标在行内，失败只扣声势。",

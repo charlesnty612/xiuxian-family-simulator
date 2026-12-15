@@ -1,0 +1,187 @@
+/**
+ * 家族志向窗口样式（第 4 批 R20 · M4 流派分化）。
+ * 只写 .wx-faction-* 命名空间；色值 / 字号 / 圆角 / 间距一律走 --wx-* 令牌。
+ */
+
+.wx-faction-lead {
+  margin: 0 0 var(--wx-space-sm);
+  color: var(--wx-ink-soft);
+  font-size: var(--wx-font-sm);
+}
+
+.wx-faction-note {
+  margin: 0;
+  color: var(--wx-ink-faint);
+  font-size: var(--wx-font-xs);
+}
+
+.wx-faction-econ {
+  margin: var(--wx-space-xs) 0 0;
+  color: var(--wx-ink-soft);
+  font-size: var(--wx-font-xs);
+  line-height: var(--wx-line-height-normal);
+}
+
+.wx-faction-late {
+  margin: var(--wx-space-xs) 0 0;
+  color: var(--wx-danger);
+  font-size: var(--wx-font-xs);
+  line-height: var(--wx-line-height-normal);
+}
+
+/* ---------- 已定志：金印 + 标语 + 定志年份 ---------- */
+
+.wx-faction-chosen {
+  text-align: center;
+}
+
+.wx-faction-seal {
+  display: inline-block;
+  padding: var(--wx-space-xs) var(--wx-space-lg);
+  border: 2px solid var(--wx-gold);
+  border-radius: var(--wx-radius-sm);
+  background: var(--wx-gold-wash);
+  color: var(--wx-gold-ink);
+  font-family: var(--wx-font-serif);
+  font-size: var(--wx-font-title);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.wx-faction-chosen-tagline {
+  margin: var(--wx-space-sm) 0 0;
+  color: var(--wx-ink-soft);
+  font-family: var(--wx-font-serif);
+  font-size: var(--wx-font-md);
+}
+
+.wx-faction-chosen-meta {
+  margin: var(--wx-space-xs) 0 0;
+  color: var(--wx-ink-faint);
+  font-size: var(--wx-font-xs);
+}
+
+.wx-faction-chosen-bonuses {
+  justify-content: center;
+  margin-top: var(--wx-space-sm);
+}
+
+.wx-faction-chosen-econ {
+  margin: var(--wx-space-sm) 0 0;
+  color: var(--wx-ink-soft);
+  font-size: var(--wx-font-xs);
+}
+
+/* ---------- 两条路线卡：390px 竖排、宽屏并排 ---------- */
+
+.wx-faction-routes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--wx-space-sm);
+}
+
+@media (max-width: 560px) {
+  .wx-faction-routes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.wx-faction-route {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wx-space-xs);
+  min-width: 0;
+  padding: var(--wx-space-md);
+  border: 1px solid var(--wx-ink-line);
+  border-radius: var(--wx-radius-md);
+  background: var(--wx-surface);
+}
+
+.wx-faction-route-chosen {
+  border-color: var(--wx-gold);
+  background: var(--wx-gold-wash);
+}
+
+.wx-faction-route-dim {
+  background: var(--wx-surface-sunken);
+  color: var(--wx-ink-faint);
+}
+
+.wx-faction-route-dim .wx-faction-route-name,
+.wx-faction-route-dim .wx-faction-bonuses {
+  color: var(--wx-ink-faint);
+}
+
+.wx-faction-route-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wx-space-xs);
+}
+
+.wx-faction-route-name {
+  font-family: var(--wx-font-serif);
+  font-size: var(--wx-font-lg);
+  font-weight: 700;
+  color: var(--wx-ink);
+}
+
+.wx-faction-route-tagline {
+  color: var(--wx-gold-ink);
+  font-size: var(--wx-font-xs);
+  letter-spacing: 0.06em;
+}
+
+.wx-faction-route-desc {
+  margin: 0;
+  color: var(--wx-ink-soft);
+  font-size: var(--wx-font-xs);
+  line-height: var(--wx-line-height-normal);
+}
+
+.wx-faction-bonuses {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wx-space-2xs) var(--wx-space-sm);
+  color: var(--wx-gold-ink);
+  font-size: var(--wx-font-sm);
+  font-weight: 700;
+}
+
+.wx-faction-bonuses li::before {
+  content: "· ";
+}
+
+.wx-faction-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wx-space-2xs);
+  padding: var(--wx-space-xs) var(--wx-space-sm);
+  border-radius: var(--wx-radius-sm);
+  background: var(--wx-surface-sunken);
+  color: var(--wx-ink-soft);
+  font-size: var(--wx-font-xs);
+}
+
+.wx-faction-preview strong {
+  color: var(--wx-ink);
+  font-weight: 700;
+}
+
+.wx-faction-caveat {
+  margin: 0;
+  color: var(--wx-ink-faint);
+  font-size: var(--wx-font-xs);
+  line-height: var(--wx-line-height-normal);
+}
+
+.wx-faction-route-dim .wx-faction-caveat {
+  color: var(--wx-ink-faint);
+}
+
+.wx-faction-route .wx-btn {
+  margin-top: auto;
+}

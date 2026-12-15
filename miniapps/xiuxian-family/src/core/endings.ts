@@ -10,6 +10,7 @@
  */
 import type { GameConfig } from "./configRuntime.js";
 import { crisisEndingLine, crisisEndingNote, crisisStageOf } from "./crisis.js";
+import { factionEndingLine, factionEndingNote, factionIdOf } from "./faction.js";
 import type { SaveData } from "./types.js";
 
 /** 传承结局门槛：立族满 100 年。 */
@@ -84,6 +85,9 @@ export function endingInfoOf(data: SaveData, config: GameConfig): EndingInfo | n
         { label: "曾达最高境界", value: realm },
         // 第 4 批 R19：只在族中确实应过劫时追加大劫一行（未应劫的灭族结局不写「未应劫」）。
         ...(crisisStageOf(data) !== 0 ? [crisisEndingLine(data)] : []),
+        // 第 4 批 R20：定过志向的灭族结局追加「家族志向」一行；未定志不写。
+        // 晚于灭族年份的脏数据不改写落款（按「未立志」）。
+        ...(factionIdOf(data) !== null ? [factionEndingLine(data, extinctYear)] : []),
       ],
     };
   }
@@ -98,14 +102,17 @@ export function endingInfoOf(data: SaveData, config: GameConfig): EndingInfo | n
       title: "传承结局 · 百年世家",
       // 第 4 批 R19：结局只追加「百年大劫」一行与一句正文（纯读 crisis 状态），
       // 不改 kind、不改触发条件——旧存档没有 crisis 字段时落款为「未应劫」。
+      // 第 4 批 R20：追加家族志向（百年封卷后才补选的志向不改写落款，见 factionEndingLine 的 byYear）。
       body: "家族自第 1 年立族，至今已传承 " + String(legacyYear) + " 载。族中 " + String(alive.length)
-        + " 人安居，最高修至「" + realm + "」。" + crisisEndingNote(data) + "此后山高水长，家族仍可继续经营。",
+        + " 人安居，最高修至「" + realm + "」。" + factionEndingNote(data, legacyYear) + crisisEndingNote(data) + "此后山高水长，家族仍可继续经营。",
       lines: [
         { label: "家族年数", value: String(legacyYear) + " 年" },
         { label: "在世族人", value: String(alive.length) + " 人" },
         { label: "最高境界", value: realm },
         { label: "当前年份", value: String(year) + " 年" },
         crisisEndingLine(data),
+        // 第 4 批 R20：家族志向一行（纯读 faction 状态；未定志落款「未立志」）。
+        factionEndingLine(data, legacyYear),
       ],
     };
   }

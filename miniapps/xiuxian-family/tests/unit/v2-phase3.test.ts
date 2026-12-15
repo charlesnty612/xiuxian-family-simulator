@@ -128,7 +128,11 @@ describe("去说明书化：windowHelp 是常驻规则说明的唯一出处", ()
     for (const id of ["qiankun.panel"]) {
       expect(windowHelpFor(id).length, id).toBeGreaterThan(0);
     }
-    expect(Object.keys(WINDOW_HELP)).toHaveLength(33);
+    // 第 4 批 R20：家族志向补齐 `?` 帮助（由路线表动态生成）。
+    for (const id of ["family.faction"]) {
+      expect(windowHelpFor(id).length, id).toBeGreaterThan(0);
+    }
+    expect(Object.keys(WINDOW_HELP)).toHaveLength(34);
     expect(windowHelpFor("nope.window")).toEqual([]);
   });
 

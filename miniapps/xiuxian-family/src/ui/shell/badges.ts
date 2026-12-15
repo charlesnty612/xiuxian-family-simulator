@@ -3,6 +3,7 @@ import type { RandomSource } from "../../core/random.js";
 import type { SaveData } from "../../core/types.js";
 import { unreadCount } from "../../core/youjian.js";
 import { crisisAttention } from "../../core/crisis.js";
+import { factionAttention } from "../../core/factionRules.js";
 import { qiandaoDays } from "../../core/qiandao.js";
 import { chengjiuGroups } from "../../core/chengjiu.js";
 import { liandanUpCandidates } from "../../core/liandan.js";
@@ -65,6 +66,8 @@ export interface BadgeCounts {
   gongfaUp: number;
   /** 百年大劫待应对（第 70 年起、未了结的头 5 年提醒窗口内为 1；纯读，不写存档）。 */
   crisis: number;
+  /** 家族志向待定（第 30–34 年、尚未定志时为 1；纯读，不写存档）。 */
+  faction: number;
 
   /** 顶栏「消息/福利」总红点。 */
   welfare: number;
@@ -165,18 +168,20 @@ export function computeBadges(data: SaveData, deps: BadgeDeps): BadgeCounts {
   const gongfaUp = safe(() => gongfaUpCount(data, deps));
   // 第 4 批 R19：百年大劫是玩家必须亲自取舍的事，这里只给红点与入口，不进一键收菜。
   const crisis = safe(() => (crisisAttention(data) ? 1 : 0));
+  // 第 4 批 R20：家族志向（第 30–34 年未定志才提醒；过了不再催，页签一直在）。
+  const faction = safe(() => (factionAttention(data) ? 1 : 0));
 
   const welfare = mail + qiandao + chengjiu;
   const cultivation = dimaiUp + lingwenUp + dazhenUp + gongfaUp;
   const industry = estateFree + danUp + qiUp + fuUp;
   const vault = baowuSpare;
   const world = lilianBack + zudiLeft;
-  const family = crisis;
+  const family = crisis + faction;
   const total = welfare + cultivation + industry + vault + world + family;
 
   return {
     mail, qiandao, chengjiu, estateFree, danUp, qiUp, fuUp, lilianBack, zudiLeft, baowuSpare,
-    dimaiUp, lingwenUp, dazhenUp, gongfaUp, crisis,
+    dimaiUp, lingwenUp, dazhenUp, gongfaUp, crisis, faction,
     welfare, family, cultivation, industry, vault, world, total,
   };
 }
@@ -214,6 +219,8 @@ export function badgeForWindow(windowId: string, counts: BadgeCounts): number {
       return counts.gongfaUp;
     case "family.crisis":
       return counts.crisis;
+    case "family.faction":
+      return counts.faction;
     default:
       return 0;
   }
@@ -339,6 +346,7 @@ export function todoItems(counts: BadgeCounts, details: Partial<Record<string, s
   push("promote", "可免费晋升三师", counts.danUp + counts.qiUp + counts.fuUp, "liandan.pool", "success");
   push("facility", "地脉 / 灵纹 / 大阵可升级", counts.dimaiUp + counts.lingwenUp + counts.dazhenUp, "facility.dimai", "info");
   push("gongfa", "功法可升级", counts.gongfaUp, "cultivation.gongfa", "info");
+  push("faction", "家族志向待定", counts.faction, "family.faction", "warn");
   push("crisis", "百年大劫待应对", counts.crisis, "family.crisis", "warn");
   return out;
 }

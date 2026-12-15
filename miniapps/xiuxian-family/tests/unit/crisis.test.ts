@@ -630,15 +630,17 @@ describe("百年大劫 · 结局落款与存档兼容", () => {
     expect(crisisEndingNote(avoid)).toBe("第 75 年百年大劫，家族散财避劫，平安无事。");
   });
 
-  it("传承结局：kind 与触发条件不变，只追加「百年大劫」一行与一句正文；旧存档落款「未应劫」", () => {
+  it("传承结局：kind 与触发条件不变，追加「百年大劫」一行与一句正文；旧存档落款「未应劫」", () => {
     const d = at(newSave(), 100);
     member(d, { jinjie: 30 });
     expect(settleEnding(d, cfg)?.kind).toBe("legacy");
     expect(d.base.endingLegacy).toBe(100);
     const info = endingInfoOf(d, cfg)!;
     expect(info.kind).toBe("legacy");
-    expect(info.lines.map((l) => l.label)).toEqual(["家族年数", "在世族人", "最高境界", "当前年份", "百年大劫"]);
+    // 第 4 批 R20：末尾再追加「家族志向」一行（未定志落款「未立志」）。
+    expect(info.lines.map((l) => l.label)).toEqual(["家族年数", "在世族人", "最高境界", "当前年份", "百年大劫", "家族志向"]);
     expect(info.lines[4]!.value).toBe("未应劫");
+    expect(info.lines[5]!.value).toBe("未立志");
     expect(info.body).toContain("百年大劫过境，家族未敢应劫。");
     // 已达成后再结算不再重复触发。
     expect(settleEnding(d, cfg)).toBeNull();

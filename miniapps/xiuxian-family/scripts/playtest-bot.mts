@@ -43,6 +43,8 @@ import { ensureLiandanState, pillRows, settleLiandan, togglePill, liandanCandida
 import { isShenwuUnlocked, receiveShenwu, shenwuOffers } from "../src/core/shenwu.js";
 import { exploreBlockReason, exploreZudi, ZUDI_OPEN_ID } from "../src/core/zudi.js";
 import { upgradeDazhen } from "../src/core/facility.js";
+// 第 4 批 R20：可选志向探针（BOT_FACTION=wealth|dao；默认空 = 不选志向，四组基线逐字节不变）。
+import { FACTION_OPEN_YEAR, factionChoose } from "../src/core/faction.js";
 import {
   LILIAN_OPEN_ID, activeRuns, dispatchRecommendedBatchLilian, returnedRuns, settleAndRedispatchLilian,
 } from "../src/core/lilian.js";
@@ -66,6 +68,10 @@ const deps = { config, rng: createSeededRandom(777001) };
 // 第 11 轮：历练批量调度代理分支（默认关闭，保证既有四组证据 0 diff）。
 // 独立 rng，避免历练结算扰动事件随机序列，便于隔离观察历练奖励是否膨胀。
 const LILIAN_ON = process.env.BOT_LILIAN === "1";
+// 第 4 批 R20：家族志向遥测（BOT_FACTION=wealth|dao）。默认关闭；开启后模拟玩家在进入第 30 年第一天定志。
+const FACTION = process.env.BOT_FACTION ?? "";
+let factionChosen = false;
+let factionPick: ReturnType<typeof factionChoose> | null = null;
 const lilianDeps = { config, rng: createSeededRandom(Number(process.env.BOT_LILIAN_SEED ?? 990011)) };
 const lilianStats = {
   activated: false, dispatchAttempts: 0, settleRedispatchAttempts: 0,
@@ -334,6 +340,12 @@ for (let day = 1; day <= DAYS; day++) {
   cumMs += stepMs;
   session.advanceDays(1);
 
+  // 第 4 批 R20：志向探针（BOT_FACTION 为空时不触发；定志会即时重算全族 expDay 与月收）。
+  if (FACTION && !factionChosen && data.base.year >= FACTION_OPEN_YEAR) {
+    factionChosen = true;
+    factionPick = factionChoose(data, FACTION, config);
+  }
+
   if (data.base.year !== lastYear) finalizeYear(num(data.base.year));
   if (day % 30 === 0) monthlyActions(day);
 
@@ -562,6 +574,14 @@ const report = {
       endReturned: returnedRuns(data).length,
       endBaowuStored: totalBaowu(),
       endRoleTianzTotal: aliveRows().reduce((s, r) => s + num(r.tianz), 0),
+    },
+  } : {}),
+  ...(FACTION ? {
+    faction: {
+      id: FACTION,
+      ok: factionPick?.ok === true,
+      text: factionPick?.text ?? "",
+      chosenYear: num(data.base.factionYear),
     },
   } : {}),
 };

@@ -10,6 +10,8 @@ import type { RandomSource } from "./random.js";
 import type { SaveData, RoleInfo1Row, RoleInfo3Row } from "./types.js";
 import type { GameDate } from "./clock.js";
 import { expGainScale, incomeScale, monthlyUseScale } from "./balance.js";
+// 第 4 批 R20：家族志向倍率（叶模块，无循环依赖；未定志时返回 null → 原始表达式零改动）。
+import { factionExpScale, factionIncomeScale, factionStatsScale } from "./factionRules.js";
 
 export interface SettlementDeps { config: GameConfig; rng: RandomSource }
 
@@ -147,7 +149,10 @@ export function changeRoleExpGet(data: SaveData, deps: SettlementDeps, roleId: n
   const wb = cfg.row("lz_wbch", r3.wbch);
   if (wb) rate += num(wb.expadd) / 100;
   // 平衡层（默认倍率 1）：按境界归一化的修为曲线，见 core/balance.ts。
-  const expDay = Math.floor(Math.floor(base * (1 + rate)) * expGainScale(cfg, num(r1.jinjie)));
+  const scaled = Math.floor(base * (1 + rate)) * expGainScale(cfg, num(r1.jinjie));
+  // 第 4 批 R20：家族志向·修为倍率（未定志时 fs 为 null，结果与原表达式逐位一致）。
+  const fs = factionExpScale(data);
+  const expDay = fs ? Math.floor((scaled * fs.num) / fs.den) : Math.floor(scaled);
   r3.expDay = expDay;
   return expDay;
 }
@@ -268,12 +273,18 @@ export function getShowRoleAttInfo(data: SaveData, deps: SettlementDeps, roleId:
   if (wb) {
     idx[1] = num(wb.attadd); idx[0] = num(wb.hpadd); idx[2] = num(wb.defadd); idx[3] = num(wb.speedadd);
   }
+  // 第 4 批 R20：家族志向·四维倍率（未定志时 fs 为 null，结果与原表达式逐位一致）。
+  const fs = factionStatsScale(data);
+  const shown = (raw: number, add: number): number => {
+    const v = num(raw) * ((add / 100) + 1);
+    return fs ? Math.floor((v * fs.num) / fs.den) : Math.floor(v);
+  };
   return {
     id: roleId,
-    att: Math.floor(num(n.att) * (((oArr[1] ?? 0) + idx[1]) / 100 + 1)),
-    hp: Math.floor(num(n.hp) * (((oArr[0] ?? 0) + idx[0]) / 100 + 1)),
-    def: Math.floor(num(n.def) * (((oArr[2] ?? 0) + idx[2]) / 100 + 1)),
-    speed: Math.floor(num(n.speed) * (((oArr[3] ?? 0) + idx[3]) / 100 + 1)),
+    att: shown(n.att, (oArr[1] ?? 0) + idx[1]),
+    hp: shown(n.hp, (oArr[0] ?? 0) + idx[0]),
+    def: shown(n.def, (oArr[2] ?? 0) + idx[2]),
+    speed: shown(n.speed, (oArr[3] ?? 0) + idx[3]),
     bj_rate: num(n.bj_rate), bj_value: num(n.bj_value), xx_rate: num(n.xx_rate), xx_value: num(n.xx_value),
     ft_rate: num(n.ft_rate), ft_value: num(n.ft_value), mm_rate: num(n.mm_rate), mm_value: num(n.mm_value), pf_rate: num(n.pf_rate),
   };
@@ -287,7 +298,10 @@ export function initGoldAdd(data: SaveData, deps: SettlementDeps): number {
     if (est && row.count > 0) total += Math.floor(num(est.output) * row.count * (1 + row.add / 100));
   }
   // 平衡层：产业月收倍率（默认 1 = 原作）。
-  data.base.goldAdd = Math.floor((total + (data.base.duishouAdd || 0)) * incomeScale());
+  const scaled = (total + (data.base.duishouAdd || 0)) * incomeScale();
+  // 第 4 批 R20：家族志向·月收倍率（未定志时 fs 为 null，结果与原表达式逐位一致）。
+  const fs = factionIncomeScale(data);
+  data.base.goldAdd = fs ? Math.floor((scaled * fs.num) / fs.den) : Math.floor(scaled);
   return data.base.goldAdd;
 }
 
