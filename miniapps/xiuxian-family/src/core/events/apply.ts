@@ -5,7 +5,7 @@
  * 自动结算型（9/27）已在判定期结算，本入口只处理选择型，未命中选项返回失败文案。
  */
 import {
-  addRoleInfoOne, applyRolePage, changeRoleExpGet, checkConst, checkUpExp, getRole1, getRole3, useConst,
+  addLifeRecord, addRoleInfoOne, applyRolePage, changeRoleExpGet, checkConst, checkUpExp, getRole1, getRole3, useConst,
 } from "../settlement.js";
 import {
   STAT_KEYS, num, pairOf, pickByRate, realmOf, roleName, rollScaled, statFactor,
@@ -95,6 +95,8 @@ function applyBath(ctx: EventContext, packet: EventPacket, optionId: string): Ap
   const lo = Math.floor(row.value * flo); const hi = Math.floor(row.value * fhi);
   const gain = rollScaled(ctx.deps.rng, row.value * flo, row.value * fhi, 1);
   addRoleInfoOne(ctx.data, ctx.deps, { tianz: gain }, target.id);
+  // 第 10 轮 M3-2：药浴里程碑写入族人履历（仅追加生平段，不改结算数值）。
+  addLifeRecord(ctx.data, target.id, [16, target.age, bathId, gain]);
   const text = `${roleName(ctx.data, target.id)} 药浴完成，天资 +${gain}（区间 ${lo}~${hi}）。`;
   return { ok: true, text, packet: clonePacket(packet) };
 }
@@ -189,6 +191,8 @@ function applyXianlu(ctx: EventContext, packet: EventPacket, optionId: string): 
     });
     ctx.data.shijiaInfo.impetus = num(ctx.data.shijiaInfo.impetus) + imp;
     changeRoleExpGet(ctx.data, ctx.deps, targetId);
+    // 第 10 轮 M3-2：结丹里程碑写入生平（sp17：年龄，模板固定「结丹功成」）。
+    addLifeRecord(ctx.data, targetId, [17, target.age]);
     return { ok: true, text: "结丹完成：" + ids.join("、") + "，声望 +" + imp + "。", packet: clonePacket(packet) };
   }
   const tableName = kind === 28 ? "lz_gas" : kind === 24 ? "lz_gather" : kind === 20 ? "lz_dougie" : "lz_dongtian";
@@ -199,6 +203,12 @@ function applyXianlu(ctx: EventContext, packet: EventPacket, optionId: string): 
   (r3 as unknown as Record<string, number>)[field] = pickId;
   ctx.data.shijiaInfo.impetus = num(ctx.data.shijiaInfo.impetus) + num(row.impetus);
   changeRoleExpGet(ctx.data, ctx.deps, targetId);
+  // 第 10 轮 M3-2：采气(18)/元气(19)/构筑(20)/开辟洞天(21) 写入族人履历。
+  // sp19 段格式 sp19-{age}-{attempts}-{gatherId}，与 roster.formatLifeRecords 的单元格位对齐。
+  if (kind === 28) addLifeRecord(ctx.data, targetId, [18, target.age, pickId]);
+  else if (kind === 24) addLifeRecord(ctx.data, targetId, [19, target.age, num(spec.attempts), pickId]);
+  else if (kind === 20) addLifeRecord(ctx.data, targetId, [20, target.age, pickId]);
+  else addLifeRecord(ctx.data, targetId, [21, target.age, pickId]);
   return { ok: true, text: roleName(ctx.data, targetId) + " 入仙路「" + row.name + "」：加成 " + num(row.add) + "，声望 +" + num(row.impetus) + "。", packet: clonePacket(packet) };
 }
 

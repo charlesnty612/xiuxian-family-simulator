@@ -5,6 +5,7 @@ import React from "react";
 import { createDefaultSave } from "../../src/core/defaultSave.js";
 import { defaultGameConfig } from "../../src/core/configRuntime.js";
 import { getRole1 } from "../../src/core/settlement.js";
+import { formatLifeRecords } from "../../src/core/roster.js";
 import type { SaveData } from "../../src/core/types.js";
 import {
   runDailyEventChain, applyEventOption, slotStatus, setEventHandler, clearEventHandler,
@@ -258,6 +259,131 @@ describe("21 仙路", () => {
     const data = createDefaultSave(1000);
     richMember(data, { jinjie: 30, age: 40 });
     expect(xianluHandler(ctxOf(data, [0], { year: 1, month: 1, day: 1 }))).toBeNull();
+  });
+});
+
+describe("第 10 轮 M3-2：药浴/仙路 sp16–sp21 生平写入", () => {
+  function richData(): SaveData {
+    const data = createDefaultSave(1000);
+    data.base.gold = 1e9; data.base.diamond = 1e9; data.base.tuiyan = 1e9; data.base.shenyuan = 1e9;
+    return data;
+  }
+  const rowName = (table: string, id: number): string =>
+    String((defaultGameConfig.row(table, id) as { name?: unknown } | undefined)?.name ?? "");
+
+  it("药浴：结算追加 sp16-{age}-{bathId}-{gain}，格式化带药浴名与增益", () => {
+    resetSettledEventPackets();
+    const data = richData();
+    const id = richMember(data, { jinjie: 5, age: 6, tianz: 100 });
+    const pkt = medicinalBathHandler(ctxOf(data, [0], { year: 1, month: 8, day: 8 }))!;
+    const opt = pkt.payload!.options.find((o) => o.id === "bath:1")!;
+    expect(opt).toBeTruthy();
+    const before = getRole1(data, id)!.tianz;
+    const res = applyEventOption(ctxOf(data, [0.5], { year: 1, month: 8, day: 8 }), pkt, "bath:1");
+    expect(res.ok).toBe(true);
+    const gain = getRole1(data, id)!.tianz - before;
+    expect(gain).toBeGreaterThan(0);
+    expect(data.roleInfo4.roleSp[String(id)]).toContain("|sp16-6-1-" + String(gain));
+    const texts = formatLifeRecords(data, defaultGameConfig, id);
+    expect(texts).toContain("6岁，以「" + rowName("lz_bath", 1) + "」药浴调养，天资有所增进（+" + String(gain) + "）。");
+    // 同一包再结算被幂等闸拦下，生平不重复追加。
+    const again = applyEventOption(ctxOf(data, [0.5], { year: 1, month: 8, day: 8 }), pkt, "bath:1");
+    expect(again.ok).toBe(false);
+    expect(again.text).toBe("该事件已结算。");
+    expect(data.roleInfo4.roleSp[String(id)]!.split("|sp16-").length - 1).toBe(1);
+  });
+
+  it("仙路 kind 16 结丹：追加 sp17-{age}，格式化「结丹功成」", () => {
+    resetSettledEventPackets();
+    const data = richData();
+    const id = richMember(data, { jinjie: 50, age: 55, tianz: 300 }, { lsUse: 1 });
+    const pkt = xianluHandler(ctxOf(data, [0], { year: 1, month: 1, day: 16 }))!;
+    expect(pkt.kind).toBe(16);
+    const opt = pkt.payload!.options.find((o) => o.id.startsWith("xianlu:16:tier:") && !o.disabled)!;
+    expect(opt).toBeTruthy();
+    const res = applyEventOption(ctxOf(data, [0], { year: 1, month: 1, day: 16 }), pkt, opt.id);
+    expect(res.ok).toBe(true);
+    expect(data.roleInfo4.roleSp[String(id)]).toBe("|sp17-55");
+    expect(formatLifeRecords(data, defaultGameConfig, id)).toEqual(["55岁，结丹功成。"]);
+  });
+
+  it("仙路 kind 28 采气：追加 sp18-{age}-{pickId}，格式化为 lz_gas 表名", () => {
+    resetSettledEventPackets();
+    const data = richData();
+    const id = richMember(data, { jinjie: 30, age: 40, tianz: 200 });
+    const pkt = xianluHandler(ctxOf(data, [0], { year: 1, month: 1, day: 28 }))!;
+    const opt = pkt.payload!.options.find((o) => o.id.startsWith("xianlu:28:") && !o.disabled)!;
+    const pickId = Number((opt.applySpec as { pickId?: number }).pickId);
+    const res = applyEventOption(ctxOf(data, [0], { year: 1, month: 1, day: 28 }), pkt, opt.id);
+    expect(res.ok).toBe(true);
+    expect(data.roleInfo4.roleSp[String(id)]).toBe("|sp18-40-" + String(pickId));
+    expect(formatLifeRecords(data, defaultGameConfig, id)).toEqual(
+      ["40岁，采气修行，得「" + rowName("lz_gas", pickId) + "」。"],
+    );
+  });
+
+  it("仙路 kind 24 元气：sp19 的 attempts 与 gatherId 与 tier 档位/表行对齐", () => {
+    resetSettledEventPackets();
+    const data = richData();
+    const id = richMember(data, { jinjie: 30, age: 41, tianz: 200 }, { lsUse: 1 });
+    const pkt = xianluHandler(ctxOf(data, [0], { year: 1, month: 1, day: 24 }))!;
+    expect(pkt.kind).toBe(24);
+    const opt = pkt.payload!.options.find((o) => o.id.startsWith("xianlu:24:tier:") && !o.disabled)!;
+    const spec = opt.applySpec as { pickId: number; tierId: number; attempts: number };
+    const tier = defaultGameConfig.row("lz_gather_num", spec.tierId) as { num?: unknown };
+    expect(spec.attempts).toBe(Number(tier.num));
+    const res = applyEventOption(ctxOf(data, [0], { year: 1, month: 1, day: 24 }), pkt, opt.id);
+    expect(res.ok).toBe(true);
+    expect(data.roleInfo4.roleSp[String(id)]).toBe("|sp19-41-" + String(spec.attempts) + "-" + String(spec.pickId));
+    expect(formatLifeRecords(data, defaultGameConfig, id)).toEqual(
+      ["41岁，经" + String(spec.attempts) + "次尝试，体内元气凝成「" + rowName("lz_gather", spec.pickId) + "」。"],
+    );
+  });
+
+  it("仙路 kind 20 构筑：追加 sp20-{age}-{pickId}，格式化为 lz_dougie 表名", () => {
+    resetSettledEventPackets();
+    const data = richData();
+    const id = richMember(data, { jinjie: 40, age: 45, tianz: 250 });
+    const pkt = xianluHandler(ctxOf(data, [0], { year: 1, month: 1, day: 20 }))!;
+    expect(pkt.kind).toBe(20);
+    const opt = pkt.payload!.options.find((o) => o.id.startsWith("xianlu:20:") && !o.disabled)!;
+    const pickId = Number((opt.applySpec as { pickId?: number }).pickId);
+    const res = applyEventOption(ctxOf(data, [0], { year: 1, month: 1, day: 20 }), pkt, opt.id);
+    expect(res.ok).toBe(true);
+    expect(data.roleInfo4.roleSp[String(id)]).toBe("|sp20-45-" + String(pickId));
+    expect(formatLifeRecords(data, defaultGameConfig, id)).toEqual(
+      ["45岁，构筑「" + rowName("lz_dougie", pickId) + "」以固道基。"],
+    );
+  });
+
+  it("仙路 kind 12 洞天：追加 sp21-{age}-{pickId}，格式化为 lz_dongtian 表名", () => {
+    resetSettledEventPackets();
+    const data = richData();
+    const id = richMember(data, { jinjie: 60, age: 62, tianz: 300 }, { lsUse: 1 });
+    const pkt = xianluHandler(ctxOf(data, [0], { year: 1, month: 1, day: 12 }))!;
+    expect(pkt.kind).toBe(12);
+    const opt = pkt.payload!.options.find((o) => o.id.startsWith("xianlu:12:tier:") && !o.disabled)!;
+    const pickId = Number((opt.applySpec as { pickId?: number }).pickId);
+    const res = applyEventOption(ctxOf(data, [0], { year: 1, month: 1, day: 12 }), pkt, opt.id);
+    expect(res.ok).toBe(true);
+    expect(data.roleInfo4.roleSp[String(id)]).toBe("|sp21-62-" + String(pickId));
+    expect(formatLifeRecords(data, defaultGameConfig, id)).toEqual(
+      ["62岁，开辟「" + rowName("lz_dongtian", pickId) + "」作修行洞天。"],
+    );
+  });
+
+  it("空 roleSp 的旧档：缺该族人记录也能写入并正常格式化", () => {
+    resetSettledEventPackets();
+    const data = richData();
+    const id = richMember(data, { jinjie: 5, age: 10, tianz: 100 });
+    delete data.roleInfo4.roleSp[String(id)];
+    expect(data.roleInfo4.roleSp[String(id)]).toBeUndefined();
+    const pkt = medicinalBathHandler(ctxOf(data, [0], { year: 1, month: 8, day: 8 }))!;
+    const res = applyEventOption(ctxOf(data, [0.5], { year: 1, month: 8, day: 8 }), pkt, "bath:1");
+    expect(res.ok).toBe(true);
+    expect(data.roleInfo4.roleSp[String(id)]).toMatch(/^\|sp16-10-1-\d+$/);
+    expect(formatLifeRecords(data, defaultGameConfig, id)).toHaveLength(1);
+    expect(formatLifeRecords(data, defaultGameConfig, id)[0]).toContain("10岁，以「");
   });
 });
 

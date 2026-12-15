@@ -477,6 +477,28 @@ describe("生平追加与格式化（21 类）", () => {
     expect(formatLifeRecords(data, defaultGameConfig, 999999)).toEqual([]);
   });
 
+  it("sp16–sp21 模板与表名对齐（第 10 轮）：药浴/结丹/采气/元气/构筑/洞天", () => {
+    const data = newSave();
+    const d = deps(54);
+    const a = createRole(data, d, 1, { xing: "王", ming: "仙路", age: 50, sex: 1, jinjie: 60 });
+    const name = (table: string, id: number): string =>
+      String((defaultGameConfig.row(table, id) as { name?: unknown } | undefined)?.name ?? "");
+    appendLifeRecord(data, a.id, [16, 50, 1, 37]);
+    appendLifeRecord(data, a.id, [17, 51]);
+    appendLifeRecord(data, a.id, [18, 52, 1]);
+    appendLifeRecord(data, a.id, [19, 53, 4, 1]);
+    appendLifeRecord(data, a.id, [20, 54, 1]);
+    appendLifeRecord(data, a.id, [21, 55, 1]);
+    expect(formatLifeRecords(data, defaultGameConfig, a.id)).toEqual([
+      "50岁，以「" + name("lz_bath", 1) + "」药浴调养，天资有所增进（+37）。",
+      "51岁，结丹功成。",
+      "52岁，采气修行，得「" + name("lz_gas", 1) + "」。",
+      "53岁，经4次尝试，体内元气凝成「" + name("lz_gather", 1) + "」。",
+      "54岁，构筑「" + name("lz_dougie", 1) + "」以固道基。",
+      "55岁，开辟「" + name("lz_dongtian", 1) + "」作修行洞天。",
+    ]);
+  });
+
   it("21 类模板均有文案且互不相同（结构完整性）", () => {
     const data = newSave();
     const d = deps(53);

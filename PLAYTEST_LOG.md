@@ -673,3 +673,53 @@ type 6 猎兽是最高频战斗事件（r6 active 150 年 204 场），但弹窗
 1. **切磋 16 仍只写彩头未写敌情**：陪练只写「约 X 境上下」，未给敌方四维区间/体质/胜率参考；R12 战果条或后续可沿用猎兽口径补。
 2. **猎兽胜利结算文案仍是「尸体xN」**：`a6.onWin` 的结算 text 尚未用 `lz_prop` 道具名（现由事件选项与战果展示承担）；留给 R12 战果条统一展示道具名。
 3. 其余同第 8 轮遗留（暴击/击败音效、倍速重置、嵌战斗吸底条时机、印章窄屏位置、验收夹具四维占位）。
+
+## 第 10 轮：药浴 / 结丹 / 采气 / 元气 / 构筑 / 开辟洞天写进族人履历（M3 家族活人感）
+
+- 日期：2026-12-15
+- 提交主题：`feat(gameplay): 药浴与五类仙路里程碑写入族人履历（sp16–sp21）`
+
+### 1. 发现的「无聊点」
+
+`roster.ts` 的 sp16–sp21 六条生平模板早已写好，但全仓没有任何写入点：药浴结算完加完天资就消失；结丹、采气、元气、构筑、开辟洞天这些修仙生涯最大的里程碑结算后也不会留在族人详情里。玩家翻看一位族人时，履历只剩升境/成婚/印记等少数片段，记不住谁是家族第一个结丹、谁开过洞天。
+
+### 2. 改动假设
+
+只在事件结算器 `src/core/events/apply.ts` 里补 `addLifeRecord`，不改任何数值结算、随机消耗与选项：
+
+- `applyBath`：`[16, target.age, bathId, gain]` → 「X岁，以「浸泡法」药浴调养，天资有所增进（+N）。」
+- `applyXianlu`：
+  - kind 16 结丹：`[17, target.age]` → 「X岁，结丹功成。」
+  - kind 28 采气：`[18, target.age, pickId]`（lz_gas）
+  - kind 24 元气：`[19, target.age, attempts, pickId]`（lz_gather；`attempts = applySpec.attempts`，与 tier.num 对齐；段位 cells[2]=attempts、cells[3]=gatherId 与 `formatLifeRecords` 一致）
+  - kind 20 构筑：`[20, target.age, pickId]`（lz_dougie）
+  - kind 12 开辟洞天：`[21, target.age, pickId]`（lz_dongtian）
+- 写入发生在扣费成功、属性/仙路字段落盘之后；同包二次结算由既有幂等闸拦下，不会重复追加；`addLifeRecord` 对空 `roleSp` 旧档直接拼接，不新增存档键。
+
+### 3. 验证数据
+
+- 单测：`npx tsc -b --noEmit` 0 错；`npx vitest run` **76 files / 1482 tests passed**（上一轮 1474 + 8）：
+  - `tests/unit/events.test.ts` 新增 8 条：药浴 sp16（年龄/档位/增益 + 格式化文案 + 同包重复结算只留一段）；仙路 kind 16/28/24/20/12 各一例（真实 handler 出包 → 取首个可用选项结算 → roleSp 精确段值 → `formatLifeRecords` 与表名/模板一致；sp19 断言 `attempts === tier.num` 且段为 `|sp19-41-{attempts}-{gatherId}`）；空 roleSp 旧档删键后仍能写入并格式化；
+  - `tests/unit/roster.test.ts` 新增 1 条：sp16–sp21 六条模板与真实表名逐字对齐（含 sp19 经 4 次尝试）。
+- Bot 150 年：`out/v7-verify/bot-{active,idle}-r10.json` 与 `bot-{active,idle}-r10-seedB.json` 对 `tests/evidence/playtest/bot-*-r6*.json` **4/4 字节级完全一致**（只追加生平字符串，未改结算/资源/战斗/事件计数与 RNG 序列）。临时探针（`scripts/.tmp-probe-r10.mts` 运行后已删）统计 150 年末 roleSp：
+  - active：sp16 17、sp17 24、sp18 38、sp19 39、sp20 33、sp21 10 —— 六类全部触达；39/39 族人至少一条生平，roleSp 原始字符 35,224，存档 JSON 91,181 字节；
+  - idle：sp16 40、sp18 31、sp19 23、sp20 15，sp17/sp21 为 0（idle 不管理仙路，结丹/洞天高阶档未进入其开局首选项路径，已由单测覆盖）；39/39 有生平，roleSp 21,184 字符，存档 71,790 字节；增长仅为生平串，无异常。
+- 构建：`npm run build` → `index-JtKeSKvC.js` + `index-wlVSLFKc.css`；删旧 hash `index-66cb7Om5.js`，同步 `publish-xiuxian-family/miniapp/client`，node md5 对比 **184 files identical, diff 0**。
+
+### 4. 真实浏览器试玩证据（构建产物 `index-JtKeSKvC.js` / `index-wlVSLFKc.css`，`vite preview` 4174，Chrome headless CDP，390×844）
+
+脚本：`out/v7-verify/check-r10-life.mjs`（结果 `out/v7-verify/r10-result.json`，截图 `out/v7-verify/r10-life-390.png`）。夹具：43-key `save-todo.json`（200-8-7 起、关引导、时间流动）；**仅验收临时改写**：族长 id=1 改为 10 岁 / 30 境 / 天资 100，其余族人 `roleInfo3.gasId=1`（保证药浴与采气候选唯一命中族长）；200 年触发的「家族结局」窗由脚本点关闭后时间恢复。
+
+| 步骤 | 结果 |
+| --- | --- |
+| 药浴（200-8-8） | 弹窗「到了10岁的年纪，王玄德 可选一种药浴法门调理根骨。」六档全可点；点 `bath:1`（浸泡法，5 仙晶）→ 提示「药力入体，根骨更为通透。」+「王玄德 药浴完成，天资 +20（区间 20~30）。」；存档 roleSp：`|sp16-10-1-20` |
+| 仙路·采气（200-8-28，等 6.9s，期间自动处理 8 个其它事件） | type 21 kind28 命中王玄德：「王玄德 到了28层境界，仙路开在眼前，可择一而入。」点 `xianlu:28:1`（杂气）→「王玄德 入仙路「杂气」：加成 10，声望 +1。」；存档 roleSp 追加 `|sp18-10-1`，合计 `|sp16-10-1-20|sp18-10-1` |
+| 成员详情生平区 | 底栏「家族」打开成员详情（默认族长王玄德），生平区两条齐亮：「10岁，以「浸泡法」药浴调养，天资有所增进（+20）。」「10岁，采气修行，得「杂气」。」文档 `scrollWidth=390` 无横向溢出；`r10-life-390.png` |
+| 刷新持久化 | 移除注入脚本后 `Page.reload`：重新打开成员详情，两条生平逐字仍在；`xxsj_*` 键前后均 **43** |
+| 错误 | Console error / Runtime exception **0**；`consistent=true`（9 项检查全过） |
+
+### 5. 遗留痛点（第 10 轮更新）
+
+1. **生平只有年龄没有家族纪年**：`roleSp` 段位仅存 `age`，读档后无法把「38 岁成婚」「61 岁开辟洞天」排进家族史时间线；留给 R13 编年史「家族纪事 + 人物之最」时用现有年龄/境界/族人名录拼出可排序的家族史。
+2. **高阶 idle 路线触达不到 sp17/sp21**：idle 代理不管理仙路，说明结丹/洞天里程碑对不主动经营的玩家仍偏隐；M4 批量调度/一键晋升轮次可降低门槛。
+3. 其余同第 9 轮遗留（切磋敌情、猎兽结算尸体名、音效分级、倍速重置、嵌战斗吸底条时机）。
