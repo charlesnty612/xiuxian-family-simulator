@@ -1,0 +1,162 @@
+/**
+ * 百年大劫窗口样式（第 4 批 R19 · M4 终局张力）。
+ * 只写 .wx-crisis-* 命名空间；色值 / 字号 / 圆角 / 间距一律走 --wx-* 令牌。
+ */
+
+.wx-crisis-lead {
+  margin: 0 0 var(--wx-space-sm);
+  color: var(--wx-ink-soft);
+  font-size: var(--wx-font-sm);
+}
+
+.wx-crisis-note {
+  margin: var(--wx-space-sm) 0 0;
+  color: var(--wx-ink-faint);
+  font-size: var(--wx-font-xs);
+}
+
+/* ---------- 劫势三档：当前档描金 ---------- */
+
+.wx-crisis-tiers {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--wx-space-xs);
+}
+
+.wx-crisis-tier {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wx-space-2xs);
+  padding: var(--wx-space-sm);
+  border: 1px solid var(--wx-ink-line);
+  border-radius: var(--wx-radius-sm);
+  background: var(--wx-surface-sunken);
+  color: var(--wx-ink-faint);
+  font-size: var(--wx-font-xs);
+  line-height: var(--wx-line-height-tight);
+}
+
+.wx-crisis-tier-now {
+  border-color: var(--wx-gold);
+  background: var(--wx-gold-wash);
+  color: var(--wx-gold-ink);
+}
+
+.wx-crisis-tier-name {
+  font-family: var(--wx-font-serif);
+  font-size: var(--wx-font-md);
+  font-weight: 700;
+}
+
+.wx-crisis-tier-years {
+  font-size: var(--wx-font-2xs);
+}
+
+/* ---------- 筹备四项 ---------- */
+
+.wx-crisis-rites {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wx-space-sm);
+}
+
+.wx-crisis-rite {
+  display: flex;
+  align-items: center;
+  gap: var(--wx-space-sm);
+  padding: var(--wx-space-sm);
+  border: 1px solid var(--wx-ink-line);
+  border-radius: var(--wx-radius-sm);
+  background: var(--wx-surface);
+}
+
+.wx-crisis-rite[data-done="true"] {
+  background: var(--wx-surface-sunken);
+}
+
+.wx-crisis-rite-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--wx-space-2xs);
+}
+
+.wx-crisis-rite-name {
+  display: flex;
+  align-items: center;
+  gap: var(--wx-space-xs);
+  font-weight: 700;
+}
+
+.wx-crisis-rite-desc {
+  color: var(--wx-ink-soft);
+  font-size: var(--wx-font-xs);
+}
+
+.wx-crisis-costs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--wx-space-2xs) var(--wx-space-md);
+  font-size: var(--wx-font-sm);
+}
+
+/* 焚修护道：代价是三位老祖的境界，用深绯色与资源花费区分开（--wx-danger-ink 是深底上的浅字，不用在此）。 */
+.wx-crisis-burn-cost {
+  color: var(--wx-danger);
+  font-size: var(--wx-font-xs);
+}
+
+/* ---------- 结果卡：印章 + 一句结果 + 掷骰核对 ---------- */
+
+.wx-crisis-result {
+  text-align: center;
+}
+
+.wx-crisis-seal {
+  display: inline-block;
+  padding: var(--wx-space-xs) var(--wx-space-lg);
+  border: 2px solid var(--wx-gold);
+  border-radius: var(--wx-radius-sm);
+  background: var(--wx-gold-wash);
+  color: var(--wx-gold-ink);
+  font-family: var(--wx-font-serif);
+  font-size: var(--wx-font-title);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.wx-crisis-result-bad .wx-crisis-seal {
+  border-color: var(--wx-danger);
+  background: var(--wx-danger-wash);
+  color: var(--wx-danger);
+}
+
+.wx-crisis-result-muted .wx-crisis-seal {
+  border-color: var(--wx-line-strong);
+  background: var(--wx-surface-sunken);
+  color: var(--wx-ink-soft);
+}
+
+.wx-crisis-result-main {
+  margin: var(--wx-space-sm) 0 0;
+  font-size: var(--wx-font-lg);
+  font-weight: 700;
+}
+
+.wx-crisis-result-sub {
+  margin: var(--wx-space-xs) 0 0;
+  color: var(--wx-ink-faint);
+  font-size: var(--wx-font-xs);
+}
+
+.wx-crisis-fallen {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--wx-space-xs);
+  margin-top: var(--wx-space-sm);
+}

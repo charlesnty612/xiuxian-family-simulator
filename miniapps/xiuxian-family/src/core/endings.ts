@@ -9,6 +9,7 @@
  * - 结局达成后可继续经营（传承）或重开新档（灭族）；本模块只判定，不碰 UI/时钟。
  */
 import type { GameConfig } from "./configRuntime.js";
+import { crisisEndingLine, crisisEndingNote, crisisStageOf } from "./crisis.js";
 import type { SaveData } from "./types.js";
 
 /** 传承结局门槛：立族满 100 年。 */
@@ -81,6 +82,8 @@ export function endingInfoOf(data: SaveData, config: GameConfig): EndingInfo | n
         { label: "家族年数", value: String(extinctYear) + " 年" },
         { label: "入谱族人", value: String(all.length) + " 人" },
         { label: "曾达最高境界", value: realm },
+        // 第 4 批 R19：只在族中确实应过劫时追加大劫一行（未应劫的灭族结局不写「未应劫」）。
+        ...(crisisStageOf(data) !== 0 ? [crisisEndingLine(data)] : []),
       ],
     };
   }
@@ -93,13 +96,16 @@ export function endingInfoOf(data: SaveData, config: GameConfig): EndingInfo | n
       kind: "legacy",
       year: legacyYear,
       title: "传承结局 · 百年世家",
+      // 第 4 批 R19：结局只追加「百年大劫」一行与一句正文（纯读 crisis 状态），
+      // 不改 kind、不改触发条件——旧存档没有 crisis 字段时落款为「未应劫」。
       body: "家族自第 1 年立族，至今已传承 " + String(legacyYear) + " 载。族中 " + String(alive.length)
-        + " 人安居，最高修至「" + realm + "」。此后山高水长，家族仍可继续经营。",
+        + " 人安居，最高修至「" + realm + "」。" + crisisEndingNote(data) + "此后山高水长，家族仍可继续经营。",
       lines: [
         { label: "家族年数", value: String(legacyYear) + " 年" },
         { label: "在世族人", value: String(alive.length) + " 人" },
         { label: "最高境界", value: realm },
         { label: "当前年份", value: String(year) + " 年" },
+        crisisEndingLine(data),
       ],
     };
   }

@@ -27,6 +27,8 @@ import "./ui/styles/win-system.css";
 import "./ui/styles/win-baowu.css";
 import "./ui/styles/win-estate.css";
 import "./ui/styles/win-lilian.css";
+// 第 4 批 R19：百年大劫窗口。
+import "./ui/styles/win-crisis.css";
 // V2 阶段三：标题条 `?` 帮助气泡（去说明书化），与窗口层同层加载。
 import "./ui/styles/win-help.css";
 // V2.1：待办汇总浮标 / 家族编年史 / 桌面快捷键说明 / 头像互动按钮。

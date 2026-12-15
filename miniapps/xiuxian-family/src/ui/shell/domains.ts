@@ -34,7 +34,8 @@ export const DOMAINS: readonly DomainDef[] = [
     label: "家族",
     glyph: "user",
     // V2.1 §4：家族编年史是只读子页签（无 entry，始终可见）。
-    windowIds: ["roster.memberDetail", "roster.rename", "economy.totem", "economy.prestige", "paiming.panel", "family.chronicle"],
+    // 第 4 批 R19：百年大劫排在「评价」之后；第 70 年前入口隐藏（entry.minMonths），不占页签。
+    windowIds: ["roster.memberDetail", "roster.rename", "economy.totem", "economy.prestige", "family.crisis", "paiming.panel", "family.chronicle"],
   },
   {
     key: "cultivation",
