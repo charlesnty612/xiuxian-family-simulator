@@ -776,3 +776,44 @@ type 6 猎兽是最高频战斗事件（r6 active 150 年 204 场），但弹窗
 3. **批量按裸战力选人，不偏心星标**：与单行「推荐阵容」口径一致（星标只影响候选排序），批量派满可能把星标族人派去普通地点；若玩家希望星标优先/排除，可在后续轮次扩展推荐口径。
 4. **全自动稳态成长偏快**：Bot 代理按月无缝结算再派，150 年 maxJinjie 63→88、宝物库存 2800；这是原表数值 + 39 人满编持续历练的极限稳态，若真人反馈仍觉快，可再评估在 `PLAYABLE_BALANCE` 加默认中性的历练收益/节奏旋钮。
 5. 其余同第 10 轮遗留（生平缺家族纪年、idle 路线高阶仙路触达少、切磋敌情、猎兽结算尸体名、音效分级、倍速重置、嵌战斗吸底条时机）。
+
+## 第 12 轮：战斗结算「战果卡」+ 内嵌战斗演出中禁用结束按钮（M2 爽感演出与反馈）
+
+### 1. 发现的「无聊点」
+
+1. **打赢只剩一行绿字**：猎兽 / 切磋 / 除恶 / 访敌结算后，玩家只看到 `event-success` 一行文本和转瞬即逝的 toast，血战一场换来什么（几块灵石？哪具尸体？哪件宝物？几点声势？）要自己翻仓房和资源栏对账，胜仗没有「战利品摊在面前」的一刻。
+2. **打完瞬间结算，演出被截断**：内嵌战斗窗吸底条在播完最后一手的那一帧就变成可点的「结束战斗」——很多玩家在演出还没播完时误点，直接跳过播报条尾段的连击 / 击败印章；而演出中按钮又看着能点，缺少明确的「演出中」状态。
+3. **败仗与空胜没有账目**：败北只加暗伤、零掉落的胜仗也有一行绿字，玩家分不清「赢了但没东西」还是「系统漏发」。
+
+### 2. 改动假设
+
+1. 新增纯只读差分模块 `src/ui/windows/lootDelta.ts`：结算前后对资源（1 灵石 / 2 仙晶 / 3 推演点 / 4 神源 / 5 黑曜宝玉）、道具库存 `kfInfo.objs`、宝物库存 `baowuInfo.objs`（复用 `baowuStockOf`，pin 由 `lz_bao` 查表）、声势 `shijiaInfo.impetus` 各拍一份快照，只取正增量，按「资源 1..5 → 道具 id 升序 → 宝物按品阶降序 → 声势」排序输出 chips；缺表行以 `道具 #id` / `宝物 #id` 兜底；全程 `num()` + 可选链，不改存档结构、不新增 `xxsj_*` 键、旧档缺容器安全。
+2. `payoffOf` 判定：战斗胜 → 「胜 · 战果」金印卡（空掉落写「此战未获战利品」）；战斗败 → 「败 · 战报」朱砂印卡（写「未有斩获」）；非战斗事件有正增量 → 「得 · 收获」青玉卡；婉拒 / 未落定 / 结算抛错不出卡。既有 `event-success` / `event-failure` / `role=status` 与 4 品重宝 celebrate 原样保留，不重复触发。
+3. `EventWindow` 只在 `settlePick` 内以局部快照差分（多步事件中间步扣费不串到末步），结果区渲染 `event-payoff` 战果卡（`data-outcome=win|loss|gain`，`event-payoff-chip-<key>` 带 `data-kind`）；样式全部用 `--wx-*` 令牌，chips 逐枚延迟入场，`prefers-reduced-motion` 下静态呈现，560px 以下收窄内边距、chip 不溢出。
+4. 内嵌战斗吸底条 `zhandouEmbedBarAction(embedded, phase, hasResult, playbackDone)`：有结果但未播完 → 返回 `{testId:"event-battle-finish", label:"战斗演出中…", disabled:true}`；播完 → 启用「结束战斗，结算战果」；场景内「跳过」仍可在演出中直接结算。明确引导文案：「逐手看完（可倍速或跳过），演出结束后再点底部『结束战斗，结算战果』」。
+
+### 3. 验证数据
+
+- **单测**：新增 `tests/unit/battle-payoff.test.ts`（15 tests，jsdom）：资源过滤与顺序、道具合并与缺表回落、宝物 pin 排序与缺配置回落、旧档缺容器 + deepFreeze 零写盘、`lootDeltaText`、`payoffOf`、`isBattleOption`（type 30 仅 `fight`、6/16/22 看 `applySpec.fight`）、真实 a6 结算前后差分、选前无战果卡、猎兽自然播完全流程（演出中禁用 → 播完启用 → 点结算出战果卡 / `liesou=1`）、除恶跳过路径（仙晶 +award / 声势 +impetus1 chips）、猎兽败北（战报卡无 chips 无 celebrate）、多步事件中间步不串末步、4 品重宝 celebrate 一次 + 低品不出 celebrate 但战果卡照出、CSS 守卫（560 块收窄、无动画、`--wx-*` 令牌、reduced-motion 关闭动画）。`tests/unit/embedded-battle-bar.test.ts` 同步 4 参断言与文案断言。
+- **全量测试**：`npx vitest run` → **77 files / 1502 tests 全通过**；`npx tsc -b --noEmit` **0 错误**。
+- **Bot 4 组对照（0→150 年，`BOT_SEED=20260101` 为 seedB）**：`bot-active-r12.json`、`bot-idle-r12.json`、`bot-active-r12-seedB.json`、`bot-idle-r12-seedB.json` 与 `tests/evidence/playtest/bot-*-r6*.json` **逐字节一致**——本轮纯 UI 表现层改动，对模拟数值零影响。
+- **构建**：`npm run build` → `index-K-Ug6PkP.js` + `index-CD2vZP_H.css`；删除旧 hash `index-BF9DDZbh.js`、`index-wlVSLFKc.css`，同步 `publish-xiuxian-family/miniapp/client`，node md5 逐文件对比 **184 files identical, diff 0**。
+
+### 4. 真实浏览器试玩证据（构建产物 `index-K-Ug6PkP.js` / `index-CD2vZP_H.css`，`vite preview` 4174，Chrome headless CDP，390×844 与 1280×800）
+
+脚本：`out/v7-verify/check-r12-payoff.mjs`（结果 `out/v7-verify/r12-result.json`，截图 `out/v7-verify/r12-{hunt,evil}-{during,done,payoff-390,payoff-1280}.png`）。夹具：43-key `save-todo.json` 停表，**仅验收临时改写**出战两人的四维（`att 3000000 / hp 200000 / def 1000000 / speed 500000`）保证先手一击、不依赖随机；不改任何 `xxsj_*` 键数。
+
+| 会话 | 结果 |
+| --- | --- |
+| 猎兽（type 6，首猎 `liesou=0`，自然播完路径） | 选前无 `event-payoff`；点「出手猎兽」后吸底条仅「开战」；开战后「战斗演出中…」**disabled**（`scenePhase=playing`、`第 0 / 1 手`，`r12-hunt-during-390.png`）；自然播完（`scenePhase=done`、`第 1 / 1 手`）变为可点「结束战斗，结算战果」；点击结算后：`success`「猎兽得手，尸体入了库房。」、`note`「猎兽获胜（1合）：尸体x1，声势 +1。」、战果卡 `win / 胜 / 战果`，chips「凶·盘角羊[尸] ×1」「声势 +1」与状态差分（`props.4202:0→1`、`impetus:0→1`、`liesou:0→1`）完全一致；`chipTexts` 命中 `chipsMatchState=true`；390/1280 均无横向溢出；`xxsj_*` 键 43→43；关闭回到主界面 |
+| 除恶（type 22，跳过路径） | 同上选前无战果卡、吸底条禁用；点场景内「跳过」直接结算：`success`「恶修伏诛，乡里安宁。」、`note`「除恶得手：资源奖励入库，声势 +20。」、战果卡 `win / 胜 / 战果`，chips「仙晶 +40」「声势 +20」与状态差分（`diamond:90100→90140`、`impetus:0→20`）一致；390/1280 无溢出；`xxsj_*` 键 43→43；关闭回到主界面 |
+| 错误与一致性 | Console error / Runtime exception **0**；`consistent=true`（36 项检查全过，`hunt.duringDisabled`、`hunt.doneEnabled`、`hunt.chipsMatchState`、`evil.skipSettled`、`evil.evilHasResourceOrImpetusChip` 等均为 true） |
+| 截图自检 | 390px：战果卡宣纸底金边 + 左金线，方形「胜」金印 + 衬线「战果」，胶囊 chip「凶·盘角羊[尸] ×1」「声势 +1」「仙晶 +40」「声势 +20」一行或换行不截断；1280px 居中卡片视觉稳定；吸底条禁用态「战斗演出中…」灰显清晰。注：夹具六位数 HP 在 390px 两角色血条文案略贴边但不换行不溢出（真实中前期族人 HP 多为四五位数） |
+
+### 5. 遗留痛点（第 12 轮更新）
+
+1. **战果卡只活在本轮弹窗**：关闭事件窗后战果只进仓房与 toast，没有「结算汇总」可回看；若后续想强化，可在编年史 / 家族纪事里记一笔「某年猎得何物」。
+2. **败北战报卡信息克制**：目前只写「败 · 战报 / 未有斩获」，未在卡内列暗伤具体值（仍靠 success/note 文本），若试玩觉得败仗缺代价感，可把暗伤 / 扣声势也做成 chip（负增量）。
+3. **吸底条在演出中仍可关闭 / 收起**：收起后返回选项不结算（提示文案已写明），但误触收起的玩家需要重选一次；保留为可退出路径是有意设计。
+4. **六位数 HP 在 390px 略挤**：战斗场景血条数字在 6 位血量、双人并排时贴边（不溢出）；若后期数值继续膨胀，可考虑 K/M 缩写或等宽遮罩。
+5. 其余同第 11 轮遗留（批量预览无逐地名单、两枚批量按钮需分两次点、批量按裸战力选人、全自动稳态成长偏快、生平缺家族纪年、切磋敌情、音效分级、倍速重置等）。

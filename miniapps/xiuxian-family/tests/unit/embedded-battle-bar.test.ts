@@ -44,16 +44,25 @@ function ctxOf(data: SaveData, payload: unknown) {
 }
 
 describe("zhandouEmbedBarAction 纯函数", () => {
-  it("内嵌模式：pre 给开战、fight 有战果给结算按钮", () => {
-    expect(zhandouEmbedBarAction(true, "pre", false)).toEqual({ testId: "battle-start", label: "开战" });
-    expect(zhandouEmbedBarAction(true, "fight", true)).toEqual({ testId: "event-battle-finish", label: "结束战斗，结算战果" });
+  it("内嵌模式：pre 给开战；fight 演出中禁用，播完才给可点的结算按钮", () => {
+    expect(zhandouEmbedBarAction(true, "pre", false)).toEqual({ testId: "battle-start", label: "开战", disabled: false });
+    expect(zhandouEmbedBarAction(true, "fight", true, false)).toEqual({
+      testId: "event-battle-finish", label: "战斗演出中…", disabled: true,
+    });
+    expect(zhandouEmbedBarAction(true, "fight", true, true)).toEqual({
+      testId: "event-battle-finish", label: "结束战斗，结算战果", disabled: false,
+    });
+    // 未传 playbackDone 时按「尚未播完」保守处理，不开出可误触的结算按钮
+    expect(zhandouEmbedBarAction(true, "fight", true)).toEqual({
+      testId: "event-battle-finish", label: "战斗演出中…", disabled: true,
+    });
   });
 
   it("独立窗口 / 无战果 / 错误态都不出吸底条", () => {
     expect(zhandouEmbedBarAction(false, "pre", false)).toBeNull();
-    expect(zhandouEmbedBarAction(undefined, "fight", true)).toBeNull();
-    expect(zhandouEmbedBarAction(true, "fight", false)).toBeNull();
-    expect(zhandouEmbedBarAction(true, "error", false)).toBeNull();
+    expect(zhandouEmbedBarAction(undefined, "fight", true, true)).toBeNull();
+    expect(zhandouEmbedBarAction(true, "fight", false, false)).toBeNull();
+    expect(zhandouEmbedBarAction(true, "error", false, true)).toBeNull();
   });
 });
 
@@ -66,6 +75,7 @@ describe("内嵌战斗窗吸底条渲染", () => {
     expect(html.match(/data-testid="battle-start"/g)?.length).toBe(1);
     expect(html).not.toContain('data-testid="event-battle-finish"');
     expect(html).toContain("未开战收起则返回选项、不结算");
+    expect(html).toContain("演出结束后再点下方按钮结算");
   });
 
   it("独立窗口：不出现吸底条，保留页面内开战与关窗结算说明", () => {

@@ -645,9 +645,181 @@
   font-size: var(--wx-font-sm);
 }
 
+/* ---------- 第 12 轮：事件/战斗结算战果卡（胜负金印 + 战利品 chips 逐枚入场） ---------- */
+.wx-bat-payoff {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wx-space-sm);
+  padding: var(--wx-space-md);
+  border: 1px solid var(--wx-gold-soft);
+  border-left: 3px solid var(--wx-gold);
+  border-radius: var(--wx-radius-md);
+  background: linear-gradient(180deg, var(--wx-gold-wash), var(--wx-surface) 72%);
+  box-shadow: var(--wx-shadow-soft);
+  animation: wx-payoff-in var(--wx-dur-slow) var(--wx-ease) both;
+}
+
+.wx-bat-payoff[data-outcome="loss"] {
+  border-color: var(--wx-cinnabar);
+  border-left-color: var(--wx-cinnabar);
+  background: linear-gradient(180deg, var(--wx-cinnabar-wash), var(--wx-surface) 72%);
+}
+
+.wx-bat-payoff[data-outcome="gain"] {
+  border-color: var(--wx-line-strong);
+  border-left-color: var(--wx-jade);
+  background: linear-gradient(180deg, var(--wx-jade-wash), var(--wx-surface) 72%);
+}
+
+.wx-bat-payoff-head {
+  display: flex;
+  align-items: center;
+  gap: var(--wx-space-sm);
+  min-width: 0;
+}
+
+.wx-bat-payoff-seal {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 2px solid var(--wx-gold);
+  border-radius: var(--wx-radius-sm);
+  background: var(--wx-surface);
+  color: var(--wx-gold-ink);
+  font-family: var(--wx-font-serif);
+  font-size: var(--wx-font-lg);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.wx-bat-payoff[data-outcome="loss"] .wx-bat-payoff-seal {
+  border-color: var(--wx-cinnabar);
+  color: var(--wx-cinnabar);
+}
+
+.wx-bat-payoff[data-outcome="gain"] .wx-bat-payoff-seal {
+  border-color: var(--wx-jade);
+  color: var(--wx-jade);
+}
+
+.wx-bat-payoff-title {
+  min-width: 0;
+  color: var(--wx-gold-ink);
+  font-family: var(--wx-font-serif);
+  font-size: var(--wx-font-lg);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  overflow-wrap: anywhere;
+}
+
+.wx-bat-payoff[data-outcome="loss"] .wx-bat-payoff-title {
+  color: var(--wx-cinnabar);
+}
+
+.wx-bat-payoff[data-outcome="gain"] .wx-bat-payoff-title {
+  color: var(--wx-jade);
+}
+
+.wx-bat-payoff-loot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wx-space-xs) var(--wx-space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wx-bat-payoff-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 4px 10px;
+  border: 1px solid var(--wx-gold-soft);
+  border-radius: var(--wx-radius-pill);
+  background: var(--wx-surface);
+  color: var(--wx-ink);
+  font-size: var(--wx-font-sm);
+  line-height: var(--wx-line-height-tight);
+  animation: wx-payoff-chip-in var(--wx-dur) var(--wx-ease) both;
+  animation-delay: calc(var(--wx-payoff-i, 0) * 90ms + 120ms);
+}
+
+.wx-bat-payoff-chip-name {
+  min-width: 0;
+  color: var(--wx-ink);
+  font-family: var(--wx-font-serif);
+  overflow-wrap: anywhere;
+}
+
+.wx-bat-payoff-chip-delta {
+  flex: none;
+  color: var(--wx-gold-ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.wx-bat-payoff[data-outcome="loss"] .wx-bat-payoff-chip-delta {
+  color: var(--wx-ink-soft);
+}
+
+.wx-bat-payoff[data-outcome="gain"] .wx-bat-payoff-chip-delta {
+  color: var(--wx-jade);
+}
+
+.wx-bat-payoff-empty {
+  margin: 0;
+  color: var(--wx-ink-faint);
+  font-size: var(--wx-font-sm);
+}
+
+@keyframes wx-payoff-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes wx-payoff-chip-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wx-bat-payoff,
+  .wx-bat-payoff-chip {
+    animation: none;
+  }
+}
+
 @media (max-width: 560px) {
   .wx-bat-event-banner {
     aspect-ratio: 16 / 9;
+  }
+
+  .wx-bat-payoff {
+    padding: var(--wx-space-sm) var(--wx-space-md);
+  }
+
+  .wx-bat-payoff-chip {
+    max-width: 100%;
   }
 }
 

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { ReactElement } from "react";
+import type { CSSProperties, ReactElement } from "react";
 import { eventArt, iconForResource } from "../assets/index.js";
 import { ArtImg, Avatar, CostLabel, EmptyState, Glyph, Tag } from "../components/index.js";
 import { playSfx } from "../audio/index.js";
@@ -17,6 +17,10 @@ import { eventDetailLines, eventImgOf, eventKindTag } from "./events/detail.js";
 import { eventTextLabel } from "./events/labels.js";
 import { eventRoleIdsOf, eventSealOf, parseChoiceMeta } from "./events/choiceMeta.js";
 import { baowuStockOf, diffBaowuGains, highGradeGains } from "./events/baowuGain.js";
+import {
+  diffLootGains, isBattleOption, lootDeltaText, payoffOf, takeLootSnapshot,
+  type PayoffView,
+} from "./lootDelta.js";
 import { autoChoiceId, blockedByGuide } from "../shell/autoPick.js";
 import { readUiPrefs, updateUiPrefs } from "../shell/uiPrefs.js";
 
@@ -275,6 +279,8 @@ export function EventPopupView({ ctx }: { ctx: WindowContext }): ReactElement {
   const [autoPickOn, setAutoPickOn] = useState<boolean>(() => readUiPrefs().autoPickEvents);
   // 手操战斗中继（事件 6/16/22/30）：点了战斗档先切到内嵌战斗窗逐手打完，onFinish 回传战果再结算。
   const [battleStage, setBattleStage] = useState<{ plan: EventBattlePlan; optionId: string } | null>(null);
+  // 第 12 轮：本次结算入账的战果卡（胜负印 + 战利品 chips），由结算前后快照差分得出，只展示不参与结算。
+  const [payoff, setPayoff] = useState<PayoffView | null>(null);
   const packet = current ?? initial;
   if (!packet || !packet.payload) {
     return (
@@ -330,6 +336,9 @@ export function EventPopupView({ ctx }: { ctx: WindowContext }): ReactElement {
     const injected = payload.onApply;
     // V2 §3.4：结算前先记一份宝物库存，结算后差分出「获得 4 品以上宝物」的高光。
     const stockBefore = baowuStockOf(ctx.data);
+    // 第 12 轮：本次结算紧邻前后各取一份战利品只读快照（资源/道具/宝物/声势），差分出战果条。
+    // 放在每次 settlePick 内部而不是打开弹窗时：多步事件的中间步扣费/入账不会串到末步战果里。
+    const lootBefore = takeLootSnapshot(ctx.data);
     // P2-A 集成（P2 接口与边界 §6.1）：结算器抛错不得把窗口卡死。此前异常会中断本函数，
     // applied 保持 false、选项仍可点、玩家反复触发同一次崩溃，时间也因弹窗一直在而停住。
     // 现在把异常收成一条「结算失败」结果句并置为已结算态（选项收起），关闭按钮照常可用，
@@ -373,6 +382,13 @@ export function EventPopupView({ ctx }: { ctx: WindowContext }): ReactElement {
     setApplied(view.settled && executed);
     setOkState(r.ok);
     setDeclined(isDecline);
+    // 第 12 轮：战果卡只在「本屏真的落定且结算未抛错」时提交；中间步（换屏）清空。
+    // 战斗档胜负都出卡（胜金印/败朱砂印，战利品仍只列正增量）；非战斗有正向入账才出「收获」卡。
+    const lootItems = diffLootGains(lootBefore, takeLootSnapshot(ctx.data));
+    const payoffView = (view.settled && executed && settled.error === undefined)
+      ? payoffOf({ battle: isBattleOption(packet.type, pickedOpt), ok: r.ok, declined: isDecline, items: lootItems })
+      : null;
+    setPayoff(payoffView);
     // 引导动作收口（P3）：本包的动作选项（婚礼大宴档 / 祈求根基）确实结算了才通知宿主推进。
     // 判据用 executed（真的写盘/落定）而不是 view.settled：`child:refresh` 是多步事件，
     // 结算器返回 next=true 的下一屏，eventStepView 会给出 settled=false，用 settled 会漏推。
@@ -439,7 +455,7 @@ export function EventPopupView({ ctx }: { ctx: WindowContext }): ReactElement {
           <h2 className="wx-bat-event-title">{stage.plan.title}</h2>
         </header>
         <p className="wx-bat-event-body">
-          {"手操战斗：在下方战斗窗调整阵位后点底部「开战」，逐手看完（可倍速或跳过），再点底部「结束战斗，结算战果」；未开战收起则返回选项、不结算。"}
+          {"手操战斗：在下方战斗窗调整阵位后点底部「开战」，逐手看完（可倍速或跳过），演出结束后再点底部「结束战斗，结算战果」；未开战收起则返回选项、不结算。"}
         </p>
         <ZhandouWindow
           ctx={{
@@ -587,6 +603,42 @@ export function EventPopupView({ ctx }: { ctx: WindowContext }): ReactElement {
       {texts.success ? (<p data-testid="event-success" className="wx-bat-event-result">{eventTextLabel(texts.success)}</p>) : null}
       {texts.failure ? (<p data-testid="event-failure" className="wx-bat-event-result wx-bat-event-result-fail">{eventTextLabel(texts.failure)}</p>) : null}
       {result ? (<p role="status" aria-live="polite" className="wx-bat-event-note">{eventTextLabel(result)}</p>) : null}
+      {/*
+        第 12 轮：战果卡。放在结果文案之后，作为结算的最后一拍——金印「胜·战果」配逐枚亮起的
+        战利品 chips（兽尸 ×2、仙晶 +24、声势 +12）；败北为朱砂印「败·战报」；非战斗正向入账为
+        「得·收获」。chips 只列正增量，由结算前后快照差分得出，不改任何事件文本与数值。
+      */}
+      {payoff ? (
+        <section
+          className="wx-bat-payoff"
+          data-testid="event-payoff"
+          data-outcome={payoff.outcome}
+          aria-label={payoff.title}
+        >
+          <header className="wx-bat-payoff-head">
+            <span className="wx-bat-payoff-seal" aria-hidden="true">{payoff.seal}</span>
+            <span className="wx-bat-payoff-title">{payoff.title}</span>
+          </header>
+          {payoff.items.length > 0 ? (
+            <ul className="wx-bat-payoff-loot" data-testid="event-payoff-loot" aria-label="战利品">
+              {payoff.items.map((item, i) => (
+                <li
+                  key={item.key}
+                  className="wx-bat-payoff-chip"
+                  data-testid={"event-payoff-chip-" + item.key}
+                  data-kind={item.kind}
+                  style={{ "--wx-payoff-i": String(i) } as CSSProperties}
+                >
+                  <span className="wx-bat-payoff-chip-name">{item.name}</span>
+                  <span className="wx-bat-payoff-chip-delta">{lootDeltaText(item)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="wx-bat-payoff-empty" data-testid="event-payoff-empty">{payoff.emptyText}</p>
+          )}
+        </section>
+      ) : null}
     </div>
   );
 }

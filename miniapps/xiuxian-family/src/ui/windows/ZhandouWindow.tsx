@@ -29,6 +29,7 @@ import {
 } from "../../core/battleFlow.js";
 import { asZhandouPayload, type ZhandouFinish, type ZhandouPayload } from "./battleContract.js";
 import { BattleScene } from "../battle/BattleScene.js";
+import { battleFrames } from "../battle/frames.js";
 import type { AvatarRoleInput } from "../assets/index.js";
 import { ListItem, Notice, Section, Tag, WxButton } from "../components/index.js";
 
@@ -311,15 +312,28 @@ function RosterRow({
 }
 
 /**
- * 内嵌模式（事件手操战斗）底部吸底动作：开战前是「开战」，开战后是「结束战斗，结算战果」；
+ * 内嵌模式（事件手操战斗）底部吸底动作：开战前是「开战」；开战后逐手演出期间按钮禁用
+ * （显示「战斗演出中…」，避免开战瞬间误触一键跳过整场演出——想快进请用场景内 HUD 的
+ * 「倍速 / 跳过」）；演出播完（cursor 追平总手数）后才启用「结束战斗，结算战果」。
  * 独立窗口（武比 / 对手家族）返回 null，沿用页面内按钮与外壳关闭钮。纯函数，便于单测。
  */
+export interface ZhandouEmbedBarAction {
+  testId: string;
+  label: string;
+  disabled: boolean;
+}
+
 export function zhandouEmbedBarAction(
-  embedded: boolean | undefined, phase: "pre" | "fight" | "error", hasResult: boolean,
-): { testId: string; label: string } | null {
+  embedded: boolean | undefined,
+  phase: "pre" | "fight" | "error",
+  hasResult: boolean,
+  playbackDone = false,
+): ZhandouEmbedBarAction | null {
   if (!embedded || phase === "error") return null;
-  if (phase === "pre") return { testId: "battle-start", label: "开战" };
-  return hasResult ? { testId: "event-battle-finish", label: "结束战斗，结算战果" } : null;
+  if (phase === "pre") return { testId: "battle-start", label: "开战", disabled: false };
+  if (!hasResult) return null;
+  if (!playbackDone) return { testId: "event-battle-finish", label: "战斗演出中…", disabled: true };
+  return { testId: "event-battle-finish", label: "结束战斗，结算战果", disabled: false };
 }
 
 export function ZhandouWindow({ ctx, deps, embedded, onEmbeddedFinish }: { ctx: ZhandouCtx; deps?: SettlementDeps; embedded?: boolean; onEmbeddedFinish?: () => void }): ReactElement {
@@ -380,6 +394,9 @@ export function ZhandouWindow({ ctx, deps, embedded, onEmbeddedFinish }: { ctx: 
   const roleRows = rows.filter((r) => r.side === "role");
   const enemyRows = rows.filter((r) => r.side === "enemy");
   const wubiRule = model.kind === "wubi" || model.payload?.wubi;
+  // 与 BattleScene 同口径的「演出是否播完」：游标追平总手数（skip 会直接置满，自然播完靠定时推进）。
+  const frameTotal = result ? battleFrames(result).length : 0;
+  const playbackDone = result !== null && cursor >= frameTotal;
 
   return (
     <section aria-label="战斗" className="wx-bat-window" data-testid="zhandou-window">
@@ -430,17 +447,24 @@ export function ZhandouWindow({ ctx, deps, embedded, onEmbeddedFinish }: { ctx: 
 
       {/* 窗口尾部：结算说明。关闭钮由外壳统一渲染；关闭后自动结算战果，奖励与积分记入家族。 */}
       <p className="wx-bat-battle-footer">
-        {embedded ? "点下方按钮开战或结算；未开战收起则返回选项、不结算。" : "关闭后自动结算战果，奖励与积分会记入家族。"}
+        {embedded
+          ? "点下方按钮开战；演出结束后再点下方按钮结算（场景内「跳过」也会直接结算）；未开战收起则返回选项、不结算。"
+          : "关闭后自动结算战果，奖励与积分会记入家族。"}
       </p>
       {(() => {
-        const bar = zhandouEmbedBarAction(embedded, phase, result !== null);
+        const bar = zhandouEmbedBarAction(embedded, phase, result !== null, playbackDone);
         if (!bar) return null;
         return (
           <div className="wx-bat-event-battle-bar wx-bat-embed-bar" data-testid="battle-sticky-bar">
             {phase === "pre" ? (
-              <WxButton variant="primary" testId={bar.testId} onClick={start}>{bar.label}</WxButton>
+              <WxButton variant="primary" testId={bar.testId} disabled={bar.disabled} onClick={start}>{bar.label}</WxButton>
             ) : (
-              <WxButton variant="primary" testId={bar.testId} onClick={() => { if (typeof onEmbeddedFinish === "function") onEmbeddedFinish(); }}>
+              <WxButton
+                variant="primary"
+                testId={bar.testId}
+                disabled={bar.disabled}
+                onClick={() => { if (typeof onEmbeddedFinish === "function") onEmbeddedFinish(); }}
+              >
                 {bar.label}
               </WxButton>
             )}
