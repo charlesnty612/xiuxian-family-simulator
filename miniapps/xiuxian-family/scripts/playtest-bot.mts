@@ -435,6 +435,8 @@ while (perYear.length > 0 && num(perYear[perYear.length - 1]!.year) > YEARS) per
 
 // ---- 长草/节奏统计 ----
 const sortedBeats = [...beats].sort((x, y) => x.min1x - y.min1x);
+const beatsExBattle = sortedBeats.filter((b) => b.kind !== "battleWin");
+const first30ExBattle = beatsExBattle.filter((b) => b.min1x <= 30);
 const gaps = (arr: typeof sortedBeats): number[] => {
   const out: number[] = [];
   for (let i = 1; i < arr.length; i++) out.push(+(arr[i]!.min1x - arr[i - 1]!.min1x).toFixed(2));
@@ -466,6 +468,7 @@ const report = {
     day: DAYS, year: data.base.year, alive: aliveCount(), maxJinjie: maxJinjie(),
     gold: num(data.base.gold), goldAdd: num(data.base.goldAdd),
     shenyuan: num(data.base.shenyuan), diamond: num(data.base.diamond),
+    totemLv: num(data.jzttInfo.lv), tuiyan: num(data.base.tuiyan), liesou: num(data.base.liesou),
     openIcon: [...(data.base.openIcon as unknown[])],
     dazhen: {
       lv: [...((data.dazhenInfo?.lvArr ?? []) as number[])],
@@ -491,8 +494,12 @@ const report = {
   beats: {
     total: beatsTotal,
     per10MinOverall: +(beatsTotal / Math.max(0.001, cumMs / 600000)).toFixed(2),
+    totalExBattle: beatsExBattle.length,
+    per10MinOverallExBattle: +(beatsExBattle.length / Math.max(0.001, cumMs / 600000)).toFixed(2),
     first30MinCount: first30.length,
     per10MinFirst30: +beatsPer10MinFirst30.toFixed(2),
+    first30MinExBattleCount: first30ExBattle.length,
+    per10MinFirst30ExBattle: +(first30ExBattle.length / 3).toFixed(2),
     gapsAllMin: { p50: pct(allGaps, 0.5), p90: pct(allGaps, 0.9), max: allGaps.length ? Math.max(...allGaps) : 0 },
     gapsFirst30Min: { p50: pct(first30Gaps, 0.5), p90: pct(first30Gaps, 0.9), max: first30Gaps.length ? Math.max(...first30Gaps) : 0 },
     gapsOver2Min: allGaps.filter((g) => g > 2).length,

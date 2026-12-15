@@ -14,7 +14,7 @@ import {
 import type { EventContext, EventPacket } from "../../src/core/events/index.js";
 import { EventPopupView, settleOption } from "../../src/ui/windows/EventWindow.js";
 import { windows } from "../../src/ui/windows/events.registry.js";
-import { addMember, seqRandom } from "./fixture-helpers.js";
+import { addMember, newSave, seqRandom } from "./fixture-helpers.js";
 import { createSeededRandom } from "../../src/core/random.js";
 
 function ctxOf(data: SaveData, seq: number[], date: { year: number; month: number; day: number }): EventContext {
@@ -403,6 +403,8 @@ import {
   registerAllDomainEvents, DOMAIN_EVENT_TYPES, isEventPacketSettled, resetSettledEventPackets,
 } from "../../src/core/events/index.js";
 import { carryOnApply, eventStepView, resultTexts, wasExecuted } from "../../src/ui/windows/EventWindow.js";
+import { configureBalance, resetBalance } from "../../src/core/balance.js";
+import { h6 as huntHandler } from "../../src/core/events/domain/battleEvents.js";
 
 /** 测试隔离：领域登记与自定义结算器在每条用例后复原到基线。 */
 afterEach(() => {
@@ -921,5 +923,137 @@ describe("P2-A 集成：结算器抛错不卡窗（P2 接口与边界 §6.1）",
     const bad = settleOption({ packet, optionId: "a", fallback: () => { throw new Error("fallback boom"); } });
     expect(bad.result.ok).toBe(false);
     expect(bad.result.text).toContain("结算未能完成");
+  });
+});
+
+describe("第 6 轮：事件链减密跳过日（eventChainSkipDays / eventChainSkipExempt）", () => {
+  function stubPacket(type: number): EventPacket {
+    return { type, payload: { title: "桩" + type, body: "桩", requiresPlayerChoice: true, options: [{ id: "ok", label: "收下" }] } };
+  }
+  /** 静默 1..33 全部处理器（含内置 9 类），再按用例挂桩；afterEach 恢复默认实现与平衡层。 */
+  function silenceAll(): void {
+    for (let t = 1; t <= 33; t++) setEventHandler(t, () => null);
+  }
+  afterEach(() => {
+    for (let t = 1; t <= 33; t++) clearEventHandler(t);
+    resetBalance();
+  });
+
+  it("DEFAULTS 不跳过：11 日仍跑完整概率链（首命中即停），普通非链日返回空", () => {
+    silenceAll();
+    const calls: number[] = [];
+    setEventHandler(1, () => { calls.push(1); return null; });
+    setEventHandler(9, () => { calls.push(9); return stubPacket(9); });
+    setEventHandler(11, () => { calls.push(11); return stubPacket(11); });
+    const data = newSave();
+    const out = runDailyEventChain(ctxOf(data, [0], { year: 2, month: 1, day: 11 }));
+    expect(out.map((p) => p.type)).toEqual([9]);
+    expect(calls).toEqual([1, 9]);
+    expect(runDailyEventChain(ctxOf(data, [0], { year: 2, month: 1, day: 2 }))).toEqual([]);
+  });
+
+  it("跳过日只跑豁免白名单：非豁免 handler 不被调用（不掷骰），豁免按升序、首命中即停", () => {
+    configureBalance({ eventChainSkipDays: [11, 21], eventChainSkipExempt: [2, 14, 17] });
+    silenceAll();
+    const calls: number[] = [];
+    setEventHandler(2, () => { calls.push(2); return null; });
+    setEventHandler(6, () => { calls.push(6); return stubPacket(6); });
+    setEventHandler(9, () => { calls.push(9); return stubPacket(9); });
+    setEventHandler(14, () => { calls.push(14); return null; });
+    setEventHandler(17, () => { calls.push(17); return stubPacket(17); });
+    const data = newSave();
+    expect(runDailyEventChain(ctxOf(data, [0], { year: 2, month: 1, day: 11 })).map((p) => p.type)).toEqual([17]);
+    expect(calls).toEqual([2, 14, 17]);
+    calls.length = 0;
+    expect(runDailyEventChain(ctxOf(data, [0], { year: 2, month: 1, day: 21 })).map((p) => p.type)).toEqual([17]);
+    expect(calls).toEqual([2, 14, 17]);
+    // 1 日仍走完整链：升序先遇非豁免的 6 即停，后面的 17 不跑
+    calls.length = 0;
+    expect(runDailyEventChain(ctxOf(data, [0], { year: 2, month: 1, day: 1 })).map((p) => p.type)).toEqual([6]);
+    expect(calls).toEqual([2, 6]);
+  });
+
+  it("豁免只在原链日的跳过日生效；未配跳过日时 11 日仍走完整链", () => {
+    configureBalance({ eventChainSkipDays: [11], eventChainSkipExempt: [2] });
+    silenceAll();
+    let called = 0;
+    setEventHandler(2, () => { called++; return stubPacket(2); });
+    const data = newSave();
+    // 2 日不是链日：即便豁免有 2 也不跑
+    expect(runDailyEventChain(ctxOf(data, [0], { year: 2, month: 1, day: 2 }))).toEqual([]);
+    expect(called).toBe(0);
+    expect(runDailyEventChain(ctxOf(data, [0], { year: 2, month: 1, day: 11 })).map((p) => p.type)).toEqual([2]);
+    expect(called).toBe(1);
+    // 跳过日清空：豁免列表不生效，11 日回到完整链（2 不命中时轮到 9）
+    configureBalance({ eventChainSkipDays: [], eventChainSkipExempt: [2] });
+    called = 0;
+    setEventHandler(2, () => { called++; return null; });
+    setEventHandler(9, () => stubPacket(9));
+    expect(runDailyEventChain(ctxOf(data, [0], { year: 2, month: 1, day: 11 })).map((p) => p.type)).toEqual([9]);
+    expect(called).toBe(1);
+  });
+
+  it("跳过日且豁免为空 → 直接返回空；豁免里有未登记 handler（31/32）也不报错", () => {
+    configureBalance({ eventChainSkipDays: [11, 21], eventChainSkipExempt: [] });
+    silenceAll();
+    let called = 0;
+    setEventHandler(9, () => { called++; return stubPacket(9); });
+    const data = newSave();
+    expect(runDailyEventChain(ctxOf(data, [0], { year: 2, month: 1, day: 11 }))).toEqual([]);
+    expect(called).toBe(0);
+    configureBalance({ eventChainSkipDays: [11, 21], eventChainSkipExempt: [31, 32] });
+    expect(runDailyEventChain(ctxOf(data, [0], { year: 2, month: 1, day: 21 }))).toEqual([]);
+  });
+
+  it("1 日恒不跳过：跳过日列表写了 1，1 月 1 日仍先判天降神物 33，未命中再跑完整链", () => {
+    configureBalance({ eventChainSkipDays: [1, 11, 21], eventChainSkipExempt: [] });
+    silenceAll();
+    setEventHandler(33, () => stubPacket(33));
+    const data = newSave();
+    expect(runDailyEventChain(ctxOf(data, [0], { year: 2, month: 1, day: 1 })).map((p) => p.type)).toEqual([33]);
+    setEventHandler(33, () => null);
+    setEventHandler(9, () => stubPacket(9));
+    expect(runDailyEventChain(ctxOf(data, [0], { year: 2, month: 1, day: 1 })).map((p) => p.type)).toEqual([9]);
+  });
+
+  it("定时事件与出生公告不受跳过日影响：8/8 药浴照出；11 日有新生儿时出生公告仍排在前且当日链被节流", () => {
+    configureBalance({ eventChainSkipDays: [11, 21], eventChainSkipExempt: [] });
+    silenceAll();
+    setEventHandler(10, () => stubPacket(10));
+    setEventHandler(3, (ctx) => ((ctx.bornIds?.length ?? 0) > 0 ? stubPacket(3) : null));
+    setEventHandler(9, () => stubPacket(9));
+    const data = newSave();
+    expect(runDailyEventChain(ctxOf(data, [0], { year: 2, month: 8, day: 8 })).map((p) => p.type)).toEqual([10]);
+    const out = runDailyEventChain({ ...ctxOf(data, [0], { year: 2, month: 1, day: 11 }), bornIds: [999] });
+    expect(out.map((p) => p.type)).toEqual([3]);
+    // 非跳过日的出生日：公告在前，概率链照常在后
+    const out1 = runDailyEventChain({ ...ctxOf(data, [0], { year: 2, month: 1, day: 1 }), bornIds: [999] });
+    expect(out1.map((p) => p.type)).toEqual([3, 9]);
+  });
+
+  it("首次猎兽不会因跳过日顺延丢失：11 日不调用猎兽也不写 liesou，下一个完整链日仍命中强制首次", () => {
+    configureBalance({ eventChainSkipDays: [11, 21], eventChainSkipExempt: [1, 2] });
+    silenceAll();
+    const data = newSave();
+    const id = richMember(
+      data,
+      { xing: "测", ming: "者", stamp: 1, embryonic: 0, death: 0, age: 30, jinjie: 5, tianz: 100, body: defaultGameConfig.rows("lz_body")[0]!.id },
+      {},
+      { att: 100000, hp: 100000, def: 100000, speed: 9000 },
+    );
+    let huntCalls = 0;
+    setEventHandler(6, (ctx) => { huntCalls++; return huntHandler(ctx); });
+    // 14 年 1 月 11 日：跳过日且 6 非豁免，不调用也不落盘
+    const skip = runDailyEventChain(ctxOf(data, [0], { year: 14, month: 1, day: 11 }));
+    expect(skip).toEqual([]);
+    expect(huntCalls).toBe(0);
+    expect(data.base.liesou).toBe(0);
+    // 14 年 2 月 1 日：下一个完整链日，h6 首次强制仍生效（月数 ≥ 60、liesou≤0）
+    const full = runDailyEventChain(ctxOf(data, [0], { year: 14, month: 2, day: 1 }));
+    expect(huntCalls).toBe(1);
+    expect(full.map((p) => p.type)).toEqual([6]);
+    expect(full[0]!.roleIds).toEqual([id]);
+    expect((full[0]!.payload?.details as { first?: boolean } | undefined)?.first).toBe(true);
+    expect(data.base.liesou).toBe(0);
   });
 });

@@ -5,7 +5,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { defaultGameConfig } from "../../src/core/configRuntime.js";
 import {
-  balanceSnapshot, configureBalance, evilRealmDrop, expGainScale, incomeScale, monthlyUseScale, populationCap,
+  balanceSnapshot, configureBalance, eventChainRule, evilRealmDrop, expGainScale, incomeScale, monthlyUseScale, populationCap,
   resetBalance, unlockMonthsFor, visitRealmOverCap, PLAYABLE_BALANCE,
 } from "../../src/core/balance.js";
 import { getRole3, initGoldAdd, lingshiCostRole } from "../../src/core/settlement.js";
@@ -21,7 +21,7 @@ afterEach(() => resetBalance());
 
 describe("平衡层：修为曲线", () => {
   it("默认关闭：任何境界倍率都是 1（原作数值逐字不变）", () => {
-    expect(balanceSnapshot()).toEqual({ expCurve: false, expSpeed: 1, familyCap: 0, useScale: 1, incomeScale: 1, expBands: [], openMonths: {}, evilRealmShift: 0, evilRealmShiftDiv: 0, visitMaxRealmOver: 0 });
+    expect(balanceSnapshot()).toEqual({ expCurve: false, expSpeed: 1, familyCap: 0, useScale: 1, incomeScale: 1, expBands: [], openMonths: {}, evilRealmShift: 0, evilRealmShiftDiv: 0, visitMaxRealmOver: 0, eventChainSkipDays: [], eventChainSkipExempt: [] });
     for (const j of [1, 2, 9, 20, 40]) expect(expGainScale(cfg, j)).toBe(1);
   });
 
@@ -192,5 +192,59 @@ describe("平衡层：访敌兽潮越级上限（visitMaxRealmOver）", () => {
     expect(PLAYABLE_BALANCE.visitMaxRealmOver).toBe(2);
     configureBalance(PLAYABLE_BALANCE);
     expect(visitRealmOverCap()).toBe(2);
+  });
+});
+
+describe("平衡层：事件链减密跳过日（eventChainSkipDays / eventChainSkipExempt）", () => {
+  it("默认空数组 = 原作口径：eventChainRule 返回空，快照为默认值", () => {
+    expect(eventChainRule()).toEqual({ skipDays: [], exempt: [] });
+    expect(balanceSnapshot().eventChainSkipDays).toEqual([]);
+    expect(balanceSnapshot().eventChainSkipExempt).toEqual([]);
+  });
+
+  it("非法值钳制：只收有限 number，取整后在范围内去重升序；非数组回落 []", () => {
+    configureBalance({
+      eventChainSkipDays: [21, 11, 21, 0, 31, 1.9, Number.NaN, "11" as unknown as number, Infinity],
+      eventChainSkipExempt: [31, 1, 17, 1, 33, 0, 99, 2.7, "3" as unknown as number],
+    });
+    expect(balanceSnapshot().eventChainSkipDays).toEqual([1, 11, 21]);
+    expect(balanceSnapshot().eventChainSkipExempt).toEqual([1, 2, 17, 31]);
+    expect(eventChainRule()).toEqual({ skipDays: [1, 11, 21], exempt: [1, 2, 17, 31] });
+    // 非数组 / 全越界 → 回落空数组（默认原作口径）
+    configureBalance({ eventChainSkipDays: "11" as unknown as number[], eventChainSkipExempt: [-1, 40, 0] });
+    expect(eventChainRule()).toEqual({ skipDays: [], exempt: [] });
+    // 显式 undefined 也按「清空为默认」处理
+    configureBalance({ eventChainSkipDays: undefined, eventChainSkipExempt: undefined });
+    expect(eventChainRule()).toEqual({ skipDays: [], exempt: [] });
+  });
+
+  it("缺省字段保留现值；传入数组被复制，外部修改不影响快照；resetBalance 归零", () => {
+    const days = [11, 21];
+    configureBalance({ eventChainSkipDays: days, eventChainSkipExempt: [1, 6] });
+    days.push(1);
+    expect(balanceSnapshot().eventChainSkipDays).toEqual([11, 21]);
+    const snap = balanceSnapshot();
+    snap.eventChainSkipDays!.push(99);
+    snap.eventChainSkipExempt!.push(99);
+    expect(eventChainRule()).toEqual({ skipDays: [11, 21], exempt: [1, 6] });
+    // 未传两个字段时保留现值
+    configureBalance({ familyCap: 39 });
+    expect(eventChainRule()).toEqual({ skipDays: [11, 21], exempt: [1, 6] });
+    resetBalance();
+    expect(eventChainRule()).toEqual({ skipDays: [], exempt: [] });
+  });
+
+  it("线上 PLAYABLE_BALANCE：跳过 11/21 日，豁免 21 类核心/高纠结/成长事件", () => {
+    expect(PLAYABLE_BALANCE.eventChainSkipDays).toEqual([11, 21]);
+    expect(PLAYABLE_BALANCE.eventChainSkipExempt).toEqual([1, 2, 3, 5, 6, 8, 9, 14, 15, 16, 17, 18, 19, 20, 22, 23, 27, 29, 30, 31, 32]);
+    configureBalance(PLAYABLE_BALANCE);
+    expect(eventChainRule()).toEqual({
+      skipDays: [11, 21],
+      exempt: [1, 2, 3, 5, 6, 8, 9, 14, 15, 16, 17, 18, 19, 20, 22, 23, 27, 29, 30, 31, 32],
+    });
+    // 轻决策重复事件不在豁免内（降为每月仅 1 日判定）
+    for (const t of [4, 11, 12, 13, 24, 25, 26]) {
+      expect(eventChainRule().exempt).not.toContain(t);
+    }
   });
 });

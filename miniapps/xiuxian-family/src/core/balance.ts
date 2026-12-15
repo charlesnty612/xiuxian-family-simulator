@@ -46,11 +46,24 @@ export interface BalanceOptions {
    * 6 只全部有放回抽样时会成片出现「必败兽潮」；过滤后危险年份明显减少（见 PLAYTEST_LOG 第 5 轮）。
    */
   visitMaxRealmOver: number;
+  /**
+   * 概率链「减密跳过日」：在原本作链日（每月 1/11/21 日，day % 10 === 1）中，这些日子只跑
+   * eventChainSkipExempt 白名单类型的判定；其余概率链类型当日不掷骰、不消耗 RNG。
+   * 1 日恒不跳过（保 1/1 岁首与天降神物 33）；空数组 = 原作口径（不跳过任何链日）。
+   * 第 6 轮：PLAYABLE 取 [11, 21]，完整 1..32 链只在每月 1 日运行，11/21 日只跑高价值豁免。
+   */
+  eventChainSkipDays: number[];
+  /**
+   * 跳过日（eventChainSkipDays）仍按 type 升序照常判定的白名单（首命中即停）。
+   * 空数组 = 跳过日直接返回空；PLAYABLE 保护缘分/产业/生育/猎兽/奇物/三线入门与精进/切磋/
+   * 印记/推演/除恶/功法/访敌等核心与高纠结事件。
+   */
+  eventChainSkipExempt: number[];
 }
 
 const DEFAULTS: BalanceOptions = {
   expCurve: false, expSpeed: 1, familyCap: 0, useScale: 1, incomeScale: 1, expBands: [], openMonths: {},
-  evilRealmShift: 0, evilRealmShiftDiv: 0, visitMaxRealmOver: 0,
+  evilRealmShift: 0, evilRealmShiftDiv: 0, visitMaxRealmOver: 0, eventChainSkipDays: [], eventChainSkipExempt: [],
 };
 
 /**
@@ -87,6 +100,14 @@ export const PLAYABLE_BALANCE: Readonly<BalanceOptions> = {
   // 第 5 轮：访敌兽潮越级兽王行（realm_id 高出触发档 2 境以上）不参与抽样；
   // 配合迎战改派最强 6 人后，150 年逐年样本胜率均值 48.7% → 68.8%，全败年份 10/30 → 5/30。
   visitMaxRealmOver: 2,
+  // 第 6 轮：事件过密（每 4.5 秒一个停表选择弹窗）。每月 1/11/21 三个原链日保留 1 日完整跑 1..32 概率链；
+  // 11/21 日只跑高价值/核心/成长白名单（缘分/产业/生育/图腾守护/猎兽/奇物/体能/丹符器入门与精进/切磋/印记/推演/除恶/吃席/古籍/功法/访敌），
+  // 其余 7 类轻决策事务事件（宝物/奇物商人/增进感情/指点后辈/炼化灵石/出售丹药/出售符箓）降为每月仅 1 日机会。
+  // 注：宝物不参与战力、吃席给四维、图腾守护/吃席/体能/古籍/推演给月修或属性，剔除会同时拉低胜率与突破；
+  // 炼化灵石/指点后辈只给月修但吃资源，实测剔除后突破数与胜率不降。
+  // 定时型（7/10/21/28/33 与出生公告）不受影响；DEFAULTS 为空数组 = 原作口径逐字不变。
+  eventChainSkipDays: [11, 21],
+  eventChainSkipExempt: [1, 2, 3, 5, 6, 8, 9, 14, 15, 16, 17, 18, 19, 20, 22, 23, 27, 29, 30, 31, 32],
 };
 let options: BalanceOptions = { ...DEFAULTS };
 
@@ -94,16 +115,63 @@ function num(v: unknown): number {
   return typeof v === "number" && Number.isFinite(v) ? v : 0;
 }
 
+/** 整数列表钳制：仅接受有限 number，Math.trunc 后落入 [lo, hi]，去重升序；非法/非数组 → []。 */
+function clampIntList(v: unknown, lo: number, hi: number): number[] {
+  if (!Array.isArray(v)) return [];
+  const set = new Set<number>();
+  for (const item of v) {
+    if (typeof item !== "number" || !Number.isFinite(item)) continue;
+    const n = Math.trunc(item);
+    if (n >= lo && n <= hi) set.add(n);
+  }
+  return [...set].sort((a, b) => a - b);
+}
+
+function hasOwnKey(next: Partial<BalanceOptions>, key: keyof BalanceOptions): boolean {
+  return Object.prototype.hasOwnProperty.call(next, key);
+}
+
 export function configureBalance(next: Partial<BalanceOptions>): void {
-  options = { ...options, ...next, openMonths: { ...(next.openMonths ?? options.openMonths) } };
+  const skipDays = hasOwnKey(next, "eventChainSkipDays")
+    ? clampIntList(next.eventChainSkipDays, 1, 30)
+    : [...options.eventChainSkipDays];
+  const skipExempt = hasOwnKey(next, "eventChainSkipExempt")
+    ? clampIntList(next.eventChainSkipExempt, 1, 32)
+    : [...options.eventChainSkipExempt];
+  options = {
+    ...options, ...next,
+    openMonths: { ...(next.openMonths ?? options.openMonths) },
+    eventChainSkipDays: skipDays,
+    eventChainSkipExempt: skipExempt,
+  };
 }
 
 export function resetBalance(): void {
-  options = { ...DEFAULTS, openMonths: {} };
+  options = { ...DEFAULTS, openMonths: {}, eventChainSkipDays: [], eventChainSkipExempt: [] };
 }
 
 export function balanceSnapshot(): BalanceOptions {
-  return { ...options, openMonths: { ...options.openMonths } };
+  return {
+    ...options,
+    openMonths: { ...options.openMonths },
+    eventChainSkipDays: [...options.eventChainSkipDays],
+    eventChainSkipExempt: [...options.eventChainSkipExempt],
+  };
+}
+
+export interface EventChainRule {
+  /** 原链日中跳过的日子（1 日恒不跳过；升序、去重） */
+  skipDays: number[];
+  /** 跳过日仍照常判定的 type 白名单（升序、去重） */
+  exempt: number[];
+}
+
+/** 事件链减密规则快照（非法值已在 configure 时钳制，这里再钳一次并返回副本，调用方改不动内部状态）。 */
+export function eventChainRule(): EventChainRule {
+  return {
+    skipDays: clampIntList(options.eventChainSkipDays, 1, 30),
+    exempt: clampIntList(options.eventChainSkipExempt, 1, 32),
+  };
 }
 
 /** 某功能实际生效的解锁总月数：命中 openMonths 覆盖则用覆盖值，否则返回表值。 */

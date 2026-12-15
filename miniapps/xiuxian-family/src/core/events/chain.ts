@@ -5,6 +5,8 @@
  * 2) 每月 1/11/21 日（day%10==1）走 dealReceive(1..33)：先 1月1日天降守卫
  *    （已解锁 100012 则清三聚合短路，未解锁则跳过续链）→ 缘分起链（type1）→
  *    2..33 依次尝试，未命中下一型；33 过后收尾（return 空数组，原作收尾发 1109 新生儿窗上层承接）。
+ *    平衡层可在原链日中配置「减密跳过日」（eventChainSkipDays）：跳过日只按升序跑
+ *    eventChainSkipExempt 白名单类型，其余概率链类型当日不掷骰（DEFAULTS 空数组 = 原作逐字不变）。
  * 3) 既非定时日又非 day%10==1 时返回空数组（原作无链日不判定）。
  * 4) 出生公告（bornIds 非空→type 3）**优先但不独占**：原作出生窗走 SJHomehMap.openBirthBaby 的
  *    cache.sons 队列（家庭场景），并不在 1102/dealReceive 链内，所以同一天既会弹出生窗、
@@ -13,6 +15,7 @@
  *    12/16/20/24/28 日的事件整天吞掉。
  * 挂载方式见 index.ts 文件头与回传集成清单：不要在本层改 GameSession/timeSettlement。
  */
+import { eventChainRule } from "../balance.js";
 import { implementedHandlers } from "./handlers.js";
 import { EVENT_SLOTS } from "./slots.js";
 import type { EventContext, EventHandler, EventPacket } from "./types.js";
@@ -99,6 +102,18 @@ function runDayChain(ctx: EventContext): EventPacket[] {
   // 天降神物（33）不参与 dealReceive 分发：命中即短路，未命中（未解锁/非 1 月 1 日）继续概率链。
   const tianjiang = tryTianjiang(ctx);
   if (tianjiang) return [tianjiang];
+  // 平衡层减密：跳过日（仅原链日、1 日恒不跳过）只跑白名单类型，其余类型不调用、不消耗 RNG。
+  // DEFAULTS 下 skipDays 为空 → 与下方原循环逐字一致。
+  const rule = eventChainRule();
+  if (rule.skipDays.length > 0 && d.day !== 1 && rule.skipDays.includes(d.day)) {
+    for (const type of rule.exempt) {
+      const h = registry.get(type);
+      if (!h) continue;
+      const packet = h(ctx);
+      if (packet) return [packet];
+    }
+    return [];
+  }
   for (let type = 1; type <= 32; type++) {
     const h = registry.get(type);
     if (!h) continue;
