@@ -12,6 +12,7 @@ import {
   activateTriggeredGuides,
   advanceCurrentGuide,
   advanceGuideOnAction,
+  advanceGuideOnTimeResume,
   advanceGuideOnWindowClose,
   canRaisePrestige,
   currentGuide,
@@ -484,6 +485,38 @@ describe("关窗即继续：advanceGuideOnWindowClose", () => {
     data.config.guideId = 6;
     expect(advanceGuideOnWindowClose(data, "economy.totem")).toBe(false);
     expect(data.config.guideId).toBe(6);
+  });
+});
+
+describe("开局引导第 13 步点时间条继续即收口：advanceGuideOnTimeResume", () => {
+  it("组1 第13步 → guideId 置 1000，返回 true", () => {
+    const data = marriageCandidateData();
+    data.config.guideId = 13;
+    expect(currentGuide(data)?.target).toBe("time-toggle");
+    expect(advanceGuideOnTimeResume(data)).toBe(true);
+    expect(data.config.guideId).toBe(GUIDE_GROUP1_DONE);
+  });
+  it("组1 第11步（说明步，同为 time-toggle）→ 不推进，返回 false", () => {
+    const data = marriageCandidateData();
+    data.config.guideId = 11;
+    expect(currentGuide(data)?.target).toBe("time-toggle");
+    expect(advanceGuideOnTimeResume(data)).toBe(false);
+    expect(data.config.guideId).toBe(11);
+  });
+  it("组1 第12步（说明步）→ 不推进，返回 false", () => {
+    const data = marriageCandidateData();
+    data.config.guideId = 12;
+    expect(currentGuide(data)?.target).toBe("time-toggle");
+    expect(advanceGuideOnTimeResume(data)).toBe(false);
+    expect(data.config.guideId).toBe(12);
+  });
+  it("组2 进行中（第1步）→ 不触碰，返回 false", () => {
+    const data = marriageCandidateData();
+    data.config.guideId = GUIDE_GROUP1_DONE;
+    data.yindao.yindao2 = 1;
+    expect(currentGuide(data)?.group).toBe(2);
+    expect(advanceGuideOnTimeResume(data)).toBe(false);
+    expect(data.yindao.yindao2).toBe(1);
   });
 });
 

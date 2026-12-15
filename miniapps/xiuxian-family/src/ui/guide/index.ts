@@ -403,6 +403,21 @@ export function advanceGuideOnWindowClose(data: GuideData, windowId: string, ctx
 }
 
 /**
+ * 开局引导第 13 步（组 1 末步，target `time-toggle`，文案「请点击按钮，使时间从暂停中变为进行中！」）：
+ * 玩家真点了时间条的「继续」（解除 manual 暂停）→ 引导当步收口（guideId = 1000），与点「下一步」同口径。
+ * 组 1 其余 time-toggle 步（步 11/12 是说明步）与组 2..6 一律不动。返回是否发生了收口。
+ */
+export function advanceGuideOnTimeResume(data: GuideData, ctx?: GuideWindowContext): boolean {
+  const cur = currentGuide(data, ctx);
+  if (!cur || cur.group !== 1) return false;
+  const total = GUIDE_STEPS[1].length;
+  if (cur.step !== total) return false;
+  if ((GUIDE_STEPS[1][total - 1]?.target ?? null) !== "time-toggle") return false;
+  data.config.guideId = GUIDE_GROUP1_DONE;
+  return true;
+}
+
+/**
  * 动作步收口（与上方关窗收口 advanceGuideOnWindowClose 分工，二者互补、互不越界）：
  * - 关窗收口管 target 为 null 或 *-close 的收尾步（玩家关窗即算完成）；
  * - 本函数管「点目标按钮完成动作」的动作步（婚礼档、强化灵根、一键分配、奇物祭、升阶）：

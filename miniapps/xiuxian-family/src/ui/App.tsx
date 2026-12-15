@@ -42,7 +42,7 @@ import type { ApplyEventResult, EventPacket as CoreEventPacket } from "../core/e
 import { useGlobalShortcuts } from "./shell/shortcuts.js";
 import { readUiPrefs, updateUiPrefs, useUiPrefs } from "./shell/uiPrefs.js";
 import { estimateMonthlyNetGold } from "./shell/income.js";
-import { activateTriggeredGuides, advanceCurrentGuide, advanceGuideOnAction, advanceGuideOnWindowClose, currentGuide, GUIDE_GROUP1_DONE, skipAllGuides, skipGuideGroup, type GuideWindowContext } from "./guide/index.js";
+import { activateTriggeredGuides, advanceCurrentGuide, advanceGuideOnAction, advanceGuideOnTimeResume, advanceGuideOnWindowClose, currentGuide, GUIDE_GROUP1_DONE, skipAllGuides, skipGuideGroup, type GuideWindowContext } from "./guide/index.js";
 import { GuideLayer } from "./guide/GuideLayer.js";
 import { isShellTargetAnchor, windowIdForTargetAnchor } from "./guide/windowTargets.js";
 import { FeedbackHost, celebrate, toast } from "./feedback/index.js";
@@ -174,10 +174,20 @@ export default function App() {
   const togglePause = useCallback((): void => {
     const s = sessionRef.current;
     if (!s) return;
-    if (s.clock.getPauseReasons().includes("manual")) s.resume("manual");
-    else s.pause("manual");
+    if (s.clock.getPauseReasons().includes("manual")) {
+      s.resume("manual");
+      // 第 56 批：开局引导第 13 步「请点击按钮，使时间从暂停中变为进行中！」——玩家真点了「继续」就收口引导
+      // （guideId 置 1000），引导层卸载后即释放 guide 暂停，时间立刻开始流动。
+      let ended = false;
+      mutateData((data) => {
+        ended = advanceGuideOnTimeResume(data, guideContextRef.current);
+      });
+      if (ended) toast("引导完成，时间开始流动。", "info");
+    } else {
+      s.pause("manual");
+    }
     bump();
-  }, [bump]);
+  }, [bump, mutateData]);
 
   /**
    * 关窗（原作「关窗即继续」）：组2..6 的关闭类步骤在这里收口。
