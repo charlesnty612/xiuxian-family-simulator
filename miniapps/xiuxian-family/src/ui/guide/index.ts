@@ -272,17 +272,23 @@ export interface GuideWindowContext {
   openWindowIds?: readonly string[];
   /** 当前事件窗的事件类型（payload.type），用于区分缘分(1)/孕育(3)。 */
   eventTypes?: readonly number[];
+  /**
+   * 当前事件弹窗是不是「带可选项」的事件包（第 57 批）：出生公告（type 3、options=[]）与孕育窗
+   * （type 3、有选项）同窗同类型，只有带选项的才是第 4 组第 1 步的入口。缺省（undefined）＝不门控。
+   */
+  eventChoice?: boolean;
 }
 
 /**
  * 组2..6 各自需要的目标窗（原作 WYingdao 各步的圈选节点所属窗口）。
  * 组2..6 的「关闭类」步骤、以及组1 的关闭步（步 6 功法窗 / 步 10 仙峰窗）由 advanceGuideOnWindowClose
  * 在关窗时收口，不再依赖玩家点「下一步」；组1 其余步骤仍由「下一步」推进。
+ * 第 57 批口径：eventType 只分事件类型；同窗同类型下，requireChoice 才要求弹窗带可选项（缺省不门控）。
  */
-const GUIDE_REQUIRED_WINDOW: Readonly<Record<2 | 3 | 4 | 5 | 6, { windowId: string; eventType?: number }>> = {
+const GUIDE_REQUIRED_WINDOW: Readonly<Record<2 | 3 | 4 | 5 | 6, { windowId: string; eventType?: number; requireChoice?: boolean }>> = {
   2: { windowId: "events.popup", eventType: 1 }, // WTufashijian1 缘分窗
   3: { windowId: "baowu.baowu" }, // WBaowu 宝物窗
-  4: { windowId: "events.popup", eventType: 3 }, // WTufashijian6 孕育窗
+  4: { windowId: "events.popup", eventType: 3, requireChoice: true }, // WTufashijian6 孕育窗（带选项；出生公告同为 type 3 但无选项，不承载第 4 组）
   5: { windowId: "economy.totem" }, // WJiazututen 图腾窗
   6: { windowId: "economy.prestige" }, // WPingjia 评价窗
 };
@@ -297,6 +303,7 @@ export function guideWindowReady(group: GuideGroup, ctx?: GuideWindowContext): b
     const types = ctx.eventTypes ?? [];
     if (!types.includes(req.eventType)) return false;
   }
+  if (req.requireChoice === true && ctx.eventChoice === false) return false;
   return true;
 }
 

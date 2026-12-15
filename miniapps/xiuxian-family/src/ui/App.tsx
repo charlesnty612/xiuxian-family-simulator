@@ -390,8 +390,14 @@ export default function App() {
     eventTypes: stack
       .map((inst) => (inst.payload as { type?: unknown } | null)?.type)
       .filter((t): t is number => typeof t === "number"),
+    // 第 57 批：当前事件弹窗是否带可选项（出生公告 options=[] 与孕育窗同为 type 3；第 4 组第 1 步只属于孕育窗）。
+    eventChoice: stack.some((inst) => {
+      if (inst.descriptorId !== "events.popup") return false;
+      const inner = (inst.payload as { payload?: { options?: unknown } } | null)?.payload;
+      return Array.isArray(inner?.options) && inner.options.length > 0;
+    }),
   };
-  const guideContextSig = (guideContext.openWindowIds ?? []).join(",") + "|" + (guideContext.eventTypes ?? []).join(",");
+  const guideContextSig = (guideContext.openWindowIds ?? []).join(",") + "|" + (guideContext.eventTypes ?? []).join(",") + "|" + (guideContext.eventChoice ? "1" : "0");
   const guideActivatedRef = useRef<string>("");
   useEffect(() => {
     const s = sessionRef.current;

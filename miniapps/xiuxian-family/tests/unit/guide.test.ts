@@ -19,6 +19,7 @@ import {
   formatGuideText,
   guideGroupProgress,
   guideGroupTriggered,
+  guideWindowReady,
   hasAliveMember,
   hasMarriageCandidate,
   hasSacrificeQiwu,
@@ -391,6 +392,39 @@ describe("窗口上下文门控（真实入口）", () => {
     expect(data.yindao.yindao4).toBe(2);
     advanceCurrentGuide(data, birth);
     expect(data.yindao.yindao4).toBe(GUIDE_COMPLETE);
+  });
+});
+
+describe("组4 门控细化：出生公告（type 3 无选项）不承载第 4 组第 1 步（eventChoice）", () => {
+  it("guideWindowReady(4)：eventChoice=false → false；true → true；缺省（旧调用方）→ true", () => {
+    const base = { openWindowIds: ["events.popup"], eventTypes: [3] };
+    expect(guideWindowReady(4, { ...base, eventChoice: false })).toBe(false);
+    expect(guideWindowReady(4, { ...base, eventChoice: true })).toBe(true);
+    expect(guideWindowReady(4, base)).toBe(true);
+  });
+  it("出生公告窗（type 3、eventChoice=false）打开 → 组4 不激活（yindao4 仍 0）", () => {
+    const data = marriageCandidateData();
+    data.roleInfo1.objs["1"] = makeRole(1, { sex: 1, peiou: 2, death: 0 });
+    data.roleInfo1.objs["2"] = makeRole(2, { sex: 2, peiou: 1, death: 0 });
+    expect(guideGroupTriggered(data, 4)).toBe(true);
+    expect(activateTriggeredGuides(data, { openWindowIds: ["events.popup"], eventTypes: [3], eventChoice: false })).toBeNull();
+    expect(data.yindao.yindao4).toBe(0);
+  });
+  it("孕育窗（type 3、eventChoice=true）打开 → 照常激活并展示第 1 步 linggen-strengthen", () => {
+    const data = marriageCandidateData();
+    data.roleInfo1.objs["1"] = makeRole(1, { sex: 1, peiou: 2, death: 0 });
+    data.roleInfo1.objs["2"] = makeRole(2, { sex: 2, peiou: 1, death: 0 });
+    const conceive = { openWindowIds: ["events.popup"], eventTypes: [3], eventChoice: true };
+    expect(activateTriggeredGuides(data, conceive)).toBe(4);
+    expect(currentGuide(data, conceive)?.target).toBe("linggen-strengthen");
+  });
+  it("已有进行中（yindao4=1）时出生公告窗不展示引导；孕育窗恢复展示第 1 步", () => {
+    const data = marriageCandidateData();
+    data.roleInfo1.objs["1"] = makeRole(1, { sex: 1, peiou: 2, death: 0 });
+    data.roleInfo1.objs["2"] = makeRole(2, { sex: 2, peiou: 1, death: 0 });
+    data.yindao.yindao4 = 1;
+    expect(currentGuide(data, { openWindowIds: ["events.popup"], eventTypes: [3], eventChoice: false })).toBeNull();
+    expect(currentGuide(data, { openWindowIds: ["events.popup"], eventTypes: [3], eventChoice: true })?.step).toBe(1);
   });
 });
 
