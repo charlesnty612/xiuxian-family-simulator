@@ -23,7 +23,8 @@ import {
   type PayoffView,
 } from "./lootDelta.js";
 import { autoChoiceId, blockedByGuide } from "../shell/autoPick.js";
-import { readUiPrefs, updateUiPrefs } from "../shell/uiPrefs.js";
+import { readUiPrefs, updateUiPrefs, useUiPrefs } from "../shell/uiPrefs.js";
+import { battleChoiceLabel, battleKeyTagOf, battleQuickDecision } from "./events/battleQuick.js";
 
 /**
  * 结算包装（P2 接口与边界 §6.1）：结算器可以抛错（领域线表外行、脏存档等），
@@ -288,6 +289,8 @@ export function EventPopupView({ ctx }: { ctx: WindowContext }): ReactElement {
   const [battleStage, setBattleStage] = useState<{ plan: EventBattlePlan; optionId: string } | null>(null);
   // 第 12 轮：本次结算入账的战果卡（胜负印 + 战利品 chips），由结算前后快照差分得出，只展示不参与结算。
   const [payoff, setPayoff] = useState<PayoffView | null>(null);
+  // R18 战斗速战：订阅偏好，选项文案与「需手操」标签随开关即时变（事件窗是 modal，设置窗开不到同时）。
+  const prefs = useUiPrefs();
   const packet = current ?? initial;
   if (!packet || !packet.payload) {
     return (
@@ -416,6 +419,10 @@ export function EventPopupView({ ctx }: { ctx: WindowContext }): ReactElement {
   /**
    * 点选项入口（手操战斗）：战斗档（6/16/22/30 的出手档）先切到内嵌战斗窗，逐手打完把战果回传
    * settlePick 再结算；婉拒 / 避战 / 缺名单的包直接走 settlePick（缺名单时由 applier 给失败文案）。
+   * R18 战斗速战：偏好开启时，非关键战（非首猎 / 非高危除恶 / 非兽潮）直接走
+   * settlePick（applier 内自动模拟），不再切战斗窗——结果屏、战果卡、音效与原路径一致；
+   * 不额外发「速战」提示：结算成功/失败由 feedbackFor 统一给一条，提前宣告「已结算」会在
+   * 结算失败时骗玩家。
    */
   const onPick = (optionId: string): void => {
     const date = (ctx.data.base.year && ctx.data.base.month && ctx.data.base.day)
@@ -424,6 +431,10 @@ export function EventPopupView({ ctx }: { ctx: WindowContext }): ReactElement {
     const plan = eventBattlePlanOf({ data: ctx.data, deps: coreDeps, date }, packet, optionId);
     if (plan) {
       playSfx("click");
+      if (battleQuickDecision(packet, readUiPrefs()) === "quick") {
+        settlePick(optionId);
+        return;
+      }
       setBattleStage({ plan, optionId });
       return;
     }
@@ -485,6 +496,15 @@ export function EventPopupView({ ctx }: { ctx: WindowContext }): ReactElement {
   }
   const showAutoPick = !applied && payload.requiresPlayerChoice !== false
     && payload.options.length > 0 && !blockedByGuide(packet, ctx.data);
+  /*
+   * R18 战斗速战（展示层，与 onPick 的分流同一数据源）：
+   * - 速战开启 + 非关键战：战斗档文案改写成「速战：自动模拟，直接出战果」，不承诺战斗窗；
+   * - 速战开启 + 关键战（首猎 / 高危除恶 / 兽潮）：文案不动，挂「需手操」标签——有标签 = 速战也替你打不了；
+   * - 速战关闭：文案、标签都不出现，与 R18 之前逐字一致（默认偏好下界面零变化）。
+   */
+  const quickOn = prefs.battleQuickResolve;
+  const battleDecision = battleQuickDecision(packet, prefs);
+  const battleKeyTag = quickOn ? battleKeyTagOf(packet) : "";
   return (
     <div data-testid="event-popup" data-event-type={packet.type} className="wx-bat-event">
       {img > 0 ? (
@@ -587,6 +607,7 @@ export function EventPopupView({ ctx }: { ctx: WindowContext }): ReactElement {
           {payload.options.map((opt, i) => {
             const meta = parseChoiceMeta(opt);
             const hasTags = meta.rate !== null || meta.costs.length > 0 || meta.gains.length > 0 || meta.notes.length > 0;
+            const isFight = isBattleOption(packet.type, opt);
             return (
               <button
                 key={opt.id}
@@ -595,6 +616,7 @@ export function EventPopupView({ ctx }: { ctx: WindowContext }): ReactElement {
                 data-tone={meta.tone}
                 data-testid={"event-option-" + opt.id}
                 data-guide-id={guideOptionAnchorOf(packet, opt.id)}
+                data-battle-mode={quickOn && isFight ? battleDecision : undefined}
                 disabled={!!opt.disabled}
                 title={opt.disabled ? opt.disabledReason : undefined}
                 aria-disabled={opt.disabled || undefined}
@@ -602,7 +624,17 @@ export function EventPopupView({ ctx }: { ctx: WindowContext }): ReactElement {
               >
                 <span className="wx-bat-event-choice-main">
                   <span className="wx-bat-event-choice-seal" aria-hidden="true">{i + 1}</span>
-                  <span className="wx-bat-event-choice-label">{opt.label}</span>
+                  <span className="wx-bat-event-choice-label">
+                    {isFight ? battleChoiceLabel(opt.label, battleDecision) : opt.label}
+                  </span>
+                  {battleKeyTag && isFight ? (
+                    <span
+                      className="wx-tag wx-tag-warn wx-bat-event-choice-key"
+                      data-testid={"event-key-battle-" + opt.id}
+                    >
+                      {battleKeyTag + " · 需手操"}
+                    </span>
+                  ) : null}
                   <Glyph name="chevron-right" size={16} className="wx-bat-event-choice-arrow" />
                 </span>
                 {hasTags ? (

@@ -48,7 +48,7 @@ export function HelpWindow({ ctx }: { ctx: HelpWindowContext }) {
         </div>
       </Section>
 
-      <Section title="时间与挂机" collapsible defaultOpen={false} summary="按天推进、暂停/加速与三个挂机偏好。">
+      <Section title="时间与挂机" collapsible defaultOpen={false} summary="按天推进、暂停/加速与挂机偏好。">
         <div className="wx-stack-sm">
           <HelpParagraph>
             {"家族时间按天自动推进，30 天为一个月，12 个月为一年，日期显示在顶部。时间条可随时「暂停 / 继续」。"}
@@ -57,7 +57,7 @@ export function HelpWindow({ ctx }: { ctx: HelpWindowContext }) {
             {"加速：花费 10 仙晶换取 30 分钟的两倍速。剩余时间随存档保存，刷新或读档后继续计时，到期自动恢复；暂停期间不消耗。加速进行中不能重复购买，也不会重复扣费；仙晶不足或功能尚未解锁时会直接告诉你原因。"}
           </HelpParagraph>
           <HelpParagraph>
-            {"设置里有三个挂机偏好：普通事件静默化（无选项的播报不弹窗，只写进主屏动态流）；看面板时保持时间流动（打开普通面板不暂停时钟）；事件自动选择（抉择事件按规则自动结算并停表，缘分、孕育与开局引导期除外，事件窗里也能随时开关）。"}
+            {"设置里的挂机偏好：普通事件静默化（无选项的播报不弹窗，只写进主屏动态流）；事件自动选择（抉择事件按规则自动结算并停表，缘分、孕育与开局引导期除外，事件窗里也能随时开关）；战斗速战（寻常战斗点选项即自动模拟、直接出战果卡，关键战仍切战斗窗，详见「事件与手操战斗」）；看面板时保持时间流动（打开普通面板不暂停时钟）。"}
           </HelpParagraph>
         </div>
       </Section>
@@ -69,6 +69,9 @@ export function HelpWindow({ ctx }: { ctx: HelpWindowContext }) {
           </HelpParagraph>
           <HelpParagraph>
             {"猎兽、切磋、除恶与全员访敌可以手操：点战斗选项后事件窗内嵌战斗窗，先调阵位（阵位 1..6 对应站位 4/5/6/1/2/3），点底部「开战」逐手回放（可切 2 倍速或跳过），看完点底部「结束战斗，结算战果」结算；还没开战就收起会回到选项、不结算。开启自动选择时这些战斗按自动模拟结算。"}
+          </HelpParagraph>
+          <HelpParagraph>
+            {"开启设置里的「战斗速战」后，寻常战斗不再切战斗窗：点战斗选项即自动模拟并直接出战果卡，选项上会写明「速战」。首次猎兽强敌、高危除恶与兽潮仍会切战斗窗让你亲手打，并在选项上标「需手操」——没标的就是点下去直接结算。"}
           </HelpParagraph>
           <HelpParagraph>
             {"武比与对手家族里的战斗是独立战斗窗：打完关窗即结算，跳过与关窗共用同一道一次性结算，奖励与扣费只发生一次。"}

@@ -694,6 +694,13 @@
   color: var(--wx-ink-faint);
 }
 
+/* R18 关键战标记：首猎 / 高危除恶 / 兽潮。速战不会跳过这些仗，选项上先给玩家一个「值得亲手打」的提示。 */
+.wx-bat-event-choice-key {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  white-space: nowrap;
+}
+
 .wx-bat-event-choice-tags {
   display: flex;
   flex-wrap: wrap;

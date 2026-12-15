@@ -24,6 +24,11 @@ export interface UiPrefs {
   keepTimeFlow: boolean;
   /** 家谱隐藏已故成员。 */
   hideDead: boolean;
+  /**
+   * 战斗「速战」（R18）：非关键战斗档不再切战斗窗，直接按 applier 内自动模拟结算。
+   * 关键战（首次猎兽强敌 / 高危除恶 / 兽潮）仍切手操战斗窗，并在选项上标「需手操」。
+   */
+  battleQuickResolve: boolean;
 }
 
 const DEFAULT_PREFS: UiPrefs = {
@@ -32,6 +37,7 @@ const DEFAULT_PREFS: UiPrefs = {
   autoPickEvents: false,
   keepTimeFlow: false,
   hideDead: false,
+  battleQuickResolve: false,
 };
 
 function storage(): Storage | null {
@@ -57,7 +63,7 @@ function sanitize(raw: unknown): UiPrefs {
       ),
     );
   }
-  for (const key of ["silentEvents", "autoPickEvents", "keepTimeFlow", "hideDead"] as const) {
+  for (const key of ["silentEvents", "autoPickEvents", "keepTimeFlow", "hideDead", "battleQuickResolve"] as const) {
     if (typeof r[key] === "boolean") out[key] = r[key] as boolean;
   }
   return out;

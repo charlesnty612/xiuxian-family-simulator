@@ -84,7 +84,7 @@ export function SettingsWindow({ ctx }: { ctx: SettingsWindowContext }) {
   /** V2.1：界面偏好存 localStorage（xiuxian_ui_prefs_v1），不碰存档。 */
   const prefs = useUiPrefs();
 
-  const togglePref = (key: "silentEvents" | "autoPickEvents" | "keepTimeFlow" | "hideDead") => (): void => {
+  const togglePref = (key: "silentEvents" | "autoPickEvents" | "keepTimeFlow" | "hideDead" | "battleQuickResolve") => (): void => {
     updateUiPrefs({ [key]: !prefs[key] } as Partial<UiPrefs>);
     playSfx("click");
   };
@@ -233,6 +233,13 @@ export function SettingsWindow({ ctx }: { ctx: SettingsWindowContext }) {
             testId="settings-auto-pick-events"
             checked={prefs.autoPickEvents}
             onChange={togglePref("autoPickEvents")}
+          />
+          <ToggleRow
+            label="战斗速战"
+            desc="开启后，寻常战斗不再切战斗窗：点战斗选项即自动模拟并直接出战果卡（胜负与掉落照旧）。首次猎兽强敌、高危除恶与兽潮仍会切战斗窗让你亲手打，并在选项上标出「需手操」；没标的就是点下去直接结算。"
+            testId="settings-battle-quick"
+            checked={prefs.battleQuickResolve}
+            onChange={togglePref("battleQuickResolve")}
           />
           <ToggleRow
             label="看面板时保持时间流动"
