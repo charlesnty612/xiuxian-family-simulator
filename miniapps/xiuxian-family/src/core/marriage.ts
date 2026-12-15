@@ -381,6 +381,21 @@ export function weddingTiers(deps: MarriageDeps, proposer: RoleInfo1Row, spouse:
   return out;
 }
 
+// ===================== 缘分：换人费用（第 14 轮） =====================
+
+/** 缘分换人基准费用（每次相遇首次免费，之后每次 10 仙晶）。 */
+export const YUANFEN_REROLL_COST = 10;
+
+/**
+ * 本步换人费用：单次相遇内 `details.rerolls === 0` 时首次免费，之后每次 10 仙晶。
+ * 选项价签（encounterPacket）与结算扣费（yuanfenApplier）共用此入口，避免两处口径分叉。
+ * 注意不按引导期（yindao2<=2）全免：换人不挂引导锚点也不推进 yindao2，全免会变成无限刷配偶；
+ * 首次免费本身已给新手留了缓冲。
+ */
+export function yuanfenRerollCost(rerolls: number): number {
+  return rerolls <= 0 ? 0 : YUANFEN_REROLL_COST;
+}
+
 /**
  * 引导期婚礼（原文 WTufashijian2 的 `yindao2<=2` 分支）：只开放盛大婚礼（tier 3）、0 仙晶、实际不扣。
  * 该分支下 btn_1/btn_2 被隐藏 ⇒ 不是「三档里有一档免费」，而是只剩盛大档可选。

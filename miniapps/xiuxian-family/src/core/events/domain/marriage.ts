@@ -33,6 +33,7 @@ import {
   settleWedding,
   weddingTiers,
   yuanfenGate,
+  yuanfenRerollCost,
   type CoupleRef,
   type EmotionItem,
   type EncounterRow,
@@ -77,11 +78,22 @@ const TIER_LABEL: Record<number, string> = {
 function encounterPacket(ctx: EventContext, target: RoleInfo1Row, spouse: SpouseSpec, enc: EncounterRow, rerolls: number): EventPacket {
   const self = roleNameOf(ctx.data, target.id);
   const other = specName(spouse);
+  // 第 14 轮：换人明码标价——本次相遇首次免费，之后每次 10 仙晶（单源 helper，结算同口径）。
+  const rerollFee = yuanfenRerollCost(rerolls);
+  const canReroll = rerollFee <= 0 || checkConst(ctx.data, [2, rerollFee]);
   const options: EventOption[] = [
     { id: "meet:1", label: formatEncounter(enc.choice1, self, other), applySpec: { choice: 1 } },
     { id: "meet:2", label: formatEncounter(enc.choice2, self, other), applySpec: { choice: 2 } },
     // 原文第三个按钮为「换一段缘分」；单机无广告，按同池重掷实现（见 marriage.ts 头注兜底 1）。
-    { id: "meet:reroll", label: formatEncounter(enc.choiceAd, self, other), applySpec: { reroll: true } },
+    {
+      id: "meet:reroll",
+      label: formatEncounter(enc.choiceAd, self, other),
+      detail: rerollFee > 0 ? "需 " + rerollFee + " 仙晶" : "首次换人免费",
+      cost: rerollFee > 0 ? [cost(2, rerollFee, "仙晶")] : [],
+      disabled: !canReroll,
+      disabledReason: canReroll ? undefined : "仙晶不足",
+      applySpec: { reroll: true },
+    },
   ];
   const payload: EventPayload = {
     title: "缘分",
@@ -173,10 +185,18 @@ export const yuanfenApplier: DomainApplier = (ctx, packet, optionId) => {
   if (!target || !spouse) return { ok: false, text: "缘分对象缺失，事件作废。", packet };
 
   if (optionId === "meet:reroll") {
+    const rerolls = num(d.rerolls);
+    const fee = yuanfenRerollCost(rerolls);
+    // 扣费以结算器为权威：先校验余额（不消耗 RNG、不写盘、不登记幂等，留出补足后重试的通道）。
+    if (fee > 0 && !checkConst(ctx.data, [2, fee])) {
+      return { ok: false, text: "仙晶不足，换不了缘分。", packet };
+    }
     const nextSpouse = rollSpouse(ctx.deps, target);
     const nextEnc = nextSpouse ? pickEncounter(ctx.deps, num(target.sex)) : null;
-    if (!nextSpouse || !nextEnc) return { ok: true, text: "四下张望，再无线索。", packet };
-    return { ok: true, text: "", packet: encounterPacket(ctx, target, nextSpouse, nextEnc, num(d.rerolls) + 1), next: true };
+    // 抽失败不扣费：返回 ok:false 不登记幂等，避免旧包被锁死/吞钱。
+    if (!nextSpouse || !nextEnc) return { ok: false, text: "四下张望，再无线索。", packet };
+    if (fee > 0) useConst(ctx.data, [2, fee]);
+    return { ok: true, text: "", packet: encounterPacket(ctx, target, nextSpouse, nextEnc, rerolls + 1), next: true };
   }
 
   if (optionId === "meet:1" || optionId === "meet:2") {

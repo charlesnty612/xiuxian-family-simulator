@@ -866,3 +866,50 @@ type 6 猎兽是最高频战斗事件（r6 active 150 年 204 场），但弹窗
 4. **旧档已写反的 sp7/sp8 不自动纠正**：本轮修正了写入方向，新记录正确；旧档里已经写反的征伐生平无法可靠区分，保持原样显示，可能仍有少量历史条目收服/剿灭标签颠倒。
 5. **子嗣最多只计现存已出生子女**：按 `roleInfo1.child` 去重并排除胚胎与找不到行的 id；旧档若 `child` 残缺会低估。
 6. 其余同第 12 轮遗留（批量预览无逐地名单、两枚批量按钮需分两次点、批量按裸战力选人、全自动稳态成长偏快、生平缺家族纪年、切磋敌情、音效分级、倍速重置等）。
+
+## 第 14 轮：缘分相遇「相亲看人」+ 换人有代价（M3 有代价的策略博弈）
+
+### 1. 发现的「无聊点」
+
+1. **相遇弹窗只给一段文案和两个盲选项**：玩家在决定是否成婚的瞬间，看不到对方任何底细——姓名只是一个占位对象，境界/天资/灵根/印记/是否驻颜全藏在包里的 `details.spouse` 中，玩家只能赌。婚后才发现配偶资质平平或错过良配，缺少「看人下菜」的决策依据。
+2. **「换一段缘分」完全免费且无上限**：`meet:reroll` 不扣任何资源、没有次数限制，理性最优解是不停点到满意为止；既没有「要不要再赌一次」的取舍，也让开局 100 仙晶的经济完全无关。且抽失败时旧实现返回 `ok:true`，会被幂等闸登记为已结算并吞掉重试机会。
+
+### 2. 改动假设
+
+1. **相遇资质卡（只读派生，零写盘）**：新增 `src/ui/windows/events/spouseCard.ts` 的 `spouseCardOf(packet, config)`，只读 `payload.details.spouse`（配偶此时尚未 `createRole`，不伪造 id、不塞进 `roleIds`），仅在 `type===1 && stage==="meet"` 时返回视图模型；缺 `spouse`/旧形态手造包返回 `null` 不渲染不崩。字段与婚后真人同源：姓名（空名回落「有缘人」）、性别（男/女/未知）、年龄、境界（`lz_realm` 缺行→「未知境界」）、天资（`formatNumber` + `lz_flair` 区间提示，单值区间如 219–219 不显示）、灵根（`lz_body`「name（grade 品 · lv 级灵根）」，缺行→「灵根（暂无资料）」，id 0→「暂无灵根」）、印记（`lz_stamp`「name（grade 品）」，缺行→「印记（暂无资料）」，id 0→「尚未觉醒」）、驻颜（金色 Tag「已驻颜」）；头像用 `AvatarRoleInput{id:0, embryonic:0, buwei}` 预演，与婚后角色按同一份 `buwei` 出同一张脸。绝不展示 `dxId/dxRoll/encounterId/correct/answers/rerolls`。
+2. **相遇弹窗渲染**：`EventWindow.tsx` 在正文后渲染 `Card data-testid="event-spouse-card"`（标题「有缘人」、右上「已驻颜」、头像 56px、姓名 + 性别/年龄 Tag、`DescList dense` 四格境界/天资/灵根/印记）；不挂 `data-guide-id`、不改选项顺序/label/锚点/自动选择。
+3. **换人单源收费**：`marriage.ts` 新增 `YUANFEN_REROLL_COST = 10` 与 `yuanfenRerollCost(rerolls)`（`rerolls<=0` 免费，之后每次 10 仙晶）；`encounterPacket` 用它填 `meet:reroll` 的 `cost/detail/disabled/disabledReason`（免费：`cost:[]`、detail「首次换人免费」、青玉稳妥；付费：`cost:[{type:2, amount:10, label:"仙晶"}]`、detail「需 10 仙晶」被同额消耗签自动去重、余额不足 `disabled:true` + `disabledReason:"仙晶不足"`，朱砂色调）。
+4. **结算器为权威**：`yuanfenApplier` 的 `meet:reroll` 先按 `details.rerolls` 重算费用；余额不足立即返回 `{ok:false, text:"仙晶不足，换不了缘分。"}`（零 RNG、零写盘、不登记幂等，补足后可重试同一旧包）；随后 `rollSpouse`/`pickEncounter` 任一为空返回 `{ok:false, text:"四下张望，再无线索。"}`（不扣费、不登记幂等）；两者都成功后才 `useConst([2,fee])` 并产出 `rerolls+1` 的新相遇包 `next:true`（新包仍带 `correct/answers/stage`，引导锚点与 `autoChoiceId` 跟随新包）。
+5. **引导期口径**：不把 `guideWeddingFree`/`yindao2<=2` 并入换人全免——换人不挂引导锚点也不推进 `yindao2`，全免会让玩家在第 2 组引导第一步无限免费刷配偶；保留「本次相遇首次免费」作为新手缓冲（默认开局 100 仙晶也够后续几次），第 2 次起明确标价 10 仙晶。全程不新增存档字段、不新增 `xxsj_*` 键。
+
+### 3. 验证数据
+
+- **单测**：新增 `tests/unit/yuanfen-spouse.test.ts`（21 tests）：费用 helper；初始包首次免费且 0 仙晶可点；首次换人免费 `0→1`、新包标价 10 仙晶可点、消耗备注去重与 cinnabar 色调；第 2/3 次各扣 10 且仅 `diamond` 变化；余额不足选项禁用/applier 拦截零 RNG 零写盘/补足重试；`applyEventOption` 幂等闸（旧包二次「该事件已结算」且不重复扣费、新包可继续）；余额不足失败不登记幂等；`lz_dx`/`lz_dx_event` 空表抽失败不扣费不登记；引导期 `yindao2=2`、0 仙晶首次免费成功但新包禁用且 `yindao2` 不动；换人后 `autoChoiceId`/引导锚点仍跟新包正确选项；资质卡真实表值/未驻颜/缺行与查表抛错兜底/空姓名/非相遇步与缺 `spouse` 返回 null/单值天资档不显区间；SSR 资质卡字段齐全且不泄露 `dxRoll/dxId/encounterId/correct/answers/秘密答案`、旧包无卡片不崩、免费/付费/禁用按钮文案与 title、相遇卡与婚后落盘角色一致且头像 `data-art-key` 相同、婚礼步卡片收起、锚点仍只挂正确选项。
+- **全量测试**：`npx vitest run` → **79 files / 1538 tests 全通过**；`npx tsc -b --noEmit` **0 错误**。
+- **Bot 4 组对照（0→150 年，`BOT_SEED=20260101` 为 seedB）**：`bot-active-r14.json`、`bot-idle-r14.json`、`bot-active-r14-seedB.json`、`bot-idle-r14-seedB.json` 与 `tests/evidence/playtest/bot-*-r6*.json` **逐字节一致**（自动选择只按 `details.correct` 挑 meet:1/2，不读 cost、不点换人，事件链与数值零漂移）。
+- **构建**：`npm run build` → `index-Dv60fvNs.js` + `index-DZfuE4qK.css`；删除旧 `index-CcH92ca9.js`、`index-CnLmW3jz.css`，同步 `publish-xiuxian-family/miniapp/client`，node md5 逐文件对比 **184 files identical, diff 0**。
+
+### 4. 真实浏览器试玩证据（构建产物 `index-Dv60fvNs.js` / `index-DZfuE4qK.css`，`vite preview` 4174，Chrome headless CDP，390×844 与 1280×800）
+
+脚本：`out/v7-verify/check-r14-yuanfen.mjs`（结果 `out/v7-verify/r14-result.json`，截图 `out/v7-verify/r14-{meet-free-390,meet-paid-390,meet-poor-390,meet-desktop-1280,wedding-390}.png`）。夹具：43-key `save-todo.json` 时间流动（20-5-10 起），仙晶临时置 25；为等真实事件链的 type 1 缘分，**仅验收临时**把其余族人置为已故、只留未婚男丁王启明（id 3，道基七层/灵根 5 档）在世 ⇒ `findFamilyNoBaby` 恰 1 人，缘分门槛率升为 5000；不改表、不增删 `xxsj_*` 键。
+
+| 步骤 | 结果 |
+| --- | --- |
+| 真实事件链弹出缘分 | 首个链日即命中 type 1；弹窗标题「缘分」，正文「王启明被龙淑谨的曼妙舞姿给迷住了。」；资质卡「有缘人」：龙淑谨 / 女 / 32 岁 / 已驻颜 / 道基七层 / 天资 219 / 双灵根（3 品 · 5 级灵根）/ 巨岩印记（1 品），头像 `sex2_stage4_v3`；求婚者铭牌王启明；`r14-meet-free-390.png` |
+| 首次换人免费 | 第三项「命运的齿轮重新转动，换一段缘分」标注「首次换人免费」、无仙晶消耗签、青玉色、可点；仙晶保持 25；引导锚点只在正确选项 meet:1 上（reroll 无锚点） |
+| 点换人（免费） | 卡片刷新为曹姗姗 / 女 / 28 岁 / 道基六层 / 天资 192 / 兽王印记（2 品）；换人按钮出现仙晶图标 +「10 仙晶」消耗签、朱砂色、可点；仙晶仍 25；`r14-meet-paid-390.png` |
+| 再换一次（扣 10） | 卡片刷新为谢凝眉；仙晶 25→15；换人仍标「10 仙晶」可点 |
+| 再换一次（扣到 5） | 卡片刷新为白谷兰 / 女 / 31 岁 / 已驻颜 / 道基六层 / 天资 208 / 双灵根（3 品 · 5 级灵根）/ 巨岩印记（1 品）；仙晶 15→5；换人按钮禁用（`disabled`、`title="仙晶不足"`、可见红字「仙晶不足」）仍展示 10 仙晶价签；`r14-meet-poor-390.png` |
+| 1280×800 复核 | 弹窗与卡片无横向溢出、选项均在视口内；`r14-meet-desktop-1280.png` |
+| 正确选项 → 婚礼步 | 点引导锚定的 meet:1 → 标题「议定婚事」，正文「王启明 与 白谷兰 情意已定…」，资质卡收起（仅相遇步显示）；三档齐：wed:1「6.2万灵石」可点、wed:2 不办、wed:3「79仙晶」因余额 5 禁用「资源不足」；仙晶仍 5；`r14-wedding-390.png` |
+| 领普通婚礼 wed:1 落盘 | 结果「耗灵石 62410，声势 +10。白谷兰 自此归入 王家，与 王启明 结为道侣，收贺礼 1 件。」；配偶落籍 id 40（白谷兰 / 女 / 31 岁 / `zhuyan=1` / `buwei` 原样保留），与卡片展示一致；双方生平写 sp9（王启明 `\|sp9-30-40`、白谷兰 `\|sp9-31-3`）；角色数 39→40、灵石 9,001,000→8,938,590、仙晶仍 5 |
+| 布局与持久化 | 390 窄屏全程 `docScrollWidth=390`、卡片/选项无横向溢出；弹窗打开期间停表，日期保持 20-5-11 不动；`xxsj_*` 键全程 **43**；关窗回到主界面 |
+| 错误与一致性 | Console error / Runtime exception **0**；`consistent=true`（31 项检查全过） |
+
+### 5. 遗留痛点（第 14 轮更新）
+
+1. **同池重掷可能抽到同一人/同一段相遇**：本轮验收 4 次恰好换了 4 位不同对象，但 `rollSpouse + pickEncounter` 没有排除集，连续两次抽到同一配偶或同一事件是可能的；若要强制「必须换一位」需设计排除集或重抽上限，会改变既有 RNG 序列，留待试玩反馈。
+2. **「首次免费」是每次相遇的首次，而非全档终身一次**：新触发一次缘分又是 `rerolls=0` 免费；这是在不新增持久字段（守住 43 键）前提下的自然口径，若想终身一次需新增可选存档字段并做旧档兼容。
+3. **引导期不完全免单**：第 2 组引导首次相遇仍可免费换一次，但之后要 10 仙晶（默认开局 100 仙晶通常够用）；这样避免引导期无限刷配偶。若新手反馈「第一次免费点完还想换却缺晶」，可再评估给引导期一个明确上限的免单。
+4. **婚礼步未重复展示资质卡**：相遇步已亮明底细，婚礼步只留「议定婚事」与档位；若试玩觉得议婚时想再看一眼对方资质，可复用 `spouseCardOf` 在 wedding 步也渲染（需同步评估 390×844 高度）。
+5. 其余同第 13 轮遗留（纪事 24 条截断、突破/征伐不进纪事、首位按世代非年份、旧档 sp7/sp8 写反不自动纠正、子嗣计数口径、批量预览、全自动偏快、生平缺家族纪年、音效分级、倍速重置等）。

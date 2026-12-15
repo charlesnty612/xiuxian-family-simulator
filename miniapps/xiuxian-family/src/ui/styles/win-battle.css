@@ -501,6 +501,58 @@
   line-height: 1.3;
 }
 
+/* ---------- 第 14 轮：缘分相遇·对方资质卡（相亲看人） ---------- */
+.wx-bat-spouse-card {
+  border-color: var(--wx-gold-soft);
+  background: linear-gradient(180deg, var(--wx-gold-wash), var(--wx-surface) 68%);
+}
+
+.wx-bat-spouse-head {
+  display: flex;
+  align-items: center;
+  gap: var(--wx-space-sm);
+  min-width: 0;
+}
+
+.wx-bat-spouse-avatar {
+  flex: 0 0 auto;
+  border: 2px solid var(--wx-gold-soft);
+}
+
+.wx-bat-spouse-id {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wx-space-2xs);
+  min-width: 0;
+}
+
+.wx-bat-spouse-name-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--wx-space-xs);
+  min-width: 0;
+}
+
+.wx-bat-spouse-name {
+  color: var(--wx-ink);
+  font-family: var(--wx-font-serif);
+  font-size: var(--wx-font-lg);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+}
+
+.wx-bat-spouse-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wx-space-xs);
+}
+
+.wx-bat-spouse-desc .wx-desc-value {
+  overflow-wrap: anywhere;
+}
+
 /*
  * 水墨抉择卡（V2 事件弹窗重做）：
  * 宣纸浅底 + 细金边 + 左侧 3px 竖条（青玉＝稳妥 / 朱砂＝有代价或风险），

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { CSSProperties, ReactElement } from "react";
 import { eventArt, iconForResource } from "../assets/index.js";
-import { ArtImg, Avatar, CostLabel, EmptyState, Glyph, Tag } from "../components/index.js";
+import { ArtImg, Avatar, Card, CostLabel, DescList, EmptyState, Glyph, Tag } from "../components/index.js";
 import { playSfx } from "../audio/index.js";
 import { toast, celebrate } from "../feedback/index.js";
 import { defaultGameConfig } from "../../core/configRuntime.js";
@@ -14,6 +14,7 @@ import type { BattleRunResult } from "../../core/battleFlow.js";
 import { ZhandouWindow } from "./ZhandouWindow.js";
 import type { ZhandouFinish } from "./battleContract.js";
 import { eventDetailLines, eventImgOf, eventKindTag } from "./events/detail.js";
+import { spouseCardOf } from "./events/spouseCard.js";
 import { eventTextLabel } from "./events/labels.js";
 import { eventRoleIdsOf, eventSealOf, parseChoiceMeta } from "./events/choiceMeta.js";
 import { baowuStockOf, diffBaowuGains, highGradeGains } from "./events/baowuGain.js";
@@ -318,6 +319,8 @@ export function EventPopupView({ ctx }: { ctx: WindowContext }): ReactElement {
     .filter((p): p is NonNullable<typeof p> => p !== null);
   const plateNames = new Set(plates.map((p) => p.name));
   const lines = eventDetailLines(packet, roleName).filter((line) => !plateNames.has(line));
+  // 第 14 轮：缘分相遇步展示对方资质卡（姓名/性别/年龄/境界/天资/灵根/印记/驻颜），只读 details.spouse。
+  const spouseCard = spouseCardOf(packet, defaultGameConfig);
   const texts = resultTexts(payload, { applied, ok: okState, declined });
   const img = eventImgOf(packet);
   const kindTag = eventKindTag(packet);
@@ -502,6 +505,40 @@ export function EventPopupView({ ctx }: { ctx: WindowContext }): ReactElement {
         </h2>
       ) : null}
       <p className="wx-bat-event-body">{payload.body}</p>
+      {spouseCard ? (
+        <Card
+          title="有缘人"
+          tone="paper"
+          padding="sm"
+          className="wx-bat-spouse-card"
+          testId="event-spouse-card"
+          extra={spouseCard.zhuyan ? <Tag tone="gold" className="wx-bat-spouse-zhuyan">已驻颜</Tag> : undefined}
+        >
+          <div className="wx-bat-spouse-head">
+            <Avatar role={spouseCard.avatar} size={56} alt={spouseCard.name} className="wx-bat-spouse-avatar" />
+            <div className="wx-bat-spouse-id">
+              <div className="wx-bat-spouse-name-row">
+                <span className="wx-bat-spouse-name" data-testid="event-spouse-name">{spouseCard.name}</span>
+              </div>
+              <div className="wx-bat-spouse-tags">
+                <Tag tone="ink">{spouseCard.sexText}</Tag>
+                <Tag tone="muted">{spouseCard.ageText}</Tag>
+              </div>
+            </div>
+          </div>
+          <DescList
+            dense
+            className="wx-bat-spouse-desc"
+            testId="event-spouse-desc"
+            items={[
+              { label: "境界", value: spouseCard.realmName },
+              { label: "天资", value: spouseCard.tianzText, hint: spouseCard.tianzTierText || undefined },
+              { label: "灵根", value: spouseCard.bodyText },
+              { label: "印记", value: spouseCard.stampText },
+            ]}
+          />
+        </Card>
+      ) : null}
       {plates.length > 0 ? (
         <div className="wx-bat-event-roles" data-testid="event-roles" aria-label="涉事族人">
           {plates.map((p) => (
