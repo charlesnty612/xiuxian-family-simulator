@@ -109,6 +109,14 @@ export function isGuideTargetVisible(el: Element | null, hit: Element | null): b
   return false;
 }
 
+/**
+ * 目标矩形是否完整落在视口内（含贴边）。纯函数，供组件与单测共用。
+ * 视口外时 elementsFromPoint 取不到命中会被保守判为「可见」，所以要先靠本函数识别并滚入视口。
+ */
+export function isGuideRectInViewport(rect: TargetRect, vw: number, vh: number): boolean {
+  return rect.left >= 0 && rect.top >= 0 && rect.left + rect.width <= vw && rect.top + rect.height <= vh;
+}
+
 /** 取目标矩形中心点上的命中元素；无 document / 无命中测试能力 / 整摞都是引导层自己时返回 null（视为可见）。 */
 function hitTestCenter(el: Element): Element | null {
   if (typeof document === "undefined") return null;
@@ -177,6 +185,8 @@ export function GuideLayer({ data, guideContext, onPauseChange, onAdvance, onSki
   const target = state ? state.target : null;
 
   const [rect, setRect] = useState<TargetRect | null>(null);
+  /** 记录已为哪个 target 自动滚动过，同一个 target 只滚一次，不跟玩家抢滚动条。 */
+  const scrolledForRef = useRef<string | null>(null);
   const bubbleRef = useRef<HTMLDivElement | null>(null);
   const [bubbleH, setBubbleH] = useState(0);
 
@@ -192,12 +202,34 @@ export function GuideLayer({ data, guideContext, onPauseChange, onAdvance, onSki
   // 目标定位：目标出现/窗口滚动/尺寸变化后重测，查不到就回到居中气泡。
   useEffect(() => {
     if (!active) {
+      scrolledForRef.current = null;
       setRect(null);
       return;
     }
     let alive = true;
     const update = (): void => {
       const next = measureGuideTarget(target);
+      if (next && target && typeof window !== "undefined" && typeof document !== "undefined") {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        if (vw > 0 && vh > 0 && !isGuideRectInViewport(next, vw, vh) && scrolledForRef.current !== target) {
+          scrolledForRef.current = target; // 同一个 target 只滚一次，不跟玩家抢滚动条
+          let el: Element | null = null;
+          try {
+            el = document.querySelector('[data-guide-id="' + target + '"]');
+          } catch {
+            el = null;
+          }
+          if (el && typeof el.scrollIntoView === "function") {
+            const block = next.height <= vh ? "center" : "nearest";
+            try {
+              el.scrollIntoView({ block, inline: "nearest" });
+            } catch {
+              /* 宿主不支持/抛错时忽略，本轮不滚 */
+            }
+          }
+        }
+      }
       if (alive) setRect(next);
     };
     update();
