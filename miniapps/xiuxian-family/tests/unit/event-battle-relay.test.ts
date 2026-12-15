@@ -7,7 +7,7 @@
  */
 import { beforeEach, describe, expect, it } from "vitest";
 import { defaultGameConfig } from "../../src/core/configRuntime.js";
-import { autoDefenders, chitaAwardOf } from "../../src/core/duishou.js";
+import { chitaAwardOf, visitDefenders } from "../../src/core/duishou.js";
 import { applyEventOption, resetSettledEventPackets } from "../../src/core/events/apply.js";
 import { eventBattlePlanOf } from "../../src/core/events/battleRelay.js";
 import { domain as battleDomain, h6, h16, h22 } from "../../src/core/events/domain/battleEvents.js";
@@ -112,12 +112,12 @@ describe("eventBattlePlanOf 开战计划", () => {
     expect(eventBattlePlanOf(ctxOf(data, [0]), pkt, "bt:skip")).toBeNull();
   });
 
-  it("30 全员访敌：迎战给 visit 计划（出战名单同 autoDefenders 口径），避战 null", () => {
+  it("30 全员访敌：迎战给 visit 计划（出战名单同 visitDefenders 最强 6 人口径），避战 null", () => {
     const { data, ctx, pkt } = visitPacket();
     const plan = eventBattlePlanOf(ctx, pkt, "fight");
     expect(plan).not.toBeNull();
     expect(plan!.kind).toBe("visit");
-    expect(plan!.roleIds).toEqual(autoDefenders(data, ctx.deps, 6));
+    expect(plan!.roleIds).toEqual(visitDefenders(data, ctx.deps, 6));
     expect(plan!.enemies).toHaveLength(6);
     expect(eventBattlePlanOf(ctx, pkt, "flee")).toBeNull();
   });

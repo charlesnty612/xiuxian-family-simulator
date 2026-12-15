@@ -9,16 +9,17 @@
  *
  * 表值一律从生成表读取后断言，不手抄；随机用 seqRandom 精确命中分支。
  */
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { defaultGameConfig } from "../../src/core/configRuntime.js";
 import { createDefaultSave } from "../../src/core/defaultSave.js";
+import { configureBalance, resetBalance } from "../../src/core/balance.js";
 import type { SaveData } from "../../src/core/types.js";
 import {
   ACTION_KEYS, SHENYUAN_COST, actionBlockReason, autoDefenders, battleEnemiesOf, battleOptionOf,
   buildVisitEnemies, clanDetail, doAction, ensureDuishouData, getDsRow, initClanMembers,
-  rangeUnlock, settleDuishouBattle, successPercent, duishouOverview,
+  rangeUnlock, settleDuishouBattle, successPercent, duishouOverview, visitDefenders,
 } from "../../src/core/duishou.js";
 import { domain } from "../../src/core/events/domain/duishou.js";
 import { applyEventOption, resetSettledEventPackets } from "../../src/core/events/apply.js";
@@ -61,6 +62,7 @@ beforeEach(() => {
   registerDomainEvents(domain);
   resetSettledEventPackets();
 });
+afterEach(() => resetBalance());
 
 describe("dsInfo 惰性建行", () => {
   it("首次建行按 range 分表，重复调用幂等且不覆盖已有状态", () => {
@@ -394,6 +396,78 @@ describe("事件 30 全员访敌", () => {
     const ctx = ctxOf(data, [0]);
     expect(domain.handlers[30]!(ctx)).toBeNull();
     expect(buildVisitEnemies(data, depsWith(1))).toBeNull();
+  });
+
+  it("visitDefenders：按境界降序 → 四维和降序 → id 升序取最强 6 人，不按天资名册偏好", () => {
+    const data = newSave();
+    // 高天资幼童（名册默认 jmSort=1 天资降序会把它们排到最前）
+    const child = addMember(data, { xing: "童", ming: "甲", jinjie: 1, tianz: 999, stamp: 1, age: 8 } as never, {}, { att: 10, hp: 10, def: 10, speed: 10 } as never);
+    const low = addMember(data, { xing: "低", ming: "乙", jinjie: 5, tianz: 900, stamp: 1, age: 20 } as never, {}, { att: 900, hp: 900, def: 900, speed: 900 } as never);
+    // 同境界并列：四维和大的优先；四维相同：id 小的优先
+    const midA = addMember(data, { xing: "中", ming: "甲", jinjie: 20, tianz: 50, stamp: 1, age: 40 } as never, {}, { att: 100, hp: 100, def: 100, speed: 100 } as never);
+    const midB = addMember(data, { xing: "中", ming: "乙", jinjie: 20, tianz: 60, stamp: 1, age: 41 } as never, {}, { att: 200, hp: 200, def: 200, speed: 200 } as never);
+    const top = addMember(data, { xing: "强", ming: "丙", jinjie: 30, tianz: 10, stamp: 1, age: 50 } as never, {}, { att: 5000, hp: 5000, def: 5000, speed: 5000 } as never);
+    const ids = visitDefenders(data, depsWith(1), 6);
+    expect(ids).toEqual([top, midB, midA, low, child]);
+    expect(autoDefenders(data, depsWith(1), 2)).not.toEqual([top, midB]); // 对照：名册口径按天资会把幼童排前面
+    expect(visitDefenders(data, depsWith(1), 3)).toEqual([top, midB, midA]);
+  });
+
+  it("handler：正文给出敌势境界，选项写明我方最高境界、全歼声势上限与暗伤范围", () => {
+    const data = withMembers();
+    const ctx = ctxOf(data, [0]);
+    const packet = domain.handlers[30]!(ctx)! as EventPacket;
+    const d = packet.payload!.details as { enemies: Array<{ id: number; realm: number }>; anjiNum: number };
+    const fight = packet.payload!.options.find((o) => o.id === "fight")!;
+    const realms = d.enemies.map((e) => e.realm);
+    const maxRealm = Math.max(...realms);
+    const avgRealm = Math.round(realms.reduce((n, r) => n + r, 0) / realms.length);
+    const expectImpetus = d.enemies.reduce((n, e) => {
+      const segs = String(chitaRows.find((r) => num(r.id) === e.id)!.award).split("|").map((s) => parseInt(s, 10) || 0);
+      return n + (segs[3] === 6 ? segs[5] ?? 0 : 0);
+    }, 0);
+    expect(packet.roleIds).toEqual(visitDefenders(data, ctx.deps, 6));
+    expect(packet.payload!.body).toContain("约 " + avgRealm + " 境、最高 " + maxRealm + " 境");
+    expect(fight.detail).toContain("自动出战最强 2 人（最高 10 境）");
+    expect(fight.rewardPreview).toContain("击毙每只得兽尸×1");
+    expect(fight.rewardPreview).toContain("全歼声势 +" + expectImpetus);
+    expect(fight.rewardPreview).toContain("胜则参战者得 2 项属性增益");
+    expect(fight.rewardPreview).toContain("败则暗伤 0~" + d.anjiNum);
+  });
+
+  it("visitMaxRealmOver：默认不过滤；配置 2 后剔除越级兽王行；过滤为空退回最低境界行", () => {
+    const data = newSave();
+    for (let i = 0; i < 6; i++) {
+      addMember(data, { xing: "兽", ming: String(i), jinjie: 36, age: 30, stamp: 1 } as never);
+    }
+    const matched36 = chitaRows.filter((r) => num(r.realm_id1) <= 36 && 36 <= num(r.realm_id2));
+    const idsOf = (seed: number): number[] => {
+      const w = buildVisitEnemies(data, { config: defaultGameConfig, rng: depsWith(seed).rng });
+      return w ? w.enemies.map((e) => e.id) : [];
+    };
+    // 默认：全部匹配行都可能被抽到（含 r43 越级兽王行 5034/5036）
+    const seen = new Set<number>();
+    for (let s = 1; s <= 40; s++) for (const id of idsOf(s)) seen.add(id);
+    expect([...seen].sort()).toEqual(matched36.map((r) => r.id).sort());
+
+    configureBalance({ visitMaxRealmOver: 2 });
+    const keptIds = matched36.filter((r) => num(r.realm_id) <= 36 + 2).map((r) => r.id);
+    expect(keptIds.length).toBe(1);
+    for (let s = 1; s <= 20; s++) expect(idsOf(s).every((id) => keptIds.includes(id))).toBe(true);
+
+    // 境界 78：匹配行自身境界最低为 80（高出 2 境）；上限 1 过滤为空 → 退回最低一档（80 境）
+    const data78 = newSave();
+    for (let i = 0; i < 6; i++) {
+      addMember(data78, { xing: "兽", ming: String(i), jinjie: 78, age: 30, stamp: 1 } as never);
+    }
+    configureBalance({ visitMaxRealmOver: 1 });
+    const matched78 = chitaRows.filter((r) => num(r.realm_id1) <= 78 && 78 <= num(r.realm_id2));
+    const minRealm = Math.min(...matched78.map((r) => num(r.realm_id)));
+    const w78 = buildVisitEnemies(data78, { config: defaultGameConfig, rng: depsWith(3).rng })!;
+    for (const e of w78.enemies) {
+      const row = chitaRows.find((r) => num(r.id) === e.id)!;
+      expect(num(row.realm_id)).toBe(minRealm);
+    }
   });
 });
 

@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { defaultGameConfig } from "../../src/core/configRuntime.js";
 import {
   balanceSnapshot, configureBalance, evilRealmDrop, expGainScale, incomeScale, monthlyUseScale, populationCap,
-  resetBalance, unlockMonthsFor, PLAYABLE_BALANCE,
+  resetBalance, unlockMonthsFor, visitRealmOverCap, PLAYABLE_BALANCE,
 } from "../../src/core/balance.js";
 import { getRole3, initGoldAdd, lingshiCostRole } from "../../src/core/settlement.js";
 import { wubiUnlockMonths, wubiUnlockText, checkWubiInfoAdd, isWubiUnlocked, WUBI_OPEN_ID } from "../../src/core/wubi.js";
@@ -21,7 +21,7 @@ afterEach(() => resetBalance());
 
 describe("平衡层：修为曲线", () => {
   it("默认关闭：任何境界倍率都是 1（原作数值逐字不变）", () => {
-    expect(balanceSnapshot()).toEqual({ expCurve: false, expSpeed: 1, familyCap: 0, useScale: 1, incomeScale: 1, expBands: [], openMonths: {}, evilRealmShift: 0, evilRealmShiftDiv: 0 });
+    expect(balanceSnapshot()).toEqual({ expCurve: false, expSpeed: 1, familyCap: 0, useScale: 1, incomeScale: 1, expBands: [], openMonths: {}, evilRealmShift: 0, evilRealmShiftDiv: 0, visitMaxRealmOver: 0 });
     for (const j of [1, 2, 9, 20, 40]) expect(expGainScale(cfg, j)).toBe(1);
   });
 
@@ -176,5 +176,21 @@ describe("平衡层：除恶敌境下移（evilRealmShift）", () => {
     expect(evilRealmDrop(10)).toBe(3);
     expect(evilRealmDrop(39)).toBe(4);
     expect(evilRealmDrop(60)).toBe(6);
+  });
+});
+
+describe("平衡层：访敌兽潮越级上限（visitMaxRealmOver）", () => {
+  it("默认恒 0（原作不过滤）；非法/负值按 0 处理，正数向下取整", () => {
+    expect(visitRealmOverCap()).toBe(0);
+    configureBalance({ visitMaxRealmOver: -2 });
+    expect(visitRealmOverCap()).toBe(0);
+    configureBalance({ visitMaxRealmOver: 3.9 });
+    expect(visitRealmOverCap()).toBe(3);
+  });
+
+  it("线上 PLAYABLE_BALANCE：越级上限 2 境", () => {
+    expect(PLAYABLE_BALANCE.visitMaxRealmOver).toBe(2);
+    configureBalance(PLAYABLE_BALANCE);
+    expect(visitRealmOverCap()).toBe(2);
   });
 });

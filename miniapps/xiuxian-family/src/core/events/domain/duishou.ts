@@ -18,7 +18,7 @@
 import { runBattle } from "../../battleFlow.js";
 import { passGate } from "../helpers.js";
 import {
-  autoDefenders, buildVisitEnemies, chitaAwardOf, visitEnemyStats,
+  buildVisitEnemies, chitaAwardOf, visitDefenders, visitEnemyStats,
   type DuishouVisitEnemy,
 } from "../../duishou.js";
 import { addImpetus } from "../../prestige.js";
@@ -72,16 +72,31 @@ export const visitHandler: EventHandler = (ctx) => {
   if (!wave) return null;
   const first = wave.enemies[0];
   const totalHp = wave.enemies.reduce((n, e) => n + e.hp, 0);
+  // 出战名单与结算同口径（最强 6 人）：选项里直接写明我方最高境界，与正文敌势（约 X 境、最高 Y 境）对照。
+  const defenders = visitDefenders(ctx.data, ctx.deps, 6);
+  const defMaxRealm = defenders.reduce((m, id) => Math.max(m, Number(getRole1(ctx.data, id)?.jinjie ?? 0)), 0);
+  const realms = wave.enemies.map((e) => e.realm).filter((r) => r > 0);
+  const enemyAvgRealm = realms.length > 0 ? Math.round(realms.reduce((n, r) => n + r, 0) / realms.length) : 0;
+  const enemyMaxRealm = realms.length > 0 ? Math.max(...realms) : 0;
+  // 全歼声势上限：与 visitApplier 落盘同口径（award[3]===6 时取 award[5]）。
+  const fullImpetus = wave.enemies.reduce((n, e) => {
+    const award = chitaAwardOf(ctx.deps, e.id);
+    return n + (award[3] === 6 ? (award[5] ?? 0) : 0);
+  }, 0);
+  const enemyText = enemyAvgRealm > 0
+    ? "，约 " + String(enemyAvgRealm) + " 境、最高 " + String(enemyMaxRealm) + " 境"
+    : "";
   const payload: EventPayload = {
     title: "全员访敌",
-    body: "兽潮压境（" + wave.enemies.length + " 只凶兽，为首「" + first.name + "」），族中好手请命迎敌。",
+    body: "兽潮压境（" + wave.enemies.length + " 只凶兽，为首「" + first.name + "」" + enemyText + "），族中好手请命迎敌。",
     requiresPlayerChoice: true,
     options: [
       {
         id: "fight",
         label: "迎战（开战斗窗，逐手打完再结算）",
-        detail: "以族中好手结阵迎敌（自动出战 6 人）",
-        rewardPreview: "击毙凶兽得兽尸与声势；败则受伤并染暗疾",
+        detail: "自动出战最强 " + String(defenders.length) + " 人（最高 " + String(defMaxRealm) + " 境）",
+        rewardPreview: "击毙每只得兽尸×1；全歼声势 +" + String(fullImpetus)
+          + "；胜则参战者得 2 项属性增益；败则暗伤 0~" + String(wave.anjiNum),
         applySpec: { anjiNum: wave.anjiNum },
       },
       {
@@ -100,18 +115,18 @@ export const visitHandler: EventHandler = (ctx) => {
       totalHp,
     },
   };
-  return { type: VISIT_EVENT_TYPE, kind: 37, roleIds: wave.sampleIds, payload };
+  return { type: VISIT_EVENT_TYPE, kind: 37, roleIds: defenders.length > 0 ? defenders : wave.sampleIds, payload };
 };
 
 /**
  * 手操战斗计划（事件窗 → 战斗窗的 hand-off）：只在「迎战」档产出。
- * 出战名单与 applier 同口径（autoDefenders 只读存档排序、不掷 rng），敌势按包明细还原成战斗数值面。
+ * 出战名单与 applier 同口径（visitDefenders 只读存档排序、不掷 rng），敌势按包明细还原成战斗数值面。
  */
 export function visitBattlePlanOf(ctx: EventContext, packet: EventPacket, optionId: string): EventBattlePlan | null {
   if (optionId !== "fight") return null;
   const details = detailsOf(packet);
   if (!details) return null;
-  const roleIds = autoDefenders(ctx.data, ctx.deps, 6);
+  const roleIds = visitDefenders(ctx.data, ctx.deps, 6);
   if (roleIds.length === 0) return null;
   return {
     kind: "visit",
@@ -138,7 +153,7 @@ export const visitApplier: DomainApplier = (ctx, packet, optionId) => {
   if (optionId !== "fight") return fail("选项不存在。");
   const details = detailsOf(packet);
   if (!details) return fail("敌势不明，未能出战。");
-  const roleIds = autoDefenders(ctx.data, ctx.deps, 6);
+  const roleIds = visitDefenders(ctx.data, ctx.deps, 6);
   if (roleIds.length === 0) return fail("族中无可战之人，只得避战。");
 
   const spec = {

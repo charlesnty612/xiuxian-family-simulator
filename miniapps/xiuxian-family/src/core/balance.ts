@@ -40,11 +40,17 @@ export interface BalanceOptions {
   evilRealmShift: number;
   /** 除恶敌方境界额外下移：每 maxJinjie 个境界再 -1（0 = 不额外下移）。 */
   evilRealmShiftDiv: number;
+  /**
+   * 访敌（事件 30）兽潮抽样上限：匹配行中凶兽自身境界（lz_chita.realm_id）最多可高出兽潮基准平均境界多少境。
+   * 0 = 原作口径（不额外过滤）。表内部分行的 realm_id 比触发档位高 7~10 境、面板约为同档 2~3 倍，
+   * 6 只全部有放回抽样时会成片出现「必败兽潮」；过滤后危险年份明显减少（见 PLAYTEST_LOG 第 5 轮）。
+   */
+  visitMaxRealmOver: number;
 }
 
 const DEFAULTS: BalanceOptions = {
   expCurve: false, expSpeed: 1, familyCap: 0, useScale: 1, incomeScale: 1, expBands: [], openMonths: {},
-  evilRealmShift: 0, evilRealmShiftDiv: 0,
+  evilRealmShift: 0, evilRealmShiftDiv: 0, visitMaxRealmOver: 0,
 };
 
 /**
@@ -78,6 +84,9 @@ export const PLAYABLE_BALANCE: Readonly<BalanceOptions> = {
   // 下移 3 境 + 每 20 境再下移 1 境后，危险等级真正对应胜率：些许 ~86% / 轻度 ~65% / 中度 ~47% / 高度 ~22%。
   evilRealmShift: 3,
   evilRealmShiftDiv: 20,
+  // 第 5 轮：访敌兽潮越级兽王行（realm_id 高出触发档 2 境以上）不参与抽样；
+  // 配合迎战改派最强 6 人后，150 年逐年样本胜率均值 48.7% → 68.8%，全败年份 10/30 → 5/30。
+  visitMaxRealmOver: 2,
 };
 let options: BalanceOptions = { ...DEFAULTS };
 
@@ -131,6 +140,15 @@ export function evilRealmDrop(maxJinjie: number): number {
   const div = Math.floor(num(options.evilRealmShiftDiv));
   const step = div > 0 ? Math.floor(Math.max(0, num(maxJinjie)) / div) : 0;
   return base + step;
+}
+
+/**
+ * 访敌（事件 30）兽潮抽样允许的越级上限（境）；0 = 原作不过滤（默认）。
+ * 非正数/非法值一律按 0 处理，保证默认口径下 buildVisitEnemies 与原作逐字一致。
+ */
+export function visitRealmOverCap(): number {
+  const v = Math.floor(num(options.visitMaxRealmOver));
+  return v > 0 ? v : 0;
 }
 
 function realmExp(config: GameConfig, id: number): number {

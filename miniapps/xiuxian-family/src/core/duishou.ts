@@ -18,6 +18,7 @@
  * 随机全部走注入 rng，查表全部走 deps.config（缺登记表按生成表 JSON 回落，见回传）。
  */
 import type { GameConfig } from "./configRuntime.js";
+import { visitRealmOverCap } from "./balance.js";
 import {
   addLifeRecord, applyRolePage, checkConst, getRole1, initGoldAdd, randInt, randInt1, useConst, xxGtStage,
 } from "./settlement.js";
@@ -667,6 +668,32 @@ function sortByCode(data: SaveData, ids: readonly number[], code: number): numbe
   return arr;
 }
 
+/**
+ * 访敌迎战出战名单：族中「好手」按 境界降序 → 四维和（roleInfo2）降序 → id 升序 取前 limit 人。
+ * 与 autoDefenders 的区别：后者沿用名册排序偏好（默认 jmSort=1 天资降序），会把高天资幼童排进出战名单；
+ * 兽潮压境这类生死战要派真正的战力（境界/面板），否则「自动出战 6 人」几乎必败（见 PLAYTEST_LOG 第 5 轮）。
+ */
+export function visitDefenders(data: SaveData, deps: DuishouDeps, limit = 6): number[] {
+  void deps;
+  const ids = defenderIds(data);
+  if (ids.length === 0) return [];
+  const statSum = (id: number): number => {
+    const r2 = data.roleInfo2?.objs?.[String(id)] as unknown as Record<string, unknown> | undefined;
+    return numOf(r2?.att) + numOf(r2?.hp) + numOf(r2?.def) + numOf(r2?.speed);
+  };
+  const arr = [...ids];
+  arr.sort((a, b) => {
+    const ja = numOf(getRole1(data, a)?.jinjie);
+    const jb = numOf(getRole1(data, b)?.jinjie);
+    if (jb !== ja) return jb - ja;
+    const sa = statSum(a);
+    const sb = statSum(b);
+    if (sb !== sa) return sb - sa;
+    return a - b;
+  });
+  return arr.slice(0, limit);
+}
+
 export interface DuishouBattleSettle {
   ok: boolean;
   text: string;
@@ -1094,9 +1121,21 @@ export function buildVisitEnemies(data: SaveData, deps: DuishouDeps): DuishouVis
   let avg = Math.floor(sum / top.length);
   if (avg <= 1) avg = 1;
   else if (avg >= 88) avg = 88;
-  const rows = tableRowsOf(deps, "lz_chita")
+  let rows = tableRowsOf(deps, "lz_chita")
     .filter((r) => numOf(r.realm_id1) <= avg && avg <= numOf(r.realm_id2));
   if (rows.length === 0) return null;
+  // 平衡层：过滤 realm_id 高出触发档太多的越级凶兽（默认上限 0 = 不过滤，原作口径）。
+  // 若过滤后为空，退回到匹配行中境界最低的一档，保证兽潮始终有敌可出。
+  const overCap = visitRealmOverCap();
+  if (overCap > 0) {
+    const kept = rows.filter((r) => numOf(r.realm_id) <= avg + overCap);
+    if (kept.length > 0) {
+      rows = kept;
+    } else {
+      const minRealm = Math.min(...rows.map((r) => numOf(r.realm_id)));
+      rows = rows.filter((r) => numOf(r.realm_id) === minRealm);
+    }
+  }
   const enemies: DuishouVisitEnemy[] = [];
   let maxSum = 0;
   for (let i = 0; i < 6; i++) {
