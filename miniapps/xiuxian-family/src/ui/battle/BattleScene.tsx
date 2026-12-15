@@ -15,6 +15,7 @@ import { playSfx } from "../audio/index.js";
 import { WxButton } from "../components/index.js";
 import type { BattleRunResult } from "../../core/battleFlow.js";
 import { battleFrames, type BattleFrame } from "./frames.js";
+import { calloutAt } from "./callouts.js";
 import { FighterCard } from "./FighterCard.js";
 import { Skeleton, decidePose, useReducedMotion, type SkeletonPose } from "./Skeleton.js";
 
@@ -158,6 +159,11 @@ export function BattleScene(props: BattleSceneProps) {
     return map;
   }, [result.units, rows]);
   const nameOf = (id: number): string => nameMap.get(id) ?? "#" + id;
+  /** 当前帧的播报条/连击/会心/击败状态（纯只读，不影响结算与 onSettle）。 */
+  const callout = useMemo(
+    () => calloutAt(frames, safeCursor, (id) => nameMap.get(id) ?? "#" + id),
+    [frames, safeCursor, nameMap],
+  );
 
   const roleRows = rows.filter((row) => row.side === "role").slice().sort((a, b) => a.pos - b.pos);
   const enemyRows = rows.filter((row) => row.side === "enemy").slice().sort((a, b) => a.pos - b.pos);
@@ -259,6 +265,26 @@ export function BattleScene(props: BattleSceneProps) {
           </span>
         </div>
 
+        {callout ? (
+          <div
+            key={"ticker-" + callout.action}
+            className={"wx-battle-ticker is-" + callout.side + (callout.crit ? " is-crit" : "")}
+            data-testid="battle-ticker"
+            data-side={callout.side}
+          >
+            <span className="wx-battle-ticker-text">{callout.ticker}</span>
+            {callout.comboText ? (
+              <span
+                className={"wx-battle-combo" + (callout.comboHot ? " is-hot" : "")}
+                data-testid="battle-combo"
+                data-combo={callout.combo}
+              >
+                {callout.comboText}
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+
         <div className="wx-battle-sides wx-battle-sides-flow" data-testid="battle-sides" data-scroll="stage-inner">
           <div className="wx-battle-side wx-battle-side-role" aria-label="我方阵容">
             {roleRows.map(renderSlot)}
@@ -324,6 +350,27 @@ export function BattleScene(props: BattleSceneProps) {
             </span>
           ) : null}
         </div>
+
+        {callout?.crit ? (
+          <span
+            key={"crit-" + callout.action}
+            className="wx-battle-stamp wx-battle-stamp-crit"
+            data-testid="battle-crit-stamp"
+            aria-hidden="true"
+          >
+            会心
+          </span>
+        ) : null}
+        {callout && callout.defeatText ? (
+          <span
+            key={"defeat-" + callout.action}
+            className="wx-battle-stamp wx-battle-stamp-defeat"
+            data-testid="battle-defeat-stamp"
+            aria-hidden="true"
+          >
+            {callout.defeatText}
+          </span>
+        ) : null}
       </div>
 
       {done ? (

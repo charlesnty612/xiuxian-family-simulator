@@ -572,3 +572,58 @@ Console error / Runtime exception：**0**；`consistent=true`（全部 14 项检
 
 1. **神物领取后的受益名单需滚动才见**：type3 领奖后受益成员列表在 6 张卡之后，390px 下需滚到底才看到；后续做神物迎请高光时把受益人卡片就地挂到对应神物卡内。
 2. 其余同第 6 轮遗留（事件减密空间、定时型 21/28、早期突破里程碑、真实中期存档快照缺口）；M2 下一步：战斗打击感（R7）、战斗胜利战果条、神物迎请高光、升境反馈、音频闭环。神物窗口 390px 布局拥挤一项本轮已关闭。
+
+## 第 8 轮：战斗打击感升级 — 逐手播报条 + 连击 / 会心 / 击败印章（M2 爽感演出与反馈）
+
+- 日期：2026-12-15
+- 提交主题：`feat(feel): 战斗逐手播报条与连击/会心/击败印章`
+
+### 1. 发现的「无聊点」
+
+战斗场景之前只有伤害/吸血/反弹飘字与骨骼动作：屏幕上不知道这一手是谁打谁、连续挨打/连打没有节奏反馈；暴击只是飘字变大，阵亡只有战报文字。玩家要么盯着飘字猜，要么展开「逐手战报」看文字。Bot r6 证据显示 active 路线 150 年有 408 场战斗（猎兽 204、切磋 93、除恶 74、访敌 37，猎兽平均 7.9 手、最多 34 手），中后期大场（6v6）每场几十手，逐手缺少「播报感 + 高潮点」。
+
+### 2. 改动假设
+
+只改表现层（不改 core/RNG/结算/存档），拆成三块：
+
+1. `src/ui/battle/frames.ts`：`BattleFrame` 新增 `attackerSide: "role" | "enemy"`，取 `log.attackerSide`，缺失时按 `units` 该单位侧别兜底；其余帧字段不变。
+2. 新纯函数模块 `src/ui/battle/callouts.ts`：`calloutAt(frames, cursor, nameOf)` 从第 0 帧扫到 cursor-1：
+   - `ticker`：「攻方 → 守方 -N」/「… 免疫」/「… 未破防」；
+   - `combo`：同侧连续**有效命中**（有真实伤害）计数，换边归零，免疫/未破防归零；≥2 显示「连击 ×N」，≥`COMBO_HOT(4)` 进入 hot 档（金底反白更亮）；
+   - `crit`：本手 tags 含「暴击」→ 会心印章；`defeatText`：本手 `died` 非空 → 「击败 A、B」。
+3. `BattleScene.tsx` + `battle.css`：
+   - HUD 下方新增播报条 `battle-ticker`（左侧我方青/敌方红条纹 + 文本 + `battle-combo` 连击徽章），再下方才是两侧阵容；播报条在文档流内，把阵容往下推而不是压住 HUD/跳过按钮；
+   - 舞台内新增两个 `pointer-events: none` 印章：`battle-crit-stamp`「会心」（金框，top 32%）、`battle-defeat-stamp`「击败 …」（朱红框，top 54%）；窄屏（≤480px）两侧上下堆叠时印章改为贴舞台底部敌方区（`bottom: 59px / 11px`），避免压住我方立绘头像与 HUD；
+   - 入场动画 180~260ms，`prefers-reduced-motion: reduce` 下一律 `animation: none` 并静态定位可见；
+   - 跳过、1×/2× 节奏、`onSettle` 一次性闸门与结算完全不变。
+
+### 3. 验证数据
+
+- 单测：`npx tsc -b --noEmit` 0 错；`npx vitest run` **76 files / 1471 tests passed**（上一轮 1451 + 20）：
+  - `tests/unit/battlePresentation.test.ts` 新增 17 条：`attackerSide`（我方/敌方/缺失兜底）、`calloutAt`（cursor 边界、1 手不显示连击、2 手「连击 ×2」+ 暴击、3 手未到 hot、第 4 手免疫归零、重新起算、4 连击 hot、换边归零、免疫夹中间归零、第 7 手「击败 青狼」）、BattleScene SSR（播报条在 HUD 下一行且属于舞台、连击/会心/击败 testid 与文案、cursor=0 不显示、敌方帧 `is-enemy`）、CSS（pointer-events none、z-index 7、hot 金底反白、reduced-motion 静态可见、480 断点印章贴底）；
+  - 新增 `tests/unit/battle-scene-controls.test.ts`（jsdom 真挂载）3 条：1× 700ms/手 逐手出现播报→连击×2+会心→连击×3+击败印章+横幅（自然播完不越闸门，onSettle 0 次）；2× 200ms/手 推进；跳过把游标推到 total、`onSettle` 恰 1 次（同帧双点 + 后续 5 秒计时器均不再触发），3 手战报完整。
+- Bot 150 年与第 6 轮对照（未改 core，预期 0 diff）：`out/v7-verify/bot-{active,idle}-r7b.json`、`bot-{active,idle}-r7b-seedB.json` 与 `tests/evidence/playtest/bot-*-r6*.json` 逐文件**字节级完全一致（4/4 0 diff）**。
+- 构建：`npm run build` → `index-bvXi-e4S.js` + `index-wlVSLFKc.css`；删除旧 hash（`index-C8A4idEF.js`、`index-B8SjZj7z.css` 等中间产物），`miniapp/client` 与 `publish-xiuxian-family/miniapp/client` 同步（`cp -r` + 删旧 hash），node md5 逐文件对比 **184 files identical, diff []**。
+
+### 4. 真实浏览器试玩证据（构建产物 `index-bvXi-e4S.js` / `index-wlVSLFKc.css`，`vite preview` 4174，Chrome headless CDP）
+
+脚本：`out/v7-verify/check-r7-battle.mjs`（结果 `out/v7-verify/r7-result.json`，截图 `out/v7-verify/r7-battle-{mobile-1x,crit,defeat,done-mobile,desktop-1280}.png`）。夹具：43-key `save-todo.json`（时间停表、200 年全解锁）——**仅本次验收脚本内临时改写** `xxsj_roleInfo2` 四维（att 3500 / hp 80000 / def 4000 / speed 2000，暴击率 100%、暴击倍值 10%），因为原夹具四维是 1100 占位且无暴击率，打对手 6 手全灭无法看到双方互殴与会心；改写只在浏览器 localStorage 中，不入库、不改产品数值。路径：外界域 → 对手家族 → 征讨「收服狼谷郑家」（我方最强 6 人 vs 对手 6 人，独立战斗窗）→ 开战。
+
+| 步骤 | 结果 |
+| --- | --- |
+| 390×844 · 1×（700ms/手） | 1.735s 到「第 2 / 35 手」：播报条「王启元 → 供奉 -2129」+「连击 ×2」+ 金框「会心」印章同时可见；`r7-battle-mobile-1x.png` |
+| 切 2×（200ms/手）打完整场 | 共 35 手、6.6s 播完（我方胜 · 共 35 次出手）；采样到 34 个不同帧：**双方播报都出现**（我方「… → 供奉/族长/族老」、敌方「族长/供奉/族老 → 李氏/王启元/王族9」）、连击 ×2~×6 全程叠加（≥4 时 `is-hot` 金底反白）、会心印章出现、击败印章出现（击败 供奉 ×3、族长、族老 ×2），`r7-battle-crit.png`（第 2 手）、`r7-battle-defeat.png`（第 13 手 击败 供奉）、`r7-battle-done-mobile.png`（第 35 手 连击 ×5 + 会心 + 击败 族老 + 横幅） |
+| 布局不遮挡（390 全部采样 + 1280） | `sampleIssues=0`：`documentElement.scrollWidth` 390/1280 均不超过视口；播报条自身与舞台横向溢出 0；播报条在 HUD 下方、阵容上方且与 HUD/跳过按钮无重叠；会心/击败印章与 HUD、跳过按钮无重叠；**窄屏印章不与我方 `.wx-battle-card` 立绘卡片重叠**（首版居中会压立绘，已改贴舞台底部敌方区并收敛入场缩放 1.5→1.25）；印章 `pointer-events: none`；跳过按钮仍 44px 高、可点 |
+| 1280×800 | 终局态复核：播报条「王族27 → 族老 -1843」+「连击 ×5」hot 徽章 + 金框「会心」+ 朱红「击败 族老」+「我方胜」横幅，居中线落在两侧之间的「战」轴上、不压左右立绘，无横向溢出；`r7-battle-desktop-1280.png` |
+| 结算与存档 | 关闭战斗窗（`window-close-battle.zhandou`）经 `createFinishGate` 结算一次：提示「狼谷郑家 举族归附，「狼谷峰」纳入我族；王启元：att +8960、def +8960；王族18：def +3360、speed +3360。」；前后 `xxsj_*` 键均 **43** 个 |
+| 截图自检 | 1× 移动端：播报条通栏一行、连击徽章在右、印章在金框内清晰可读，立绘/血量/跳过按钮完整可见；终局移动端与 1280 桌面均无截断/遮挡 |
+
+Console error / Runtime exception：**0**；`consistent=true`（15 项检查全过）。
+
+### 5. 遗留痛点（第 8 轮更新）
+
+1. **暴击/击败仍共用 `battle_hit` 音效**：音效层尚无暴击/击败区分，且每手无差别播 `battle_hit`（免疫也响）；留给 R18 音频闭环统一处理（不新增素材口径下用现有 `confirm/award/battle_win` 等分级）。
+2. **倍速每场重置 1×**：`BattleScene` 换 `result` 时重置 speed 为 1；中后期 6v6 动辄 30+ 手，是否记住上次倍速或允许默认 2×可后续在 M4 减负一起评估。
+3. **内嵌战斗吸底条时机**：事件手操战斗的「结束战斗，结算战果」在 result 一产生（开战即）就显示，容易误触跳过整场演出；留给 R12 战斗胜利战果条一并调整文案/时机。
+4. **印章窄屏定位依赖敌方在下**：当前 480 以下印章贴舞台底部（敌方骨骼/灵兽区）避免遮挡我方立绘；若未来敌方也换成带立绘卡片（`avatarRole`），需重新测量遮挡。
+5. 浏览器验收夹具临时抬高了 `roleInfo2` 四维与暴击率（原夹具 1100 占位），只用于验证演出，不能代表真实中期数值平衡；R12/R19 做战果与恶战生平时应换成更接近真实中期的存档或在 Bot 中验证数值。

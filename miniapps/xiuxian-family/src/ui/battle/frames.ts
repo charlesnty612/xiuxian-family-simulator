@@ -20,6 +20,8 @@ export interface BattleFrame {
   /** 第几手（battleFlow 的 action，从 1 起） */
   action: number;
   attackerId: number;
+  /** 出手方阵营（来自 log.attackerSide；缺失时按 units 侧别兜底） */
+  attackerSide: "role" | "enemy";
   defenderId: number;
   /** 守方飘字：普通/暴击/破防为「-N」；免疫为「免疫」；无伤害为空串 */
   damageText: string;
@@ -44,6 +46,20 @@ export function segmentLabelOf(tags: readonly string[]): string {
 
 function finiteInt(value: unknown, fallback = 0): number {
   return typeof value === "number" && Number.isFinite(value) ? Math.trunc(value) : fallback;
+}
+
+/** 出手方阵营：优先取 log 的 attackerSide，缺省时按 units 中该单位侧别兜底（最后回落 role）。 */
+function attackerSideOf(
+  entry: { attackerSide?: unknown },
+  attackerId: number,
+  units: BattleRunResult["units"],
+): "role" | "enemy" {
+  if (entry.attackerSide === "enemy") return "enemy";
+  if (entry.attackerSide === "role") return "role";
+  for (const unit of units) {
+    if (unit && unit.id === attackerId) return unit.side === "enemy" ? "enemy" : "role";
+  }
+  return "role";
 }
 
 /**
@@ -95,6 +111,7 @@ export function battleFrames(result: BattleRunResult | null | undefined): Battle
     const frame: BattleFrame = {
       action,
       attackerId,
+      attackerSide: attackerSideOf(entry, attackerId, units),
       defenderId,
       damageText: immune ? "免疫" : dealt > 0 ? "-" + dealt : "",
       tags,

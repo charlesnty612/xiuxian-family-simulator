@@ -779,6 +779,129 @@
   }
 }
 
+/* ---------- 逐手播报条 / 连击 / 会心与击败印章 ---------- */
+/*
+ * R7 M2-1：HUD 下一条逐手播报「攻方 → 守方 -N」，同侧连续有效出手叠「连击 ×N」，
+ * ≥4 连进入金底反白 hot 档；暴击弹「会心」金印，本手阵亡弹「击败 名称」印。
+ * 全部 pointer-events:none，不遮挡 HUD/跳过按钮与立绘点击；reduced-motion 下静态显示。
+ */
+@keyframes wx-battle-ticker-in {
+  0% {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.wx-battle-ticker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px var(--wx-space-sm);
+  margin: 6px 0 2px;
+  padding: 4px 10px;
+  border: 1px solid var(--wx-ink-line);
+  border-left-width: 3px;
+  border-radius: var(--wx-radius-pill);
+  background: var(--wx-paper-light);
+  font-size: var(--wx-font-xs);
+  color: var(--wx-ink);
+  animation: wx-battle-ticker-in 180ms var(--wx-ease) both;
+}
+
+.wx-battle-ticker.is-role {
+  border-left-color: var(--wx-jade);
+}
+
+.wx-battle-ticker.is-enemy {
+  border-left-color: var(--wx-cinnabar);
+}
+
+.wx-battle-ticker.is-crit .wx-battle-ticker-text {
+  color: var(--wx-gold-ink);
+}
+
+.wx-battle-ticker-text {
+  min-width: 0;
+  flex: 1 1 auto;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.wx-battle-combo {
+  flex: 0 0 auto;
+  padding: 1px 8px;
+  border: 1px solid var(--wx-gold-soft);
+  border-radius: var(--wx-radius-pill);
+  background: var(--wx-gold-wash);
+  color: var(--wx-gold-ink);
+  font-size: var(--wx-font-xs);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.wx-battle-combo.is-hot {
+  background: var(--wx-gold-ink);
+  border-color: var(--wx-gold-ink);
+  color: var(--wx-paper-light);
+  box-shadow: 0 0 8px var(--wx-gold-soft);
+}
+
+@keyframes wx-battle-stamp-in {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(var(--wx-stamp-tilt, -8deg)) scale(1.25);
+  }
+  55% {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(var(--wx-stamp-tilt, -8deg)) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(var(--wx-stamp-tilt, -8deg)) scale(1);
+  }
+}
+
+.wx-battle-stamp {
+  position: absolute;
+  left: 50%;
+  z-index: 7;
+  pointer-events: none;
+  white-space: nowrap;
+  padding: 4px 12px;
+  border-radius: var(--wx-radius-sm);
+  font-family: var(--wx-font-serif);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  animation: wx-battle-stamp-in 260ms var(--wx-ease) both;
+}
+
+.wx-battle-stamp-crit {
+  --wx-stamp-tilt: -8deg;
+  top: 32%;
+  border: 2px solid var(--wx-gold-ink);
+  background: var(--wx-gold-wash);
+  color: var(--wx-gold-ink);
+  font-size: 22px;
+  box-shadow: 0 2px 10px var(--wx-gold-soft);
+}
+
+.wx-battle-stamp-defeat {
+  --wx-stamp-tilt: -4deg;
+  top: 54%;
+  border: 2px solid var(--wx-cinnabar);
+  background: var(--wx-paper-light);
+  color: var(--wx-cinnabar);
+  font-size: 18px;
+  letter-spacing: 0.06em;
+}
+
 /* ---------- 响应式 ---------- */
 @media (max-width: 420px) {
   .wx-battle-fighter {
@@ -865,6 +988,20 @@
     width: 100%;
   }
 
+  /*
+   * 竖屏两侧上下堆叠时，舞台中线会压住我方立绘头像；把会心/击败印章贴到舞台底部
+   * （敌方骨骼/灵兽区），既保留「盖在受击方」的印章感，也不挡族人立绘与 HUD。
+   */
+  .wx-battle-stamp-crit {
+    top: auto;
+    bottom: 59px;
+  }
+
+  .wx-battle-stamp-defeat {
+    top: auto;
+    bottom: 11px;
+  }
+
   /* 窄屏把标题/说明压紧，把纵向空间让给战场，保证尾部三件套不靠滚动可见 */
   .wx-battle-window > .wx-battle-headline {
     margin: 0 0 2px;
@@ -920,5 +1057,15 @@
   .wx-battle-card-slash,
   .wx-battle-card-art::after {
     opacity: 0 !important;
+  }
+
+  /* 播报条与印章：不播入场动画也保持可见，印章停在最终位（居中 + 倾斜） */
+  .wx-battle-ticker,
+  .wx-battle-stamp {
+    animation: none !important;
+  }
+
+  .wx-battle-stamp {
+    transform: translate(-50%, -50%) rotate(var(--wx-stamp-tilt, -8deg));
   }
 }

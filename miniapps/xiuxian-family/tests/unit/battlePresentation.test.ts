@@ -15,6 +15,7 @@ import { readFileSync } from "node:fs";
 import type { BattleActionLog, BattleRunResult, BattleUnitView } from "../../src/core/battleFlow.js";
 import type { FighterStats } from "../../src/core/battle.js";
 import { battleFrames } from "../../src/ui/battle/frames.js";
+import { COMBO_HOT, calloutAt, resultTextOf } from "../../src/ui/battle/callouts.js";
 import { Skeleton, decidePose } from "../../src/ui/battle/Skeleton.js";
 import { BattleScene, frameDelayMs, poseFor, type SceneRow } from "../../src/ui/battle/BattleScene.js";
 import { ZhandouWindow, type ZhandouCtx } from "../../src/ui/windows/ZhandouWindow.js";
@@ -459,5 +460,271 @@ describe("敌方名称不再被 52px + ellipsis 整段裁掉", () => {
     expect(BATTLE_CSS).toMatch(/\.wx-battle-slot\s*\{[^}]*width:\s*74px/);
     // 4×74 + 3×4px 间隔 = 308 ≤ 46% × 696（1280 视口下战场内宽实测）≈ 320
     expect(4 * 74 + 3 * 4).toBeLessThanOrEqual(Math.floor(696 * 0.46));
+  });
+});
+
+/* ================================================================
+ * R7 M2-1：逐手播报条 + 连击 / 会心 / 击败印章（node + SSR）
+ * ================================================================ */
+
+describe("battleFrames.attackerSide（R7）", () => {
+  it("我方出手帧 attackerSide=role", () => {
+    const frames = battleFrames(makeResult());
+    expect(frames.every((f) => f.attackerSide === "role")).toBe(true);
+  });
+
+  it("敌方出手帧 attackerSide=enemy", () => {
+    const frame = act(1, {
+      attackerId: ENEMY_ID,
+      attackerSide: "enemy",
+      attackerName: "青狼",
+      defenderId: ROLE_ID,
+      defenderName: "家族甲",
+    });
+    const frames = battleFrames(makeResult({ log: [frame] }));
+    expect(frames[0].attackerSide).toBe("enemy");
+    expect(frames[0].attackerId).toBe(ENEMY_ID);
+    expect(frames[0].defenderId).toBe(ROLE_ID);
+  });
+
+  it("attackerSide 缺失时按 units 侧别兜底", () => {
+    const broken = { ...act(1), attackerSide: undefined } as unknown as BattleActionLog;
+    const enemyBroken = {
+      ...act(2, { attackerId: ENEMY_ID, defenderId: ROLE_ID }),
+      attackerSide: undefined,
+    } as unknown as BattleActionLog;
+    const frames = battleFrames(makeResult({ log: [broken, enemyBroken] }));
+    expect(frames.map((f) => f.attackerSide)).toEqual(["role", "enemy"]);
+  });
+});
+
+describe("calloutAt 逐手播报 / 连击 / 会心 / 击败（R7）", () => {
+  const frames = battleFrames(makeResult());
+  const nameOf = (id: number): string => (id === ROLE_ID ? "家族甲" : id === ENEMY_ID ? "青狼" : "#" + id);
+
+  it("cursor=0 / 空帧返回 null；cursor 超界按末帧处理", () => {
+    expect(calloutAt(frames, 0, nameOf)).toBeNull();
+    expect(calloutAt([], 3, nameOf)).toBeNull();
+    expect(calloutAt(frames, 999, nameOf)?.action).toBe(7);
+    expect(calloutAt(frames, -2, nameOf)).toBeNull();
+  });
+
+  it("第 1 手：播报「攻方 → 守方 -N」，1 连击不显示连击文案", () => {
+    const c = calloutAt(frames, 1, nameOf)!;
+    expect(c.side).toBe("role");
+    expect(c.ticker).toBe("家族甲 → 青狼 -40");
+    expect(c.resultText).toBe("-40");
+    expect(c.combo).toBe(1);
+    expect(c.comboText).toBe("");
+    expect(c.crit).toBe(false);
+    expect(c.defeatText).toBe("");
+  });
+
+  it("第 2 手：同侧连续有效出手 → 连击 ×2，且暴击标 crit", () => {
+    const c = calloutAt(frames, 2, nameOf)!;
+    expect(c.ticker).toBe("家族甲 → 青狼 -80");
+    expect(c.crit).toBe(true);
+    expect(c.combo).toBe(2);
+    expect(c.comboText).toBe("连击 ×2");
+    expect(c.comboHot).toBe(false);
+  });
+
+  it("第 3 手：3 连击仍未到 hot 档；第 4 手免疫归零且不显示连击", () => {
+    const c3 = calloutAt(frames, 3, nameOf)!;
+    expect(c3.combo).toBe(3);
+    expect(c3.comboText).toBe("连击 ×3");
+    expect(c3.comboHot).toBe(false);
+    const c4 = calloutAt(frames, 4, nameOf)!;
+    expect(c4.immune).toBe(true);
+    expect(c4.ticker).toBe("家族甲 → 青狼 免疫");
+    expect(c4.combo).toBe(0);
+    expect(c4.comboText).toBe("");
+    expect(resultTextOf(frames[3])).toBe("免疫");
+  });
+
+  it("第 5 手重新起算 1 连击；第 6 手回到连击 ×2；第 7 手击败 青狼", () => {
+    expect(calloutAt(frames, 5, nameOf)!.combo).toBe(1);
+    expect(calloutAt(frames, 5, nameOf)!.comboText).toBe("");
+    const c6 = calloutAt(frames, 6, nameOf)!;
+    expect(c6.combo).toBe(2);
+    expect(c6.comboText).toBe("连击 ×2");
+    const c7 = calloutAt(frames, 7, nameOf)!;
+    expect(c7.combo).toBe(3);
+    expect(c7.defeatIds).toEqual([ENEMY_ID]);
+    expect(c7.defeatNames).toEqual(["青狼"]);
+    expect(c7.defeatText).toBe("击败 青狼");
+  });
+
+  it("4 连击进入 hot 档（COMBO_HOT=4），连击文案继续叠加", () => {
+    expect(COMBO_HOT).toBe(4);
+    const four = makeResult({
+      log: [
+        act(1),
+        act(2, { defenderHp: 920 }),
+        act(3, { defenderHp: 880 }),
+        act(4, { defenderHp: 840 }),
+      ],
+    });
+    const ff = battleFrames(four);
+    expect(calloutAt(ff, 3, nameOf)!.comboHot).toBe(false);
+    const c4 = calloutAt(ff, 4, nameOf)!;
+    expect(c4.combo).toBe(4);
+    expect(c4.comboText).toBe("连击 ×4");
+    expect(c4.comboHot).toBe(true);
+  });
+
+  it("换边归零：我方出手后敌方出手从 1 起算，敌方连击显示敌方播报与 is-enemy 阵营", () => {
+    const enemyHit = (n: number, hp: number): BattleActionLog =>
+      act(n, {
+        attackerId: ENEMY_ID,
+        attackerSide: "enemy",
+        attackerName: "青狼",
+        defenderId: ROLE_ID,
+        defenderName: "家族甲",
+        segments: { 101: -15 },
+        totalToDefender: -15,
+        attackerHp: 1000,
+        defenderHp: hp,
+      });
+    const mixed = makeResult({
+      log: [
+        act(1, { defenderHp: 960 }),
+        enemyHit(2, 985),
+        enemyHit(3, 970),
+        act(4, { defenderHp: 920 }),
+      ],
+    });
+    const ff = battleFrames(mixed);
+    const c2 = calloutAt(ff, 2, nameOf)!;
+    expect(c2.side).toBe("enemy");
+    expect(c2.ticker).toBe("青狼 → 家族甲 -15");
+    expect(c2.combo).toBe(1);
+    expect(c2.comboText).toBe("");
+    const c3 = calloutAt(ff, 3, nameOf)!;
+    expect(c3.side).toBe("enemy");
+    expect(c3.combo).toBe(2);
+    expect(c3.comboText).toBe("连击 ×2");
+    const c4 = calloutAt(ff, 4, nameOf)!;
+    expect(c4.side).toBe("role");
+    expect(c4.combo).toBe(1);
+    expect(c4.comboText).toBe("");
+  });
+
+  it("免疫夹在中间也归零：中-中-免疫-中-中 → 连击 ×2 而非 ×4", () => {
+    const withImmune = makeResult({
+      log: [
+        act(1),
+        act(2, { defenderHp: 920 }),
+        act(3, { segments: { 102: 40 }, totalToDefender: 0, defenderHp: 920 }),
+        act(4, { defenderHp: 880 }),
+        act(5, { defenderHp: 840 }),
+      ],
+    });
+    const ff = battleFrames(withImmune);
+    expect(calloutAt(ff, 2, nameOf)!.combo).toBe(2);
+    expect(calloutAt(ff, 3, nameOf)!.combo).toBe(0);
+    const c5 = calloutAt(ff, 5, nameOf)!;
+    expect(c5.combo).toBe(2);
+    expect(c5.comboText).toBe("连击 ×2");
+    expect(c5.comboHot).toBe(false);
+  });
+});
+
+describe("BattleScene SSR：播报条 / 连击 / 印章（R7）", () => {
+  it("第 2 手（暴击且 2 连击）：播报条在 HUD 下方、连击 ×2、会心印章，无击败印章", () => {
+    const html = sceneHtml(2);
+    const tree = parseHtml(html);
+    const ticker = byTestId(tree, "battle-ticker");
+    expect(ticker).toBeDefined();
+    expect(ticker?.parent?.testid).toBe("battle-stage");
+    const stage = byTestId(tree, "battle-stage")!;
+    const idxHud = stage.children.findIndex((c) => c.cls.includes("wx-battle-hud"));
+    const idxTicker = stage.children.findIndex((c) => c.testid === "battle-ticker");
+    expect(idxHud).toBeGreaterThanOrEqual(0);
+    expect(idxTicker).toBe(idxHud + 1);
+    expect(html).toContain("家族甲 → 青狼 -80");
+    const combo = byTestId(tree, "battle-combo");
+    expect(combo).toBeDefined();
+    expect(combo?.attrs["data-combo"]).toBe("2");
+    expect(combo?.cls).toContain("wx-battle-combo");
+    expect(combo?.cls).not.toContain("is-hot");
+    expect(html).toContain("连击 ×2");
+    const crit = byTestId(tree, "battle-crit-stamp");
+    expect(crit).toBeDefined();
+    expect(crit?.parent?.testid).toBe("battle-stage");
+    expect(html).toContain("会心");
+    expect(byTestId(tree, "battle-defeat-stamp")).toBeUndefined();
+  });
+
+  it("第 4 手（免疫）：播报「免疫」，不显示连击与会心印章", () => {
+    const html = sceneHtml(4);
+    const tree = parseHtml(html);
+    expect(html).toContain("家族甲 → 青狼 免疫");
+    expect(byTestId(tree, "battle-combo")).toBeUndefined();
+    expect(byTestId(tree, "battle-crit-stamp")).toBeUndefined();
+    expect(byTestId(tree, "battle-defeat-stamp")).toBeUndefined();
+  });
+
+  it("第 7 手（击杀）：击败印章「击败 青狼」+ 连击 ×3 + 播报条", () => {
+    const html = sceneHtml(7);
+    const tree = parseHtml(html);
+    expect(html).toContain("家族甲 → 青狼 -780");
+    expect(html).toContain("连击 ×3");
+    const defeat = byTestId(tree, "battle-defeat-stamp");
+    expect(defeat).toBeDefined();
+    expect(defeat?.cls).toContain("wx-battle-stamp-defeat");
+    expect(defeat?.parent?.testid).toBe("battle-stage");
+    expect(html).toContain("击败 青狼");
+  });
+
+  it("开战前（cursor=0）不显示播报条/连击/印章", () => {
+    const html = sceneHtml(0);
+    const tree = parseHtml(html);
+    expect(byTestId(tree, "battle-ticker")).toBeUndefined();
+    expect(byTestId(tree, "battle-combo")).toBeUndefined();
+    expect(byTestId(tree, "battle-crit-stamp")).toBeUndefined();
+    expect(byTestId(tree, "battle-defeat-stamp")).toBeUndefined();
+  });
+
+  it("敌方出手帧的播报条带 is-enemy 阵营类", () => {
+    const enemyResult = makeResult({
+      log: [
+        act(1, {
+          attackerId: ENEMY_ID,
+          attackerSide: "enemy",
+          attackerName: "青狼",
+          defenderId: ROLE_ID,
+          defenderName: "家族甲",
+        }),
+      ],
+    });
+    const html = renderToStaticMarkup(
+      createElement(BattleScene, {
+        result: enemyResult,
+        rows: [row({ id: ROLE_ID, side: "role" }), row({ id: ENEMY_ID, side: "enemy" })],
+        cursor: 1,
+        playing: false,
+        bannerText: "我方胜",
+        onCursorChange: () => undefined,
+      }),
+    );
+    const ticker = byTestId(parseHtml(html), "battle-ticker")!;
+    expect(ticker.cls).toContain("is-enemy");
+    expect(html).toContain("青狼 → 家族甲 -40");
+  });
+
+  it("CSS：播报条/印章不拦截点击；hot 连击金底反白；reduced-motion 下静态可见无动画", () => {
+    expect(BATTLE_CSS).toMatch(/\.wx-battle-ticker\s*\{[^}]*animation:\s*wx-battle-ticker-in/);
+    expect(BATTLE_CSS).toMatch(/\.wx-battle-stamp\s*\{[^}]*pointer-events:\s*none/);
+    expect(BATTLE_CSS).toMatch(/\.wx-battle-stamp\s*\{[^}]*z-index:\s*7/);
+    expect(BATTLE_CSS).toMatch(/@keyframes wx-battle-stamp-in/);
+    expect(BATTLE_CSS).toMatch(/\.wx-battle-combo\.is-hot\s*\{[^}]*background:\s*var\(--wx-gold-ink\)/);
+    const reduce = mediaBlock(BATTLE_CSS, "prefers-reduced-motion: reduce");
+    expect(reduce).toMatch(/\.wx-battle-ticker,\s*\.wx-battle-stamp\s*\{[^}]*animation:\s*none\s*!important/);
+    expect(reduce).toMatch(/\.wx-battle-stamp\s*\{[^}]*transform:\s*translate\(-50%,\s*-50%\)\s*rotate\(var\(--wx-stamp-tilt,\s*-8deg\)\)/);
+    // 480 及以下：两侧上下堆叠，印章改贴舞台底（敌方区），不压我方立绘与 HUD
+    const narrow = mediaBlock(BATTLE_CSS, "max-width: 480px");
+    expect(narrow).toMatch(/\.wx-battle-stamp-crit\s*\{[^}]*top:\s*auto[^}]*bottom:\s*\d+px/);
+    expect(narrow).toMatch(/\.wx-battle-stamp-defeat\s*\{[^}]*top:\s*auto[^}]*bottom:\s*\d+px/);
   });
 });
