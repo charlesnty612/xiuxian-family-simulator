@@ -771,6 +771,33 @@ describe("动作步收口：advanceGuideOnAction", () => {
     expect(data.yindao.yindao2).toBe(1);
   });
 
+  it("组2 第1步（event-marriage-choice）收到缘分选项信号 → yindao2 从 1 变 2，当前步变 marriage-hold", () => {
+    const data = marriageCandidateData();
+    data.yindao.yindao2 = 1;
+    // 信号与事件窗同源：从真实 meet 包算出的动作锚点（而不是手填字面量），反例删 meet 分支时这里会红
+    const meet = {
+      type: 1,
+      roleIds: [],
+      payload: {
+        title: "缘分",
+        body: "偶遇。",
+        requiresPlayerChoice: true,
+        options: [
+          { id: "meet:1", label: "上前结识" },
+          { id: "meet:2", label: "含糊应对" },
+          { id: "meet:reroll", label: "换一段缘分" },
+        ],
+        details: { stage: "meet", correct: 2 },
+      },
+    } as unknown as EventPacket;
+    const anchors = guideActionAnchorsOf(meet);
+    expect(anchors).toEqual(["event-marriage-choice"]);
+    expect(currentGuide(data, fate)?.target).toBe("event-marriage-choice");
+    expect(advanceGuideOnAction(data, { windowId: "events.popup", eventType: 1, anchors }, fate)).toBe(true);
+    expect(data.yindao.yindao2).toBe(2);
+    expect(currentGuide(data, fate)?.target).toBe("marriage-hold");
+  });
+
   it("窗口不符（组4 显示中收到 economy.totem）→ 不推进，返回 false", () => {
     const data = marriageCandidateData();
     data.yindao.yindao4 = 1;
@@ -940,6 +967,14 @@ describe("EventWindow 动作锚点归属（SSR）", () => {
     expect(picked).toContain("含糊应对");
     expect(guideOptionAnchorOf(meet, "meet:2")).toBe("event-marriage-choice");
     expect(guideOptionAnchorOf(meet, "meet:1")).toBeUndefined();
+    // 动作信号与圈选同源：带可圈「正确」选项的相遇包 → 发 event-marriage-choice
+    expect(guideActionAnchorsOf(meet)).toEqual(["event-marriage-choice"]);
+    // 只有 meet:reroll 一个选项（没有可圈选项）→ 不发信号
+    const rerollOnly = {
+      ...meet,
+      payload: { ...meet.payload, options: [{ id: "meet:reroll", label: "换一段缘分" }] },
+    } as unknown as EventPacket;
+    expect(guideActionAnchorsOf(rerollOnly)).toEqual([]);
   });
 
   it("孕育包：linggen-strengthen 挂在刷新选项上，且全页只出现 1 次", () => {

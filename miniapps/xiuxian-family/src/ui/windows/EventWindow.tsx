@@ -204,15 +204,24 @@ export function guideOptionAnchorOf(packet: EventPacket, optionId: string): stri
 
 /**
  * 本包中「哪些选项算当前引导动作」（动作步收口的判定信号，形状必须与包一致）：
- * - type=1 婚礼包且确实带婚礼档选项 → ["marriage-hold"]（点大宴档即算动作完成）；
+ * - type=1 缘分相遇档（stage="meet" 且确实带可圈「正确」选项）→ ["event-marriage-choice"]
+ *   （与 guideOptionAnchorOf 同口径：只圈正确答案，别把玩家指向注定作罢的选项）；
+ * - type=1 婚礼档（stage="wedding" 且确实带婚礼档选项）→ ["marriage-hold"]（点大宴档即算动作完成）；
  * - type=3 孕育包且确实带刷新选项 → ["linggen-strengthen"]；
  * - 其余（含结算后刷新选项已消失的包）→ []。
  */
 export function guideActionAnchorsOf(packet: EventPacket): readonly string[] {
   const options = packet.payload?.options ?? [];
   if (packet.type === 1) {
-    if (stageOf(packet) !== "wedding") return [];
-    return options.some((o) => o.id === WEDDING_HOLD_ID) ? ["marriage-hold"] : [];
+    const stage = stageOf(packet);
+    if (stage === "wedding") return options.some((o) => o.id === WEDDING_HOLD_ID) ? ["marriage-hold"] : [];
+    // 缘分第一步：点中带 event-marriage-choice 锚点的选项并落定即收口，与 guideOptionAnchorOf 同一口径
+    if (stage === "meet") {
+      return options.some((o) => guideOptionAnchorOf(packet, o.id) === "event-marriage-choice")
+        ? ["event-marriage-choice"]
+        : [];
+    }
+    return [];
   }
   if (packet.type === 3) {
     return options.some((o) => o.id.startsWith("child:refresh")) ? ["linggen-strengthen"] : [];
