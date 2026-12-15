@@ -259,7 +259,8 @@ export function EstateWindowView(props: { ctx: EconomyWindowCtx; deps: { config:
                 {unbuilt.map((e) => (
                   <li key={e.id} className="wx-eco-unbuilt-row" data-testid={"estate-card-" + e.id}>
                     <ArtImg art={estateArt(estateImgOf(deps, e.id))} alt={e.name} className="wx-eco-unbuilt-art" />
-                    <span className="wx-eco-unbuilt-name">{e.name}（{e.unit}×{e.count} · 品阶 {e.grade}）</span>
+                    {/* 未建成行 count 恒为 0，去掉冗余的座数计数让长名一行放得下；已建成岗位卡口径保持不变。 */}
+                    <span className="wx-eco-unbuilt-name">{e.name}（品阶 {e.grade}）</span>
                     <span className="wx-eco-unbuilt-tag" data-testid={"estate-unbuilt-" + e.id}><Tag tone="muted">未建成</Tag></span>
                     <span className="wx-eco-unbuilt-desc">单产 {e.output} 灵石</span>
                   </li>

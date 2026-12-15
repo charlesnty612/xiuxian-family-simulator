@@ -77,6 +77,20 @@ describe("产业窗：未建成产业紧凑清单", () => {
     expect(html).toContain("wx-eco-grid");
     expect(html).toContain('data-testid="estate-card-101"');
   });
+
+  it("未建成行名称去掉 ×0 冗余计数：神宝阁长名行不再带座×0（已建成卡口径不变）", () => {
+    const data = newSave();
+    const html = renderEstate(data);
+    expect(html).toContain('data-testid="estate-unbuilt-107"');
+    expect(html).toContain("神宝阁（品阶 6）");
+    expect(html).not.toContain("×0");
+
+    ensureEstateRow(data, deps as never, 101).count = 2;
+    const builtHtml = renderEstate(data);
+    expect(builtHtml).toContain("灵田（块×2 · 品阶 1）");
+    expect(builtHtml).toContain("神宝阁（品阶 6）");
+    expect(builtHtml).not.toContain("×0");
+  });
 });
 
 describe("产业窗：未建成清单样式", () => {
