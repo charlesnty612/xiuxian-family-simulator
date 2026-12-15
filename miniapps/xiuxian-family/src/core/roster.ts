@@ -782,22 +782,15 @@ function formatLifeTemplate(tpl: string, args: string[]): string {
 }
 
 /**
- * 生平格式化 getRoleSpInfo(t) 数值面：
- * 按原文逐类查表取 name 后填模板；查不到行用「佚名之物」兜底不抛错。
- * 返回文案数组（不含自身姓名，模板只拼年龄与余参，与原文一致）。
+ * 单条生平格式化：cells 为 parseLifeRecords 切出的一段（[0] 为 spN）。
+ * 查不到表行时以「佚名之物」兜底，未知类型或不合法段返回空串；不写任何字段。
  */
-export function formatLifeRecords(data: SaveData, config: GameConfig, roleId: number): string[] {
-  const raw = data.roleInfo4.roleSp[String(roleId)] ?? "";
-  if (!raw) return [];
-  const out: string[] = [];
-  const parts = raw.split("|").filter((s) => s.length > 0);
-  for (const seg of parts) {
-    const cells = seg.split("-");
-    const tag = cells[0] ?? "";
-    const age = cells[1] ?? "";
-    const kind = Number(tag.replace(/^sp/, ""));
-    let text = "";
-    switch (kind) {
+export function formatLifeRecordCells(data: SaveData, config: GameConfig, roleId: number, cells: string[]): string {
+  const tag = cells[0] ?? "";
+  const age = cells[1] ?? "";
+  const kind = Number(tag.replace(/^sp/, ""));
+  let text = "";
+  switch (kind) {
       case 1: {
         const from = lifeName(config, "lz_realm", cells[2]);
         const to = lifeName(config, "lz_realm", cells[3]);
@@ -900,6 +893,21 @@ export function formatLifeRecords(data: SaveData, config: GameConfig, roleId: nu
         break;
       }
     }
+  return text;
+}
+
+/**
+ * 生平格式化 getRoleSpInfo(t) 数值面：
+ * 按原文逐类查表取 name 后填模板；查不到行用「佚名之物」兜底不抛错。
+ * 返回文案数组（不含自身姓名，模板只拼年龄与余参，与原文一致）。
+ */
+export function formatLifeRecords(data: SaveData, config: GameConfig, roleId: number): string[] {
+  const raw = data.roleInfo4?.roleSp?.[String(roleId)] ?? "";
+  if (!raw) return [];
+  const out: string[] = [];
+  const parts = raw.split("|").filter((s) => s.length > 0);
+  for (const seg of parts) {
+    const text = formatLifeRecordCells(data, config, roleId, seg.split("-"));
     if (text) out.push(text);
   }
   return out;
@@ -907,7 +915,7 @@ export function formatLifeRecords(data: SaveData, config: GameConfig, roleId: nu
 
 /** 生平原始段列表（工具/调试）：按 | 切分返回每段参数数组。 */
 export function parseLifeRecords(data: SaveData, roleId: number): string[][] {
-  const raw = data.roleInfo4.roleSp[String(roleId)] ?? "";
+  const raw = data.roleInfo4?.roleSp?.[String(roleId)] ?? "";
   if (!raw) return [];
   return raw.split("|").filter((s) => s.length > 0).map((s) => s.split("-"));
 }

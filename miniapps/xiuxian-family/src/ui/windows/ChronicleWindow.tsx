@@ -3,7 +3,13 @@ import type { ReactElement } from "react";
 import { defaultGameConfig } from "../../core/configRuntime.js";
 import { createSeededRandom } from "../../core/random.js";
 import { Chip, DescList, EmptyState, Section, Tag, type DescItem } from "../components/index.js";
-import { buildChronicle, type ChroniclePerson } from "../shell/chronicle.js";
+import {
+  CHRONICLE_DEED_CATEGORIES,
+  buildChronicle,
+  chronicleDeeds,
+  type ChronicleDeedCategory,
+  type ChroniclePerson,
+} from "../shell/chronicle.js";
 import { GoalPanel } from "./GoalPanel.js";
 import { listFeed, subscribeFeed } from "../shell/feedStore.js";
 import type { WindowContext } from "../shell/types.js";
@@ -29,6 +35,10 @@ export function ChronicleWindow({ ctx }: { ctx: WindowContext }): ReactElement {
   const feed = useSyncExternalStore(subscribeFeed, listFeed, listFeed);
   // 名录筛选只存在于本次渲染，不落存档。
   const [rosterView, setRosterView] = useState<"all" | "alive" | "dead">("all");
+  // 家族纪事分区筛选同样只存在于组件内状态，不落存档。
+  const [deedCategory, setDeedCategory] = useState<ChronicleDeedCategory | "all">("all");
+  const deeds = deedCategory === "all" ? view.deeds : chronicleDeeds(ctx.data, CHRONICLE_DEPS.config, { category: deedCategory });
+  const deedTotalAll = deeds.counts.bond + deeds.counts.dao + deeds.counts.fortune;
 
   const milestoneItems: DescItem[] = view.milestones.map((m) => ({ label: m.label, value: m.value }));
   // 摘要与名录同口径：以名录 people（排除胚胎）为总数，N = 在世 + 已故。
@@ -60,6 +70,111 @@ export function ChronicleWindow({ ctx }: { ctx: WindowContext }): ReactElement {
 
       <Section title="家族目标" defaultOpen>
         <GoalPanel data={ctx.data} />
+      </Section>
+
+      <Section
+        title="人物之最"
+        collapsible
+        defaultOpen
+        summary={view.firsts.length > 0 ? "共 " + view.firsts.length + " 项" : "尚无记录"}
+        testId="chronicle-firsts-section"
+      >
+        {view.firsts.length === 0 ? (
+          <EmptyState title="尚无人物之最" description="族人成婚、结丹、开枝散叶后会在此留名。" />
+        ) : (
+          <ul className="wx-chronicle-list wx-chronicle-firsts" data-testid="chronicle-firsts">
+            {view.firsts.map((f) => (
+              <li key={f.key}>
+                <button
+                  type="button"
+                  className="wx-chronicle-first"
+                  data-testid={"chronicle-first-" + f.key}
+                  aria-label={f.label + "：" + f.name + (f.alive ? "" : "（已故）") + "，" + f.detail + "；点开看详情"}
+                  onClick={() => ctx.open("roster.memberDetail", { roleId: f.memberId })}
+                >
+                  <span className="wx-chronicle-first-label">{f.label}</span>
+                  <span className="wx-chronicle-first-main">
+                    <span className="wx-chronicle-first-name">{f.name}</span>
+                    {!f.alive ? <Tag tone="muted">已故</Tag> : null}
+                  </span>
+                  <span className="wx-chronicle-first-detail">{f.detail}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+
+      <Section
+        title="家族纪事"
+        collapsible
+        defaultOpen={false}
+        summary={"共 " + view.deeds.total + " 条"}
+        testId="chronicle-deeds-section"
+      >
+        {deedTotalAll === 0 ? (
+          <EmptyState title="尚无家族纪事" description="族人成婚、结丹、开辟洞天等大事会在此留下带名字的记录。" />
+        ) : (
+          <>
+            <div
+              className="wx-chronicle-roster-filter"
+              data-testid="chronicle-deed-filter"
+              role="group"
+              aria-label="筛选家族纪事"
+            >
+              <Chip
+                selected={deedCategory === "all"}
+                onClick={() => setDeedCategory("all")}
+                count={deedTotalAll}
+                testId="chronicle-deed-filter-all"
+              >
+                全部
+              </Chip>
+              {CHRONICLE_DEED_CATEGORIES.map((cat) => (
+                <Chip
+                  key={cat.id}
+                  selected={deedCategory === cat.id}
+                  onClick={() => setDeedCategory(cat.id)}
+                  count={deeds.counts[cat.id]}
+                  testId={"chronicle-deed-filter-" + cat.id}
+                >
+                  {cat.label}
+                </Chip>
+              ))}
+            </div>
+            {deeds.total === 0 ? (
+              <p className="wx-muted" data-testid="chronicle-deeds-empty">
+                这一类暂时还没有纪事。
+              </p>
+            ) : (
+              <ul className="wx-chronicle-list wx-chronicle-deeds" data-testid="chronicle-deeds">
+                {deeds.items.map((d) => (
+                  <li key={d.key}>
+                    <button
+                      type="button"
+                      className="wx-chronicle-deed"
+                      data-testid={"chronicle-deed-" + d.key}
+                      aria-label={d.name + (d.alive ? "" : "（已故）") + "，" + d.label + "：" + d.text + "；点开看详情"}
+                      onClick={() => ctx.open("roster.memberDetail", { roleId: d.memberId })}
+                    >
+                      <span className="wx-chronicle-deed-head">
+                        <span className="wx-chronicle-deed-name">{d.name}</span>
+                        {!d.alive ? <Tag tone="muted">已故</Tag> : null}
+                        <Tag>{d.label}</Tag>
+                      </span>
+                      <span className="wx-chronicle-deed-text">{d.text}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {deeds.total > deeds.items.length ? (
+              <p className="wx-chronicle-deeds-more" data-testid="chronicle-deeds-more">
+                仅列出前 {deeds.items.length} 条（共 {deeds.total} 条）；其余见各族人的生平。
+              </p>
+            ) : null}
+          </>
+        )}
       </Section>
 
       <Section title="历代达到过的境界" defaultOpen>

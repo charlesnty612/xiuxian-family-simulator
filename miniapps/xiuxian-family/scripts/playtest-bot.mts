@@ -566,6 +566,13 @@ const report = {
 mkdirSync(dirname(OUT), { recursive: true });
 writeFileSync(OUT, JSON.stringify(report, null, 2));
 
+// 可选：把模拟结束时的存档原样导出给只读视图离线验收复用（设置 BOT_SAVE_OUT 才写，不影响 report 输出）。
+const SAVE_OUT = process.env.BOT_SAVE_OUT ? resolve(process.env.BOT_SAVE_OUT) : "";
+if (SAVE_OUT) {
+  mkdirSync(dirname(SAVE_OUT), { recursive: true });
+  writeFileSync(SAVE_OUT, JSON.stringify(session.data));
+}
+
 const brief = {
   strategy: STRATEGY, years: YEARS,
   realMinutes1x: report.realMinutes.at1x,

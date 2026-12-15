@@ -734,7 +734,7 @@ function ensurePeakRow(data: SaveData, peakId: number): boolean {
 
 /**
  * 收服/剿灭战后落盘（WDuishou5.endEven + WDuishou.refreshShowInfo 的按钮回调）：
- * 胜：state=mode、role=[]、base.duisNum+1、参与者生平 [8/7, age, clanId]、
+ * 胜：state=mode、role=[]、base.duisNum+1、参与者生平 [7/8, age, clanId]（mode1 收服 sp7 / mode2 剿灭 sp8）、
  *     mode1 占峰（xFInfo）/ mode2 base.duishouAdd += output 且 initGoldAdd；
  * 负：不写奖励，只扣声势 titId（可重试）；
  * 胜负都按原文给 1..3 名参战者属性（胜 2 项 s_*、负 1 项 f_*，值取 lz_realm 行）。
@@ -784,7 +784,7 @@ export function settleDuishouBattle(
     data.base.duisNum = numOf(data.base.duisNum) + 1;
     for (const rid of ids) {
       const r1 = getRole1(data, rid);
-      if (r1) addLifeRecord(data, rid, [mode === 1 ? 8 : 7, numOf(r1.age), clanId]);
+      if (r1) addLifeRecord(data, rid, [mode === 1 ? 7 : 8, numOf(r1.age), clanId]);
     }
     if (mode === 1) {
       ensurePeakRow(data, clan.peak);

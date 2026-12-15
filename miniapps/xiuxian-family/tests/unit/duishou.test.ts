@@ -256,6 +256,9 @@ describe("收服 / 剿灭", () => {
     expect(data.xFInfo.objs["30401"]).toBeDefined(); // 收服占峰（lz_peak.id）
     expect(res.peakId).toBe(30401);
     expect(res.text).toContain("归附");
+    // 生平口径：mode1 收服写 sp7（旧版误写 sp8，会让编年史把收服显示成剿灭）
+    expect(String(data.roleInfo4.roleSp[String(ids[0])] ?? "")).toContain("|sp7-30-" + CLAN_PEAK);
+    expect(String(data.roleInfo4.roleSp[String(ids[0])] ?? "")).not.toContain("|sp8-");
   });
 
   it("剿灭（mode 2）胜利：岁入并入 base.duishouAdd 并重算月收入", () => {
@@ -270,6 +273,9 @@ describe("收服 / 剿灭", () => {
     expect(data.base.goldAdd).toBe(20); // initGoldAdd 已并入 duishouAdd
     expect(data.base.duisNum).toBe(1);
     expect(res.text).toContain("岁入");
+    // 生平口径：mode2 剿灭写 sp8
+    expect(String(data.roleInfo4.roleSp[String(ids[0])] ?? "")).toContain("|sp8-28-" + CLAN_OUTPUT);
+    expect(String(data.roleInfo4.roleSp[String(ids[0])] ?? "")).not.toContain("|sp7-");
   });
 
   it("战败不写奖励：状态与家中资源不变，只扣声势，可重试", () => {
