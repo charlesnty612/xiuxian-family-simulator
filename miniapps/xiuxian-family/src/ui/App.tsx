@@ -44,6 +44,7 @@ import { readUiPrefs, updateUiPrefs, useUiPrefs } from "./shell/uiPrefs.js";
 import { estimateMonthlyNetGold } from "./shell/income.js";
 import { activateTriggeredGuides, advanceCurrentGuide, advanceGuideOnAction, advanceGuideOnWindowClose, currentGuide, GUIDE_GROUP1_DONE, skipAllGuides, skipGuideGroup, type GuideWindowContext } from "./guide/index.js";
 import { GuideLayer } from "./guide/GuideLayer.js";
+import { isShellTargetAnchor, windowIdForTargetAnchor } from "./guide/windowTargets.js";
 import { FeedbackHost, celebrate, toast } from "./feedback/index.js";
 import { WindowHelpButton } from "./shell/WindowHelpButton.js";
 import { clearLilianPickCache } from "./windows/LilianWindow.js";
@@ -745,15 +746,33 @@ export default function App() {
   const summaryChip = session ? familySummary(session.data, guideActive, showStartHint) : null;
   const guideFocusAnchor = session ? (currentGuide(session.data, guideContext)?.target ?? null) : null;
   const guideAnchorWindowId = windowIdForAnchor(guideFocusAnchor);
+  const guideTargetWindowId = windowIdForTargetAnchor(guideFocusAnchor);
 
   useEffect(() => {
-    if (!guideAnchorWindowId || !guideFocusAnchor) return;
-    if (stack.some((inst) => inst.descriptorId === guideAnchorWindowId)) return;
-    if (stack.length > 0) return; // 已有别的窗口（含事件弹窗 / 开局向导）在上面，不抢
-    if (typeof document !== "undefined" && document.querySelector('[data-guide-id="' + guideFocusAnchor + '"]')) return;
-    openWindow(guideAnchorWindowId);
+    if (!guideFocusAnchor || typeof document === "undefined") return;
+    const top = stack.length > 0 ? stack[stack.length - 1] : null;
+    if (guideAnchorWindowId) {
+      // 入口锚点（feature-*）→ 原逻辑：栈里没该窗、栈空、锚点不在页面上才自动开窗
+      if (stack.some((inst) => inst.descriptorId === guideAnchorWindowId)) return;
+      if (stack.length > 0) return;
+      if (document.querySelector('[data-guide-id="' + guideFocusAnchor + '"]')) return;
+      openWindow(guideAnchorWindowId);
+      return;
+    }
+    if (guideTargetWindowId) {
+      // 窗口内锚点：页面上找不到（玩家只点了「下一步」，没跟着切页签/开窗）
+      if (document.querySelector('[data-guide-id="' + guideFocusAnchor + '"]')) return;
+      if (!top) { openWindow(guideTargetWindowId); return; }
+      if (top.descriptorId === guideTargetWindowId) return; // 目标窗已在栈顶而锚点仍不在页面（如窗内切页签后该区域不渲染）→ 不再重复切换，避免替换窗口对象引发自激重渲染
+      if (domainOfWindow(top.descriptorId) !== null) switchDomainWindow(guideTargetWindowId);
+      return; // 栈顶是弹窗（事件/确认框）时不抢
+    }
+    if (isShellTargetAnchor(guideFocusAnchor)) {
+      // 主屏锚点（time-toggle）：被域窗口盖住 → 收起栈顶域窗口露出主屏时间条（不动弹窗）
+      if (top && domainOfWindow(top.descriptorId) !== null) closeInstance(top.instanceId, top.descriptorId);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [guideAnchorWindowId, guideFocusAnchor, stack]);
+  }, [guideFocusAnchor, guideAnchorWindowId, guideTargetWindowId, stack]);
 
   /**
    * V2.1 §4 桌面快捷键（捕获阶段注册，先于窗口层自己的 Esc）：
