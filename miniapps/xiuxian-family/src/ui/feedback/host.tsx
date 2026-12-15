@@ -4,6 +4,7 @@ import {
   answerConfirm,
   dismissCelebrate,
   dismissToast,
+  getBreakthroughs,
   getCelebrates,
   getFeedbackVersion,
   getPendingConfirm,
@@ -114,12 +115,32 @@ function CelebrateLayer(): ReactElement | null {
   );
 }
 
+/**
+ * 小境界破境签浮层（R16）：底部轻提示，最多 3 条、1.8 秒自动消失。
+ * 整层与每条都是 pointer-events: none，无按钮/无焦点，绝不拦截家谱与顶栏操作。
+ */
+function BreakthroughLayer(): ReactElement | null {
+  const list = getBreakthroughs();
+  if (list.length === 0) return null;
+  return (
+    <div className="wx-breakthrough-layer" data-testid="feedback-breakthrough-layer" aria-live="polite" aria-atomic="false">
+      {list.map((b) => (
+        <div key={b.id} className="wx-breakthrough" data-testid="feedback-breakthrough" role="status">
+          <span className="wx-breakthrough-seal" aria-hidden="true">破</span>
+          <span className="wx-breakthrough-text">{b.text}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function FeedbackHost(): ReactElement {
   // 版本号当快照：状态一变即重渲染；SSR 读同一快照函数（无 DOM 依赖）。
   useSyncExternalStore(subscribeFeedback, getFeedbackVersion, getFeedbackVersion);
   return (
     <div className="wx-feedback-root" data-testid="feedback-host">
       <ToastStack />
+      <BreakthroughLayer />
       <CelebrateLayer />
       <ConfirmDialog />
     </div>

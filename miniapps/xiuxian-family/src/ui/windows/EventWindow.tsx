@@ -236,8 +236,14 @@ export function guideActionAnchorsOf(packet: EventPacket): readonly string[] {
   return [];
 }
 
-/** 结算反馈：toast 与音效按「成功/失败/婉拒/未落定」分档（不改任何数值）。 */
-function feedbackFor(state: { ok: boolean; text: string; declined: boolean; executed: boolean; payload: EventPayload }): void {
+/**
+ * 结算反馈：toast 与音效按「成功/失败/婉拒/未落定」分档（不改任何数值）。
+ * rewardSfx="award"：本次结算出了 4 品以上重宝，成功音用重宝音替代普通 event，避免覆盖上面已播的 celebrate 音。
+ */
+function feedbackFor(
+  state: { ok: boolean; text: string; declined: boolean; executed: boolean; payload: EventPayload },
+  rewardSfx?: "award",
+): void {
   const { ok, text, declined, executed, payload } = state;
   if (!executed) {
     // 未写盘（例如资源不足）：既不报成功也不报失败，只提示结算文本。
@@ -251,7 +257,7 @@ function feedbackFor(state: { ok: boolean; text: string; declined: boolean; exec
     return;
   }
   toast(eventTextLabel(text || payload.successText) || "已结算。", "success");
-  playSfx("event");
+  playSfx(rewardSfx ?? "event");
 }
 
 /** 境界名（显示层只读；表里没有就留空，不影响任何结算）。 */
@@ -365,7 +371,8 @@ export function EventPopupView({ ctx }: { ctx: WindowContext }): ReactElement {
     // V2 §3.4：只有真的多出 4 品及以上的宝物才播金光（低品宝物不打扰）。
     // 放在多步事件的中间步之前：宝物一旦入库就该立刻播，不等最后一屏。
     const gains = highGradeGains(diffBaowuGains(stockBefore, ctx.data));
-    if (gains.length > 0) {
+    const highlightedGain = gains.length > 0;
+    if (highlightedGain) {
       const top = gains[0];
       celebrate("获得 " + top.name, top.pin + " 品重宝入库" + (gains.length > 1 ? "（另 " + (gains.length - 1) + " 件）" : ""));
     }
@@ -401,10 +408,10 @@ export function EventPopupView({ ctx }: { ctx: WindowContext }): ReactElement {
     }
     // P3-C：成功/失败/婉拒/未落定分档给 toast 与音效；多步中间步（未 settled）只给轻提示。
     if (!view.settled) {
-      playSfx("click");
+      playSfx(highlightedGain ? "award" : "click");
       return;
     }
-    feedbackFor({ ok: r.ok, text: view.result ?? "", declined: isDecline, executed, payload });
+    feedbackFor({ ok: r.ok, text: view.result ?? "", declined: isDecline, executed, payload }, highlightedGain ? "award" : undefined);
   };
   /**
    * 点选项入口（手操战斗）：战斗档（6/16/22/30 的出手档）先切到内嵌战斗窗，逐手打完把战果回传

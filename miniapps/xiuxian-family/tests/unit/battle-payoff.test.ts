@@ -20,6 +20,7 @@ import { registerAllDomainEvents } from "../../src/core/events/domain/index.js";
 import type { EventContext, EventPacket } from "../../src/core/events/types.js";
 import type { SaveData } from "../../src/core/types.js";
 import { getCelebrates, resetFeedback } from "../../src/ui/feedback/index.js";
+import { playSfx } from "../../src/ui/audio/index.js";
 import { resetUiPrefsCacheForTest } from "../../src/ui/shell/uiPrefs.js";
 import { EventPopupView, type WindowContext } from "../../src/ui/windows/EventWindow.js";
 import {
@@ -483,11 +484,15 @@ describe("EventWindow 战果卡（jsdom 真挂载）", () => {
     resetFeedback();
     const one = render(createElement(EventPopupView, { ctx: uiCtx(ctxData, makePacket(four.id)) }));
     try {
+      vi.mocked(playSfx).mockClear();
       click(one.host, "event-option-take");
       const celebrates = getCelebrates();
       expect(celebrates).toHaveLength(1);
       expect(celebrates[0]!.title).toBe("获得 " + four.name);
       expect(celebrates[0]!.detail).toBe("4 品重宝入库");
+      // R16：重宝高光配 award 重宝音，且不再被普通 event 音覆盖。
+      expect(playSfx).toHaveBeenCalledWith("award");
+      expect(vi.mocked(playSfx).mock.calls.some((c) => c[0] === "event")).toBe(false);
       expect(one.host.querySelector('[data-testid="event-payoff"]')?.getAttribute("data-outcome")).toBe("gain");
       expect(chipTexts(one.host)).toEqual(["灵石+300", four.name + "×1"]);
       expect(one.host.querySelector('[data-testid="event-payoff-chip-baowu-' + four.id + '"]')).not.toBeNull();
@@ -500,8 +505,12 @@ describe("EventWindow 战果卡（jsdom 真挂载）", () => {
     ctxData.base.gold = 1000;
     const two = render(createElement(EventPopupView, { ctx: uiCtx(ctxData, makePacket(low.id, 2)) }));
     try {
+      vi.mocked(playSfx).mockClear();
       click(two.host, "event-option-take");
       expect(getCelebrates()).toHaveLength(0);
+      // 低品不配 award，仍走普通 event 成功音。
+      expect(vi.mocked(playSfx).mock.calls.some((c) => c[0] === "award")).toBe(false);
+      expect(playSfx).toHaveBeenCalledWith("event");
       expect(chipTexts(two.host)).toEqual(["灵石+300", low.name + "×2"]);
     } finally {
       act(() => two.root.unmount());

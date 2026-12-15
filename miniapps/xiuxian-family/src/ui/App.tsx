@@ -35,7 +35,7 @@ import {
   type DomainKey,
 } from "./shell/domains.js";
 import { badgeForDomain, badgeForWindow, computeBadges, type BadgeCounts } from "./shell/badges.js";
-import { deriveFeedItems, deriveMajorBreakthroughs, snapshotOf, type FeedSnapshot } from "./shell/feedDerive.js";
+import { breakthroughSignText, deriveFeedItems, deriveMajorBreakthroughs, deriveMinorBreakthroughs, snapshotOf, type FeedSnapshot } from "./shell/feedDerive.js";
 import { clearFeed, pushFeed, pushFeedAll } from "./shell/feedStore.js";
 import { shouldSilenceEvent, silentFeedItem } from "./shell/eventSilence.js";
 import { autoPickFeedItem, runAutoPick, shouldAutoPick } from "./shell/autoPick.js";
@@ -47,7 +47,7 @@ import { estimateMonthlyNetGold } from "./shell/income.js";
 import { activateTriggeredGuides, advanceCurrentGuide, advanceGuideOnAction, advanceGuideOnTimeResume, advanceGuideOnWindowClose, currentGuide, GUIDE_GROUP1_DONE, guideAwaitingTimeResume, skipAllGuides, skipGuideGroup, timeTogglePlan, type GuideWindowContext } from "./guide/index.js";
 import { GuideLayer } from "./guide/GuideLayer.js";
 import { isShellTargetAnchor, windowIdForTargetAnchor } from "./guide/windowTargets.js";
-import { FeedbackHost, celebrate, toast } from "./feedback/index.js";
+import { FeedbackHost, celebrate, pushBreakthrough, resetFeedback, toast } from "./feedback/index.js";
 import { WindowHelpButton } from "./shell/WindowHelpButton.js";
 import { clearLilianPickCache } from "./windows/LilianWindow.js";
 import { noteAudioVisibility, playSfx, syncAudioSettings, unlockAudio } from "./audio/index.js";
@@ -238,6 +238,7 @@ export default function App() {
     }
     setFloats({});
     clearFeed();
+    resetFeedback();
     clearLilianPickCache();
     bump();
   }, [bump]);
@@ -374,6 +375,7 @@ export default function App() {
             if (gains.length > 0) {
               const top = gains[0];
               celebrate("获得 " + top.name, top.pin + " 品重宝入库" + (gains.length > 1 ? "（另 " + (gains.length - 1) + " 件）" : ""));
+              playSfx("award");
             }
             const item = autoPickFeedItem(packet as unknown as CoreEventPacket, outcome, s.getDate());
             if (item) pushFeed(item);
@@ -524,6 +526,10 @@ export default function App() {
       const last = majors[majors.length - 1];
       celebrate(last.name + " 突破至 " + last.realm, majors.length > 1 ? "同刻 " + majors.length + " 人突破大境界" : "大境界提升");
     }
+    // R16：同 grade 的小境界突破只推底部破境签（同刻多人聚合成一句），不与大境界高光重复计。
+    const minors = deriveMinorBreakthroughs(prev, next, s.config);
+    const sign = breakthroughSignText(minors);
+    if (sign !== "") pushBreakthrough(sign);
     // V2.1 §3 视听微反馈：突破 / 生子时补一声短音效（是否出声仍只由 isOpenEffect 决定）。
     if (majors.length > 0) playSfx("levelup");
     else if (items.some((item) => item.kind === "birth")) playSfx("birth");

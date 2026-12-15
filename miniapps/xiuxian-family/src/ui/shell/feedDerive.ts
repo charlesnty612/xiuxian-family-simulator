@@ -192,6 +192,58 @@ function realmGradeOf(config: GameConfig, jinjie: number): number {
  * - grade 取不到（表缺行）时返回 0，两边都是 0 视为无变化，同样不误报；
  * - 纯只读，不写存档；与 deriveFeedItems 的 5 条上限无关（高光不占动态流名额）。
  */
+/** 小境界突破（R16 破境签的数据源）：`jinjie` 变大但 `lz_realm.grade` 未变。 */
+export interface MinorBreakthrough {
+  roleId: number;
+  name: string;
+  fromJinjie: number;
+  toJinjie: number;
+  toGrade: number;
+  /** 突破后的境界名（取不到时为「新境界」）。 */
+  realm: string;
+}
+
+/**
+ * 找出「小境界」突破：同一成员 `jinjie` 变大，且新旧境界 `grade` 相同。
+ * 与 deriveMajorBreakthroughs 按 grade 严格互斥：跨档归大境界高光，不进破境签；
+ * 同一成员本次快照差分内连升多层只产 1 条（按 roleId 去重）。纯只读，不写存档。
+ */
+export function deriveMinorBreakthroughs(
+  prev: FeedSnapshot | null,
+  next: FeedSnapshot,
+  config: GameConfig,
+): MinorBreakthrough[] {
+  if (!prev) return [];
+  const out: MinorBreakthrough[] = [];
+  const seen = new Set<number>();
+  for (const key of Object.keys(next.members)) {
+    const cur = next.members[key];
+    const old = prev.members[key];
+    if (!old || !(cur.jinjie > old.jinjie)) continue;
+    const fromGrade = realmGradeOf(config, old.jinjie);
+    const toGrade = realmGradeOf(config, cur.jinjie);
+    if (toGrade !== fromGrade) continue;
+    if (cur.id > 0 && seen.has(cur.id)) continue;
+    if (cur.id > 0) seen.add(cur.id);
+    out.push({
+      roleId: cur.id,
+      name: cur.name,
+      fromJinjie: old.jinjie,
+      toJinjie: cur.jinjie,
+      toGrade,
+      realm: realmNameOf(config, cur.jinjie),
+    });
+  }
+  return out;
+}
+
+/** 破境签聚合文案：单人「王X 突破至 淬体二层」；同刻多人「王X 等 N 人突破」；空列表返回空串。 */
+export function breakthroughSignText(items: readonly MinorBreakthrough[]): string {
+  if (items.length === 0) return "";
+  if (items.length === 1) return items[0]!.name + " 突破至 " + items[0]!.realm;
+  return items[0]!.name + " 等 " + items.length + " 人突破";
+}
+
 export function deriveMajorBreakthroughs(
   prev: FeedSnapshot | null,
   next: FeedSnapshot,

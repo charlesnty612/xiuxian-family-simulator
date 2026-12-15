@@ -963,3 +963,49 @@ type 6 猎兽是最高频战斗事件（r6 active 150 年 204 场），但弹窗
 4. **连续快速迎请两件 5/6 品时 `celebrate` 单槽会覆盖前一条金印**（既有 1.2 秒单槽契约，未改）；真实操作间隔一般大于 1.2 秒，影响很小。
 5. **神物窗没有常驻入口，无法随时重看本年天赐卡**：仍沿用年度 1/1 事件 33 直开窗；关闭后当年不可重开（R21 神物一键迎请时会再评估入口与自动迎请）。
 6. 其余同第 14 轮遗留（缘分同池重掷、首次免费口径、引导期换人不全免、婚礼步未重复展示配偶资质、纪事 24 条截断、突破/征伐不进纪事、旧档 sp7/sp8 写反、批量预览、全自动偏快、音效分级、倍速重置等）。
+
+## 第 16 轮：升境反馈「小境界破境签 + 重宝重宝音」（M2 爽感演出与反馈）
+
+### 1. 发现的「无聊点」
+
+1. **小境界突破只有动态流里一条普通条目**：`deriveFeedItems` 把突破塞进默认 5 条上限的动态流，勤修时多人同刻突破/连续突破容易漏看；大境界有居中金光 1.2 秒，但小境界每次也弹金光会顶掉大境界/神物/重宝的高光。
+2. **重宝金光没有「重宝音」**：`EventWindow` 4 品以上宝物入库触发 `celebrate` 后，`feedbackFor` 统一播普通 `event` 音，自动选择路径（`App.tsx`）则完全无声，金印与声音不匹配。
+3. **`celebrate` 是单槽 1.2 秒契约**：不能拿它播高频小境界，否则会把同时在播的神物迎请/大境界/家族升阶金光覆盖掉。
+
+### 2. 改动假设
+
+1. **独立的小境界破境签切面（不碰 `celebrate`）**：`feedback/store.ts` 新增 `BreakthroughItem { id; text }`、`BREAKTHROUGH_DURATION_MS = 1800`、`BREAKTHROUGH_MAX = 3`、`pushBreakthrough/getBreakthroughs/dismissBreakthrough`；同文案去重、超过 3 条淘汰最旧并清定时器、定时器 unref、`resetFeedback()` 同步清空；`celebrate` 仍保持 1.2 秒单槽最新覆盖。
+2. **不锁点击的底部破境签层**：`FeedbackHost` 新增 `BreakthroughLayer`（`feedback-breakthrough-layer` / `feedback-breakthrough`、`aria-live="polite"`、每条 `role="status"`、朱金「破」印 + 文案，无按钮/无 tabindex）；放在底部导航栏上方；整层与每条 `pointer-events: none`；`feedback.css` 只用 `--wx-*` 令牌并同步加入 `prefers-reduced-motion` 关闭动画。
+3. **按 `lz_realm.grade` 互斥划分大小境界**：`feedDerive.ts` 新增 `MinorBreakthrough`、`deriveMinorBreakthroughs`（`jinjie` 变大且 grade 不变；grade 变档归 `deriveMajorBreakthroughs`，大境界不重复计；同一成员同次差分连升多层只计 1 条）与 `breakthroughSignText`（单人「王X 突破至 淬体二层」，同刻多人「王X 等 N 人突破」）。
+4. **App 接线与重置清理**：快照差分 effect 在 `celebrate` 大境界之外调用 `deriveMinorBreakthroughs + breakthroughSignText + pushBreakthrough`；`handleReset` 补 `resetFeedback()` 清掉旧档残留反馈。
+5. **重宝 celebrate 统一配 `award`**：`App.tsx` 自动选择路径的 `gains.length > 0` 分支补 `playSfx("award")`；`EventWindow.tsx` 的 `feedbackFor` 增加 `rewardSfx?: "award"`（成功时替代 `event`，失败/婉拒/未落定保持原 error/cancel 音），`settlePick` 记录 `highlightedGain`，末步成功走 `award`、多步中间步有重宝时也播 `award`（否则仍 `click`）；低品宝物仍走普通 `event`。
+
+### 3. 验证数据
+
+- **单测**：新增 `tests/unit/breakthrough-feedback.test.ts`（12 tests）：破境签常量/入队/空文案/同文案去重/浅拷贝/订阅通知、1799ms 在 1800ms 消失、超过 3 条淘汰最旧且各自独立计时、`dismissBreakthrough`、`resetFeedback` 清空且 `celebrate` 单槽覆盖不回退；FeedbackHost SSR 空态不渲染层/有签时 testid/role/aria/无按钮无 tabindex 且不出 `feedback-celebrate`；CSS 层与条目 `pointer-events: none`、reduced-motion 含 `.wx-breakthrough`、`.wx-celebrate-title` 金墨守卫仍在；`deriveMinorBreakthroughs` 同 grade 进小/跨 grade 只进大、混合大小突破不重复计、连升多层只 1 条、首帧/无变化/降级/空文案、存档快照 3 人聚合「王玄德 等 3 人突破」、配置缺行抛错兜底「新境界」。`battle-payoff.test.ts` 扩展：4 品重宝结算调用 `playSfx("award")` 且不调用 `event`；低品无 `award` 仍 `event`，既有 celebrate 断言原样通过。
+- **全量测试**：`npx vitest run` → **81 files / 1564 tests 全通过**（R15 基线 80/1552 + 新增 12）；`npx tsc -b --noEmit` **0 错误**。
+- **Bot 4 组对照（0→150 年，seedB 用 `BOT_SEED=20260101`）**：`bot-active-r16.json`、`bot-idle-r16.json`、`bot-active-r16-seedB.json`、`bot-idle-r16-seedB.json` 与 `tests/evidence/playtest/bot-*-r6*.json` **4/4 逐字节一致**（纯 UI 表现层与派生，不含随机/存档写入）。
+- **构建**：`npm run build` → `index-BgzZMJ0Q.js` + `index-BtRHFz2n.css`；删除旧 `index-BvL57iqi.js`、`index-Bzh3pck5.css`（miniapp 与 publish），同步 `publish-xiuxian-family/miniapp/client`，node md5 逐文件对比 **184 files identical, diff 0**；预览 4174 确认已提供新 hash。
+
+### 4. 真实浏览器试玩证据（构建产物 `index-BgzZMJ0Q.js` / `index-BtRHFz2n.css`，`vite preview` 4174，Chrome headless CDP，端口 9528，390×844 与 1280×800）
+
+脚本：`out/v7-verify/check-r16-breakthrough.mjs`（结果 `out/v7-verify/r16-result.json`，日志 `r16-run.log`，截图 `out/v7-verify/r16-breakthrough-390.png`、`r16-mixed-desktop-1280.png`）。夹具：43-key `save-todo.json` → 20-1-9、`stopGame=true`（先暂停载入建立首帧快照基线）、`guideId=1000`、清 `wubiInfo` 与 `uiPrefs`；id 1/2/3（王玄德/李氏/王启明）置 `jinjie=1`、`exp=1440`（淬体二层门槛），其余成员 `exp=0`；混合场景追加 id4 王启正 `jinjie=11`、`exp=1278000`（化气一层门槛，grade 1→2）。不改表、不增删 `xxsj_*` 键。
+
+| 步骤 | 结果 |
+| --- | --- |
+| 390 载入（20-1-9 暂停） | 日期「第 20 年 · 第 1 月 · 第 9 日」、时间键显示「继续」、`aria-pressed=true`、`xxsj_*` 键 43 |
+| 点「继续」到 1/10 | 日 10 升境扫描后 1 秒内出现唯一破境签「破 王玄德 等 3 人突破」（`role="status"`），**无** `feedback-celebrate`；日期推进到 20-1-10 后立即用 CDP 真实点击「继续」暂停键生效（时间停住） |
+| 390 不挡操作 | 破境签层 rect `left 23.4 / top 749.2 / right 366.6 / bottom 776`（高 26.8，`navTop 783`，不压底部导航）；层与签 `pointer-events: none`、`aria-live="polite"`、无 button/无 tabindex；`elementFromPoint` 与 CDP 真实点击签中心均落在下层动态流文本（`wx-shell-feed-text`，`insideLayer=false`）；`r16-breakthrough-390.png` |
+| 自动消失与落盘 | 破境签出现 **1812ms** 后自动消失（≈1.8 秒）；页面无横向溢出（`docScrollWidth 390`）；`xxsj_*` 键仍 **43**，`storedDate [20,1,10]` |
+| 1280 混合场景（3 小 + 1 大） | 破境签仍只有 1 条「王玄德 等 3 人突破」，**不含**大境界成员王启正、人数 N=3（大境界不重复计）；同时出现大境界 `celebrate`「王启正 突破至 化气一层 / 大境界提升」 |
+| 1280 节奏与布局 | `celebrate` **1196ms** 先消失（此时破境签仍在，`signAtCelGone=1`）；破境签 **1814ms** 后消失；`innerWidth=1280`、`docScrollWidth=1280`、签层宽 360 居中且无溢出，签中心穿透到下层 `event-feed-row-2` 按钮（`insideLayer=false`）；CDP 点暂停生效；`r16-mixed-desktop-1280.png` |
+| 一致性与错误 | 两场景全程 `xxsj_*` 键 **43**、日期停在 20-1-10；Console error / Runtime exception **0**；26/26 项 checks 全过，`consistent=true` |
+
+### 5. 遗留痛点（第 16 轮更新）
+
+1. **390 屏破境签会短暂压住动态流最下面一条**（约 1.8 秒，放在底栏上方，`pointer-events: none` 可点透）：视觉上像浮在动态流上的一条金色签；若试玩觉得挡字，可改贴左中/更靠底的位置。
+2. **聚合只针对同一次快照差分**：同一天分两帧或由不同来源（月结/事件/升境扫描）先后结算触发的突破会各出一条破境签（最多 3 条并存），不会合并成一条；同屏同文案去重也只在 1.8 秒内生效。
+3. **大小境界沿用现有 `lz_realm.grade` 口径**：结丹↔洞天（都 grade 5）、天人↔通玄（都 grade 6）之间的跨步按既有产品口径仍算小境界破境签，不触发大境界金印/`levelup`；若后续想让这两步升格为大境界，需要同时调整 `deriveMajorBreakthroughs` 与既有测试。
+4. **自动选择重宝 `award` 音没有独立单测**：`EventWindow` 人工弹窗路径已有 jsdom 断言；`App.tsx` 自动选择路径为对称的一行 `playSfx("award")`，靠代码审查/构建产物与 Bot 一致性验证；后续可抽共享 helper 补挂载测试。
+5. **reset 清理只在单测覆盖**：`resetFeedback()` 清空新队列/定时器与 `handleReset` 已接线，由单元测试验证；浏览器未走设置里重置存档流程。
+6. 其余同第 15 轮遗留（低品迎请结果不留在神物窗、旧档 type3 受益人缺名单、celebrate 单槽快速连点覆盖、神物窗无重开入口等）。
