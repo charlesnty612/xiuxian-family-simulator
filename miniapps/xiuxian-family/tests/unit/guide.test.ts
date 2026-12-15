@@ -32,7 +32,7 @@ import { addProp } from "../../src/core/propStore.js";
 import type { EventPacket } from "../../src/core/events/types.js";
 import { DomainTabs } from "../../src/ui/shell/DomainTabs.js";
 import { DOMAINS, WELFARE_DOMAIN, resolveDomainEntries, splitDomainTabs } from "../../src/ui/shell/domains.js";
-import { GUIDE_ANCHOR_PAIRS } from "../../src/ui/shell/guideAnchors.js";
+import { GUIDE_ANCHOR_PAIRS, guideAnchorForWindow } from "../../src/ui/shell/guideAnchors.js";
 import { TimeControls } from "../../src/ui/shell/TimeControls.js";
 import { WindowLayer } from "../../src/ui/shell/WindowLayer.js";
 import type { WindowDescriptor } from "../../src/ui/shell/types.js";
@@ -841,6 +841,43 @@ describe("动作步收口：advanceGuideOnAction", () => {
     expect(currentGuide(data, baowuCtx)?.target).toBe("baowu-auto-assign");
     expect(advanceGuideOnAction(data, { windowId: "baowu.baowu", anchors: ["baowu-auto-assign"] }, baowuCtx)).toBe(true);
     expect(data.yindao.yindao3).toBe(3);
+  });
+
+  it("组3/5/6 第1步点被圈选的域内页签 → 经动作信号收口到第 2 步", () => {
+    // 页签锚点口径：域内页签 data-guide-id = guideAnchorForWindow(windowId)，不是 "feature-" + windowId（会拼出 feature-baowu.baowu）
+    expect(guideAnchorForWindow("baowu.baowu")).toBe("feature-baowu");
+    expect(guideAnchorForWindow("economy.totem")).toBe("feature-totem");
+    expect(guideAnchorForWindow("economy.prestige")).toBe("feature-prestige");
+    // 组3：已选中宝物页签 feature-baowu → 点页签即完成第1步，推进到 baowu-auto-assign
+    const baowu = marriageCandidateData();
+    baowu.baowuInfo.objs = { "1": { id: 1, num: 5, roleid: [] } };
+    baowu.yindao.yindao3 = 1;
+    expect(currentGuide(baowu, baowuCtx)?.target).toBe("feature-baowu");
+    expect(advanceGuideOnAction(baowu, { windowId: "baowu.baowu", anchors: ["feature-baowu"] }, baowuCtx)).toBe(true);
+    expect(baowu.yindao.yindao3).toBe(2);
+    expect(currentGuide(baowu, baowuCtx)?.target).toBe("baowu-auto-assign");
+
+    // 组5：已选中图腾页签 feature-totem → 推进到 totem-qiwu-sacrifice
+    const totem = totemData();
+    totem.yindao.yindao5 = 1;
+    expect(currentGuide(totem, totemCtx)?.target).toBe("feature-totem");
+    expect(advanceGuideOnAction(totem, { windowId: "economy.totem", anchors: ["feature-totem"] }, totemCtx)).toBe(true);
+    expect(totem.yindao.yindao5).toBe(2);
+    expect(currentGuide(totem, totemCtx)?.target).toBe("totem-qiwu-sacrifice");
+
+    // 组6：已选中评价页签 feature-prestige → 推进到 prestige-promote
+    const prestige = prestigeData();
+    prestige.yindao.yindao6 = 1;
+    expect(currentGuide(prestige, prestigeCtx)?.target).toBe("feature-prestige");
+    expect(advanceGuideOnAction(prestige, { windowId: "economy.prestige", anchors: ["feature-prestige"] }, prestigeCtx)).toBe(true);
+    expect(prestige.yindao.yindao6).toBe(2);
+    expect(currentGuide(prestige, prestigeCtx)?.target).toBe("prestige-promote");
+
+    // 组1 门控：点页签仍走「下一步」，动作信号不推进
+    const g1 = marriageCandidateData();
+    g1.config.guideId = 2;
+    expect(advanceGuideOnAction(g1, { windowId: "cultivation.gongfa", anchors: ["feature-gongfa"] })).toBe(false);
+    expect(g1.config.guideId).toBe(2);
   });
 
   it("组6 第2步升阶推进到第3步（prestige-close），再关评价窗置 99", () => {

@@ -724,9 +724,16 @@ export default function App() {
         toast(entry.label + "：" + unlockConditionText(entry.remain), "info");
         return;
       }
+      const anchor = entry?.anchor;
       switchDomainWindow(windowId);
+      // 第 49 批：组 3/5/6 第 1 步圈的是域内页签（锚点来自 guideAnchorForWindow(windowId)，如 feature-baowu；
+      // windowId 是 baowu.baowu 这类带域前缀的窗口 id，不是 "feature-" + windowId）：点页签即算跟完这步
+      // （信号进 advanceGuideOnAction，组 1 与不命中由它自身门控；windowId 恰好等于这三组 GUIDE_REQUIRED_WINDOW 的窗口 id）。
+      mutateData((data) => {
+        advanceGuideOnAction(data, { windowId, anchors: anchor ? [anchor] : [] }, guideContextRef.current);
+      });
     },
-    [domainEntries, switchDomainWindow],
+    [domainEntries, mutateData, switchDomainWindow],
   );
 
   // 引导当前步指向的子系统入口（feature-xxx）：锚点现在挂在域内页签上，
