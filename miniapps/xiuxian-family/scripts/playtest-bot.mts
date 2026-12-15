@@ -2,8 +2,10 @@
  * 无头试玩机器人（Playtest Bot）—— M1 节奏与开局钩子的量化基线。
  *
  * 两种玩家代理，同一开局（只有老祖 + 族谱一代 + 图腾，与真实新档一致），跑 0→N 年（默认 150 年）：
- * - idle   ：只让时间流走 + 事件按界面首个可选项结清（不整理功法/仙峰/产业）；
- * - active ：idle + 每月做一次玩家会做的例行管理（功法一键、仙峰一键、产业扩建与岗位、宝物自动装备）。
+ * - idle   ：只让时间流走 + 事件按界面首个可选项结清（不整理功法/仙峰/产业/丹道）；
+ * - active ：idle + 玩家会做的例行管理：每月功法一键 / 仙峰一键 / 宝物自动装备 / 产业扩建与岗位，
+ *            炼丹窗解锁后点「丹道入门」「免费晋一品」并选丹方结算；岁首迎请可负担的神物；
+ *            每日探索祖地（真实自然日一次，长跑只触发一次）并用黑曜宝玉升大阵。
  *
  * 与真实 App 对齐的关键点（旧 pace 探针没有的）：
  * - 使用 main.tsx 同一份 PLAYABLE_BALANCE（configureBalance）；
@@ -37,7 +39,10 @@ import { autoAssignBaowu } from "../src/core/baowu.js";
 import { detectUnlocks } from "../src/ui/shell/unlock.js";
 import { checkWubiInfoAdd } from "../src/core/wubi.js";
 import { familyGoals } from "../src/core/goals.js";
-import { ensureLiandanState, pillRows, settleLiandan, togglePill } from "../src/core/liandan.js";
+import { ensureLiandanState, pillRows, settleLiandan, togglePill, liandanCandidates, liandanUpCandidates, beginLiandan, promoteLiandan } from "../src/core/liandan.js";
+import { isShenwuUnlocked, receiveShenwu, shenwuOffers } from "../src/core/shenwu.js";
+import { exploreBlockReason, exploreZudi, ZUDI_OPEN_ID } from "../src/core/zudi.js";
+import { upgradeDazhen } from "../src/core/facility.js";
 
 configureBalance(PLAYABLE_BALANCE);
 
@@ -81,7 +86,8 @@ const MILESTONE_KEYS = [
   "firstUnlockAdventure", "firstAdventureEvent", "firstBattle", "firstBattleWin",
   "alive5", "alive10", "alive20", "alive39",
   "gold1e5", "gold1e6", "gold1e7", "gold1e8",
-  "firstEstateBuild", "firstGoalStage", "firstPillCraft",
+  "firstEstateBuild", "firstGoalStage", "firstPillCraft", "firstAlchemyBegin",
+  "firstShenwuEvent", "firstShenwuReceive", "firstZudiExplore", "firstDazhenUpgrade",
 ] as const;
 type MilestoneKey = (typeof MILESTONE_KEYS)[number];
 const milestones: Record<MilestoneKey, Milestone | null> = Object.fromEntries(
@@ -211,18 +217,72 @@ function monthlyActions(day: number): void {
   }
   try { initEstateRoleset(data, deps); } catch { /* 同上 */ }
   try {
-    const ld = ensureLiandanState(data);
-    if (ld.danli > 0 && ld.pos.length === 0) {
-      for (const p of pillRows(config)) {
-        if (ld.pos.length >= 6) break;
-        const t = togglePill(data, config, p.id);
-        if (!t.ok) break;
+    // 炼丹窗在解锁前打不开：只有 openIcon 登记了 100004 才做丹道操作
+    if ((data.base.openIcon as number[] | undefined)?.includes(100004)) {
+      const ld = ensureLiandanState(data);
+      // 真实玩家打开炼丹窗：有人可晋品就点免费晋一品（点到不能再晋）；丹力不够时点「丹道入门」（免费，+1 丹力/人）
+      for (const r of liandanUpCandidates(data, config)) {
+        for (let i = 0; i < 12; i++) {
+          if (!promoteLiandan(data, deps, r.id, { paid: false }).ok) break;
+        }
+      }
+      if (ld.danli < 40) {
+        for (const r of liandanCandidates(data)) {
+          if (ld.danli >= 40) break;
+          const res = beginLiandan(data, deps, r.id);
+          if (res.ok) hit("firstAlchemyBegin", true, day);
+        }
+      }
+      if (ld.danli > 0 && ld.pos.length === 0) {
+        for (const p of pillRows(config)) {
+          if (ld.pos.length >= 6) break;
+          const t = togglePill(data, config, p.id);
+          if (!t.ok) break;
+        }
+      }
+      const r = settleLiandan(data, deps);
+      if (r.ok && r.xlChanged) {
+        addBeat("pill", day, "炼丹加成生效：" + r.text.slice(0, 40));
+        hit("firstPillCraft", true, day);
       }
     }
-    const r = settleLiandan(data, deps);
-    if (r.ok && r.xlChanged) {
-      addBeat("pill", day, "炼丹加成生效：" + r.text.slice(0, 40));
-      hit("firstPillCraft", true, day);
+    // 天降神物：解锁后每年显现 6 件，免费档必领、付费档仙晶够就领
+    if (isShenwuUnlocked(data)) {
+      for (const offer of shenwuOffers(data, deps)) {
+        if (offer.you > 0) continue;
+        const res = receiveShenwu(data, deps, offer.row.id);
+        if (res.ok) {
+          hit("firstShenwuReceive", true, day);
+          addBeat("shenwu", day, "迎请神物：" + offer.row.name);
+        }
+      }
+    }
+    // 大阵：解锁后黑曜宝玉够就升阶
+    if ((data.base.openIcon as number[] | undefined)?.includes(100013)) {
+      for (const type of [1, 2, 3, 4]) {
+        for (let i = 0; i < 20; i++) {
+          const r = upgradeDazhen(data, deps, type);
+          if (!r.ok) break;
+          hit("firstDazhenUpgrade", true, day);
+          addBeat("dazhen", day, "大阵升阶：第 " + type + " 阵 → " + r.lv + " 级");
+        }
+      }
+    }
+  } catch { /* 同上 */ }
+}
+
+/** 每日动作（active）：祖地每日可探索一次，解锁且有人达到境界门槛就出发。 */
+function dailyActions(day: number): void {
+  if (STRATEGY !== "active") return;
+  try {
+    if (!(data.base.openIcon as number[] | undefined)?.includes(ZUDI_OPEN_ID)) return;
+    if (exploreBlockReason(data, deps) !== null) return;
+    const r = exploreZudi(data, deps);
+    if (r.ok) {
+      hit("firstZudiExplore", true, day);
+      if (!milestones.firstZudiExplore || milestones.firstZudiExplore.day === day) {
+        addBeat("zudi", day, "探索祖地，得黑曜宝玉 " + r.gain);
+      }
     }
   } catch { /* 同上 */ }
 }
@@ -237,6 +297,7 @@ for (let day = 1; day <= DAYS; day++) {
   if (day % 30 === 0) monthlyActions(day);
 
   runUnlocks(day);
+  dailyActions(day);
 
   // 角色境界突破检测（按天快照比对，含新生儿/配偶入表）
   const aliveNow = new Set<number>();
@@ -281,6 +342,7 @@ for (let day = 1; day <= DAYS; day++) {
     if (type === 31) hit("firstForgingEvent", true, day);
     if (type === 21) hit("firstAdventureEvent", true, day);
     if (type === 3 && packet.payload?.requiresPlayerChoice !== false) hit("firstEmbryoEvent", true, day);
+    if (type === 33) hit("firstShenwuEvent", true, day);
 
     const pl0 = packet.payload;
     if (!pl0) continue;
@@ -368,6 +430,8 @@ unsub();
 if (curYearStats.events > 0 || curYearStats.beats > 0 || aliveCount() !== curYearStats.aliveStart) {
   finalizeYear(lastYear + 1);
 }
+// 第 YEARS*360 天正好跨到次年第 1 天：丢掉 >YEARS 的残年行，统计口径固定为 1..YEARS 整年。
+while (perYear.length > 0 && num(perYear[perYear.length - 1]!.year) > YEARS) perYear.pop();
 
 // ---- 长草/节奏统计 ----
 const sortedBeats = [...beats].sort((x, y) => x.min1x - y.min1x);
@@ -403,6 +467,11 @@ const report = {
     gold: num(data.base.gold), goldAdd: num(data.base.goldAdd),
     shenyuan: num(data.base.shenyuan), diamond: num(data.base.diamond),
     openIcon: [...(data.base.openIcon as unknown[])],
+    dazhen: {
+      lv: [...((data.dazhenInfo?.lvArr ?? []) as number[])],
+      add: [...((data.dazhenInfo?.addArr ?? []) as number[])],
+      num: num(data.dazhenInfo?.num),
+    },
     eventsTotal, choiceEventsTotal, battles,
   },
   eventFrequency: {

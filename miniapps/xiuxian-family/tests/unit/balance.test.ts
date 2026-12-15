@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { defaultGameConfig } from "../../src/core/configRuntime.js";
 import {
   balanceSnapshot, configureBalance, expGainScale, incomeScale, monthlyUseScale, populationCap, resetBalance,
-  unlockMonthsFor,
+  unlockMonthsFor, PLAYABLE_BALANCE,
 } from "../../src/core/balance.js";
 import { getRole3, initGoldAdd, lingshiCostRole } from "../../src/core/settlement.js";
 import { wubiUnlockMonths, wubiUnlockText, checkWubiInfoAdd, isWubiUnlocked, WUBI_OPEN_ID } from "../../src/core/wubi.js";
@@ -129,5 +129,26 @@ describe("平衡层：系统解锁月份覆盖（openMonths）", () => {
     expect(nextLockedEntry(entries)?.windowId).toBe("wubi");
     expect(nextLockedEntry([mk("a", 30), mk("b", 12)])?.windowId).toBe("b");
     expect(nextLockedEntry([mk("open", 0, false)])).toBeNull();
+  });
+
+  it("线上 PLAYABLE_BALANCE：结局后的三个系统前移进百年流程，境 31+ 分段加速", () => {
+    configureBalance(PLAYABLE_BALANCE);
+    // 三系统都在 100 年传承结局（1200 月）之前解锁
+    for (const id of [100012, 100014, 100013]) {
+      const row = cfg.row("lz_open", id) as { num?: number } | undefined;
+      expect(unlockMonthsFor(id, Number(row?.num ?? 0))).toBeLessThan(12 * 100);
+    }
+    expect(unlockStateFor(100014, 839, cfg).kind).toBe("locked");
+    expect(unlockStateFor(100014, 840, cfg).kind).toBe("open");
+    expect(unlockStateFor(100013, 899, cfg).kind).toBe("locked");
+    expect(unlockStateFor(100013, 900, cfg).kind).toBe("open");
+    // 天降神物 100012 是 type=0：264 月起登记 openIcon，但不出现在新功能弹窗
+    const det = detectUnlocks(newSave(), 264, cfg);
+    expect(det.toRegister.map((r) => r.id)).toContain(100012);
+    expect(det.toPopup.map((r) => r.id)).not.toContain(100012);
+    expect(detectUnlocks(newSave(), 263, cfg).toRegister.map((r) => r.id)).not.toContain(100012);
+    // 境 31+ 分段速度 0.010：倍率 = 门槛比 × 0.010
+    expect(balanceSnapshot().expBands).toEqual([[1, 0.08], [11, 0.072], [31, 0.01]]);
+    expect(expGainScale(cfg, 31)).toBeCloseTo((req(32) / req(2)) * 0.01, 6);
   });
 });
