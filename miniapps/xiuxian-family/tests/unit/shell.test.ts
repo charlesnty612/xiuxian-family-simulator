@@ -946,6 +946,26 @@ describe("P3-B 壳层表现：时间条/资源条/功能栏/窗口层/家谱", (
     expect(html).not.toContain('data-sec="1000"');
   });
 
+  it("时间条引导动作步显示「继续」：guideResumePending 为 true 时按钮按继续渲染，省略时按 manualPaused（第 60 批）", () => {
+    const baseProps = {
+      date: { year: 2, month: 3, day: 4 },
+      manualPaused: false,
+      accelerated: false,
+      onTogglePause: () => undefined,
+      onAccelerateOpen: () => undefined,
+    };
+    const pendingHtml = renderToString(
+      createElement(TimeControls, { ...baseProps, guideResumePending: true }),
+    );
+    expect(pendingHtml).toContain('aria-label="继续时间"');
+    expect(pendingHtml).toContain('aria-pressed="true"');
+    expect(pendingHtml).toContain(">继续</button>");
+    const plainHtml = renderToString(createElement(TimeControls, baseProps));
+    expect(plainHtml).toContain('aria-label="暂停时间"');
+    expect(plainHtml).toContain('aria-pressed="false"');
+    expect(plainHtml).toContain(">暂停</button>");
+  });
+
   it("顶栏右上角收敛为「消息/福利 + 设置」：不再有「更多」下拉菜单", () => {
     const data = createDefaultSave(0);
     const html = renderToString(

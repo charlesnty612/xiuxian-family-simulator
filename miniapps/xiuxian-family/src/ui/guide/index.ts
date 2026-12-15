@@ -409,8 +409,8 @@ export function advanceGuideOnWindowClose(data: GuideData, windowId: string, ctx
   return advanced;
 }
 
-/** 是否停在开局引导的「时间条动作步」（组 1 末步，target `time-toggle`）；纯读，不改存档。 */
-function atTimeResumeStep(data: GuideData, ctx?: GuideWindowContext): boolean {
+/** 引导是否正停在『让时间流动』的动作步（组 1 末步，target `time-toggle`）；纯读，不改存档。第 60 批：对外供主屏时间条按钮显示口径与 timeTogglePlan 共用。 */
+export function guideAwaitingTimeResume(data: GuideData, ctx?: GuideWindowContext): boolean {
   const cur = currentGuide(data, ctx);
   if (!cur || cur.group !== 1) return false;
   const total = GUIDE_STEPS[1].length;
@@ -425,7 +425,7 @@ function atTimeResumeStep(data: GuideData, ctx?: GuideWindowContext): boolean {
  * 第 59 批：判定抽出供 timeTogglePlan 共用。
  */
 export function advanceGuideOnTimeResume(data: GuideData, ctx?: GuideWindowContext): boolean {
-  if (!atTimeResumeStep(data, ctx)) return false;
+  if (!guideAwaitingTimeResume(data, ctx)) return false;
   data.config.guideId = GUIDE_GROUP1_DONE;
   return true;
 }
@@ -435,11 +435,11 @@ export type TimeTogglePlan = "finish" | "resume" | "pause";
 
 /**
  * 时间条点击判定（第 59 批）：停在组 1 时间条动作步时，无论 manual 是否已解除都走 "finish"——
- * 玩家若在步 11/12 先点了「继续」，到步 13 时按钮已是「暂停」，再点一次同样按文案「使时间变为进行中」收口；
+ * 玩家若在步 11/12 先点了「继续」，到步 13 时按钮按第 60 批显示为「继续」，再点一次同样按文案「使时间变为进行中」收口；
  * 其余情况维持旧语义：manual 暂停中 → "resume"，否则 → "pause"。纯读，不改存档。
  */
 export function timeTogglePlan(data: GuideData, manualPaused: boolean, ctx?: GuideWindowContext): TimeTogglePlan {
-  if (atTimeResumeStep(data, ctx)) return "finish";
+  if (guideAwaitingTimeResume(data, ctx)) return "finish";
   return manualPaused ? "resume" : "pause";
 }
 

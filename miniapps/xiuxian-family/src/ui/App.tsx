@@ -42,7 +42,7 @@ import type { ApplyEventResult, EventPacket as CoreEventPacket } from "../core/e
 import { useGlobalShortcuts } from "./shell/shortcuts.js";
 import { readUiPrefs, updateUiPrefs, useUiPrefs } from "./shell/uiPrefs.js";
 import { estimateMonthlyNetGold } from "./shell/income.js";
-import { activateTriggeredGuides, advanceCurrentGuide, advanceGuideOnAction, advanceGuideOnTimeResume, advanceGuideOnWindowClose, currentGuide, GUIDE_GROUP1_DONE, skipAllGuides, skipGuideGroup, timeTogglePlan, type GuideWindowContext } from "./guide/index.js";
+import { activateTriggeredGuides, advanceCurrentGuide, advanceGuideOnAction, advanceGuideOnTimeResume, advanceGuideOnWindowClose, currentGuide, GUIDE_GROUP1_DONE, guideAwaitingTimeResume, skipAllGuides, skipGuideGroup, timeTogglePlan, type GuideWindowContext } from "./guide/index.js";
 import { GuideLayer } from "./guide/GuideLayer.js";
 import { isShellTargetAnchor, windowIdForTargetAnchor } from "./guide/windowTargets.js";
 import { FeedbackHost, celebrate, toast } from "./feedback/index.js";
@@ -405,6 +405,9 @@ export default function App() {
       return Array.isArray(inner?.options) && inner.options.length > 0;
     }),
   };
+  // 第 60 批：引导停在「让时间流动」的动作步（组 1 末步）时，时间条按钮按「继续」显示——
+  // 玩家若在步 11/12 提前解除了 manual，步 13 按钮不再显示与文案相反的「暂停」（点击仍按 timeTogglePlan 收口）。
+  const guideResumePending = session ? guideAwaitingTimeResume(session.data, guideContext) : false;
   const guideContextSig = (guideContext.openWindowIds ?? []).join(",") + "|" + (guideContext.eventTypes ?? []).join(",") + "|" + (guideContext.eventChoice ? "1" : "0");
   const guideActivatedRef = useRef<string>("");
   useEffect(() => {
@@ -916,6 +919,7 @@ export default function App() {
         <TimeControls
           date={dateNow}
           manualPaused={session.clock.getPauseReasons().includes("manual")}
+          guideResumePending={guideResumePending}
           accelerated={accelRemainingMs > 0}
           accelRemainingMs={accelRemainingMs}
           onTogglePause={togglePause}

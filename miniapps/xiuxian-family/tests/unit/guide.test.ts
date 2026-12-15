@@ -17,6 +17,7 @@ import {
   canRaisePrestige,
   currentGuide,
   formatGuideText,
+  guideAwaitingTimeResume,
   guideGroupProgress,
   guideGroupTriggered,
   guideWindowReady,
@@ -592,6 +593,32 @@ describe("时间条点击判定：timeTogglePlan（第 59 批边界）", () => {
     expect(data.config.guideId).toBe(GUIDE_GROUP1_DONE);
     expect(timeTogglePlan(data, true)).toBe("resume");
     expect(timeTogglePlan(data, false)).toBe("pause");
+  });
+});
+
+describe("引导是否停在时间条动作步：guideAwaitingTimeResume（第 60 批）", () => {
+  it("组1 第13步才为 true；步 11/12、无引导、收口后均为 false", () => {
+    const a = marriageCandidateData();
+    a.config.guideId = 13;
+    expect(guideAwaitingTimeResume(a)).toBe(true);
+    const b = marriageCandidateData();
+    b.config.guideId = 11;
+    expect(guideAwaitingTimeResume(b)).toBe(false);
+    const c = marriageCandidateData();
+    c.config.guideId = 12;
+    expect(guideAwaitingTimeResume(c)).toBe(false);
+    const d = marriageCandidateData();
+    d.config.guideId = GUIDE_GROUP1_DONE;
+    d.yindao.yindao2 = GUIDE_COMPLETE;
+    d.yindao.yindao3 = GUIDE_COMPLETE;
+    d.yindao.yindao4 = GUIDE_COMPLETE;
+    d.yindao.yindao5 = GUIDE_COMPLETE;
+    d.yindao.yindao6 = GUIDE_COMPLETE;
+    expect(guideAwaitingTimeResume(d)).toBe(false);
+    const e = marriageCandidateData();
+    e.config.guideId = 13;
+    expect(advanceGuideOnTimeResume(e)).toBe(true);
+    expect(guideAwaitingTimeResume(e)).toBe(false);
   });
 });
 

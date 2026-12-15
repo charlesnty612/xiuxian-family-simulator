@@ -15,6 +15,8 @@ import type { TotemView } from "./resources.js";
 export interface TimeControlsProps {
   date: GameDate;
   manualPaused: boolean;
+  /** 第 60 批：引导停在「让时间流动」的动作步时，按钮按「继续」显示（点击即收口并恢复流动）；不影响 manualPaused 传值语义。 */
+  guideResumePending?: boolean;
   /** 加速进行中（qTime 剩余 > 0）。 */
   accelerated: boolean;
   /** 加速剩余毫秒；用于按钮上的 mm:ss。 */
@@ -53,6 +55,7 @@ export function formatCompactDate(date: GameDate): string {
 export function TimeControls({
   date,
   manualPaused,
+  guideResumePending,
   accelerated,
   accelRemainingMs = 0,
   onTogglePause,
@@ -61,6 +64,8 @@ export function TimeControls({
   onTotemEntry,
   extra,
 }: TimeControlsProps) {
+  // 第 60 批：引导动作步里按钮显示「继续」（点击即收口并让时间流动），与第 59 批 timeTogglePlan 的 finish 口径一致。
+  const resumeShown = manualPaused || guideResumePending === true;
   const accelOn = accelerated || accelActive(accelRemainingMs);
   const remainText = formatAccelRemaining(accelRemainingMs);
   const fullDate = "第 " + date.year + " 年 · 第 " + date.month + " 月 · 第 " + date.day + " 日";
@@ -72,11 +77,11 @@ export function TimeControls({
         className="wx-shell-btn"
         data-testid="btn-time-pause"
         data-guide-id="time-toggle"
-        aria-pressed={manualPaused}
-        aria-label={manualPaused ? "继续时间" : "暂停时间"}
+        aria-pressed={resumeShown}
+        aria-label={resumeShown ? "继续时间" : "暂停时间"}
         onClick={onTogglePause}
       >
-        {manualPaused ? "继续" : "暂停"}
+        {resumeShown ? "继续" : "暂停"}
       </button>
       <span className="wx-shell-date" data-testid="date-display" title={fullDate}>
         {formatCompactDate(date)}
