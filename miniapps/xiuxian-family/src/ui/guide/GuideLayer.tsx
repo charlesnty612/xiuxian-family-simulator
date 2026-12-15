@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import type { SaveData } from "../../core/types.js";
 import { currentGuide, type GuideWindowContext } from "./index.js";
@@ -30,7 +30,7 @@ export interface GuideLayerProps {
   onSkipAll?: () => void;
 }
 
-interface TargetRect {
+export interface TargetRect {
   left: number;
   top: number;
   width: number;
@@ -39,13 +39,53 @@ interface TargetRect {
 
 const EDGE = 12;
 const BUBBLE_MAX_W = 320;
+const BUBBLE_GAP = 16;
+const BUBBLE_FALLBACK_H = 168;
 const RING_PAD = 6;
 const POLL_MS = 500;
+
+const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 function clamp(v: number, min: number, max: number): number {
   if (!Number.isFinite(v)) return min;
   if (max < min) return min;
   return Math.max(min, Math.min(max, v));
+}
+
+/**
+ * 计算引导气泡位置：按实测气泡高度优先放目标下方，其次上方，都放不下时贴空间更大一侧。
+ * 纯函数，供组件与单测共用；bubbleH 未量到（<= 0）时按 BUBBLE_FALLBACK_H 兜底。
+ */
+export function placeGuideBubble(
+  rect: TargetRect | null,
+  vw: number,
+  vh: number,
+  bubbleH: number,
+): { left: number; top: number; width: number } {
+  const width = Math.min(BUBBLE_MAX_W, Math.max(200, vw - EDGE * 2));
+  if (!rect) {
+    const left = clamp((vw - width) / 2, EDGE, vw - width - EDGE);
+    const top = clamp(vh / 2 - 80, EDGE, vh - 220);
+    return { left, top, width };
+  }
+  const left = clamp(rect.left + rect.width / 2 - width / 2, EDGE, vw - width - EDGE);
+  const h = bubbleH > 0 ? bubbleH : BUBBLE_FALLBACK_H;
+  const below = rect.top + rect.height + BUBBLE_GAP;
+  let top: number;
+  if (below + h <= vh - EDGE) {
+    top = below;
+  } else {
+    const above = rect.top - h - BUBBLE_GAP;
+    if (above >= EDGE) {
+      top = above;
+    } else {
+      const spaceAbove = rect.top - EDGE;
+      const spaceBelow = vh - (rect.top + rect.height) - EDGE;
+      top = spaceBelow > spaceAbove ? vh - h - EDGE : EDGE;
+    }
+  }
+  top = clamp(top, EDGE, Math.max(EDGE, vh - h - EDGE));
+  return { left, top, width };
 }
 
 /**
@@ -137,6 +177,8 @@ export function GuideLayer({ data, guideContext, onPauseChange, onAdvance, onSki
   const target = state ? state.target : null;
 
   const [rect, setRect] = useState<TargetRect | null>(null);
+  const bubbleRef = useRef<HTMLDivElement | null>(null);
+  const [bubbleH, setBubbleH] = useState(0);
 
   // 暂停只持有自己那一次：回调放 ref，避免宿主每次渲染换函数导致重复 pause/resume。
   const pauseRef = useRef(onPauseChange);
@@ -171,6 +213,14 @@ export function GuideLayer({ data, guideContext, onPauseChange, onAdvance, onSki
     };
   }, [active, target, state ? state.step : 0, state ? state.group : 0]);
 
+  // 每次渲染后量气泡真实高度；同值不重渲染，避免 setState → 渲染循环。
+  useIsoLayoutEffect(() => {
+    const el = bubbleRef.current;
+    if (!el) return;
+    const h = el.offsetHeight;
+    setBubbleH((prev) => (prev === h ? prev : h));
+  });
+
   const bubbleStyle = useMemo<CSSProperties>(() => {
     if (typeof window === "undefined") {
       // SSR：固定居中，保证无 DOM 环境下也能渲染出可断言的文案气泡。
@@ -178,17 +228,8 @@ export function GuideLayer({ data, guideContext, onPauseChange, onAdvance, onSki
     }
     const vw = window.innerWidth > 0 ? window.innerWidth : 360;
     const vh = window.innerHeight > 0 ? window.innerHeight : 640;
-    const width = Math.min(BUBBLE_MAX_W, Math.max(200, vw - EDGE * 2));
-    if (!rect) {
-      const left = clamp((vw - width) / 2, EDGE, vw - width - EDGE);
-      const top = clamp(vh / 2 - 80, EDGE, vh - 220);
-      return { left, top, width };
-    }
-    const left = clamp(rect.left + rect.width / 2 - width / 2, EDGE, vw - width - EDGE);
-    const below = rect.top + rect.height + 16;
-    const top = below + 168 <= vh ? below : clamp(rect.top - 176, EDGE, vh - 190);
-    return { left, top, width };
-  }, [rect, state ? state.step : 0, state ? state.group : 0]);
+    return placeGuideBubble(rect, vw, vh, bubbleH);
+  }, [rect, state ? state.step : 0, state ? state.group : 0, bubbleH]);
 
   if (!state) return null;
 
@@ -234,6 +275,7 @@ export function GuideLayer({ data, guideContext, onPauseChange, onAdvance, onSki
         aria-modal="true"
         aria-label={"引导 第 " + state.group + " 组 第 " + state.step + " 步"}
         data-testid="guide-bubble"
+        ref={bubbleRef}
         style={bubbleStyle}
       >
         <div className="wx-guide__head">
