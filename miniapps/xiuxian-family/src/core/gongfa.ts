@@ -284,12 +284,23 @@ export function upgradeGongfa(data: SaveData, deps: GongfaDeps, gongId: number):
  * 图腾等级不足的功法不参与填充：与原文 WGongfa.gongfafenpei 的
  * `if(n.lv>l.jzttInfo.lv&&1==n.kind)continue;` 同口径（已核原文，不是本地取舍），此处以任务锁定约束为准并在回传披露。
  */
-export function gongfaFenpei(data: SaveData, deps: GongfaDeps, sortDim?: number): void {
+export interface GongfaFenpeiResult {
+  /** 实际分配到功法的人数。 */
+  assigned: number;
+  /** 实际被分配出去的功法部数。 */
+  gongfaCount: number;
+}
+
+export function gongfaFenpei(data: SaveData, deps: GongfaDeps, sortDim?: number): GongfaFenpeiResult {
   onekeyCancelGongfa(data, deps);
   const dim = sortDim ?? (num(data.sortType.gongfa_Sort) || 1);
   const candidates = [...gongfaCandidates(data)].sort(gongfaSortComparator(data, dim));
-  let cursor = 0;
+  let assigned = 0;
+  const usedGongfa = new Set<number>();
   for (const kind of GONGFA_KINDS) {
+    // 每人每类功法可各装备一部（gongfaPos 按功法类型分槽）：候选取用游标按类别独立，
+    // 不能跨类别共享——否则第一类把候选用完后，其余四类一部也分不出去。
+    let cursor = 0;
     const entries: Array<{ gfId: number; jiacheng: number; cap: number; row: ConfigRow }> = [];
     for (const gf of Object.values(data.gfInfo.objs)) {
       const g = gongfaRowFor(deps.config, gf.id);
@@ -302,6 +313,7 @@ export function gongfaFenpei(data: SaveData, deps: GongfaDeps, sortDim?: number)
     }
     entries.sort((a, b) => (b.jiacheng - a.jiacheng) || (a.gfId - b.gfId));
     for (const e of entries) {
+      if (!(e.cap > 0)) continue;
       const gf = data.gfInfo.objs[String(e.gfId)];
       if (!gf) continue;
       if (!Array.isArray(gf.num)) gf.num = [];
@@ -313,6 +325,8 @@ export function gongfaFenpei(data: SaveData, deps: GongfaDeps, sortDim?: number)
         gf.num[slot] = c.id;
         cursor += 1;
         slot += 1;
+        assigned += 1;
+        usedGongfa.add(e.gfId);
         setGongfaStap(data, deps, e.row as unknown as Record<string, unknown>, c.id, true);
         const r3 = getRole3(data, c.id);
         if (r3 && !r3.gongfa.includes(e.gfId)) r3.gongfa.push(e.gfId);
@@ -320,6 +334,7 @@ export function gongfaFenpei(data: SaveData, deps: GongfaDeps, sortDim?: number)
       }
     }
   }
+  return { assigned, gongfaCount: usedGongfa.size };
 }
 
 export { changeRoleExpGet };

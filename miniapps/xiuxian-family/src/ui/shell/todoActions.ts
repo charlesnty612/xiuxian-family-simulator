@@ -7,7 +7,15 @@ import { returnedRuns, settleAndRedispatchLilian } from "../../core/lilian.js";
 import { claimQiandao, qiandaoDays } from "../../core/qiandao.js";
 import { claimMail, mailDetail, mailList } from "../../core/youjian.js";
 import { resourceLabel } from "../../core/resourceLabels.js";
-import { estateFreeSlots } from "./badges.js";
+import { checkConst } from "../../core/settlement.js";
+import { promoteLiandan, liandanUpCandidates } from "../../core/liandan.js";
+import { promoteLianqi, lianqiUpCandidates } from "../../core/lianqi.js";
+import { upZhifu, zhifuUpCandidates } from "../../core/zhifu.js";
+import {
+  dazhenView, dimaiView, lingwenView, parseCost, upgradeDazhen, upgradeDimai, upgradeLingwen,
+} from "../../core/facility.js";
+import { gongfaPool, gongfaUpRows, upgradeGongfa } from "../../core/gongfa.js";
+import { estateFreeSlots, featureOpen } from "./badges.js";
 
 /**
  * 待办汇总的「一键收菜」（V2.1 §1）：
@@ -29,6 +37,9 @@ export interface TodoDeps {
 }
 
 export type TodoActionKey = "qiandao" | "chengjiu" | "mail" | "lilian" | "estate";
+/** 其余待办里可一键办理的升级动作（不进一键收菜清单）。 */
+export type TodoUpgradeKey = "promote" | "facility" | "gongfa";
+export type TodoResultKey = TodoActionKey | TodoUpgradeKey;
 
 export interface TodoActionPlan {
   key: TodoActionKey;
@@ -42,7 +53,7 @@ export interface TodoActionPlan {
 }
 
 export interface TodoActionResult {
-  key: TodoActionKey;
+  key: TodoResultKey;
   label: string;
   ok: boolean;
   /** 成功处理的条目数。 */
@@ -99,15 +110,15 @@ export function planTodoActions(data: SaveData, deps: TodoDeps): TodoActionPlan[
   const push = (key: TodoActionKey, label: string, count: number, destructive: boolean, actionLabel: string): void => {
     if (count > 0) out.push({ key, label, count, destructive, actionLabel });
   };
-  push("qiandao", "今日签到礼", claimableQiandaoDays(data, deps).length, false, "全部领取");
-  push("chengjiu", "成就奖励", pendingChengjiuIds(data, deps).length, false, "全部领取");
-  push("mail", "邮件附件", claimableMails(data).length, false, "全部领取");
+  push("qiandao", "今日签到礼", claimableQiandaoDays(data, deps).length, false, "领取");
+  push("chengjiu", "成就奖励", pendingChengjiuIds(data, deps).length, false, "领取");
+  push("mail", "邮件附件", claimableMails(data).length, false, "领取");
   push("lilian", "历练归来", settleableLilianIds(data).length, false, "结算并再派");
   push("estate", "产业空岗", estateFreeSlots(data), true, "一键最优派工");
   return out;
 }
 
-function fail(key: TodoActionKey, label: string, text: string): TodoActionResult {
+function fail(key: TodoResultKey, label: string, text: string): TodoActionResult {
   return { key, label, ok: false, done: 0, text, details: [] };
 }
 
@@ -260,4 +271,157 @@ export function todoToastText(out: readonly TodoActionResult[]): { text: string;
   if (details.length === 0) return { text: "已收下 " + out.length + " 类待办。", ok: true };
   if (details.length <= 3) return { text: details.join("；") + "。", ok: true };
   return { text: details.slice(0, 3).join("；") + " 等共 " + details.length + " 项。", ok: true };
+}
+
+export interface TodoUpgradeOptions {
+  /** 是否允许一键升级消耗神源：付费连晋、灵纹升级与灵石/仙晶不足补差。默认不允许。 */
+  useShenyuan?: boolean;
+}
+
+const TODO_UPGRADE_LABELS: Record<TodoUpgradeKey, string> = {
+  promote: "三师晋升",
+  facility: "设施升级",
+  gongfa: "功法升级",
+};
+
+function roleDisplayName(r: { xing?: unknown; ming?: unknown; id: number }): string {
+  const full = (typeof r.xing === "string" ? r.xing : "") + (typeof r.ming === "string" ? r.ming : "");
+  return full || "#" + r.id;
+}
+
+/** 执行前判一笔费用能否在不额外花神源的前提下支付（灵石/仙晶按自有余额，神源费用直接拒绝）。 */
+function canPayUpgrade(data: SaveData, cost: [number, number] | null, useShenyuan: boolean): boolean {
+  if (!cost) return true;
+  if (useShenyuan) return checkConst(data, cost);
+  const [type, amount] = cost;
+  if (type === 1) return num(data.base.gold) >= amount;
+  if (type === 2) return num(data.base.diamond) >= amount;
+  if (type === 4) return false;
+  return checkConst(data, cost);
+}
+
+function runPromoteUpgrade(data: SaveData, deps: TodoDeps, useShenyuan: boolean): TodoActionResult {
+  const label = TODO_UPGRADE_LABELS.promote;
+  const details: string[] = [];
+  const shenBefore = num(data.base.shenyuan);
+  let done = 0;
+  let firstError = "";
+  for (const r of [...liandanUpCandidates(data, deps.config)]) {
+    const paid = useShenyuan ? promoteLiandan(data, deps, r.id, { paid: true }) : null;
+    const res = paid && paid.ok ? paid : promoteLiandan(data, deps, r.id, { paid: false });
+    if (res.ok) { done += 1; details.push(res.text); }
+    else if (!firstError) firstError = res.text;
+  }
+  for (const r of [...lianqiUpCandidates(data, deps)]) {
+    const paid = useShenyuan ? promoteLianqi(data, deps, r.id, { paid: true }) : null;
+    const res = paid && paid.ok ? paid : promoteLianqi(data, deps, r.id, { paid: false });
+    if (res.ok) { done += 1; details.push(res.text); }
+    else if (!firstError) firstError = res.text;
+  }
+  // 符师的付费晋升与免费晋升同为 +1 品，不花神源走免费档即可，避免无谓消耗。
+  for (const r of [...zhifuUpCandidates(data, deps)]) {
+    const res = upZhifu(data, deps, r.id);
+    if (res.ok) { done += 1; details.push(roleDisplayName(r) + " 符道晋升成功。"); }
+    else if (!firstError) firstError = res.reason ?? "符道晋升未成。";
+  }
+  if (done === 0) return fail("promote", label, firstError || "当前没有可一键晋升的三师。");
+  const shenUsed = Math.max(0, shenBefore - num(data.base.shenyuan));
+  return {
+    key: "promote", label, ok: true, done,
+    text: "已一键晋升 " + done + " 位三师" + (shenUsed > 0 ? "（消耗神源 " + shenUsed + "）" : "") + "。",
+    details,
+  };
+}
+
+function runFacilityUpgrade(data: SaveData, deps: TodoDeps, useShenyuan: boolean): TodoActionResult {
+  const label = TODO_UPGRADE_LABELS.facility;
+  const details: string[] = [];
+  const skipped: string[] = [];
+  let done = 0;
+  if (featureOpen(data, deps.config, 100007)) {
+    const view = dimaiView(data, deps);
+    if (view.canUpgrade && view.next) {
+      if (!canPayUpgrade(data, view.next.cost, useShenyuan)) {
+        skipped.push("地脉需 " + view.next.costLabel + (useShenyuan ? "（资源不足）。" : "（勾选「可选使用神源」可用神源补差）。"));
+      } else {
+        const res = upgradeDimai(data, deps);
+        if (res.ok) { done += 1; details.push("地脉升至 " + view.next.label + "。"); }
+        else if (res.reason === "cannot-afford") skipped.push("地脉资源不足。");
+      }
+    }
+  }
+  if (featureOpen(data, deps.config, 100009)) {
+    const view = lingwenView(data, deps);
+    if (view.canUpgrade && view.next) {
+      if (!useShenyuan && view.next.cost && view.next.cost[0] === 4) {
+        skipped.push("灵纹升级需消耗神源（勾选「可选使用神源」后才会消耗）。");
+      } else if (!canPayUpgrade(data, view.next.cost, useShenyuan)) {
+        skipped.push("灵纹资源不足。");
+      } else {
+        const res = upgradeLingwen(data, deps);
+        if (res.ok) { done += 1; details.push("灵纹升至 " + res.lwid + " 阶（+" + res.count + "）。"); }
+        else if (res.reason === "cannot-afford") skipped.push("灵纹资源不足。");
+      }
+    }
+  }
+  if (featureOpen(data, deps.config, 100013)) {
+    const dz = dazhenView(data, deps);
+    for (const t of dz.types) {
+      if (!t.canUpgrade) continue;
+      const res = upgradeDazhen(data, deps, t.type);
+      if (res.ok) { done += 1; details.push("大阵·" + t.name + " 升至 " + res.lv + " 级。"); }
+      else if (res.reason === "cannot-afford") { skipped.push("大阵·" + t.name + " 黑曜宝玉不足。"); break; }
+    }
+  }
+  if (done === 0) return fail("facility", label, skipped.length > 0 ? skipped.join("") : "当前没有可一键升级的设施。");
+  return {
+    key: "facility", label, ok: true, done,
+    text: "已一键升级 " + done + " 项设施" + (skipped.length > 0 ? "（部分未执行，详见明细）" : "") + "。",
+    details: skipped.length > 0 ? [...details, ...skipped.map((s) => "未执行：" + s)] : details,
+  };
+}
+
+function runGongfaUpgrade(data: SaveData, deps: TodoDeps, useShenyuan: boolean): TodoActionResult {
+  const label = TODO_UPGRADE_LABELS.gongfa;
+  const details: string[] = [];
+  let done = 0;
+  let firstError = "";
+  for (const g of [...gongfaPool(data, deps)]) {
+    if (g.locked) continue;
+    const rows = gongfaUpRows(deps.config, g.id);
+    if (rows.length === 0) continue;
+    const next = rows[num(g.lv)];
+    if (!next) continue;
+    const cost = parseCost(next.need);
+    if (!canPayUpgrade(data, cost, useShenyuan)) {
+      if (!firstError) firstError = "推演点不足，无法升级功法。";
+      continue;
+    }
+    const first = rows[0] as unknown as Record<string, unknown> | undefined;
+    const name = typeof first?.name === "string" && first.name !== "" ? first.name : "#" + g.id;
+    const res = upgradeGongfa(data, deps, g.id);
+    if (res === "ok") { done += 1; details.push("功法「" + name + "」升至 " + (num(g.lv) + 1) + " 级。"); }
+    else if (res === "cannot-afford") { if (!firstError) firstError = "推演点不足，无法升级功法。"; }
+    else if (!firstError) firstError = res === "locked" ? "功法尚未解锁。" : "该功法已无法继续升级。";
+  }
+  if (done === 0) return fail("gongfa", label, firstError || "当前没有可升级的功法。");
+  return { key: "gongfa", label, ok: true, done, text: "已一键升级 " + done + " 门功法。", details };
+}
+
+/**
+ * 其余待办的一键升级（三师 / 设施 / 功法）：默认只走免费与自有资源；
+ * opts.useShenyuan=true 时才允许三师付费连晋、灵纹消耗神源，以及地脉灵石不足时用神源补差。
+ */
+export function runTodoUpgrade(
+  data: SaveData, deps: TodoDeps, key: TodoUpgradeKey, opts: TodoUpgradeOptions = {},
+): TodoActionResult {
+  const useShenyuan = !!opts.useShenyuan;
+  try {
+    if (key === "promote") return runPromoteUpgrade(data, deps, useShenyuan);
+    if (key === "facility") return runFacilityUpgrade(data, deps, useShenyuan);
+    return runGongfaUpgrade(data, deps, useShenyuan);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    return fail(key, TODO_UPGRADE_LABELS[key], "执行失败：" + message);
+  }
 }

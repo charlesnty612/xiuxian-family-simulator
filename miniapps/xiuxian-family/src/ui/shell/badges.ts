@@ -15,7 +15,25 @@ import { BAOWU_TYPES, equippedIdOf, listBaowuStock } from "../../core/baowu.js";
 import { dazhenView, dimaiView, lingwenView, parseCost } from "../../core/facility.js";
 import { gongfaPool, gongfaUpRows } from "../../core/gongfa.js";
 import { checkConst, findFamilyNoBaby } from "../../core/settlement.js";
+import { totalMonthsOf, unlockStateFor } from "./unlock.js";
 import type { DomainKey } from "./domains.js";
+
+/**
+ * 功能是否已解锁（未解锁的功能不产生待办、不计红点）：
+ * 与功能入口同一口径（lz_open 的 num + 平衡层 openMonths），避免「灵纹 20 年后才开，
+ * 现在却提示可升级」这类误导。`openId` 缺省表示无解锁门槛的常驻功能。
+ */
+export function featureOpen(data: SaveData, config: GameConfig, openId?: number, minMonths?: number): boolean {
+  const months = totalMonthsOf(data);
+  if (typeof minMonths === "number" && months < minMonths) return false;
+  if (openId === undefined) return true;
+  try {
+    const state = unlockStateFor(openId, months, config);
+    return state.kind === "open" || state.kind === "registeredOnly";
+  } catch {
+    return false;
+  }
+}
 
 /**
  * 全站待办红点（V2 §1.2）：**纯计算**，不写存档、不改 `src/core/**`。
@@ -156,15 +174,21 @@ export function computeBadges(data: SaveData, deps: BadgeDeps): BadgeCounts {
     return n;
   });
   const estateFree = safe(() => estateFreeSlots(data));
-  const danUp = safe(() => liandanUpCandidates(data, deps.config).length);
-  const qiUp = safe(() => lianqiUpCandidates(data, deps).length);
-  const fuUp = safe(() => zhifuUpCandidates(data, deps).length);
-  const lilianBack = safe(() => returnedRuns(data).length);
-  const zudiLeft = safe(() => (num(data.zudiInfo?.state) === 0 && qualifiedCount(data) > 0 ? 1 : 0));
+  // 未解锁的功能不产生待办（按各功能入口 openId 同一口径判定）：炼丹 100004 / 炼器 100008 / 制符 100006 /
+  // 历练 100011 / 祖地 100014 / 地脉 100007 / 灵纹 100009 / 大阵 100013。
+  const danUp = featureOpen(data, deps.config, 100004) ? safe(() => liandanUpCandidates(data, deps.config).length) : 0;
+  const qiUp = featureOpen(data, deps.config, 100008) ? safe(() => lianqiUpCandidates(data, deps).length) : 0;
+  const fuUp = featureOpen(data, deps.config, 100006) ? safe(() => zhifuUpCandidates(data, deps).length) : 0;
+  const lilianBack = featureOpen(data, deps.config, 100011) ? safe(() => returnedRuns(data).length) : 0;
+  const zudiLeft = featureOpen(data, deps.config, 100014)
+    ? safe(() => (num(data.zudiInfo?.state) === 0 && qualifiedCount(data) > 0 ? 1 : 0))
+    : 0;
   const baowuSpare = safe(() => baowuSpareCount(data, deps));
-  const dimaiUp = safe(() => (dimaiView(data, deps).canUpgrade ? 1 : 0));
-  const lingwenUp = safe(() => (lingwenView(data, deps).canUpgrade ? 1 : 0));
-  const dazhenUp = safe(() => dazhenView(data, deps).types.filter((t) => t.canUpgrade).length);
+  const dimaiUp = featureOpen(data, deps.config, 100007) ? safe(() => (dimaiView(data, deps).canUpgrade ? 1 : 0)) : 0;
+  const lingwenUp = featureOpen(data, deps.config, 100009) ? safe(() => (lingwenView(data, deps).canUpgrade ? 1 : 0)) : 0;
+  const dazhenUp = featureOpen(data, deps.config, 100013)
+    ? safe(() => dazhenView(data, deps).types.filter((t) => t.canUpgrade).length)
+    : 0;
   const gongfaUp = safe(() => gongfaUpCount(data, deps));
   // 第 4 批 R19：百年大劫是玩家必须亲自取舍的事，这里只给红点与入口，不进一键收菜。
   const crisis = safe(() => (crisisAttention(data) ? 1 : 0));
@@ -292,17 +316,23 @@ export function todoItemDetails(data: SaveData, deps: BadgeDeps, counts: BadgeCo
   if (counts.dimaiUp + counts.lingwenUp + counts.dazhenUp > 0) {
     out.facility = safeList(() => {
       const lines: string[] = [];
-      const dm = dimaiView(data, deps);
-      if (dm.canUpgrade && dm.next) {
-        // 首阶地脉行没有标题（label="无"），直接写「地脉 → 黄阶 1 级」，避免「无 → …」读着别扭。
-        const hasCur = !!dm.label && dm.label !== "无" && dm.label !== "未建";
-        lines.push(hasCur ? "地脉：" + dm.label + " → " + dm.next.label : "地脉 → " + dm.next.label);
+      if (featureOpen(data, deps.config, 100007)) {
+        const dm = dimaiView(data, deps);
+        if (dm.canUpgrade && dm.next) {
+          // 首阶地脉行没有标题（label="无"），直接写「地脉 → 黄阶 1 级」，避免「无 → …」读着别扭。
+          const hasCur = !!dm.label && dm.label !== "无" && dm.label !== "未建";
+          lines.push(hasCur ? "地脉：" + dm.label + " → " + dm.next.label : "地脉 → " + dm.next.label);
+        }
       }
-      const lw = lingwenView(data, deps);
-      if (lw.canUpgrade && lw.next) lines.push("灵纹 → " + lw.next.label);
-      const dz = dazhenView(data, deps);
-      for (const t of dz.types) {
-        if (t.canUpgrade && t.next) lines.push("大阵·" + t.name + "：" + t.lv + " 级 → " + t.next.lv + " 级");
+      if (featureOpen(data, deps.config, 100009)) {
+        const lw = lingwenView(data, deps);
+        if (lw.canUpgrade && lw.next) lines.push("灵纹 → " + lw.next.label);
+      }
+      if (featureOpen(data, deps.config, 100013)) {
+        const dz = dazhenView(data, deps);
+        for (const t of dz.types) {
+          if (t.canUpgrade && t.next) lines.push("大阵·" + t.name + "：" + t.lv + " 级 → " + t.next.lv + " 级");
+        }
       }
       return lines;
     });
@@ -343,7 +373,13 @@ export function todoItems(counts: BadgeCounts, details: Partial<Record<string, s
   push("lilian", "历练已归来待结算", counts.lilianBack, "lilian.panel", "warn");
   push("estate", "产业有空岗", counts.estateFree, "economy.estate", "warn");
   push("baowu", "高品宝物可装配", counts.baowuSpare, "baowu.baowu", "info");
-  push("promote", "可免费晋升三师", counts.danUp + counts.qiUp + counts.fuUp, "liandan.pool", "success");
+  push(
+    "promote",
+    "可免费晋升三师",
+    counts.danUp + counts.qiUp + counts.fuUp,
+    counts.danUp > 0 ? "liandan.pool" : counts.qiUp > 0 ? "baowu.lianqi" : "zhifu.pool",
+    "success",
+  );
   push("facility", "地脉 / 灵纹 / 大阵可升级", counts.dimaiUp + counts.lingwenUp + counts.dazhenUp, "facility.dimai", "info");
   push("gongfa", "功法可升级", counts.gongfaUp, "cultivation.gongfa", "info");
   push("faction", "家族志向待定", counts.faction, "family.faction", "warn");

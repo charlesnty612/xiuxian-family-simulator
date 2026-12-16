@@ -109,6 +109,54 @@ export function LiandanWindow({ ctx }: { ctx: WindowCtxLike }) {
 
       {msg ? <Notice tone={isError ? "error" : "success"}>{msg}</Notice> : null}
 
+      <Section title="丹道入门" collapsible defaultOpen={false} summary={entrants.length === 0 ? "暂无可入丹道之人" : "可入门 " + entrants.length + " 人（点开选择）"}>
+        {entrants.length === 0 ? (
+          <EmptyState title="暂无可入丹道之人" description="需已觉醒印记、未入品、未在胎中。" />
+        ) : (
+          <div className="wx-eco-candidates">
+            {entrants.map((r) => (
+              <WxButton key={r.id} size="sm" variant="secondary" onClick={() => doBegin(r.id)}>{memberName(r.xing, r.ming)} 入门</WxButton>
+            ))}
+          </div>
+        )}
+      </Section>
+
+      <Section title="丹道晋升" collapsible defaultOpen={false} summary={upCandidates.length === 0 ? "暂无满足境界条件的丹师可晋升" : "可晋升 " + upCandidates.length + " 人（点开选择）"}>
+        {upCandidates.length === 0 ? (
+          <EmptyState title="暂无满足境界条件的丹师可晋升" />
+        ) : (
+          <div className="wx-stack-sm">
+            {upCandidates.map((r) => {
+              const tier = alchemistTier(cfg, Number(r.liandan) || 0);
+              const next = alchemistTier(cfg, (Number(r.liandan) || 0) + 1);
+              const paidTier = alchemistTier(cfg, (Number(r.liandan) || 0) + 2);
+              const paidNeed = tier?.need ?? null;
+              const canPay = paidNeed !== null && paidTier !== undefined && checkConst(data, paidNeed);
+              return (
+                <div key={r.id} className="wx-eco-row">
+                  <span className="wx-eco-row-main">
+                    {memberName(r.xing, r.ming)}（{tier ? tier.name : "未入品"} → {next ? next.name : "已至顶"}）
+                  </span>
+                  <span className="wx-eco-row-actions">
+                    <WxButton size="sm" variant="secondary" onClick={() => doPromote(r.id, false)}>免费晋一品</WxButton>
+                    {paidNeed && paidTier ? (
+                      <WxButton
+                        size="sm"
+                        disabled={!canPay}
+                        disabledReason={!canPay ? "资源不足：" + tierNeedText(tier!) : undefined}
+                        onClick={() => doPromote(r.id, true)}
+                      >
+                        奉 {tierNeedText(tier!)} 连晋两品（{paidTier.name}）
+                      </WxButton>
+                    ) : null}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </Section>
+
       <div className="wx-eco-cols">
         <Card title="丹方" tone="paper" extra="点选 / 再点撤下">
           {summary.pills.length === 0 ? (
@@ -171,55 +219,6 @@ export function LiandanWindow({ ctx }: { ctx: WindowCtxLike }) {
             </span>
           ))}
         </div>
-      </Section>
-
-      <Section title="丹道入门" collapsible defaultOpen={false} summary={entrants.length === 0 ? "暂无可入丹道之人" : "可入门 " + entrants.length + " 人（点开选择）"}>
-
-        {entrants.length === 0 ? (
-          <EmptyState title="暂无可入丹道之人" description="需已觉醒印记、未入品、未在胎中。" />
-        ) : (
-          <div className="wx-eco-candidates">
-            {entrants.map((r) => (
-              <WxButton key={r.id} size="sm" variant="secondary" onClick={() => doBegin(r.id)}>{memberName(r.xing, r.ming)} 入门</WxButton>
-            ))}
-          </div>
-        )}
-      </Section>
-
-      <Section title="丹道晋升" collapsible defaultOpen={false} summary={upCandidates.length === 0 ? "暂无满足境界条件的丹师可晋升" : "可晋升 " + upCandidates.length + " 人（点开选择）"}>
-        {upCandidates.length === 0 ? (
-          <EmptyState title="暂无满足境界条件的丹师可晋升" />
-        ) : (
-          <div className="wx-stack-sm">
-            {upCandidates.map((r) => {
-              const tier = alchemistTier(cfg, Number(r.liandan) || 0);
-              const next = alchemistTier(cfg, (Number(r.liandan) || 0) + 1);
-              const paidTier = alchemistTier(cfg, (Number(r.liandan) || 0) + 2);
-              const paidNeed = tier?.need ?? null;
-              const canPay = paidNeed !== null && paidTier !== undefined && checkConst(data, paidNeed);
-              return (
-                <div key={r.id} className="wx-eco-row">
-                  <span className="wx-eco-row-main">
-                    {memberName(r.xing, r.ming)}（{tier ? tier.name : "未入品"} → {next ? next.name : "已至顶"}）
-                  </span>
-                  <span className="wx-eco-row-actions">
-                    <WxButton size="sm" variant="secondary" onClick={() => doPromote(r.id, false)}>免费晋一品</WxButton>
-                    {paidNeed && paidTier ? (
-                      <WxButton
-                        size="sm"
-                        disabled={!canPay}
-                        disabledReason={!canPay ? "资源不足：" + tierNeedText(tier!) : undefined}
-                        onClick={() => doPromote(r.id, true)}
-                      >
-                        奉 {tierNeedText(tier!)} 连晋两品（{paidTier.name}）
-                      </WxButton>
-                    ) : null}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        )}
       </Section>
 
       <StickyFooter>

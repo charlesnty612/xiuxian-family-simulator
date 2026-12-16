@@ -35,6 +35,8 @@ export interface WindowLayerProps {
   onSelectDomainTab?: (windowId: string) => void;
   /** 标题条右侧的附加槽（V2 §3.1 的 `?` 帮助气泡等），在关闭钮之前。 */
   titleExtra?: (descriptor: WindowDescriptor, instance: WindowInstance) => React.ReactNode;
+  /** 弹窗遮罩空白处被点击：返回 true 表示弹窗自己处理了（如事件窗按最高档结算），否则外壳关窗。 */
+  onPopupBackdrop?: (descriptor: WindowDescriptor, instance: WindowInstance, ctx: WindowContext) => boolean;
 }
 
 /** 容器内可聚焦元素（DOM 顺序）：跳过禁用、tabindex=-1 与 hidden 子树。 */
@@ -60,7 +62,7 @@ function renderInstance(_instance: WindowInstance, descriptor: WindowDescriptor,
   }
 }
 
-export function WindowLayer({ stack, descriptorsById, ctxFor, domainTabsFor, onSelectDomainTab, titleExtra }: WindowLayerProps) {
+export function WindowLayer({ stack, descriptorsById, ctxFor, domainTabsFor, onSelectDomainTab, titleExtra, onPopupBackdrop }: WindowLayerProps) {
   const windowInstances = stack.filter((inst) => {
     const desc = descriptorsById.get(inst.descriptorId);
     return desc ? desc.layer !== "popup" : false;
@@ -156,7 +158,18 @@ export function WindowLayer({ stack, descriptorsById, ctxFor, domainTabsFor, onS
         const isTop = instance.instanceId === topInstanceId;
         const domainTabs = !popup && isTop && domainTabsFor ? domainTabsFor(descriptor.id) : null;
         return (
-          <div key={instance.instanceId} className="wx-win-backdrop" data-testid={"window-backdrop-" + descriptor.id}>
+          <div
+            key={instance.instanceId}
+            className="wx-win-backdrop"
+            data-testid={"window-backdrop-" + descriptor.id}
+            onClick={popup && descriptor.dismissible !== false
+              ? (e) => {
+                if (e.target !== e.currentTarget) return;
+                if (onPopupBackdrop && onPopupBackdrop(descriptor, instance, ctx)) return;
+                ctx.close();
+              }
+              : undefined}
+          >
             <section
               className={popup ? "wx-win wx-win--popup" : "wx-win wx-win--window"}
               data-size={descriptor.size ?? "md"}

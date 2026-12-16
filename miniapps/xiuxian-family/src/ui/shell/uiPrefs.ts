@@ -20,6 +20,8 @@ export interface UiPrefs {
    * 结算仍走会话注入的 `payload.onApply`；没写盘 / 无可选项时回退到弹窗。
    */
   autoPickEvents: boolean;
+  /** 事件自动选择记住的档位（1 起，按选项列表里「非婉拒档」的顺序；默认 1 = 第一档）。 */
+  autoPickTier: number;
   /** 看面板时保持时间流动：打开非强制阻塞窗口不再自动暂停时钟。 */
   keepTimeFlow: boolean;
   /** 家谱隐藏已故成员。 */
@@ -35,6 +37,7 @@ const DEFAULT_PREFS: UiPrefs = {
   starredRoleIds: [],
   silentEvents: false,
   autoPickEvents: false,
+  autoPickTier: 1,
   keepTimeFlow: false,
   hideDead: false,
   battleQuickResolve: false,
@@ -65,6 +68,9 @@ function sanitize(raw: unknown): UiPrefs {
   }
   for (const key of ["silentEvents", "autoPickEvents", "keepTimeFlow", "hideDead", "battleQuickResolve"] as const) {
     if (typeof r[key] === "boolean") out[key] = r[key] as boolean;
+  }
+  if (typeof r.autoPickTier === "number" && Number.isFinite(r.autoPickTier) && r.autoPickTier >= 1) {
+    out.autoPickTier = Math.min(99, Math.floor(r.autoPickTier));
   }
   return out;
 }

@@ -335,9 +335,9 @@ export function MemberDetailView(props: { ctx: RosterWindowCtx }): ReactElement 
     return { kind, label: KIND_NAMES[kind] ?? ("槽" + kind), gongId, gName, occupied: gongId > 0 };
   });
 
-  // 浮层功法池：仅展示当前所点功法类型（openKind），按主增量降序（并列 id 升序确定化）；锁定项仍上屏但禁用并给原因。
+  // 浮层功法池：仅展示当前所点功法类型（openKind）中已解锁的功法，按主增量降序（并列 id 升序确定化）；未解锁功法不上屏。
   const gongfaDeps = { config: cfg, rng: { next: () => 0 } };
-  const drawerPool = (openKind > 0 ? gongfaPool(data, gongfaDeps, openKind) : [])
+  const drawerPool = (openKind > 0 ? gongfaPool(data, gongfaDeps, openKind).filter((p) => !p.locked) : [])
     .slice()
     .sort((a, b) => gongfaMainDelta(gongfaRowFor(cfg, b.id)) - gongfaMainDelta(gongfaRowFor(cfg, a.id)) || a.id - b.id);
 
@@ -454,6 +454,9 @@ export function MemberDetailView(props: { ctx: RosterWindowCtx }): ReactElement 
               <span data-testid="member-sex"><Tag tone="ink">{sexText(num(r1.sex))}</Tag></span>
               <span data-testid="member-realm"><Tag tone="jade">{realmName}</Tag></span>
               <span data-testid="member-age"><Tag tone="muted">{num(r1.age) + " 岁"}</Tag></span>
+              <span data-testid="member-tianz"><Tag tone="gold">{"天资 " + formatNumber(num(r1.tianz))}</Tag></span>
+              <span data-testid="member-body"><Tag tone="jade">{"灵根 " + bodyName}</Tag></span>
+              <span data-testid="member-stamp"><Tag tone="ink">{"印记 " + (stamp ? str(stamp.name) : "尚未觉醒")}</Tag></span>
               {isZhuyan ? <span data-testid="member-zhuyan"><Tag tone="gold">已驻颜</Tag></span> : null}
               {isEmbryonic ? <span data-testid="member-embryonic"><Tag tone="danger">孕育中</Tag></span> : null}
               {lifeInfo?.warn ? (
@@ -642,14 +645,13 @@ export function MemberDetailView(props: { ctx: RosterWindowCtx }): ReactElement 
         onClose={() => setOpenKind(0)}
       >
         {drawerPool.length === 0 ? (
-          <EmptyState title="暂无可装配功法" description="需先在图腾界面解锁功法池。" />
+          <EmptyState title="暂无可装配功法" description="图腾升级解锁后可在此装配。" />
         ) : (
           <div className="wx-mbr-gongfa-list">
             {drawerPool.map((p) => {
               const gRow = gongfaRowFor(cfg, p.id);
               const name = String(gRow?.name ?? p.id);
               const equipped = gongfaIds.includes(p.id);
-              const locked = p.locked;
               return (
                 <ListItem
                   key={p.id}
@@ -657,14 +659,11 @@ export function MemberDetailView(props: { ctx: RosterWindowCtx }): ReactElement 
                   title={name}
                   subtitle={p.lv + " 级 · " + (KIND_NAMES[p.gongType] ?? "功法")}
                   meta={equipped ? <Tag tone="jade">已装</Tag> : null}
-                  value={locked ? <Tag tone="muted">未解锁</Tag> : null}
                   action={
                     equipped ? (
                       <WxButton
                         size="sm"
                         variant="ghost"
-                        disabled={locked}
-                        disabledReason="图腾等级不足，暂不能撤装。"
                         onClick={() => onDrawerPick(p.id)}
                       >
                         撤装
@@ -673,8 +672,6 @@ export function MemberDetailView(props: { ctx: RosterWindowCtx }): ReactElement 
                       <WxButton
                         size="sm"
                         variant="secondary"
-                        disabled={locked}
-                        disabledReason="图腾等级不足，暂不能装配。"
                         onClick={() => onDrawerPick(p.id)}
                       >
                         装配

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "name": "xiuxian-family",
-  "displayName": "Xiuxian Family Simulator",
+  "displayName": "修仙家族模拟器",
   "version": "0.1.0",
   "description": "Local single-player cultivation family simulator (P0 foundation: save store and deterministic clock; business features pending).",
   "author": "User",

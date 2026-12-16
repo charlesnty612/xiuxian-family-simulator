@@ -11,7 +11,7 @@ import type { ReactElement } from "react";
 import { iconForResource, totemArt } from "../assets/index.js";
 import type { ArtRef } from "../assets/index.js";
 import {
-  Card, Chip, EmptyState, Icon, ListItem, Notice, Section, StatGrid, Tabs, Tag, WxButton,
+  Card, Chip, EmptyState, Icon, ListItem, Section, StatGrid, Tabs, Tag, WxButton,
 } from "../components/index.js";
 import { playSfx } from "../audio/index.js";
 import { toast } from "../feedback/index.js";
@@ -24,7 +24,7 @@ import { checkConst, getRole1 } from "../../core/settlement.js";
 import { rosterRow } from "../../core/roster.js";
 import {
   equipGongfa, gongfaCapacity, gongfaCandidates, gongfaFenpei,
-  gongfaPool, gongfaRowFor, gongfaUpRowFor, gongfaUpRows, isGongfaLocked,
+  gongfaPool, gongfaUpRowFor, gongfaUpRows,
   num, onekeyCancelGongfa, unequipGongfa, upgradeGongfa,
 } from "../../core/gongfa.js";
 
@@ -105,14 +105,20 @@ export function GongfaWindow({ ctx }: { ctx: WindowCtxLike }): ReactElement {
     const id = Number(data.config.guideId);
     return id >= 1 && id < 1000;
   })();
-  const pool = gongfaPool(data, deps, tab).sort((a, b) =>
-    (a.locked === b.locked ? (a.reqLv - b.reqLv || a.id - b.id) : a.locked ? 1 : -1));
+  // 未解锁功法不展示给玩家：各分类只保留当前图腾等级可用的功法，整类皆锁时页签也不出现。
+  const poolByTab = new Map<number, ReturnType<typeof gongfaPool>>();
+  for (const t of TAB_ORDER) {
+    const unlocked = gongfaPool(data, deps, t).filter((p) => !p.locked);
+    unlocked.sort((a, b) => a.reqLv - b.reqLv || a.id - b.id);
+    poolByTab.set(t, unlocked);
+  }
+  const availableTabs = TAB_ORDER.filter((t) => (poolByTab.get(t)?.length ?? 0) > 0);
+  const activeTab = availableTabs.includes(tab) ? tab : (availableTabs[0] ?? TAB_ORDER[0]);
+  const pool = poolByTab.get(activeTab) ?? [];
   const selId = pool.some((p) => p.id === selGong) ? selGong : (pool[0]?.id ?? 0);
   const gf = selId ? data.gfInfo.objs[String(selId)] : undefined;
-  const grow = gf ? gongfaRowFor(deps.config, gf.id) : undefined;
   const curRow = gf ? gongfaUpRowFor(deps.config, gf.id, gf.lv) : undefined;
   const nextRow = gf ? gongfaUpRows(deps.config, gf.id)[gf.lv] : undefined;
-  const locked = selId ? isGongfaLocked(data, deps, selId) : false;
   const cap = gf ? gongfaCapacity(deps.config, gf.id, gf.lv) : 0;
   const slot = Math.min(selSlot, Math.max(0, cap - 1));
   const need = nextRow ? parseNeed(nextRow.need) : [];
@@ -134,11 +140,9 @@ export function GongfaWindow({ ctx }: { ctx: WindowCtxLike }): ReactElement {
   };
   // 已装备：该功法行任一槽位有人（原作 gfInfo.num 记录装配者）。
   const equippedIds = new Set((gf?.num ?? []).filter(Boolean));
-  const upgradeReason = locked
-    ? "图腾等级不足：需 " + num(grow?.lv) + " 级"
-    : !canAfford
-      ? (RES_NAMES[need[0]] ?? "资源") + "不足"
-      : "";
+  const upgradeReason = !canAfford
+    ? (RES_NAMES[need[0]] ?? "资源") + "不足"
+    : "";
   const toastResult = (text: string, ok: boolean): void => {
     toast(text, ok ? "success" : "error");
     playSfx(ok ? "levelup" : "error");
@@ -167,7 +171,14 @@ export function GongfaWindow({ ctx }: { ctx: WindowCtxLike }): ReactElement {
     ctx.refresh();
   };
 
-  const poolTotal = gongfaPool(data, deps).length;
+  const unlockedPool = gongfaPool(data, deps).filter((p) => !p.locked);
+  const poolTotal = unlockedPool.length;
+  const assignCandidates = gongfaCandidates(data).length;
+  const assignUnavailableReason = poolTotal === 0
+    ? "暂无可装配的功法（提升图腾等级后解锁）"
+    : assignCandidates === 0
+      ? "暂无可选成员（需在世且已觉醒印记）"
+      : "";
   const stats = [
     { label: "图腾等级", value: num(data.jzttInfo.lv) + " 级", tone: "gold" as const },
     { label: "功法池", value: poolTotal + " 部", tone: "default" as const },
@@ -178,20 +189,31 @@ export function GongfaWindow({ ctx }: { ctx: WindowCtxLike }): ReactElement {
     <section aria-label="功法" className="wx-stack" data-testid="gongfa-window">
       <StatGrid columns={3} items={stats} />
 
-      <Tabs
-        ariaLabel="功法分类"
-        value={String(tab)}
-        onChange={(k) => { const t = Number(k); setTab(t); setSelGong(0); setSelSlot(0); playSfx("click"); }}
-        items={TAB_ORDER.map((t) => ({ key: String(t), label: KIND_NAMES[t] }))}
-      />
+      {availableTabs.length > 0 ? (
+        <Tabs
+          ariaLabel="功法分类"
+          value={String(activeTab)}
+          onChange={(k) => { const t = Number(k); setTab(t); setSelGong(0); setSelSlot(0); playSfx("click"); }}
+          items={availableTabs.map((t) => ({ key: String(t), label: KIND_NAMES[t] }))}
+        />
+      ) : null}
 
       <div className="wx-row-wrap">
         <WxButton
           variant="secondary"
+          disabled={assignUnavailableReason !== ""}
+          disabledReason={assignUnavailableReason || undefined}
           onClick={() => {
-            ctx.mutate(() => gongfaFenpei(data, deps));
-            toast("已按天资顺序一键分配。", "success");
-            playSfx("confirm");
+            let res = { assigned: 0, gongfaCount: 0 };
+            ctx.mutate(() => { res = gongfaFenpei(data, deps); });
+            if (res.assigned > 0) {
+              toast("已按天资顺序为 " + res.assigned + " 人分配 " + res.gongfaCount + " 部功法。", "success");
+              playSfx("confirm");
+            } else {
+              toast("没有可分配的功法或成员。", "error");
+              playSfx("error");
+            }
+            ctx.refresh();
           }}
         >
           一键分配
@@ -210,8 +232,8 @@ export function GongfaWindow({ ctx }: { ctx: WindowCtxLike }): ReactElement {
 
       {pool.length === 0 ? (
         <EmptyState
-          title="该类暂无功法"
-          description="需先在图腾界面解锁功法池。"
+          title="暂无可修功法"
+          description="图腾升级后，符合条件的功法会在这里出现。"
         />
       ) : (
         <div className="wx-cul-split">
@@ -226,7 +248,6 @@ export function GongfaWindow({ ctx }: { ctx: WindowCtxLike }): ReactElement {
                   title={String(r?.name ?? p.id) + "（" + p.lv + "级）"}
                   subtitle={gongfaEffectSummary(r as unknown as Record<string, unknown> | undefined) || undefined}
                   meta={equipped ? <Tag tone="jade">已装备</Tag> : null}
-                  value={p.locked ? <Tag tone="muted">未解锁</Tag> : null}
                   selected={p.id === selId}
                   onClick={() => { setSelGong(p.id); setSelSlot(0); playSfx("click"); }}
                 />
@@ -240,12 +261,6 @@ export function GongfaWindow({ ctx }: { ctx: WindowCtxLike }): ReactElement {
               icon={gongfaArtOf(deps.config, selId)}
               extra={<Tag tone="gold">{deltaText(curRow as Record<string, unknown> | undefined)}</Tag>}
             >
-              {locked && grow ? (
-                <Notice tone="warn" title="图腾等级不足">
-                  需图腾达到 {num(grow.lv)} 级，当前 {num(data.jzttInfo.lv)} 级。
-                </Notice>
-              ) : null}
-
               <div className="wx-cul-line">
                 <span>容量 {cap} 人，已占 {equippedIds.size} 人。</span>
               </div>
@@ -301,8 +316,6 @@ export function GongfaWindow({ ctx }: { ctx: WindowCtxLike }): ReactElement {
                         <WxButton
                           size="sm"
                           variant="ghost"
-                          disabled={locked}
-                          disabledReason="图腾等级不足，暂不能撤装。"
                           onClick={() => doUnequip(m.id)}
                         >
                           撤装
@@ -311,8 +324,6 @@ export function GongfaWindow({ ctx }: { ctx: WindowCtxLike }): ReactElement {
                         <WxButton
                           size="sm"
                           variant="secondary"
-                          disabled={locked}
-                          disabledReason="图腾等级不足，暂不能装配。"
                           onClick={() => doEquip(m.id)}
                         >
                           装配
@@ -336,7 +347,7 @@ export function GongfaWindow({ ctx }: { ctx: WindowCtxLike }): ReactElement {
                   <div className="wx-cul-card-actions">
                     <WxButton
                       variant="primary"
-                      disabled={locked || !canAfford}
+                      disabled={!canAfford}
                       disabledReason={upgradeReason || undefined}
                       onClick={() => {
                         let res: string = "ok";

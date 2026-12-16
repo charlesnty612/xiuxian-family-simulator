@@ -229,7 +229,7 @@ export function SettingsWindow({ ctx }: { ctx: SettingsWindowContext }) {
           />
           <ToggleRow
             label="事件自动选择"
-            desc="需要抉择的事件按规则自动选中并结算，不再弹窗：优先第一个非「不予理会 / 暂缓」档，缘分相遇按正确答案；资源不足等没落定的情况仍会弹窗让你改选。开局引导未走完、以及缘分 / 孕育这两族引导事件仍会弹窗让你自己挑。"
+            desc="需要抉择的事件按规则自动选中并结算，不再弹窗：会记住你上次手动选择的档位（默认第一档），该档位不可用（如资源不足）时自动降级到下一个可用档位，缘分相遇按正确答案；资源不足等没落定的情况仍会弹窗让你改选。开局引导未走完、以及缘分 / 孕育这两族引导事件仍会弹窗让你自己挑。"
             testId="settings-auto-pick-events"
             checked={prefs.autoPickEvents}
             onChange={togglePref("autoPickEvents")}

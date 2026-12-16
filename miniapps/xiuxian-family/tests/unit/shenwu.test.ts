@@ -177,6 +177,7 @@ describe("receiveShenwu 领取与效果", () => {
     const deps = depsWith(3);
     give(data, 10001);
     data.base.diamond = rowOf(10001).need - 1;
+    data.base.shenyuan = 0;
     const r = receiveShenwu(data, deps, 10001);
     expect(r.ok).toBe(false);
     expect(r.text).toContain("仙晶不足");
@@ -356,6 +357,7 @@ describe("窗口 shenwu.panel 冒烟", () => {
     const offers = shenwuOffers(data, depsWith(1));
     data.tjshenwuInfo.objs[String(offers[0].row.id)].you = 1;
     data.base.diamond = 0;
+    data.base.shenyuan = 0;
     const html = renderToString(windows[0].render(fakeCtx(data)));
     for (const o of offers) expect(html).toContain(o.row.name);
     expect(html).toContain("已迎请");
@@ -391,6 +393,7 @@ describe("神物窗口 390px 重排（第 7 轮 M2-2）", () => {
     const poorRow = poor.row;
     data.tjshenwuInfo.objs[String(claimedRow.id)].you = 1;
     data.base.diamond = 0;
+    data.base.shenyuan = 0;
     const html = renderToString(windows[0].render(fakeCtx(data)));
     const roots = parseHtml(html);
     expect(byTestId(roots, "shenwu-window")).toBeDefined();

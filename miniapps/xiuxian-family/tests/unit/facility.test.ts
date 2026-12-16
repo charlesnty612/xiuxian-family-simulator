@@ -77,6 +77,7 @@ describe("地脉 dimai", () => {
     const data = newSave();
     const deps = depsWith(6);
     data.base.gold = 0;
+    data.base.shenyuan = 0;
     const out = upgradeDimai(data, deps);
     expect(out.ok).toBe(false);
     expect(out.reason).toBe("cannot-afford");

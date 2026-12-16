@@ -160,6 +160,30 @@ export function parseEnclosure(enclosure: unknown): MailPair[] {
   return pairs;
 }
 
+export const SHENYUAN_GIFT_MAIL_KEY = "gift_shenyuan_100000";
+export const SHENYUAN_GIFT_AMOUNT = 100000;
+
+/**
+ * 一次性神源补给系统邮件：向 arr1 投递附件「神源 100000」（type 4），
+ * yjIds 去重保证同一存档只发一封；返回 1 表示本次新增、0 表示已发过。
+ */
+export function seedShenyuanGiftMail(data: SaveData, createTime = 0): number {
+  ensureYoujian(data);
+  const seen = data.yjIds.objs as Record<string, { id: number }>;
+  if (seen[SHENYUAN_GIFT_MAIL_KEY]) return 0;
+  const id = nextId(data);
+  seen[SHENYUAN_GIFT_MAIL_KEY] = { id };
+  rowsFor(data, 1).push({
+    id,
+    title: "神源补给",
+    content: "家族发展补给：神源 100,000 已送达，请领取附件。",
+    create_time: createTime,
+    state: 1,
+    enclosure: "4," + SHENYUAN_GIFT_AMOUNT,
+  });
+  return 1;
+}
+
 /**
  * 按 lz_gonggao 的 timeStart/timeEnd 时间窗（0 不限）把公告推入 arr2，
  * yjIds.objs["gonggao_<表id>"] 去重（同一公告只推一次），返回本次新增条数。

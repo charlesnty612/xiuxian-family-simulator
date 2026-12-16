@@ -149,6 +149,29 @@ describe("一键收菜：结果逐项带回具体内容", () => {
   });
 });
 
+describe("一键收菜：按钮文案不重复", () => {
+  it("行按钮叫「领取」，整屏只保留一个「全部领取 / 结算」", () => {
+    const data = newSave();
+    const { id } = seedChengjiu(data);
+    data.youjian.arr1.push({
+      id: 9001, title: "测试邮件", content: "内容", create_time: 0, state: 1, enclosure: "1,100,2,5",
+    });
+    const plans = planTodoActions(data, deps);
+    for (const key of ["qiandao", "chengjiu", "mail"] as const) {
+      const p = plans.find((x) => x.key === key);
+      if (p) expect(p.actionLabel).toBe("领取");
+    }
+    expect(plans.some((p) => p.key === "chengjiu")).toBe(true);
+    const html = renderToStaticMarkup(createElement(TodoWindow, { ctx: ctxOf(data) }));
+    expect(html).toContain("data-testid=\"todo-run-chengjiu\"");
+    expect(html).toContain("全部领取 / 结算");
+    const allLabels = html.match(/全部领取/g) ?? [];
+    expect(allLabels.length).toBe(1);
+    expect(html).toContain(">领取<");
+    expect(id).toBeGreaterThan(0);
+  });
+});
+
 describe("收菜 toast：具体内容优先", () => {
   const mk = (over: Partial<TodoActionResult>): TodoActionResult => ({
     key: "chengjiu", label: "成就奖励", ok: true, done: 1, text: "已领取 1 项成就奖励。", details: ["已领取「初出茅庐」：仙晶 +20"], ...over,
@@ -185,8 +208,9 @@ describe("收菜 toast：具体内容优先", () => {
 });
 
 describe("其余待办：逐条明细（窗口真渲染）", () => {
-  it("资源充足时设施可升级带出具体项，TodoWindow 渲染明细列表", () => {
+  it("资源充足且设施已解锁时带出具体项，TodoWindow 渲染明细列表", () => {
     const data = newSave();
+    data.base.year = 200; // 地脉 70 / 灵纹 400 / 大阵 1800 月均已解锁
     data.base.gold = 1e9;
     data.base.diamond = 1e9;
     data.base.tuiyan = 1e9;
@@ -243,5 +267,36 @@ describe("其余待办：逐条明细（窗口真渲染）", () => {
     counts.fuUp = 1;
     const details = todoItemDetails(data, deps, counts);
     expect(details.promote).toEqual(["丹师 2 人可晋升", "符师 1 人可晋升"]);
+  });
+
+  it("未解锁功能不进入待办：新档不提示地脉/灵纹/大阵，解锁后才会出现对应明细", () => {
+    const data = newSave();
+    data.base.gold = 1e9;
+    data.base.diamond = 1e9;
+    data.base.tuiyan = 1e9;
+    data.base.shenyuan = 1e9;
+    (data as unknown as { dazhenInfo: { num: number } }).dazhenInfo.num = 1e9;
+    const locked = computeBadges(data, deps);
+    expect(locked.dimaiUp).toBe(0);
+    expect(locked.lingwenUp).toBe(0);
+    expect(locked.dazhenUp).toBe(0);
+    expect(todoItems(locked, todoItemDetails(data, deps, locked)).some((i) => i.key === "facility")).toBe(false);
+    // 只解锁地脉（第 8 年：地脉 70 月已过，灵纹 400 月未到）：明细只列地脉，不列灵纹/大阵
+    data.base.year = 8;
+    const mid = computeBadges(data, deps);
+    expect(mid.dimaiUp).toBeGreaterThan(0);
+    expect(mid.lingwenUp).toBe(0);
+    expect(mid.dazhenUp).toBe(0);
+    const midDetails = todoItemDetails(data, deps, mid);
+    expect(midDetails.facility?.some((l) => l.startsWith("地脉"))).toBe(true);
+    expect(midDetails.facility?.some((l) => l.startsWith("灵纹"))).toBe(false);
+  });
+
+  it("未解锁的历练/炼丹等也不计待办：有归来队伍但功能未开时 lilianBack 仍为 0", () => {
+    const data = newSave();
+    data.lilianInfo.objs["1"] = { id: 1, pos: [1], days: 0, finish: 0 };
+    expect(computeBadges(data, deps).lilianBack).toBe(0);
+    data.base.year = 100;
+    expect(computeBadges(data, deps).lilianBack).toBe(1);
   });
 });

@@ -271,7 +271,7 @@ describe("百年大劫 · 三项资源准备", () => {
   });
 
   it("资源不足：拒绝且不写盘（不记位掩码、不扣费）；焚修不花资源，不受资源不足影响", () => {
-    const d = rich(at(newSave(), 70), 100, 10, 100);
+    const d = rich(at(newSave(), 70), 100, 10, 0);
     member(d, { jinjie: 30 });
     const before = JSON.stringify(d);
     for (const id of ["array", "pill", "heaven"]) {
@@ -772,7 +772,7 @@ describe("CrisisWindow（jsdom 真挂载）", () => {
   });
 
   it("资源不足：操办与避劫按钮禁用并写明原因；焚修不花资源，仍可点", () => {
-    const d = rich(at(newSave(), 70), 100, 10, 100);
+    const d = rich(at(newSave(), 70), 100, 10, 0);
     member(d, { jinjie: 30 });
     const { host, root } = render(createElement(CrisisWindow, { ctx: uiCtx(d) }));
     try {

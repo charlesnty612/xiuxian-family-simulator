@@ -140,16 +140,12 @@ export interface DomainTabView {
 }
 
 /**
- * 页签可见性（V2 §3.2）：
- * - 已解锁的全部进页签；
- * - 未解锁但剩余 ≤ FAR_LOCK_MONTHS 的进页签（灰显 + 可读条件）；
- * - 更远期的只留「下一个即将解锁」预告条（剩余最小的那一个）。
+ * 页签可见性（玩家反馈调整）：未解锁的子系统不展示给玩家——页签只保留已解锁项，
+ * 不再渲染灰显锁页签，也不再用「下一个即将解锁」预告条。
  */
 export function splitDomainTabs(entries: readonly DomainEntry[]): DomainTabView {
-  const visible = entries.filter((e) => e.visible);
-  const tabs = visible.filter((e) => !e.locked || e.remain <= FAR_LOCK_MONTHS);
-  const far = visible.filter((e) => e.locked && e.remain > FAR_LOCK_MONTHS).sort((a, b) => a.remain - b.remain);
-  return { tabs, next: far[0] ?? null };
+  const tabs = entries.filter((e) => e.visible && !e.locked);
+  return { tabs, next: null };
 }
 
 /**

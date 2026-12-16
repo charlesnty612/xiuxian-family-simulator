@@ -27,7 +27,7 @@
 import { parseNeed } from "../../configRuntime.js";
 import type { ConfigRow } from "../../configRuntime.js";
 import {
-  addConst, checkConst, getRole1, randInt1, useConst,
+  addConst, checkConstAll, getRole1, randInt1, useConstAll,
 } from "../../settlement.js";
 import { addBaowu } from "../../marriage.js";
 import type { ApplyEventResult, DomainApplier, EventContext, EventHandler, EventPacket, EventPayload, EventResourceCost } from "../types.js";
@@ -110,7 +110,7 @@ export const baowuEventHandler: EventHandler = (ctx) => {
 
   const makeOption = (answer: 1 | 2, choice: unknown, need: unknown, rate: number, disabledNote: string): EventPayload["options"][number] => {
     const costs = needCostsOf(need);
-    const okAfford = costs.every((c) => checkConst(data, [c.type, c.amount]));
+    const okAfford = checkConstAll(data, costs.map((c) => [c.type, c.amount] as [number, number]));
     return {
       id: "bao:" + answer,
       label: str(choice) || ("选项 " + answer),
@@ -160,11 +160,8 @@ export const baowuApplier: DomainApplier = (ctx, packet, optionId) => {
   const row = tableRow(ctx.deps.config, "lz_bao_event", num(spec.eventId)) as Row | undefined;
   if (!row) return fail(ctx, packet, "事件条目不可用。");
   const costs = opt.cost ?? [];
-  for (const c of costs) {
-    if (!checkConst(ctx.data, [c.type, c.amount])) return fail(ctx, packet, "资源不足，无法结算。");
-  }
-  for (const c of costs) {
-    if (!useConst(ctx.data, [c.type, c.amount])) return fail(ctx, packet, "资源不足，无法结算。");
+  if (!useConstAll(ctx.data, costs.map((c) => [c.type, c.amount] as [number, number]))) {
+    return fail(ctx, packet, "资源不足，无法结算。");
   }
 
   const rate = num(spec.rate);

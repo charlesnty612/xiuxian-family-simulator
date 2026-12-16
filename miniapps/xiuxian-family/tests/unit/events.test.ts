@@ -419,6 +419,7 @@ describe("24 炼化灵石", () => {
   it("未命中：灵石不足门槛", () => {
     const data = createDefaultSave(1000);
     data.base.gold = 0;
+    data.base.shenyuan = 0;
     richMember(data, { jinjie: 10, stamp: 1, age: 30 }, { lsUse: 10 });
     expect(lianhuaStoneHandler(ctxOf(data, [0], { year: 3, month: 7, day: 1 }))).toBeNull();
   });

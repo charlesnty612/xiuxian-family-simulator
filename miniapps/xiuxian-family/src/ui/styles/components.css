@@ -259,7 +259,7 @@
 }
 
 .wx-win--popup {
-  width: min(var(--wx-popup-max-w), 92vw);
+  width: min(440px, 92vw);
   border: 14px solid transparent;
   border-image: url("/assets/art/ui/frame_popup.webp") 32 fill stretch;
   background-color: var(--wx-paper-light);
@@ -275,8 +275,7 @@
   }
 
   .wx-win,
-  .wx-win[data-size],
-  .wx-win--popup {
+  .wx-win[data-size] {
     width: 100%;
     max-width: 100%;
     max-height: var(--wx-sheet-max-h);
@@ -285,6 +284,30 @@
     border-radius: var(--wx-window-radius) var(--wx-window-radius) 0 0;
     background-color: var(--wx-paper);
     box-shadow: var(--wx-shadow-sheet);
+  }
+
+  /* 事件等弹窗层不再贴底铺满：居中、限宽限高的小卡片，不再挡住整个视界 */
+  .wx-win-layer--popup .wx-win-backdrop {
+    align-items: center;
+    justify-content: center;
+    padding: var(--wx-space-md);
+  }
+
+  .wx-win-layer--popup .wx-win,
+  .wx-win-layer--popup .wx-win--popup {
+    width: min(440px, 90vw);
+    max-width: 90vw;
+    max-height: min(76dvh, 640px);
+    border: 14px solid transparent;
+    border-image: url("/assets/art/ui/frame_popup.webp") 32 fill stretch;
+    border-radius: var(--wx-window-radius);
+    background-color: var(--wx-paper-light);
+    box-shadow: var(--wx-shadow);
+    overflow: hidden;
+  }
+
+  .wx-win-layer--popup .wx-win-grab {
+    display: none;
   }
 }
 

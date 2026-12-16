@@ -115,7 +115,7 @@ describe("V2 review fixes", () => {
     expect(badges.chengjiu).toBe(ids.length);
   });
 
-  it("TodoWindow 仅剩产业空岗（destructive）时不渲染「全部领取 / 结算」按钮", () => {
+  it("TodoWindow 安全动作不足两项时不渲染重复的「全部领取 / 结算」按钮", () => {
     const { data } = makeOpenedSave();
     ensureQiandao(data);
     // 清空签到、成就、邮件、历练，仅制造一个产业空岗
@@ -138,12 +138,22 @@ describe("V2 review fixes", () => {
     expect(htmlOnlyEstate).toContain('data-testid="todo-action-estate"');
     expect(htmlOnlyEstate).not.toContain('data-testid="todo-run-all"');
 
-    // 打开第 1 天签到后，应渲染「全部领取 / 结算」
+    // 只有签到这一个安全动作：保留行内「领取」，不再重复渲染底部总按钮
     data.qiandaoInfo.dayy = 1;
     data.qiandaoInfo.award = Array(8).fill(0);
     data.qiandaoInfo.award2 = Array(8).fill(0);
-    const htmlWithSafe = renderToStaticMarkup(createElement(TodoWindow, { ctx: makeCtx(data) }));
-    expect(htmlWithSafe).toContain('data-testid="todo-run-all"');
+    const htmlOneSafe = renderToStaticMarkup(createElement(TodoWindow, { ctx: makeCtx(data) }));
+    expect(htmlOneSafe).toContain('data-testid="todo-run-qiandao"');
+    expect(htmlOneSafe).not.toContain('data-testid="todo-run-all"');
+    expect(htmlOneSafe).not.toContain("全部领取 / 结算");
+
+    // 再加一封带附件邮件（第二个安全动作），总按钮才有意义并出现
+    data.youjian.arr1.push({
+      id: 9001, title: "测试邮件", content: "内容", create_time: 0, state: 1, enclosure: "1,100,2,5",
+    });
+    const htmlTwoSafe = renderToStaticMarkup(createElement(TodoWindow, { ctx: makeCtx(data) }));
+    expect(htmlTwoSafe).toContain('data-testid="todo-run-all"');
+    expect(htmlTwoSafe).toContain("全部领取 / 结算");
   });
 
   it("DEFAULT_UI_PREFS 不再包含未接线的 muted 死字段", () => {

@@ -11,18 +11,21 @@ import {
   autoPickFeedItem,
   blockedByGuide,
   guideGroupDone,
+  highestTierChoiceId,
   isDeclineOption,
   openingGuideSettled,
+  optionTierOf,
   packetOpensWindow,
   runAutoPick,
   shouldAutoPick,
 } from "../../src/ui/shell/autoPick.js";
 import { readUiPrefs, resetUiPrefsCacheForTest, UI_PREFS_KEY, updateUiPrefs } from "../../src/ui/shell/uiPrefs.js";
-import { EventPopupView, type WindowContext } from "../../src/ui/windows/EventWindow.js";
+import { EventPopupView } from "../../src/ui/windows/EventWindow.js";
+import { triggerEventBackdrop } from "../../src/ui/windows/events/eventBackdrop.js";
 import { EventFeed } from "../../src/ui/shell/EventFeed.js";
 import { WindowLayer, focusablesWithin } from "../../src/ui/shell/WindowLayer.js";
 import { clearFeed, pushFeed } from "../../src/ui/shell/feedStore.js";
-import type { WindowDescriptor, WindowInstance } from "../../src/ui/shell/types.js";
+import type { WindowContext, WindowDescriptor, WindowInstance } from "../../src/ui/shell/types.js";
 import { closeAnchorFor } from "../../src/ui/guide/closeAnchors.js";
 import { addMember, newSave } from "./fixture-helpers.js";
 
@@ -136,6 +139,113 @@ describe("autoChoiceId：选择规则", () => {
     expect(autoLeaveOptionId(disabledLeave)).toBeNull();
     expect(autoChoiceId(disabledLeave)).toBe("trade:1");
     expect(autoLeaveOptionId(null)).toBeNull();
+  });
+});
+
+describe("autoChoiceId：记住档位与资源不足降级", () => {
+  it("记住用户上次手动选择的档位：优先选同一档", () => {
+    const packet = choicePacket([
+      { id: "t:1", label: "第一档" },
+      { id: "t:2", label: "第二档" },
+      { id: "t:3", label: "第三档" },
+      { id: "decline", label: "不予理会", applySpec: { decline: true } },
+    ]);
+    expect(autoChoiceId(packet)).toBe("t:1");
+    expect(autoChoiceId(packet, { preferredTier: 2 })).toBe("t:2");
+    expect(autoChoiceId(packet, { preferredTier: 3 })).toBe("t:3");
+  });
+
+  it("记住的档位被禁用（资源不足）时降级到下一个可用档位，末档不可用绕回前面", () => {
+    const firstLocked = choicePacket([
+      { id: "a:1", label: "第一档（资源不足）", disabled: true },
+      { id: "a:2", label: "第二档" },
+      { id: "a:3", label: "第三档" },
+    ]);
+    expect(autoChoiceId(firstLocked, { preferredTier: 1 })).toBe("a:2");
+    const midLocked = choicePacket([
+      { id: "b:1", label: "第一档" },
+      { id: "b:2", label: "第二档（资源不足）", disabled: true },
+      { id: "b:3", label: "第三档" },
+    ]);
+    expect(autoChoiceId(midLocked, { preferredTier: 2 })).toBe("b:3");
+    const lastLocked = choicePacket([
+      { id: "c:1", label: "免费档" },
+      { id: "c:2", label: "付费档（资源不足）", disabled: true },
+    ]);
+    expect(autoChoiceId(lastLocked, { preferredTier: 2 })).toBe("c:1");
+    // 档位编号含禁用位置：全是禁用非婉拒档时回落到可点的婉拒档
+    const allTierLocked = choicePacket([
+      { id: "d:1", label: "甲", disabled: true },
+      { id: "d:2", label: "乙", disabled: true },
+      { id: "decline", label: "暂缓", applySpec: { decline: true } },
+    ]);
+    expect(autoChoiceId(allTierLocked, { preferredTier: 2 })).toBe("decline");
+  });
+
+  it("optionTierOf：非婉拒档按出现顺序编 1 起；婉拒档/只有一档返回 null", () => {
+    const packet = choicePacket([
+      { id: "t:1", label: "甲" },
+      { id: "t:2", label: "乙", disabled: true },
+      { id: "decline", label: "离开", applySpec: { decline: true } },
+    ]);
+    expect(optionTierOf(packet, "t:1")).toBe(1);
+    expect(optionTierOf(packet, "t:2")).toBe(2);
+    expect(optionTierOf(packet, "decline")).toBeNull();
+    expect(optionTierOf(packet, "missing")).toBeNull();
+    const single = choicePacket([{ id: "only", label: "唯一" }, { id: "decline", label: "离开", applySpec: { decline: true } }]);
+    expect(optionTierOf(single, "only")).toBeNull();
+  });
+
+  it("runAutoPick 把记住的档位带进每一步（多步链一致）", () => {
+    const step2 = choicePacket([
+      { id: "wed:1", label: "简办" },
+      { id: "wed:2", label: "大宴宾朋" },
+    ]);
+    const first = choicePacket([
+      { id: "meet:1", label: "甲" },
+      { id: "meet:2", label: "乙" },
+    ]);
+    const calls: string[] = [];
+    const outcome = runAutoPick(first, (pkt, optionId) => {
+      calls.push(optionId);
+      if (optionId === "meet:2") return { ok: true, text: "", packet: step2, next: true };
+      return result(pkt, { text: "婚礼已成。" });
+    }, { preferredTier: 2 });
+    expect(calls).toEqual(["meet:2", "wed:2"]);
+    expect(outcome.ok).toBe(true);
+  });
+});
+
+describe("highestTierChoiceId：点空白处按最高档", () => {
+  it("有消耗档时取可用档里消耗最高的一档，跳过禁用档与婉拒档", () => {
+    const pkt = choicePacket([
+      { id: "guard:normal", label: "接受守护之力" },
+      { id: "guard:pay5", label: "耗神源参悟（五倍）", cost: [{ type: 4, amount: 5 }] },
+      { id: "decline", label: "暂缓", applySpec: { decline: true } },
+    ]);
+    expect(highestTierChoiceId(pkt)).toBe("guard:pay5");
+    const lowWealth = choicePacket([
+      { id: "w:1", label: "小宴", cost: [{ type: 1, amount: 100 }] },
+      { id: "w:2", label: "大宴", cost: [{ type: 1, amount: 1000 }] },
+      { id: "w:3", label: "顶宴", cost: [{ type: 1, amount: 5000 }], disabled: true, disabledReason: "灵石不足" },
+    ]);
+    expect(highestTierChoiceId(lowWealth)).toBe("w:2");
+  });
+
+  it("全是免费档时取第一个非婉拒可点档（最优项排在前面）；无档位/只剩婉拒返回 null", () => {
+    const free = choicePacket([
+      { id: "body:2", label: "灵根大进" },
+      { id: "body:1", label: "灵根小进" },
+    ]);
+    expect(highestTierChoiceId(free)).toBe("body:2");
+    const disabledFirst = choicePacket([
+      { id: "x:1", label: "甲", disabled: true },
+      { id: "x:2", label: "乙" },
+    ]);
+    expect(highestTierChoiceId(disabledFirst)).toBe("x:2");
+    expect(highestTierChoiceId(choicePacket([{ id: "decline", label: "暂缓", applySpec: { decline: true } }]))).toBeNull();
+    expect(highestTierChoiceId(packetOf({ title: "播报", body: "", requiresPlayerChoice: false, options: [{ id: "a", label: "甲" }] }))).toBeNull();
+    expect(highestTierChoiceId(null)).toBeNull();
   });
 });
 
@@ -561,6 +671,144 @@ describe("uiPrefs.autoPickEvents", () => {
     globalThis.localStorage.setItem(UI_PREFS_KEY, JSON.stringify({ autoPickEvents: "yes" }));
     resetUiPrefsCacheForTest();
     expect(readUiPrefs().autoPickEvents).toBe(false);
+  });
+});
+
+describe("uiPrefs.autoPickTier", () => {
+  it("默认第 1 档；写入后跨缓存读回；非法值回落 1", () => {
+    expect(readUiPrefs().autoPickTier).toBe(1);
+    updateUiPrefs({ autoPickTier: 2 });
+    expect(readUiPrefs().autoPickTier).toBe(2);
+    resetUiPrefsCacheForTest();
+    expect(readUiPrefs().autoPickTier).toBe(2);
+    for (const bad of ["2", 0, -1, null, {}]) {
+      globalThis.localStorage.setItem(UI_PREFS_KEY, JSON.stringify({ autoPickTier: bad }));
+      resetUiPrefsCacheForTest();
+      expect(readUiPrefs().autoPickTier).toBe(1);
+    }
+    globalThis.localStorage.setItem(UI_PREFS_KEY, JSON.stringify({ autoPickTier: 2.9 }));
+    resetUiPrefsCacheForTest();
+    expect(readUiPrefs().autoPickTier).toBe(2);
+  });
+});
+
+describe("事件窗手动选档写入偏好（jsdom 真渲染）", () => {
+  it("点第二个非婉拒档后 autoPickTier 记为 2", () => {
+    const data = settledSave();
+    const packet = choicePacket([
+      { id: "p:1", label: "第一档" },
+      { id: "p:2", label: "第二档" },
+      { id: "decline", label: "暂缓", applySpec: { decline: true } },
+    ], {
+      onApply: (pkt: EventPacket) => result(pkt, { text: "已按第二档结算。" }),
+    });
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    const ctx = {
+      data, mutate: (fn: () => void) => fn(), close: () => {}, open: () => {},
+      payload: packet, refresh: () => {}, guideAction: () => {},
+    } as unknown as WindowContext;
+    try {
+      act(() => { root.render(createElement(EventPopupView, { ctx })); });
+      const btn = host.querySelector('[data-testid="event-option-p:2"]') as HTMLButtonElement | null;
+      expect(btn).not.toBeNull();
+      act(() => { btn!.click(); });
+      expect(readUiPrefs().autoPickTier).toBe(2);
+    } finally {
+      act(() => root.unmount());
+      host.remove();
+    }
+  });
+});
+
+describe("事件弹窗：点旁边空白处关闭（jsdom 真渲染）", () => {
+  it("点 backdrop 空白处关闭弹窗；点卡片内部不误关", () => {
+    const data = settledSave();
+    const descriptors: WindowDescriptor[] = [{
+      id: "events.popup", title: "事件", layer: "popup", modal: true,
+      render: () => createElement("div", { "data-testid": "popup-body" }, "BODY"),
+    }];
+    const byId = new Map(descriptors.map((d) => [d.id, d]));
+    const stack: WindowInstance[] = [{ instanceId: 1, descriptorId: "events.popup", payload: undefined }];
+    let closed = 0;
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    try {
+      act(() => {
+        root.render(createElement(WindowLayer, {
+          stack, descriptorsById: byId,
+          ctxFor: () => ({
+            data, mutate: (fn: () => void) => fn(), close: () => { closed += 1; }, open: () => {},
+            payload: undefined, refresh: () => {},
+          } as unknown as WindowContext),
+        }));
+      });
+      const body = host.querySelector('[data-testid="popup-body"]') as HTMLElement | null;
+      expect(body).not.toBeNull();
+      act(() => { body!.click(); });
+      expect(closed).toBe(0);
+      const backdrop = host.querySelector('[data-testid="window-backdrop-events.popup"]') as HTMLElement | null;
+      expect(backdrop).not.toBeNull();
+      act(() => { backdrop!.click(); });
+      expect(closed).toBe(1);
+    } finally {
+      act(() => root.unmount());
+      host.remove();
+    }
+  });
+});
+
+describe("事件弹窗：点窗外空白处按最高档结算（jsdom 真渲染）", () => {
+  it("点 backdrop 空白处选中消耗最高的可用档；点卡片内部不触发", () => {
+    const data = settledSave();
+    const calls: string[] = [];
+    const packet = choicePacket([
+      { id: "c:1", label: "小档", cost: [{ type: 1, amount: 10 }] },
+      { id: "c:2", label: "大档", cost: [{ type: 1, amount: 100 }] },
+      { id: "c:3", label: "顶档（资源不足）", cost: [{ type: 1, amount: 1000 }], disabled: true, disabledReason: "灵石不足" },
+      { id: "decline", label: "暂缓", applySpec: { decline: true } },
+    ], {
+      onApply: (pkt: EventPacket, optionId: string) => {
+        calls.push(optionId);
+        return result(pkt, { text: "已结算。" });
+      },
+    });
+    const descriptors: WindowDescriptor[] = [{
+      id: "events.popup", title: "事件", layer: "popup", modal: true,
+      render: (ctx) => createElement(EventPopupView, { ctx }),
+    }];
+    const byId = new Map(descriptors.map((d) => [d.id, d]));
+    const stack: WindowInstance[] = [{ instanceId: 1, descriptorId: "events.popup", payload: packet }];
+    let closed = 0;
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    try {
+      act(() => {
+        root.render(createElement(WindowLayer, {
+          stack, descriptorsById: byId,
+          ctxFor: (inst) => ({
+            data, mutate: (fn: () => void) => fn(), close: () => { closed += 1; }, open: () => {},
+            payload: inst.payload, refresh: () => {},
+          } as unknown as WindowContext),
+          onPopupBackdrop: (d) => (d.id === "events.popup" ? triggerEventBackdrop() : false),
+        }));
+      });
+      const inside = host.querySelector('[data-testid="event-popup"]') as HTMLElement | null;
+      expect(inside).not.toBeNull();
+      act(() => { inside!.click(); });
+      expect(calls).toEqual([]);
+      const backdrop = host.querySelector('[data-testid="window-backdrop-events.popup"]') as HTMLElement | null;
+      expect(backdrop).not.toBeNull();
+      act(() => { backdrop!.click(); });
+      expect(calls).toEqual(["c:2"]);
+      expect(closed).toBe(0);
+    } finally {
+      act(() => root.unmount());
+      host.remove();
+    }
   });
 });
 

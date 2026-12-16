@@ -106,16 +106,6 @@ export function LianqiWindow({ ctx }: { ctx: WindowCtxLike }) {
 
       {msg ? <Notice tone={isError ? "error" : "success"}>{msg}</Notice> : null}
 
-      <Card title="品级分布" tone="paper">
-        <DescList
-          dense
-          items={tiers.map((t) => ({
-            label: t.name,
-            value: t.value + "% · " + t.count + " 人" + (t.need.length > 0 ? " · 付费精进 " + t.need[0].label + " " + t.need[0].amount : ""),
-          }))}
-        />
-      </Card>
-
       <Section title="现任炼器师" collapsible={false}>
         {masters.length === 0 ? (
           <EmptyState title="族中尚无炼器师" description="需在「初入炼器」事件中让带印记的族人入门。" />
@@ -174,6 +164,17 @@ export function LianqiWindow({ ctx }: { ctx: WindowCtxLike }) {
           <p className="wx-muted">有印记、尚未炼器：{rookies.slice(0, 8).map(roleName).join("、")}{rookies.length > 8 ? " 等 " + rookies.length + " 人" : ""}</p>
         </Section>
       ) : null}
+
+      <Card title="品级分布" tone="paper">
+        <DescList
+          dense
+          items={tiers.map((t) => ({
+            label: t.name,
+            value: t.value + "% · " + t.count + " 人" + (t.need.length > 0 ? " · 付费精进 " + t.need[0].label + " " + t.need[0].amount : ""),
+          }))}
+        />
+      </Card>
+
     </section>
   );
 }

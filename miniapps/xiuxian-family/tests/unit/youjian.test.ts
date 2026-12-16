@@ -13,6 +13,8 @@ import {
   YOUJIAN_WINDOW_ID,
   YOUJIAN_DETAIL_WINDOW_ID,
   ensureYoujian,
+  seedShenyuanGiftMail,
+  SHENYUAN_GIFT_AMOUNT,
   seedSystemMails,
   pushSystemMail,
   mailList,
@@ -324,5 +326,24 @@ describe("邮件窗口 renderToString 与注册表", () => {
     );
     expect(claimedHtml).toContain("附件已领取");
     expect(claimedHtml).toContain("disabled");
+  });
+});
+
+describe("一次性神源补给系统邮件", () => {
+  it("只发一封（yjIds 去重），附件为神源 100000，领取后到账并置已领", () => {
+    const data = newSave();
+    const before = Number(data.base.shenyuan);
+    expect(seedShenyuanGiftMail(data, T0)).toBe(1);
+    expect(seedShenyuanGiftMail(data, T0 + 1000)).toBe(0);
+    expect(data.youjian.arr1).toHaveLength(1);
+    const mail = data.youjian.arr1[0] as { id: number; title: string; state: number; enclosure: string; create_time: number };
+    expect(mail.title).toContain("神源补给");
+    expect(mail.state).toBe(1);
+    expect(mail.create_time).toBe(T0);
+    expect(mailDetail(data, 1, mail.id).mail?.enclosurePairs).toEqual([{ type: 4, amount: SHENYUAN_GIFT_AMOUNT }]);
+    const res = claimMail(data, deps, 1, mail.id);
+    expect(res.ok).toBe(true);
+    expect(Number(data.base.shenyuan)).toBe(before + SHENYUAN_GIFT_AMOUNT);
+    expect(mailDetail(data, 1, mail.id).mail?.state).toBe(2);
   });
 });

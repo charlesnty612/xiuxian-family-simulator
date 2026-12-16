@@ -139,6 +139,7 @@ describe("estate: unlock & expand", () => {
     expect(unlockEstateSlot(data, deps, 103, 2).ok).toBe(false);
     noCount.count = 1;
     data.base.diamond = 0;
+    data.base.shenyuan = 0;
     const need = pairs(unlockRows.find((r) => r.estate_id === 103 && num(r.num) === 3)?.need)[0] as [number, number];
     void need;
     expect(unlockEstateSlot(data, deps, 103, 2).ok).toBe(false);
@@ -831,6 +832,7 @@ describe("type8 qiwu & type11 trader", () => {
   it("type11 连续购买：剩余商品按余额重算禁用、离店常驻；余额不足拒绝；离开末步落定并显示已购文案", () => {
     const data = newSave();
     data.base.gold = 40;
+    data.base.shenyuan = 0;
     const [p1, p2, p3] = [propIds[0]!, propIds[1]!, propIds[2]!];
     const initial = traderPacket([tradeOpt(9001, p1, 10), tradeOpt(9002, p2, 20), tradeOpt(9003, p3, 100), leaveOpt(false)]);
     // 第 1 件：40 → 30，乙(20) 仍买得起、丙(100) 变禁用。
@@ -917,6 +919,7 @@ describe("type8 qiwu & type11 trader", () => {
   it("type11 新包 SSR：已购项按钮消失，剩余项/禁用原因/离开档正常渲染", () => {
     const data = newSave();
     data.base.gold = 30;
+    data.base.shenyuan = 0;
     const initial = traderPacket([tradeOpt(9201, propIds[0]!, 10), tradeOpt(9202, propIds[1]!, 50), leaveOpt(false)]);
     const r = domain.appliers[11]!(evCtx(data, [0], { year: 1, month: 1, day: 1 }), initial, "trade:9201");
     expect(r.next).toBe(true);

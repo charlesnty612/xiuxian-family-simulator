@@ -260,6 +260,7 @@ describe("缘分换人费用：首次免费、之后每次 10 仙晶", () => {
 
   it("余额不足：选项禁用并写明「仙晶不足」；直接调 applier 被拦、零 RNG、零写盘；补足后同一旧包可重试", () => {
     const { data, packet } = buildYuanfen({ diamond: 5 });
+    data.base.shenyuan = 0;
     // 先免费换一次，得到 rerolls=1 的付费包（余额 5 < 10 → 禁用）
     const freeCtx = ctxOf(data, createSeededRandom(21));
     const next = yuanfenApplier(freeCtx, packet, "meet:reroll").packet;
@@ -319,6 +320,7 @@ describe("缘分换人费用：首次免费、之后每次 10 仙晶", () => {
     registerAllDomainEvents();
     resetSettledEventPackets();
     const { data, packet } = buildYuanfen({ diamond: 5 });
+    data.base.shenyuan = 0;
     const p1 = withRerolls(packet, 1);
     const ctx = ctxOf(data, createSeededRandom(44));
     const before = snap(data);
@@ -361,6 +363,7 @@ describe("缘分换人费用：首次免费、之后每次 10 仙晶", () => {
 
   it("引导期不无限免费：yindao2=2、仙晶 0 时首次换人免费成功，之后按 10 仙晶禁用且 yindao2 不动", () => {
     const { data, ctx, packet } = buildYuanfen({ diamond: 0 });
+    data.base.shenyuan = 0;
     data.yindao.yindao2 = 2;
     const initial = optionOf(packet, "meet:reroll")!;
     expect(initial.disabled).toBeFalsy();
@@ -595,6 +598,7 @@ describe("EventWindow SSR：对方资质卡与换人价签", () => {
     expect(paidBtn).not.toContain("wx-bat-event-choice-note");
 
     const poor = buildYuanfen({ diamond: 5 });
+    poor.data.base.shenyuan = 0;
     const poorNext = yuanfenApplier(poor.ctx, poor.packet, "meet:reroll").packet;
     const poorHtml = renderPopup(poor.data, poorNext);
     const poorBtn = optionButtonHtml(poorHtml, "meet:reroll");
@@ -645,6 +649,7 @@ describe("EventWindow SSR：对方资质卡与换人价签", () => {
 
   it("付费/禁用的换人按钮不改变引导锚点与自动选择：锚点仍只挂在 correct 选项上且唯一", () => {
     const { data, packet } = buildYuanfen({ diamond: 5 });
+    data.base.shenyuan = 0;
     const freeCtx = ctxOf(data, createSeededRandom(77));
     const next = yuanfenApplier(freeCtx, packet, "meet:reroll").packet;
     const correct = Number(detailsOf(next).correct);

@@ -68,6 +68,7 @@ describe("加速 canActivateAcceleration 四态（WJiasu：openId 100010 / 总�
 
   it("仙晶不足 10：拒绝且说明余额", () => {
     const data = unlockedData({ diamond: 9 });
+    data.base.shenyuan = 0;
     const r = canActivateAcceleration(data, totalMonthsOf(data));
     expect(r.ok).toBe(false);
     expect(r.reason).toContain("仙晶不足");
@@ -129,6 +130,7 @@ describe("加速窗渲染四态文案", () => {
 
   it("仙晶不足态显示余额与禁用", () => {
     const data = unlockedData({ diamond: 3 });
+    data.base.shenyuan = 0;
     const html = renderToStaticMarkup(createElement(JiasuWindow, { ctx: fakeCtx(data) }));
     expect(html).toContain("仙晶不足");
     expect(html).toContain('data-testid="jiasu-diamond">3<');

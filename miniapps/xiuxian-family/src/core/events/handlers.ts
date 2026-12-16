@@ -4,7 +4,7 @@
  * 门槛统一走 helpers.passGate（lz_event_rate 三门槛），小表走 tables 读取层。
  * 文案均为自撰平替：结构与数值取表，句子不整段照搬原作窗口文案。
  */
-import { applyRolePage, checkConst, getRole1, getRole3, randInt1 } from "../settlement.js";
+import { applyRolePage, checkConst, checkConstAll, getRole1, getRole3, randInt1 } from "../settlement.js";
 import type { RoleInfo1Row } from "../types.js";
 import {
   STAT_KEYS, aliveUse, candidates, costOf, needCosts, num, pairOf, passGate, pickByRate,
@@ -71,7 +71,7 @@ export const medicinalBathHandler: EventHandler = (ctx) => {
   const options: EventPayload["options"] = rows.map((row) => {
     const lo = Math.floor(row.value * flo); const hi = Math.floor(row.value * fhi);
     const costs = needCosts(row.need);
-    const afford = costs.every((c) => checkConst(ctx.data, [c.type, c.amount]));
+    const afford = checkConstAll(ctx.data, costs.map((c) => [c.type, c.amount] as [number, number]));
     return { id: `bath:${row.id}`, label: row.name, detail: `天资 约 ${lo}~${hi}`, cost: costs, rewardPreview: `天资 +${lo}~${hi}`, disabled: !afford, disabledReason: afford ? undefined : "资源不足", applySpec: { bathId: row.id } };
   });
   options.push({ id: "decline", label: "暂缓药浴", detail: "本次不耗资源", rewardPreview: "无收益", applySpec: { decline: true } });
@@ -236,7 +236,7 @@ function xianluOptions(ctx: EventContext, kind: number, roleId: number): EventPa
     for (const row of picked) {
       const full = tableRow(ctx.deps.config, tableName, row.id) as unknown as { name: string; grade: number; need: string; impetus: number };
       const costs = needCosts(full.need);
-      const afford = costs.every((c) => checkConst(ctx.data, [c.type, c.amount]));
+      const afford = checkConstAll(ctx.data, costs.map((c) => [c.type, c.amount] as [number, number]));
       opts.push({ id: `xianlu:${kind}:${row.id}`, label: full.name, detail: `声望 +${full.impetus}`, cost: costs, rewardPreview: `${full.name}，声望 +${full.impetus}`, disabled: !afford, disabledReason: afford ? undefined : "资源不足", applySpec: { kind, pickId: row.id } });
     }
   } else if (kind === 24 || kind === 12) {

@@ -135,6 +135,7 @@ describe("upgradeDanThree：末步落盘", () => {
     else if (cost[0] === 3) data.base.tuiyan = 0;
     else if (cost[0] === 4) data.base.shenyuan = 0;
     else data.dazhenInfo.num = 0;
+    data.base.shenyuan = 0;
     const snap = JSON.stringify({
       r3: data.roleInfo3.objs[String(id)],
       shijia: data.shijiaInfo,

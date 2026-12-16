@@ -31,7 +31,7 @@ import { defaultGameConfig, type GameConfig } from "./configRuntime.js";
 import { createSeededRandom, type RandomSource } from "./random.js";
 import { addImpetus } from "./prestige.js";
 import {
-  addExp, applyRolePage, checkConst, getRole1, getRole3, lingshiCostRole, upJingjie, useConst,
+  addExp, applyRolePage, checkConstAll, getRole1, getRole3, lingshiCostRole, upJingjie, useConstAll,
 } from "./settlement.js";
 import type { SaveData } from "./types.js";
 
@@ -190,13 +190,11 @@ export function crisisAvoidCost(data: SaveData): CrisisCost[] {
 }
 
 function affordable(data: SaveData, cost: readonly CrisisCost[]): boolean {
-  return cost.every((c) => checkConst(data, [c.type, c.amount]));
+  return checkConstAll(data, cost.map((c) => [c.type, c.amount] as [number, number]));
 }
 
 function pay(data: SaveData, cost: readonly CrisisCost[]): boolean {
-  if (!affordable(data, cost)) return false;
-  for (const c of cost) useConst(data, [c.type, c.amount]);
-  return true;
+  return useConstAll(data, cost.map((c) => [c.type, c.amount] as [number, number]));
 }
 
 export interface CrisisRiteView {

@@ -5,7 +5,7 @@
  * 自动结算型（9/27）已在判定期结算，本入口只处理选择型，未命中选项返回失败文案。
  */
 import {
-  addLifeRecord, addRoleInfoOne, applyRolePage, changeRoleExpGet, checkConst, checkUpExp, getRole1, getRole3, useConst,
+  addLifeRecord, addRoleInfoOne, applyRolePage, changeRoleExpGet, checkUpExp, getRole1, getRole3, useConstAll,
 } from "../settlement.js";
 import {
   STAT_KEYS, num, pairOf, pickByRate, realmOf, roleName, rollScaled, statFactor,
@@ -69,9 +69,7 @@ function clonePacket(packet: EventPacket): EventPacket {
 }
 function payCosts(ctx: EventContext, costs: Array<{ type: number; amount: number }> | undefined): boolean {
   if (!costs) return true;
-  for (const c of costs) if (!checkConst(ctx.data, [c.type, c.amount])) return false;
-  for (const c of costs) { if (!useConst(ctx.data, [c.type, c.amount])) return false; }
-  return true;
+  return useConstAll(ctx.data, costs.map((c) => [c.type, c.amount] as [number, number]));
 }
 function fail(ctx: EventContext, packet: EventPacket, text: string): ApplyEventResult {
   void ctx;

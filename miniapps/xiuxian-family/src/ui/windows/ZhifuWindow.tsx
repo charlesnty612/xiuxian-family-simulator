@@ -117,6 +117,51 @@ export function ZhifuWindow({ ctx }: { ctx: WindowCtxLike }) {
       {!unlocked ? <Notice tone="warn">制符尚未解锁：需先开启功能 100006（图腾/月数达标后自动解锁）。窗口可查看，入门与晋升仍可操作。</Notice> : null}
       {msg ? <Notice tone={isError ? "error" : "success"}>{msg}</Notice> : null}
 
+      <Section title="符道入门" collapsible defaultOpen={false} summary={entrants.length === 0 ? "暂无可入符道之人" : "可入门 " + entrants.length + " 人（点开选择）"}>
+        {entrants.length === 0 ? (
+          <EmptyState title="暂无可入符道之人" description="需已觉醒印记、未入品、未在胎中。" />
+        ) : (
+          <div className="wx-eco-candidates">
+            {entrants.map((r) => (
+              <WxButton key={r.id} size="sm" variant="secondary" onClick={() => doBegin(r.id)}>{nameOf(r)} 入门</WxButton>
+            ))}
+          </div>
+        )}
+      </Section>
+
+      <Section title="符道晋升" collapsible defaultOpen={false} summary={uppers.length === 0 ? "暂无满足境界条件的符师可晋升" : "可晋升 " + uppers.length + " 人（点开选择）"}>
+        {uppers.length === 0 ? (
+          <EmptyState title="暂无满足境界条件的符师可晋升" />
+        ) : (
+          <div className="wx-stack-sm">
+            {uppers.map((r) => {
+              const level = numRow(r.zhifu);
+              const cur = zhifuTier(deps, level);
+              const next = zhifuTier(deps, level + 1);
+              const canPay = canPayZhifuUp(data, deps, level);
+              return (
+                <div key={r.id} className="wx-eco-row">
+                  <span className="wx-eco-row-main">
+                    {nameOf(r)}（{cur ? cur.name : level + " 品符箓师"} → {next ? next.name : "已至顶"}）
+                  </span>
+                  <span className="wx-eco-row-actions">
+                    <WxButton size="sm" variant="secondary" onClick={() => doUp(r.id, false)}>免费晋升</WxButton>
+                    <WxButton
+                      size="sm"
+                      disabled={!canPay}
+                      disabledReason={!canPay ? "资源不足，无法付费晋升" : undefined}
+                      onClick={() => doUp(r.id, true)}
+                    >
+                      付费晋升
+                    </WxButton>
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </Section>
+
       <div className="wx-eco-cols">
         <Card title="符箓" tone="paper" extra="点选 / 再点撤下">
           {ordered.length === 0 ? (
@@ -182,51 +227,6 @@ export function ZhifuWindow({ ctx }: { ctx: WindowCtxLike }) {
             );
           })}
         </div>
-      </Section>
-
-      <Section title="符道入门" collapsible defaultOpen={false} summary={entrants.length === 0 ? "暂无可入符道之人" : "可入门 " + entrants.length + " 人（点开选择）"}>
-        {entrants.length === 0 ? (
-          <EmptyState title="暂无可入符道之人" description="需已觉醒印记、未入品、未在胎中。" />
-        ) : (
-          <div className="wx-eco-candidates">
-            {entrants.map((r) => (
-              <WxButton key={r.id} size="sm" variant="secondary" onClick={() => doBegin(r.id)}>{nameOf(r)} 入门</WxButton>
-            ))}
-          </div>
-        )}
-      </Section>
-
-      <Section title="符道晋升" collapsible defaultOpen={false} summary={uppers.length === 0 ? "暂无满足境界条件的符师可晋升" : "可晋升 " + uppers.length + " 人（点开选择）"}>
-        {uppers.length === 0 ? (
-          <EmptyState title="暂无满足境界条件的符师可晋升" />
-        ) : (
-          <div className="wx-stack-sm">
-            {uppers.map((r) => {
-              const level = numRow(r.zhifu);
-              const cur = zhifuTier(deps, level);
-              const next = zhifuTier(deps, level + 1);
-              const canPay = canPayZhifuUp(data, deps, level);
-              return (
-                <div key={r.id} className="wx-eco-row">
-                  <span className="wx-eco-row-main">
-                    {nameOf(r)}（{cur ? cur.name : level + " 品符箓师"} → {next ? next.name : "已至顶"}）
-                  </span>
-                  <span className="wx-eco-row-actions">
-                    <WxButton size="sm" variant="secondary" onClick={() => doUp(r.id, false)}>免费晋升</WxButton>
-                    <WxButton
-                      size="sm"
-                      disabled={!canPay}
-                      disabledReason={!canPay ? "资源不足，无法付费晋升" : undefined}
-                      onClick={() => doUp(r.id, true)}
-                    >
-                      付费晋升
-                    </WxButton>
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        )}
       </Section>
 
       <StickyFooter>

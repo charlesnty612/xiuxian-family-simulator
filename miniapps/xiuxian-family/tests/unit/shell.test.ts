@@ -14,6 +14,7 @@ import { defaultGameConfig as defaultGameConfigForShell } from "../../src/core/c
 import type { WindowContext, WindowDescriptor } from "../../src/ui/shell/types.js";
 import { DomainBar } from "../../src/ui/shell/DomainBar.js";
 import { DomainTabs } from "../../src/ui/shell/DomainTabs.js";
+import { DomainMenu } from "../../src/ui/shell/DomainMenu.js";
 import {
   DOMAINS,
   WELFARE_DOMAIN,
@@ -22,7 +23,6 @@ import {
   firstOpenEntry,
   resolveDomainEntries,
   splitDomainTabs,
-  unlockConditionText,
   windowIdForAnchor,
 } from "../../src/ui/shell/domains.js";
 import { FamilyMap, baseScaleFromSfbl, clampSfbl } from "../../src/ui/shell/FamilyMap.js";
@@ -473,7 +473,7 @@ describe("shell components render in Node (smoke)", () => {
     expect(enriched).not.toContain("功能编号");
   });
 
-  it("域内页签：未解锁项带可读解锁条件，type=2 未解锁的远期项不出现", () => {
+  it("域内页签只显示已解锁项：未解锁（近期与 type=2 远期）一律不出现", () => {
     const cfg = makeConfig([...OPEN_ROWS, { id: 100098, type: 1, name: "近期", num: 30 }]);
     const descriptors: WindowDescriptor[] = [
       { id: "x.open", title: "功法", render: () => createElement("div"), entry: { group: "修炼", label: "功法", order: 1 } },
@@ -487,27 +487,28 @@ describe("shell components render in Node (smoke)", () => {
       15,
       cfg,
     );
-    // type=2 未解锁＝隐藏，绝不进页签
+    // type=2 未解锁＝隐藏；type=1 未到期同样不进页签
     expect(entries.find((e) => e.windowId === "x.hidden")?.visible).toBe(false);
     const view = splitDomainTabs(entries);
+    expect(view.tabs.map((e) => e.windowId)).toEqual(["x.open"]);
+    expect(view.next).toBeNull();
     const html = renderToString(
       createElement(DomainTabs, {
         domainLabel: "修炼",
         tabs: view.tabs.map((e) => ({ windowId: e.windowId, label: e.label, locked: e.locked, remain: e.remain, anchor: e.anchor })),
         currentId: "x.open",
-        next: view.next ? { label: view.next.label, remain: view.next.remain } : null,
+        next: null,
         onSelect: () => undefined,
       }),
     );
     expect(html).toContain("feature-x.open");
-    expect(html).toContain("feature-x.locked");
-    expect(html).toContain('data-locked="true"');
+    expect(html).not.toContain("feature-x.locked");
     expect(html).not.toContain("时间加速");
-    // 未解锁页签仍可点，由宿主给可读条件（不再出现点不开的死按钮）
-    expect(html).not.toContain("disabled");
+    expect(html).not.toContain("domain-next-unlock");
+    expect(html).not.toContain("下一个即将解锁");
   });
 
-  it("远期未解锁（剩余 > 60 个月）只留一条「下一个即将解锁」预告，不在页签里平铺", () => {
+  it("远期未解锁不再渲染预告条，页签与 next 都只保留已解锁项", () => {
     const cfg = makeConfig([
       ...OPEN_ROWS,
       { id: 100098, type: 1, name: "近期", num: 30 },
@@ -520,24 +521,46 @@ describe("shell components render in Node (smoke)", () => {
     ];
     const byId = new Map(descriptors.map((d) => [d.id, d]));
     const def = { key: "cultivation" as const, label: "修炼", glyph: "star" as const, windowIds: ["x.open", "x.near", "x.far"] };
-    // 100098 剩余 15 个月（近期，进页签）；100099 剩余 185 个月（远期，只给预告）
+    // 100098 剩余 15 个月、100099 剩余 185 个月：未解锁都不再展示
     const entries = resolveDomainEntries(def, byId, 15, cfg);
     const view = splitDomainTabs(entries);
-    expect(view.tabs.map((e) => e.windowId)).toEqual(["x.open", "x.near"]);
-    expect(view.next?.windowId).toBe("x.far");
+    expect(view.tabs.map((e) => e.windowId)).toEqual(["x.open"]);
+    expect(view.next).toBeNull();
     const html = renderToString(
       createElement(DomainTabs, {
         domainLabel: "修炼",
         tabs: view.tabs.map((e) => ({ windowId: e.windowId, label: e.label, locked: e.locked, remain: e.remain })),
         currentId: "x.open",
-        next: view.next ? { label: view.next.label, remain: view.next.remain } : null,
+        next: null,
         onSelect: () => undefined,
       }),
     );
-    expect(html).toContain("domain-next-unlock");
-    expect(html).toContain("下一个即将解锁：仙峰");
-    expect(html).toContain(unlockConditionText(185));
+    expect(html).not.toContain("domain-next-unlock");
+    expect(html).not.toContain("下一个即将解锁");
+    expect(html).not.toContain("feature-x.near");
     expect(html).not.toContain("feature-x.far");
+  });
+
+  it("底栏域弹功能列表：DomainMenu 列出功能项（可带角标）且可关闭", () => {
+    const html = renderToString(
+      createElement(DomainMenu, {
+        title: "修炼",
+        items: [
+          { windowId: "cultivation.gongfa", label: "功法", badge: 1 },
+          { windowId: "cultivation.peak", label: "仙峰", badge: 0 },
+        ],
+        onSelect: () => undefined,
+        onClose: () => undefined,
+      }),
+    );
+    expect(html).toContain('data-testid="domain-menu"');
+    expect(html).toContain(">修炼</h2>");
+    expect(html).toContain('data-testid="domain-menu-item-cultivation.gongfa"');
+    expect(html).toContain("功法");
+    expect(html).toContain("仙峰");
+    expect(html).toContain('data-testid="domain-menu-badge-cultivation.gongfa"');
+    expect(html).not.toContain('data-testid="domain-menu-badge-cultivation.peak"');
+    expect(html).toContain('data-testid="domain-menu-close"');
   });
 
   it("底部固定 5 个一级域：没有「更多」、没有全局抽屉，域入口按已解锁子系统落点", () => {
@@ -1133,6 +1156,9 @@ describe("V2 阶段一：全站红点 / 动态流 / 月净增率", () => {
     (data.youjian.arr1 as unknown[]).push({ id: 1, title: "测试", content: "正文", create_time: 0, state: 1, enclosure: "1|100" });
     // 已获得产业里两个空闲岗位
     data.chanyInfo.objs["1"] = { id: 1, count: 1, lock: [0, 0, -1], add: 0 };
+    // 历练（100011）需 900 个月才解锁：先推进时间到已解锁，再写入归来队伍
+    data.base.year = 100;
+    data.base.month = 1;
     // 一支已归来待结算的历练队伍
     data.lilianInfo.objs["1"] = { id: 1, pos: [1], days: 0, finish: 0 };
 

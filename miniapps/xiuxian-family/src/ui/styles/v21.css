@@ -76,6 +76,53 @@
   font-weight: 600;
 }
 
+.wx-todo-row-actions {
+  order: 2;
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.wx-todo-shenyuan {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px dashed var(--wx-gold-soft, #dcc07d);
+  border-radius: var(--wx-radius-sm, 6px);
+  background: var(--wx-gold-wash, rgba(176, 141, 75, 0.12));
+  font-size: var(--wx-font-sm, 13px);
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.wx-todo-shenyuan input {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  accent-color: var(--wx-gold, #b8892f);
+}
+
+.wx-todo-shenyuan-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.wx-todo-shenyuan-text strong {
+  color: var(--wx-ink);
+  font-weight: 700;
+}
+
+.wx-todo-shenyuan-text small {
+  color: var(--wx-ink-faint);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
 .wx-todo-results {
   margin: var(--wx-space-2, 8px) 0 0;
   padding: 0;

@@ -19,7 +19,7 @@ import {
   type CrisisCost, type CrisisRiteId, type CrisisTier, type CrisisView,
 } from "../../core/crisis.js";
 import { resourceLabel } from "../../core/resourceLabels.js";
-import { getRole1 } from "../../core/settlement.js";
+import { getRole1, SHENYUAN_SUBSTITUTE_RATE } from "../../core/settlement.js";
 import type { SaveData } from "../../core/types.js";
 import type { WindowContext } from "../shell/types.js";
 import {
@@ -33,8 +33,9 @@ const TIER_YEARS: Readonly<Record<CrisisTier, string>> = { 1: "70–79 年", 2: 
 const TIER_ORDER: readonly CrisisTier[] = [1, 2, 3];
 
 function haveOf(data: SaveData, type: number): number | undefined {
-  if (type === 1) return data.base.gold;
-  if (type === 2) return data.base.diamond;
+  // 灵石/仙晶不足时可用神源替代，费用红字按「可用总量」判断，避免按钮可点却仍标红「还差」。
+  if (type === 1) return data.base.gold + data.base.shenyuan * SHENYUAN_SUBSTITUTE_RATE[1];
+  if (type === 2) return data.base.diamond + data.base.shenyuan * SHENYUAN_SUBSTITUTE_RATE[2];
   if (type === 3) return data.base.tuiyan;
   if (type === 4) return data.base.shenyuan;
   return undefined;

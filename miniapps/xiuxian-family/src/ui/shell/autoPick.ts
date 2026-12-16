@@ -9,7 +9,9 @@
  * 1. 自动型包（`requiresPlayerChoice=false`）与无选项包不参与，返回 null；
  * 2. 可用选项带 `applySpec.autoLeave`（奇物商人买过 1 件后的离店档）时优先选它，自动/Bot 买 1 件即收手；
  * 3. 缘分相遇包带 `details.correct`（1/2）时优先选正确选项（`meet:1` / `meet:2`）；
- * 4. 其余取第一个「可点且非婉拒」的选项（婉拒 = `applySpec.decline`：不予理会 / 暂缓 / 离开）；
+ * 4. 其余按「记住的档位」选：默认第 1 档（第一个可点且非婉拒项）；玩家上次手动选过某档后，
+ *    优先选同一档（按非婉拒选项的顺序计，含被禁用的位置，档位不因资源变化漂移）；该档
+ *    被禁用（如资源不足）或本事件没有这一档时，顺延到下一个可用档位（到末尾后从头找）；
  * 5. 全是婉拒档时取第一个可点项（开着自动选择就是不想被问），全被禁用才返回 null。
  */
 import type { ApplyEventResult, EventPacket } from "../../core/events/types.js";
@@ -74,11 +76,42 @@ export function autoLeaveOptionId(packet: PacketLike | null | undefined): string
   return leave ? leave.id : null;
 }
 
+export interface AutoChoiceOptions {
+  /** 记住的档位（1 起；非婉拒选项的顺序，含禁用项位置）。缺省/非法按第 1 档。 */
+  preferredTier?: number;
+}
+
+/** 某选项在「非婉拒档」中的档位序号（1 起）；婉拒档、无这一项、或只有一个非婉拒档（无从选档）返回 null。 */
+export function optionTierOf(packet: PacketLike | null | undefined, optionId: string): number | null {
+  const options = optionsOf(packet);
+  const target = options.find((o) => o.id === optionId);
+  if (!target || isDeclineOption(target)) return null;
+  const tiers = options.filter((o) => !isDeclineOption(o));
+  if (tiers.length < 2) return null;
+  const ix = tiers.findIndex((o) => o.id === optionId);
+  return ix >= 0 ? ix + 1 : null;
+}
+
+/** 可用非婉拒档按「记住档位 → 后续档位 → 从头绕回」取第一个未禁用的；都被禁用返回 null。 */
+function pickTier(options: OptionLike[], preferredTier?: number): string | null {
+  const tiers = options.filter((o) => !isDeclineOption(o));
+  if (tiers.length === 0) return null;
+  const raw = typeof preferredTier === "number" && Number.isFinite(preferredTier) && preferredTier >= 1
+    ? Math.floor(preferredTier)
+    : 1;
+  const start = Math.min(raw - 1, tiers.length - 1);
+  for (let i = 0; i < tiers.length; i += 1) {
+    const opt = tiers[(start + i) % tiers.length];
+    if (opt.disabled !== true) return opt.id;
+  }
+  return null;
+}
+
 /**
  * 本屏该自动选哪一项；null＝不自动选（自动型包 / 无选项 / 全被禁用）。
- * 纯函数：只看包形状，不读存档、不读偏好、不碰时钟。
+ * 纯函数：只看包形状与传入的档位偏好，不读存档、不读偏好、不碰时钟。
  */
-export function autoChoiceId(packet: PacketLike | null | undefined): string | null {
+export function autoChoiceId(packet: PacketLike | null | undefined, opts: AutoChoiceOptions = {}): string | null {
   const payload = payloadOf(packet);
   if (!payload) return null;
   if (payload.requiresPlayerChoice === false) return null;
@@ -96,8 +129,52 @@ export function autoChoiceId(packet: PacketLike | null | undefined): string | nu
     const hit = usable.find((o) => o.id === wanted);
     if (hit) return hit.id;
   }
+  const tierPick = pickTier(options, opts.preferredTier);
+  if (tierPick !== null) return tierPick;
   const gainful = usable.find((o) => !isDeclineOption(o));
   return (gainful ?? usable[0]).id;
+}
+
+/** 选项的代价权重：cost 列表里的数量之和（用于识别「最高档」；无消耗的免费档记 0）。 */
+function costWeight(option: OptionLike): number {
+  const raw = (option as { cost?: unknown }).cost;
+  if (!Array.isArray(raw)) return 0;
+  let sum = 0;
+  for (const c of raw) {
+    if (!c || typeof c !== "object") continue;
+    const amount = Number((c as { amount?: unknown }).amount);
+    if (Number.isFinite(amount) && amount > 0) sum += amount;
+  }
+  return sum;
+}
+
+/**
+ * 点击事件弹窗外空白处时的「最高档」选择（纯函数）：
+ * - 只在非婉拒、未禁用的档位里选；
+ * - 有消耗档时取消耗最高的一档（排场/倍率/价位最高）；同耗取排在前面的那档；
+ * - 全部免费档时取第一个（作者把最优/主行动选项排在前面，如灵根大进→小进、冲击高品→随机）；
+ * - 最高档因资源不足被禁用时自然落到下一档（已从 usable 排除）；
+ * - 没有非婉拒可选档（自动型包 / 空选项 / 全被禁用 / 只剩婉拒档）返回 null，由调用方直接关窗。
+ */
+export function highestTierChoiceId(packet: PacketLike | null | undefined): string | null {
+  const payload = payloadOf(packet);
+  if (!payload) return null;
+  if (payload.requiresPlayerChoice === false) return null;
+  const options = optionsOf(packet);
+  const usable = options.filter((o) => o.disabled !== true);
+  if (usable.length === 0) return null;
+  const tiers = usable.filter((o) => !isDeclineOption(o));
+  if (tiers.length === 0) return null;
+  let best = tiers[0];
+  let bestWeight = costWeight(best);
+  for (let i = 1; i < tiers.length; i += 1) {
+    const w = costWeight(tiers[i]);
+    if (w > bestWeight) {
+      best = tiers[i];
+      bestWeight = w;
+    }
+  }
+  return best.id;
 }
 
 /** 包自带直开窗（天降神物等）：本来就不走通用事件弹窗，不在此列。 */
@@ -148,6 +225,8 @@ export interface AutoPickGate {
   enabled: boolean;
   /** 存档（只读）：用于判断这包是不是引导要点的。 */
   data: unknown;
+  /** 记住的档位（见 autoChoiceId）。 */
+  preferredTier?: number;
 }
 
 /** 本包是否交给自动选择（纯函数）。 */
@@ -155,7 +234,7 @@ export function shouldAutoPick(packet: PacketLike | null | undefined, gate: Auto
   if (!gate.enabled) return false;
   if (packetOpensWindow(packet)) return false;
   if (blockedByGuide(packet, gate.data)) return false;
-  return autoChoiceId(packet) !== null;
+  return autoChoiceId(packet, { preferredTier: gate.preferredTier }) !== null;
 }
 
 export interface AutoPickOutcome {
@@ -191,7 +270,7 @@ function settledByResult(result: ApplyEventResult): boolean {
 export function runAutoPick(
   packet: EventPacket,
   apply: (packet: EventPacket, optionId: string) => ApplyEventResult,
-  opts: { maxSteps?: number } = {},
+  opts: { maxSteps?: number; preferredTier?: number } = {},
 ): AutoPickOutcome {
   const maxSteps = Math.max(1, Math.floor(opts.maxSteps ?? AUTO_PICK_MAX_STEPS));
   const optionIds: string[] = [];
@@ -199,7 +278,7 @@ export function runAutoPick(
   let current: EventPacket = packet;
   let text = "";
   for (let step = 0; step < maxSteps; step += 1) {
-    const optionId = autoChoiceId(current);
+    const optionId = autoChoiceId(current, { preferredTier: opts.preferredTier });
     if (optionId === null) break;
     const option = optionsOf(current).find((o) => o.id === optionId) ?? null;
     let result: ApplyEventResult;

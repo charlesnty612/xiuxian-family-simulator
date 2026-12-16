@@ -22,7 +22,7 @@ import { createSettlementEvents, dayRefresh } from "../../src/core/timeSettlemen
 import { upgradeDazhen } from "../../src/core/facility.js";
 import {
   LILIAN_MAX_MEMBERS, activeRuns, dispatchBlockReason, dispatchLilian, dispatchRecommendedBatchLilian,
-  ensureLilianState, lilianCandidates, lilianPower, lootCandidates, planBatchLilian,
+  ensureLilianState, lilianCandidates, lilianPower, lilianResourceReward, lootCandidates, planBatchLilian,
   recommendedLilianLineup, returnedRuns, rollLootTier, settleAndRedispatchLilian, settleLilian,
 } from "../../src/core/lilian.js";
 import {
@@ -195,6 +195,25 @@ describe("历练归来结算", () => {
     const expectCands = baoRows.filter((r) => num(r.step) === num(first.bao_step) && num(r.pin) === num(first.bao_pin)).map((r) => Number(r.id));
     expect(cands).toEqual(expectCands);
     expect(cands.length).toBeGreaterThan(0);
+  });
+
+  it("每次归来都发放神源/灵石/仙晶：按门槛×人数进账，并写进结算文案", () => {
+    const one = dispatched([1, 0, 0, 0, 0], 2);
+    const row = lilianRows.find((r) => Number(r.id) === LOW_LILIAN_ID)!;
+    const expected = lilianResourceReward(row, 2);
+    expect(expected.gold).toBeGreaterThan(0);
+    expect(expected.diamond).toBeGreaterThan(0);
+    expect(expected.shenyuan).toBeGreaterThan(0);
+    const before = { gold: num(one.data.base.gold), diamond: num(one.data.base.diamond), shenyuan: num(one.data.base.shenyuan) };
+    const res = settleLilian(one.data, one.deps, LOW_LILIAN_ID);
+    expect(res.ok).toBe(true);
+    expect(res.resources).toEqual(expected);
+    expect(num(one.data.base.gold)).toBe(before.gold + expected.gold);
+    expect(num(one.data.base.diamond)).toBe(before.diamond + expected.diamond);
+    expect(num(one.data.base.shenyuan)).toBe(before.shenyuan + expected.shenyuan);
+    expect(res.text).toContain("灵石 +" + expected.gold);
+    expect(res.text).toContain("仙晶 +" + expected.diamond);
+    expect(res.text).toContain("神源 +" + expected.shenyuan);
   });
 
   it("结算真的把宝物写进 baowuInfo，并给得宝者写生平 sp2", () => {

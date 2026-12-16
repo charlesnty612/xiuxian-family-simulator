@@ -1,3 +1,4 @@
+import { useConst } from "../core/settlement.js";
 import {
   GameClock,
   SAVE_KEYS,
@@ -28,7 +29,7 @@ import {
 } from "../core/events/index.js";
 import { registerAllDomainEvents } from "../core/events/domain/index.js";
 import { aliveMembersOf, checkChengjiu, chengjiuCounters, ensureChengjiu, gameDaysOf } from "../core/chengjiu.js";
-import { ensureYoujian, seedSystemMails } from "../core/youjian.js";
+import { ensureYoujian, seedShenyuanGiftMail, seedSystemMails } from "../core/youjian.js";
 import { settleEnding } from "../core/endings.js";
 import { consumeGoalMilestones } from "../core/goals.js";
 import { emitEvent } from "../ui/shell/eventBus.js";
@@ -243,6 +244,9 @@ export class GameSession {
 
   loadFromStorage(): SaveData {
     const data = this.store.load();
+    // 老存档一次性补给：系统邮件「神源补给」附件 神源 100000（已新建档首日不重复发，新人礼自带 100k）。
+    const progressed = Number(data.base.year) > 1 || Number(data.base.month) > 1 || Number(data.base.day) > 1;
+    if (progressed && seedShenyuanGiftMail(data, Date.now()) > 0) this.store.saveDirty();
     this.clock.restore({ year: data.base.year, month: data.base.month, day: data.base.day });
     if (data.base.stopGame) this.clock.pause("manual");
     else this.clock.resume("manual");
@@ -314,8 +318,7 @@ export class GameSession {
    */
   tryActivateAcceleration(): boolean {
     if (this.data.infoOt.qTime > 0) return false;
-    if (!(this.data.base.diamond >= ACCELERATION_COST_DIAMOND)) return false;
-    this.data.base.diamond -= ACCELERATION_COST_DIAMOND;
+    if (!useConst(this.data, [2, ACCELERATION_COST_DIAMOND])) return false;
     this.data.infoOt.qTime = ACCELERATION_DURATION_MS;
     this.accelManaged = true;
     this.qRemainderMs = 0;

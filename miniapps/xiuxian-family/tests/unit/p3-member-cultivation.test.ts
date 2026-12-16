@@ -132,6 +132,26 @@ describe("MemberDetail 头像档位与状态文案（avatarForRole 口径）", (
     expect(keyOf(first)).toBe("sex1_stage4_v" + (((id % 3) + 3) % 3 + 1));
   });
 
+  it("头部信息区展示重点属性：天资 / 灵根 / 印记（不必展开基础属性也能看到）", () => {
+    const data = newSave();
+    const bodyRows = defaultGameConfig.rows("lz_body") as Array<{ id?: number; name?: string }>;
+    const bodyRow = bodyRows.find((r) => Number(r.id) > 0 && typeof r.name === "string" && r.name !== "");
+    const stampRows = defaultGameConfig.rows("lz_stamp") as Array<{ id?: number; name?: string }>;
+    const stampRow = stampRows.find((r) => Number(r.id) > 0 && typeof r.name === "string" && r.name !== "");
+    expect(bodyRow && stampRow).toBeTruthy();
+    const id = addMember(data, {
+      xing: "吴", ming: "仲达", sex: 1, age: 25, tianz: 86,
+      body: Number(bodyRow!.id), stamp: Number(stampRow!.id),
+    });
+    const html = memberHtml(data, id);
+    expect(html).toContain('data-testid="member-tianz"');
+    expect(html).toContain("天资 86");
+    expect(html).toContain('data-testid="member-body"');
+    expect(html).toContain("灵根 " + String(bodyRow!.name));
+    expect(html).toContain('data-testid="member-stamp"');
+    expect(html).toContain("印记 " + String(stampRow!.name));
+  });
+
   it("按钮统一为 WxButton（class=wx-btn），并保留仙路/升阶文案", () => {
     const data = newSave();
     const id = addMember(data, { xing: "许", ming: "青", sex: 1, age: 25, jinjie: 60 });
@@ -234,7 +254,8 @@ describe("GongfaWindow 空态与结构", () => {
     const html = render(createElement(GongfaWindow, { ctx: ctxOf(data) as never }));
     expect(html).toContain('data-testid="gongfa-window"');
     expect(html).toContain('class="wx-empty');
-    expect(html).toContain("该类暂无功法");
+    expect(html).toContain("暂无可修功法");
+    expect(html).not.toContain("未解锁");
     // 关闭锚点 gongfa-close 已由外壳关闭钮统一承载（guide/closeAnchors.ts），窗口正文不再自绘关闭钮。
     expect(html).not.toContain('data-guide-id="gongfa-close"');
   });
@@ -249,11 +270,40 @@ describe("GongfaWindow 空态与结构", () => {
     expect(gongId).toBeGreaterThan(0);
     data.gfInfo.objs[String(gongId)] = { id: gongId, lv: 1, num: [] };
     const html = render(createElement(GongfaWindow, { ctx: ctxOf(data) as never }));
-    expect(html).not.toContain("该类暂无功法");
+    expect(html).not.toContain("暂无可修功法");
     expect(html).toContain("一键分配");
     expect(html).toContain('data-guide-id="gongfa-member-select"');
     // 功法图标走 A 素材层：图腾专属功法用所属图腾图
     expect(html).toContain("/assets/art/totem/guard_201aa.webp");
+  });
+
+  it("未解锁功法不再上屏：只显示已解锁分类与功法，不出现「未解锁 / 图腾等级不足」", () => {
+    const data = newSave();
+    data.jzttInfo.id = 201;
+    data.jzttInfo.lv = 1;
+    // 按开局口径补建 201 全池（40 部）：当前等级只解锁 1101（真元·门槛 lv0）
+    const poolRows = (defaultGameConfig.rows("lz_gong") as Array<{ id?: number; guard_id?: number }>)
+      .filter((r) => Number(r.guard_id) === 201);
+    for (const r of poolRows) {
+      const gid = Number(r.id);
+      data.gfInfo.objs[String(gid)] = { id: gid, lv: 1, num: [] };
+    }
+    addMember(data, { stamp: 1, tianz: 80, jinjie: 2, age: 25 });
+    const nameOf = (id: number): string => {
+      const row = defaultGameConfig.groupRow("lz_gong_up", id, "gong_id", 0) as { name?: unknown } | undefined;
+      return typeof row?.name === "string" ? row.name : "";
+    };
+    const unlockedName = nameOf(1101);
+    const lockedName = nameOf(1105); // 气血类，门槛 lv2
+    expect(unlockedName).not.toBe("");
+    expect(lockedName).not.toBe("");
+    const html = render(createElement(GongfaWindow, { ctx: ctxOf(data) as never }));
+    expect(html).toContain(unlockedName);
+    expect(html).toContain("真元");
+    expect(html).not.toContain(lockedName);
+    expect(html).not.toContain("气血");
+    expect(html).not.toContain("未解锁");
+    expect(html).not.toContain("图腾等级不足");
   });
 });
 

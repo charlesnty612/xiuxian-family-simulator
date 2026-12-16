@@ -621,6 +621,7 @@ describe("缘分事件：相遇→婚礼→末步结算", () => {
     const correct = Number(packet.payload?.details?.correct);
     const wedding = yuanfenApplier(ctx, packet, correct === 1 ? "meet:1" : "meet:2").packet;
     data.base.gold = 0;
+    data.base.shenyuan = 0;
     const before = snapshot(data);
     const r = yuanfenApplier(ctx, wedding, "wed:1");
     expect(r.ok).toBe(false);
@@ -1111,6 +1112,7 @@ describe("增进感情：门槛与结算", () => {
     const data = newSave();
     makeCouple(data);
     data.base.diamond = 0;
+    data.base.shenyuan = 0;
     const ctx = ctxOf(data, scripted({ 0: at(1) }));
     const packet = emotionHandler(ctx) as EventPacket;
     expect(packet.payload?.options.find((o) => o.id === "emotion:refresh")?.disabled).toBe(true);

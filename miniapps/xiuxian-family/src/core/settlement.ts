@@ -305,10 +305,28 @@ export function initGoldAdd(data: SaveData, deps: SettlementDeps): number {
   return data.base.goldAdd;
 }
 
+/**
+ * 神源替代汇率：灵石（type 1）或仙晶（type 2）不足时，可用神源自动补足差额。
+ * 1 神源 = 100 仙晶 = 1000 灵石；整枚神源兑开，用不完的部分留在原币种（按整数找零，不浪费价值）。
+ */
+export const SHENYUAN_SUBSTITUTE_RATE: Readonly<Record<1 | 2, number>> = { 1: 1000, 2: 100 };
+
+function shenyuanNeedFor(balance: number, amount: number, rate: number): number {
+  const deficit = amount - balance;
+  if (deficit <= 0) return 0;
+  return Math.ceil(deficit / rate - 1e-9);
+}
+
 /** 资源增减（addConst/useConst 数值面）：type 1金币 2仙晶(本地直加减) 3推演 4神源 5大阵宝玉。 */
 export function checkConst(data: SaveData, t: [number, number]): boolean {
-  if (t[0] === 1) return data.base.gold >= t[1];
-  if (t[0] === 2) return data.base.diamond >= t[1];
+  if (t[0] === 1) {
+    if (data.base.gold >= t[1]) return true;
+    return data.base.shenyuan >= shenyuanNeedFor(data.base.gold, t[1], SHENYUAN_SUBSTITUTE_RATE[1]);
+  }
+  if (t[0] === 2) {
+    if (data.base.diamond >= t[1]) return true;
+    return data.base.shenyuan >= shenyuanNeedFor(data.base.diamond, t[1], SHENYUAN_SUBSTITUTE_RATE[2]);
+  }
   if (t[0] === 3) return data.base.tuiyan >= t[1];
   if (t[0] === 4) return data.base.shenyuan >= t[1];
   if (t[0] === 5) return (data.dazhenInfo.num || 0) >= t[1];
@@ -321,12 +339,78 @@ export function addConst(data: SaveData, t: [number, number]): void {
   else if (t[0] === 4) data.base.shenyuan += t[1];
   else if (t[0] === 5) data.dazhenInfo.num = (data.dazhenInfo.num || 0) + t[1];
 }
+function spendWithShenyuan(data: SaveData, key: "gold" | "diamond", amount: number, rate: number): boolean {
+  const balance = data.base[key];
+  if (balance >= amount) {
+    data.base[key] = balance - amount;
+    if (key === "gold" && data.base.gold <= 0) data.base.gold = 0;
+    return true;
+  }
+  const need = shenyuanNeedFor(balance, amount, rate);
+  if (data.base.shenyuan < need) return false;
+  data.base.shenyuan -= need;
+  if (data.base.shenyuan <= 0) data.base.shenyuan = 0;
+  const left = balance + need * rate - amount;
+  data.base[key] = left > 0 ? left : 0;
+  return true;
+}
+
 export function useConst(data: SaveData, t: [number, number]): boolean {
-  if (t[0] === 1) { if (data.base.gold < t[1]) return false; data.base.gold -= t[1]; if (data.base.gold <= 0) data.base.gold = 0; return true; }
-  if (t[0] === 2) { if (data.base.diamond < t[1]) return false; data.base.diamond -= t[1]; return true; }
+  if (t[0] === 1) return spendWithShenyuan(data, "gold", t[1], SHENYUAN_SUBSTITUTE_RATE[1]);
+  if (t[0] === 2) return spendWithShenyuan(data, "diamond", t[1], SHENYUAN_SUBSTITUTE_RATE[2]);
   if (t[0] === 3) { if (data.base.tuiyan < t[1]) return false; data.base.tuiyan -= t[1]; if (data.base.tuiyan <= 0) data.base.tuiyan = 0; return true; }
   if (t[0] === 4) { if (data.base.shenyuan < t[1]) return false; data.base.shenyuan -= t[1]; if (data.base.shenyuan <= 0) data.base.shenyuan = 0; return true; }
   if (t[0] === 5) { if ((data.dazhenInfo.num || 0) < t[1]) return false; data.dazhenInfo.num -= t[1]; return true; }
+  return true;
+}
+
+/**
+ * 多笔费用合并预检（同一动作同时付多种资源/多笔费用时使用）：
+ * 神源是灵石与仙晶的共同替补池，逐笔检查单看都够并不代表合计够；这里按扣费顺序完整模拟一遍。
+ */
+export function checkConstAll(data: SaveData, costs: ReadonlyArray<readonly [number, number]>): boolean {
+  let gold = data.base.gold;
+  let diamond = data.base.diamond;
+  let tuiyan = data.base.tuiyan;
+  let shenyuan = data.base.shenyuan;
+  let dazhen = data.dazhenInfo.num || 0;
+  for (const [type, amount] of costs) {
+    if (type === 1) {
+      if (gold >= amount) gold -= amount;
+      else {
+        const need = shenyuanNeedFor(gold, amount, SHENYUAN_SUBSTITUTE_RATE[1]);
+        if (shenyuan < need) return false;
+        shenyuan -= need;
+        gold = gold + need * SHENYUAN_SUBSTITUTE_RATE[1] - amount;
+      }
+    } else if (type === 2) {
+      if (diamond >= amount) diamond -= amount;
+      else {
+        const need = shenyuanNeedFor(diamond, amount, SHENYUAN_SUBSTITUTE_RATE[2]);
+        if (shenyuan < need) return false;
+        shenyuan -= need;
+        diamond = diamond + need * SHENYUAN_SUBSTITUTE_RATE[2] - amount;
+      }
+    } else if (type === 3) {
+      if (tuiyan < amount) return false;
+      tuiyan -= amount;
+    } else if (type === 4) {
+      if (shenyuan < amount) return false;
+      shenyuan -= amount;
+    } else if (type === 5) {
+      if (dazhen < amount) return false;
+      dazhen -= amount;
+    }
+  }
+  return true;
+}
+
+/** 多笔费用原子扣费：先用 checkConstAll 合计预检（含神源替代），通过后再逐笔扣，不会扣到一半失败。 */
+export function useConstAll(data: SaveData, costs: ReadonlyArray<readonly [number, number]>): boolean {
+  if (!checkConstAll(data, costs)) return false;
+  for (const [type, amount] of costs) {
+    if (!useConst(data, [type, amount])) return false;
+  }
   return true;
 }
 

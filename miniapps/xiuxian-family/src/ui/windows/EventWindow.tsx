@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactElement } from "react";
 import { eventArt, iconForResource } from "../assets/index.js";
 import { ArtImg, Avatar, Card, CostLabel, DescList, EmptyState, Glyph, Tag } from "../components/index.js";
@@ -22,7 +22,9 @@ import {
   diffLootGains, isBattleOption, lootDeltaText, payoffOf, takeLootSnapshot,
   type PayoffView,
 } from "./lootDelta.js";
-import { autoChoiceId, blockedByGuide } from "../shell/autoPick.js";
+import { autoChoiceId, blockedByGuide, highestTierChoiceId, optionTierOf } from "../shell/autoPick.js";
+import { battleWinRateOf, battleWinRateTone } from "./events/battleOdds.js";
+import { setEventBackdropHandler } from "./events/eventBackdrop.js";
 import { readUiPrefs, updateUiPrefs, useUiPrefs } from "../shell/uiPrefs.js";
 import { battleChoiceLabel, battleKeyTagOf, battleQuickDecision } from "./events/battleQuick.js";
 
@@ -291,6 +293,12 @@ export function EventPopupView({ ctx }: { ctx: WindowContext }): ReactElement {
   const [payoff, setPayoff] = useState<PayoffView | null>(null);
   // R18 战斗速战：订阅偏好，选项文案与「需手操」标签随开关即时变（事件窗是 modal，设置窗开不到同时）。
   const prefs = useUiPrefs();
+  /** 点窗外空白处时的动作（每次渲染更新）：有最高档就按它结算，否则返回 false 让外壳直接关窗。 */
+  const backdropActionRef = useRef<() => boolean>(() => false);
+  useEffect(() => {
+    setEventBackdropHandler(() => backdropActionRef.current());
+    return () => setEventBackdropHandler(null);
+  }, []);
   const packet = current ?? initial;
   if (!packet || !packet.payload) {
     return (
@@ -425,6 +433,9 @@ export function EventPopupView({ ctx }: { ctx: WindowContext }): ReactElement {
    * 结算失败时骗玩家。
    */
   const onPick = (optionId: string): void => {
+    // 记住玩家手动选择的档位：自动选择以后按同一档位挑选项（资源不足时自动顺延下一档）。
+    const tier = optionTierOf(packet, optionId);
+    if (tier !== null && readUiPrefs().autoPickTier !== tier) updateUiPrefs({ autoPickTier: tier });
     const date = (ctx.data.base.year && ctx.data.base.month && ctx.data.base.day)
       ? { year: ctx.data.base.year, month: ctx.data.base.month, day: ctx.data.base.day }
       : { year: 1, month: 1, day: 1 };
@@ -450,10 +461,17 @@ export function EventPopupView({ ctx }: { ctx: WindowContext }): ReactElement {
     updateUiPrefs({ autoPickEvents: next });
     playSfx("click");
     if (!next) return;
-    const id = autoChoiceId(packet);
+    const id = autoChoiceId(packet, { preferredTier: readUiPrefs().autoPickTier });
     // 自动选择＝自动开打：直接走结算器内的自动模拟，不切战斗窗（否则「自动」还要玩家手点）。
     if (id) settlePick(id);
     else toast("本次事件没有可自动选择的选项。", "info");
+  };
+  backdropActionRef.current = () => {
+    if (applied || battleStage) return false;
+    const id = highestTierChoiceId(packet);
+    if (id === null) return false;
+    onPick(id);
+    return true;
   };
   if (battleStage) {
     const stage = battleStage;
@@ -606,7 +624,9 @@ export function EventPopupView({ ctx }: { ctx: WindowContext }): ReactElement {
         <div aria-label="事件选项" className="wx-bat-event-options">
           {payload.options.map((opt, i) => {
             const meta = parseChoiceMeta(opt);
-            const hasTags = meta.rate !== null || meta.costs.length > 0 || meta.gains.length > 0 || meta.notes.length > 0;
+            // 战斗类选项（猎兽 / 切磋 / 除恶 / 访敌）给出预估胜率，便于玩家权衡是否出手；结果按同一签名缓存。
+            const winRate = battleWinRateOf(ctx.data, defaultGameConfig, packet, opt.id);
+            const hasTags = winRate !== null || meta.rate !== null || meta.costs.length > 0 || meta.gains.length > 0 || meta.notes.length > 0;
             const isFight = isBattleOption(packet.type, opt);
             return (
               <button
@@ -639,7 +659,11 @@ export function EventPopupView({ ctx }: { ctx: WindowContext }): ReactElement {
                 </span>
                 {hasTags ? (
                   <span className="wx-bat-event-choice-tags">
-                    {meta.rate !== null ? (
+                    {winRate !== null ? (
+                      <span data-testid={"event-win-rate-" + opt.id}>
+                        <Tag tone={battleWinRateTone(winRate)}>{"胜率约 " + winRate + "%"}</Tag>
+                      </span>
+                    ) : meta.rate !== null ? (
                       <Tag tone={meta.rateTone}>成功率 {meta.rate}%</Tag>
                     ) : null}
                     {meta.costs.map((c) => (

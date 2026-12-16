@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { SaveData } from "../../core/types.js";
+import { checkConst, useConst } from "../../core/settlement.js";
 import { iconForResource } from "../assets/index.js";
 import {
   Icon, LockedState, Notice, StatGrid, StickyFooter, WxButton,
@@ -82,8 +83,8 @@ export function canActivateAcceleration(data: SaveData, totalMonths: number): Ac
     return { ok: false, reason: "进行中：加速还剩 " + formatRemaining(qTime) + "，到期后才能再次购买" };
   }
   const diamond = num(data.base.diamond);
-  if (diamond < ACCELERATION_COST_DIAMOND) {
-    return { ok: false, reason: "仙晶不足：需 " + ACCELERATION_COST_DIAMOND + "，当前 " + groupAmount(diamond) };
+  if (!checkConst(data, [2, ACCELERATION_COST_DIAMOND])) {
+    return { ok: false, reason: "仙晶不足：需 " + ACCELERATION_COST_DIAMOND + "，当前 " + groupAmount(diamond) + "（神源 " + groupAmount(data.base.shenyuan) + " 也不足，1 神源=100 仙晶）" };
   }
   return {
     ok: true,
@@ -97,9 +98,7 @@ export function canActivateAcceleration(data: SaveData, totalMonths: number): Ac
  */
 export function applyLocalAcceleration(data: SaveData): boolean {
   if (num(data.infoOt.qTime) > 0) return false;
-  const diamond = num(data.base.diamond);
-  if (diamond < ACCELERATION_COST_DIAMOND) return false;
-  data.base.diamond = diamond - ACCELERATION_COST_DIAMOND;
+  if (!useConst(data, [2, ACCELERATION_COST_DIAMOND])) return false;
   data.infoOt.qTime = ACCELERATION_DURATION_MS;
   return true;
 }

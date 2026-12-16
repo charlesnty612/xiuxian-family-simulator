@@ -311,6 +311,7 @@ describe("16 切磋 applier", () => {
   it("败北：仙晶不足扣到零、声势 -5 钳零、仍写盘", () => {
     const data = newSave();
     data.base.diamond = 3;
+    data.base.shenyuan = 0;
     data.shijiaInfo.impetus = 3;
     const id = member(data, { age: 40, jinjie: 5 }, WEAK2);
     const pkt = h16(ctxOf(data, [0]))!;

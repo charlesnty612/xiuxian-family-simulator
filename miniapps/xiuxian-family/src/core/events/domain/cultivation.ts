@@ -10,7 +10,7 @@
  * 数值一律走 settlement 的 checkConst/useConst/randInt，查表走 deps.config，本文件不手抄表值、不用 Math.random。
  */
 import type { ConfigRow } from "../../configRuntime.js";
-import { randInt, checkConst, useConst, findFamilyNoBaby } from "../../settlement.js";
+import { randInt, checkConstAll, useConstAll, findFamilyNoBaby } from "../../settlement.js";
 import { ensureGongfaOwned, gongfaRowFor, gongfaUpRowFor, isGongfaOwned } from "../../gongfa.js";
 import { costOf, needCosts, num, passGate, roleName } from "../helpers.js";
 import lzGongBuy from "../../../data/generated/tables/lz_gong_buy.json";
@@ -93,7 +93,7 @@ export const buyGongfaHandler: EventHandler = (ctx) => {
   const rows = gongBuyRows(ctx.deps.config, gongId);
   const options: EventOption[] = rows.map((row) => {
     const costs = needCosts(row.need);
-    const afford = costs.every((c) => checkConst(ctx.data, [c.type, c.amount]));
+    const afford = checkConstAll(ctx.data, costs.map((c) => [c.type, c.amount] as [number, number]));
     return {
       id: `buy:${num(row.id)}`,
       label: `出价 ${costLabel(row)}（成功率 ${num(row.rate)}%）`,
@@ -145,11 +145,8 @@ export const buyGongfaApplier: DomainApplier = (ctx, packet, optionId) => {
     return { ok: false, text: "议购的族人已不在族中。", packet: clonePacket(packet) };
   }
   const costs = needCosts(buy.need).map((c) => [c.type, c.amount] as [number, number]);
-  for (const c of costs) {
-    if (!checkConst(ctx.data, c)) return { ok: false, text: "资源不足，无法购入。", packet: clonePacket(packet) };
-  }
-  for (const c of costs) {
-    if (!useConst(ctx.data, c)) return { ok: false, text: "资源不足，无法购入。", packet: clonePacket(packet) };
+  if (!useConstAll(ctx.data, costs)) {
+    return { ok: false, text: "资源不足，无法购入。", packet: clonePacket(packet) };
   }
   const rate = num(buy.rate);
   const roll = randInt(ctx.deps.rng, 1, BUY_ROLL_MAX);

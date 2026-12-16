@@ -150,7 +150,8 @@ describe("gongfa one-key assignment", () => {
     const hi = member({ tianz: 90 });
     const mid = member({ tianz: 50 });
     const lo = member({ tianz: 10 });
-    gongfaFenpei(data, deps, 1);
+    const res = gongfaFenpei(data, deps, 1);
+    expect(res).toEqual({ assigned: 3, gongfaCount: 1 });
     expect(getRole3(data, dead)!.gongfa).toEqual([]);
     expect(getRole3(data, embryo)!.gongfa).toEqual([]);
     expect(getRole3(data, nostamp)!.gongfa).toEqual([]);
@@ -161,6 +162,33 @@ describe("gongfa one-key assignment", () => {
     expect(getRole3(data, hi)!.gongfaAdd.exp).toBe(12);
     // 锁定功法（1102）无人装配
     expect(gongfaOccupants(data, 1102)).toEqual([]);
+  });
+
+  it("一人可同时装备五类功法：一键分配按类别各自填槽，不会第一类用完候选后面全空", () => {
+    const { data, deps, member } = setupGongfa();
+    data.jzttInfo.lv = 6; // 1101/1102(真元)、1103(杀伐)、1105(气血)、1107(炼体)、1108(步法) 全解锁
+    const ids = [member({ tianz: 90 }), member({ tianz: 50 }), member({ tianz: 10 })];
+    const res = gongfaFenpei(data, deps, 1);
+    for (const id of ids) {
+      const pos = getRole1(data, id)!.gongfaPos;
+      const equippedKinds = [1, 2, 3, 4, 5].filter((k) => pos[k] > 0);
+      expect(equippedKinds).toEqual([1, 2, 3, 4, 5]);
+      expect(new Set([pos[1], pos[2], pos[3], pos[4], pos[5]]).size).toBe(5);
+      expect(getRole3(data, id)!.gongfa.length).toBe(5);
+    }
+    expect(res.assigned).toBe(15);
+    expect(res.gongfaCount).toBeGreaterThanOrEqual(5);
+  });
+
+  it("一键分配没有可用功法时如实返回 0 人 0 部（不伪装成功）", () => {
+    const data = newSave();
+    const deps = depsWith(7);
+    data.jzttInfo.id = 201; data.jzttInfo.lv = 1;
+    const a = addMember(data, { stamp: 1, tianz: 90, jinjie: 2, age: 25 }, { gongfa: [], gongfaAdd: {} });
+    data.gfInfo.objs["1105"] = { id: 1105, lv: 1, num: [] }; // 门槛 lv2：当前 lv1 锁定
+    const res = gongfaFenpei(data, deps, 1);
+    expect(res).toEqual({ assigned: 0, gongfaCount: 0 });
+    expect(getRole3(data, a)!.gongfa).toEqual([]);
   });
 
   it("sort dims 2/3/4 reorder candidates deterministically (id tie-break)", () => {
@@ -226,6 +254,7 @@ describe("peak manual assign and remove", () => {
     expect(data.xFInfo.objs["30101"].lv).toBe(1);
     data.shijiaInfo.titId = 2;
     data.base.diamond = 10;
+    data.base.shenyuan = 0;
     expect(upgradePeak(data, deps, 30101)).toBe("cannot-afford");
     data.base.diamond = 20;
     expect(upgradePeak(data, deps, 30101)).toBe("ok");
@@ -405,6 +434,7 @@ describe("type 29 购买功法：结算", () => {
   it("费用不足：不扣费、不进池，返回失败文案", () => {
     const { data } = setupBuy();
     data.base.diamond = 0;
+    data.base.shenyuan = 0;
     const packet = hitPacket(data);
     const { opt, row } = bestOption(packet);
     const res = buyGongfaApplier({ data, deps: { config: defaultGameConfig, rng: seqRandom([0]) }, date: { year: 16, month: 1, day: 11 } }, packet, opt.id);

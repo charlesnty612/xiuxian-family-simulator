@@ -4,6 +4,7 @@ import { LocalStorageAdapter, createDefaultSave } from "../core/index.js";
 import type { SaveData } from "../core/index.js";
 import { subscribeEvents } from "./shell/eventBus.js";
 import { DomainBar, type DomainBarItem } from "./shell/DomainBar.js";
+import { DomainMenu } from "./shell/DomainMenu.js";
 import { EventFeed } from "./shell/EventFeed.js";
 import { FamilyMap } from "./shell/FamilyMap.js";
 import { computeOfflineAward, markOfflineHandled, shouldTriggerOffline } from "./shell/offline.js";
@@ -49,6 +50,7 @@ import { GuideLayer } from "./guide/GuideLayer.js";
 import { isShellTargetAnchor, windowIdForTargetAnchor } from "./guide/windowTargets.js";
 import { FeedbackHost, celebrate, pushBreakthrough, resetFeedback, toast } from "./feedback/index.js";
 import { WindowHelpButton } from "./shell/WindowHelpButton.js";
+import { triggerEventBackdrop } from "./windows/events/eventBackdrop.js";
 import { clearLilianPickCache } from "./windows/LilianWindow.js";
 import { noteAudioVisibility, playSfx, syncAudioSettings, unlockAudio } from "./audio/index.js";
 import { Glyph, formatNumber } from "./components/index.js";
@@ -118,6 +120,8 @@ export default function App() {
   const prefs = useUiPrefs();
   /** V2.1：家谱回中信号（快捷键 R）；数值变化一次触发一次。 */
   const [recenterSignal, setRecenterSignal] = useState(0);
+  /** 底栏域功能选择列表当前打开的域（null = 关闭）。 */
+  const [domainMenuKey, setDomainMenuKey] = useState<DomainKey | null>(null);
   /** V2.1：资源条正向增量飘字（上一帧取值 + 当前飘字 + 批次号）。 */
   const resourcePrevRef = useRef<Record<string, number>>({});
   const [floats, setFloats] = useState<Partial<Record<string, string>>>({});
@@ -361,12 +365,13 @@ export default function App() {
       /** 回退弹窗要开的包：自动选择跑到中途没落定时，开「停下来的那一屏」而不是首包
        *  （首包已进结算器的幂等闸，重开它只会显示「该事件已结算」）。 */
       let openPacket: unknown = packet;
-      if (s && shouldAutoPick(packet, { enabled: readUiPrefs().autoPickEvents, data: s.data })) {
+      const uiPrefsNow = readUiPrefs();
+      if (s && shouldAutoPick(packet, { enabled: uiPrefsNow.autoPickEvents, data: s.data, preferredTier: uiPrefsNow.autoPickTier })) {
         const injected = (packet.payload as { onApply?: (p: CoreEventPacket, id: string) => ApplyEventResult } | undefined)?.onApply;
         if (typeof injected === "function") {
           // 与弹窗同一份高光口径：结算前后差分 4 品以上宝物。
           const stockBefore = baowuStockOf(s.data);
-          const outcome = runAutoPick(packet as unknown as CoreEventPacket, injected);
+          const outcome = runAutoPick(packet as unknown as CoreEventPacket, injected, { preferredTier: uiPrefsNow.autoPickTier });
           if (outcome.failed && outcome.error !== undefined) console.error("[events.autoPick] settlement threw", outcome.error);
           if (outcome.ok) {
             s.flush();
@@ -454,6 +459,7 @@ export default function App() {
 
   // 从实际存档状态推导的派生值（不使用只在首次挂载设置的初始文案，刷新后仍与存档一致）。
   const dateNow = session ? session.getDate() : { year: 1, month: 1, day: 1 };
+  const totemView = session ? getTotemView(session.data, session.config) : undefined;
   // 开局是否真的走完（有真实老祖行且三页已收口）。只看 jzId>0 会被默认档的占位值 1 骗到，
   // 改由 hostRules.isOpeningCompleted 用「jzId 指向真实成员 + guideId>=1」判定（本文件不再自算口径）。
   const openingCompleted = session ? isOpeningCompleted(session.data) : false;
@@ -714,9 +720,10 @@ export default function App() {
   const openDomain = useCallback(
     (key: DomainKey): void => {
       const entries = domainEntries[key] ?? [];
-      const first = firstOpenEntry(entries);
-      if (first) {
-        switchDomainWindow(first.windowId);
+      const openEntries = entries.filter((e) => e.visible && !e.locked);
+      if (openEntries.length > 0) {
+        playSfx("click");
+        setDomainMenuKey(key);
         return;
       }
       // 整域都还没解锁：给可读预告（取最早解锁的那个），不给点不开的死入口。
@@ -724,8 +731,13 @@ export default function App() {
       const label = DOMAINS.find((d) => d.key === key)?.label ?? "";
       toast(next ? label + "：" + next.label + " " + unlockConditionText(next.remain) : label + "尚未开启", "info");
     },
-    [domainEntries, switchDomainWindow],
+    [domainEntries],
   );
+
+  // 窗口栈变化（如引导自动开窗）时收起域功能列表，避免两层入口叠在一起。
+  useEffect(() => {
+    if (stack.length > 0) setDomainMenuKey(null);
+  }, [stack]);
 
   const openWelfare = useCallback((): void => {
     const entries = domainEntries[WELFARE_KEY] ?? [];
@@ -905,6 +917,8 @@ export default function App() {
   const starredSet = new Set<number>(prefs.starredRoleIds);
   /** V2.1：主屏「收菜」浮标的待办数（只读红点口径；0 时不显示浮标，不占主屏）。 */
   const todoCount = badges ? badges.total : 0;
+  const menuDef = domainMenuKey ? DOMAINS.find((d) => d.key === domainMenuKey) ?? null : null;
+  const menuEntries = domainMenuKey ? (domainEntries[domainMenuKey] ?? []).filter((e) => e.visible && !e.locked) : [];
 
   return (
     <div
@@ -939,7 +953,7 @@ export default function App() {
           onAccelerateOpen={() => {
             openWindow("shell.jiasu");
           }}
-          totem={getTotemView(session.data, session.config)}
+          totem={totemView}
           onTotemEntry={handleTotemEntry}
         />
       </header>
@@ -963,6 +977,7 @@ export default function App() {
             })
           }
         />
+
         {/*
           V2.3：家族初立提示（仅开局完成、无引导、族谱恰好 1 位在世成员时显示；添丁即自动消失，
           pointer-events: none 不挡拖图）。
@@ -1035,6 +1050,24 @@ export default function App() {
         />
       </div>
       <DomainBar items={domainItems} activeKey={activeDomainKey} onSelect={openDomain} />
+      {menuDef && menuEntries.length > 0 ? (
+        <DomainMenu
+          title={menuDef.label}
+          glyph={menuDef.glyph}
+          anchorKey={domainMenuKey ?? undefined}
+          items={menuEntries.map((e) => ({
+            windowId: e.windowId,
+            label: e.label,
+            badge: badges ? badgeForWindow(e.windowId, badges) : 0,
+          }))}
+          onSelect={(windowId) => {
+            setDomainMenuKey(null);
+            playSfx("click");
+            handleDomainTab(windowId);
+          }}
+          onClose={() => setDomainMenuKey(null)}
+        />
+      ) : null}
       <WindowLayer
         stack={stack}
         descriptorsById={WINDOWS_BY_ID}
@@ -1042,6 +1075,7 @@ export default function App() {
         domainTabsFor={domainTabsFor}
         onSelectDomainTab={handleDomainTab}
         titleExtra={(descriptor) => <WindowHelpButton windowId={descriptor.id} />}
+        onPopupBackdrop={(descriptor) => (descriptor.id === "events.popup" ? triggerEventBackdrop() : false)}
       />
       <GuideLayer
         data={session.data}

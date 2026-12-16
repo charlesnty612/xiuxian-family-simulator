@@ -343,6 +343,7 @@ describe("迎请反馈：高光 celebrate / toast 去重 / 失败保留（jsdom 
     try {
       // 渲染后余额被别处花光（按钮尚未重渲染禁用），点击走结算器失败分支。
       data.base.diamond = 0;
+      data.base.shenyuan = 0;
       view.click(LOW_G3);
       expect(data.tjshenwuInfo.objs[String(LOW_G3)].you).toBe(0);
       expect(getCelebrates()).toHaveLength(0);

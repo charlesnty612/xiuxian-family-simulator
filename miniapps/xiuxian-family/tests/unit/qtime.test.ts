@@ -50,9 +50,21 @@ describe("P3 qTime 原作口径（WJiasu + XXSJTimefhF.countZxTimeOut）", () =>
     expect(s.data.infoOt.qTime).toBe(ACCELERATION_DURATION_MS);
   });
 
+  it("仙晶不足但神源够：按 1 神源=100 仙晶兑开，扣 10 仙晶后找零 90 并照常开启", () => {
+    const s = makeSession();
+    s.data.base.diamond = 0;
+    s.data.base.shenyuan = 1;
+    expect(s.tryActivateAcceleration()).toBe(true);
+    expect(s.data.base.shenyuan).toBe(0);
+    expect(s.data.base.diamond).toBe(90);
+    expect(s.data.infoOt.qTime).toBe(ACCELERATION_DURATION_MS);
+    expect(s.clock.isAccelerated()).toBe(true);
+  });
+
   it("余额不足：拒绝且不写 qTime、不改倍率", () => {
     const s = makeSession();
     s.data.base.diamond = ACCELERATION_COST_DIAMOND - 1;
+    s.data.base.shenyuan = 0;
     expect(s.tryActivateAcceleration()).toBe(false);
     expect(s.data.infoOt.qTime).toBe(0);
     expect(s.clock.isAccelerated()).toBe(false);

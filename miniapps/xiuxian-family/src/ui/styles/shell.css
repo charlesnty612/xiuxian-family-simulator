@@ -893,3 +893,318 @@
   color: var(--wx-ink-soft);
   font-size: 12px;
 }
+
+
+/* ---------- 底栏域功能选择面板（浮动宣纸面板 · 两列玉牌） ---------- */
+@keyframes wx-domain-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes wx-domain-menu-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.wx-domain-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--wx-z-window, 40);
+  background: rgba(18, 28, 24, 0.36);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  animation: wx-domain-backdrop-in 180ms ease-out both;
+}
+
+.wx-domain-menu {
+  position: fixed;
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  bottom: calc(var(--wx-nav-h) + 10px + env(safe-area-inset-bottom, 0px));
+  width: min(320px, calc(100vw - 24px));
+  max-height: min(68dvh, calc(100dvh - var(--wx-nav-h) - 28px));
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+  border: 1px solid var(--wx-gold-soft);
+  border-radius: 18px;
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0) 62%),
+    linear-gradient(180deg, var(--wx-surface) 0%, var(--wx-paper-light) 56%, var(--wx-paper) 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.72),
+    0 18px 38px -12px rgba(36, 33, 28, 0.44),
+    0 6px 14px rgba(36, 33, 28, 0.16);
+  animation: wx-domain-menu-in 200ms cubic-bezier(0.22, 0.8, 0.3, 1) both;
+}
+
+.wx-domain-menu[data-anchored="true"] {
+  right: auto;
+  margin-inline: 0;
+}
+
+/* 底部小三角：指向被点开的底栏域按钮，与面板下缘连成一体。 */
+.wx-domain-menu[data-anchored="true"]::after {
+  content: "";
+  position: absolute;
+  left: var(--wx-domain-arrow-x, 50%);
+  bottom: -8px;
+  width: 15px;
+  height: 15px;
+  transform: translateX(-50%) rotate(45deg);
+  border-right: 1px solid var(--wx-gold-soft);
+  border-bottom: 1px solid var(--wx-gold-soft);
+  border-bottom-right-radius: 3px;
+  background: var(--wx-paper);
+  box-shadow: 4px 4px 8px -4px rgba(36, 33, 28, 0.3);
+  pointer-events: none;
+}
+
+.wx-domain-menu-wait {
+  visibility: hidden;
+  animation: none;
+}
+
+.wx-domain-menu-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 12px 10px 14px;
+}
+
+.wx-domain-menu-emblem {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--wx-gold-soft);
+  border-radius: 10px;
+  background: linear-gradient(145deg, rgba(184, 137, 47, 0.24) 0%, rgba(184, 137, 47, 0.07) 100%);
+  color: var(--wx-gold-ink);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+.wx-domain-menu-heading {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.wx-domain-menu-title {
+  margin: 0;
+  color: var(--wx-ink);
+  font-family: var(--wx-font-serif);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.wx-domain-menu-sub {
+  color: var(--wx-ink-faint);
+  font-family: var(--wx-font-serif);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  line-height: 1.3;
+}
+
+.wx-domain-menu-close {
+  position: relative;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--wx-ink-line);
+  border-radius: 50%;
+  background: rgba(255, 253, 246, 0.72);
+  color: var(--wx-ink-soft);
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+/* 扩大触控热区，视觉仍是 30px 小圆钮。 */
+.wx-domain-menu-close::after {
+  content: "";
+  position: absolute;
+  inset: -7px;
+}
+
+.wx-domain-menu-close:hover,
+.wx-domain-menu-close:focus-visible {
+  border-color: var(--wx-gold-soft);
+  background: var(--wx-gold-wash);
+  color: var(--wx-gold-ink);
+  outline: none;
+}
+
+.wx-domain-menu-close:focus-visible {
+  outline: 2px solid var(--wx-gold);
+  outline-offset: 2px;
+}
+
+/* 金线分隔，中间嵌一枚小菱纹 */
+.wx-domain-menu-rule {
+  position: relative;
+  flex: 0 0 auto;
+  height: 1px;
+  margin: 0 14px 10px;
+  background: linear-gradient(90deg, rgba(220, 192, 125, 0) 0%, var(--wx-gold-soft) 16%, var(--wx-gold-soft) 84%, rgba(220, 192, 125, 0) 100%);
+}
+
+.wx-domain-menu-rule::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  border: 1px solid var(--wx-gold-soft);
+  border-radius: 1px;
+  background: var(--wx-paper-light);
+}
+
+.wx-domain-menu-list {
+  list-style: none;
+  margin: 0;
+  padding: 2px 12px 14px;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.wx-domain-menu-list > li {
+  min-width: 0;
+}
+
+/* 奇数项最后一张铺满整行，避免右下留空洞 */
+.wx-domain-menu-list > li:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.wx-domain-menu-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 10px 10px 12px;
+  border: 1px solid var(--wx-ink-line);
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(255, 253, 246, 0.96) 0%, rgba(251, 246, 234, 0.9) 100%);
+  color: var(--wx-ink);
+  font-family: var(--wx-font-serif);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 1px 2px rgba(36, 33, 28, 0.05);
+  transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+/* 左侧金菱纹：比通用箭头图标更贴国风纸面 */
+.wx-domain-menu-item::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 5px;
+  height: 5px;
+  border-radius: 1px;
+  transform: rotate(45deg);
+  background: var(--wx-gold-soft);
+  box-shadow: 0 0 0 2px rgba(184, 137, 47, 0.12);
+  transition: background-color 140ms ease, box-shadow 140ms ease;
+}
+
+.wx-domain-menu-item:hover,
+.wx-domain-menu-item:focus-visible {
+  border-color: var(--wx-gold-soft);
+  background: linear-gradient(180deg, var(--wx-gold-wash) 0%, rgba(255, 253, 246, 0.96) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 5px 12px -5px rgba(184, 137, 47, 0.5);
+  transform: translateY(-1px);
+  outline: none;
+}
+
+.wx-domain-menu-item:focus-visible {
+  outline: 2px solid var(--wx-gold);
+  outline-offset: 2px;
+}
+
+.wx-domain-menu-item:active {
+  transform: scale(0.975);
+}
+
+.wx-domain-menu-item:hover::before,
+.wx-domain-menu-item:focus-visible::before {
+  background: var(--wx-gold);
+  box-shadow: 0 0 0 2px rgba(184, 137, 47, 0.2);
+}
+
+.wx-domain-menu-item-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.wx-domain-menu-badge {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--wx-radius-pill);
+  background: var(--wx-primary);
+  color: var(--wx-primary-ink);
+  font-family: var(--wx-font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 0 0 2px var(--wx-surface);
+}
+
+.wx-domain-menu-chevron {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  color: var(--wx-ink-faint);
+  opacity: 0.55;
+  transition: transform 140ms ease, color 140ms ease, opacity 140ms ease;
+}
+
+.wx-domain-menu-item:hover .wx-domain-menu-chevron,
+.wx-domain-menu-item:focus-visible .wx-domain-menu-chevron {
+  color: var(--wx-gold-ink);
+  opacity: 1;
+  transform: translateX(1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wx-domain-menu-backdrop,
+  .wx-domain-menu {
+    animation: none;
+  }
+  .wx-domain-menu-item,
+  .wx-domain-menu-item::before,
+  .wx-domain-menu-chevron,
+  .wx-domain-menu-close {
+    transition: none;
+  }
+}

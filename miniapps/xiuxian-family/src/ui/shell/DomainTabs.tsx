@@ -1,11 +1,10 @@
-import { Glyph, Tabs, type TabItem } from "../components/index.js";
-import { unlockConditionText } from "./domains.js";
+import { Tabs, type TabItem } from "../components/index.js";
 
 /**
  * 域内子系统页签条（V2 §1.1）：渲染在窗口标题条之下、正文之上，只出现在窗口层最上层的窗口上。
  *
  * - 页签沿用原功能栏入口的 `data-testid="feature-{windowId}"` 与 `data-guide-id`（引导锚点不变）；
- * - 未解锁但剩余 ≤60 个月的子系统灰显可点（宿主给可读条件），更远期的只留预告条（V2 §3.2）。
+ * - 未解锁的子系统不展示（既不出锁页签，也没有「下一个即将解锁」预告条）。
  */
 
 export interface DomainTabItem {
@@ -26,11 +25,11 @@ export interface DomainTabsProps {
   onSelect: (windowId: string) => void;
 }
 
-export function DomainTabs({ domainLabel, tabs, currentId, next, onSelect }: DomainTabsProps) {
-  const items: TabItem[] = tabs.map((tab) => ({
+export function DomainTabs({ domainLabel, tabs, currentId, onSelect }: DomainTabsProps) {
+  const items: TabItem[] = tabs.filter((tab) => !tab.locked).map((tab) => ({
     key: tab.windowId,
     label: tab.label,
-    locked: tab.locked,
+    locked: false,
     badge: tab.badge && tab.badge > 0 ? tab.badge : undefined,
     testId: "feature-" + tab.windowId,
     guideId: tab.anchor,
@@ -38,13 +37,6 @@ export function DomainTabs({ domainLabel, tabs, currentId, next, onSelect }: Dom
   return (
     <div className="wx-domain-tabs" data-testid="domain-tabs" data-domain={domainLabel}>
       <Tabs items={items} value={currentId} onChange={onSelect} ariaLabel={domainLabel + "子系统"} testId="domain-tabs-bar" />
-      {next ? (
-        <p className="wx-domain-next" data-testid="domain-next-unlock">
-          <Glyph name="lock" size={14} />
-          <span>{"下一个即将解锁：" + next.label}</span>
-          <span className="wx-domain-next-when">{unlockConditionText(next.remain)}</span>
-        </p>
-      ) : null}
     </div>
   );
 }

@@ -15,8 +15,8 @@
  */
 import { parseNeed } from "../../configRuntime.js";
 import {
-  addConst, addLifeRecord, addRoleInfoOne, applyRolePage, changeRoleExpGet, checkConst, checkUpExp,
-  findFamilyNoBaby, getRole1, initGoldAdd, randDistinct, randInt, randInt1, upJingjie, useConst,
+  addConst, addLifeRecord, addRoleInfoOne, applyRolePage, changeRoleExpGet, checkConst, checkConstAll, checkUpExp,
+  findFamilyNoBaby, getRole1, initGoldAdd, randDistinct, randInt, randInt1, upJingjie, useConstAll,
 } from "../../settlement.js";
 import type { RoleInfo1Row, SaveData } from "../../types.js";
 import { ensureEstateRow } from "../../estate.js";
@@ -139,12 +139,10 @@ function pickDistinct<T>(rng: EventContext["deps"]["rng"], arr: readonly T[], n:
 
 function payCosts(data: SaveData, costs: EventResourceCost[] | undefined): boolean {
   if (!costs) return true;
-  for (const c of costs) if (!checkConst(data, [c.type, c.amount])) return false;
-  for (const c of costs) if (!useConst(data, [c.type, c.amount])) return false;
-  return true;
+  return useConstAll(data, costs.map((c) => [c.type, c.amount] as [number, number]));
 }
 function afford(data: SaveData, costs: EventResourceCost[]): boolean {
-  return costs.every((c) => checkConst(data, [c.type, c.amount]));
+  return checkConstAll(data, costs.map((c) => [c.type, c.amount] as [number, number]));
 }
 function clonePacket(p: EventPacket): EventPacket {
   return { ...p, payload: p.payload ? { ...p.payload, options: [...p.payload.options] } : p.payload };

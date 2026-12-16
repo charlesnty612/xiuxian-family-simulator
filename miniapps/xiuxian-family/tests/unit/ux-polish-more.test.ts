@@ -16,6 +16,7 @@ import { GongfaWindow, gongfaEffectSummary } from "../../src/ui/windows/GongfaWi
 import { LilianWindowView, filterLilianRows } from "../../src/ui/windows/LilianWindow.js";
 import { LiandanWindow } from "../../src/ui/windows/LiandanWindow.js";
 import { ZhifuWindow } from "../../src/ui/windows/ZhifuWindow.js";
+import { LianqiWindow } from "../../src/ui/windows/LianqiWindow.js";
 import { PAIMING_TOP_N, PaimingWindowView, rankVisibleRows } from "../../src/ui/windows/PaimingWindow.js";
 import { shouldShowStartHint, mainGoalChip, familySummary } from "../../src/ui/shell/hostRules.js";
 import { FamilyMap } from "../../src/ui/shell/FamilyMap.js";
@@ -167,10 +168,31 @@ describe("炼丹/制符窗：入门与晋升区默认折叠", () => {
     expect(html).toContain("暂无满足境界条件的丹师可晋升");
   });
   it("符道入门/符道晋升默认收起并给摘要", () => {
-    const html = renderToStaticMarkup(createElement(ZhifuWindow, { ctx: fakeCtx(newSave()) as never }));
+    const data = newSave();
+    const html = renderToStaticMarkup(createElement(ZhifuWindow, { ctx: fakeCtx(data) as never }));
     expect((html.match(/aria-expanded="false"/g) ?? []).length).toBeGreaterThanOrEqual(2);
     expect(html).toContain("暂无可入符道之人");
     expect(html).toContain("暂无满足境界条件的符师可晋升");
+  });
+
+  it("炼丹/制符/炼器的入门与晋升级区排在窗口上方（不再需要拉到底部）", () => {
+    const lbHtml = renderToStaticMarkup(createElement(LiandanWindow, { ctx: fakeCtx(newSave()) as never }));
+    expect(lbHtml.indexOf("丹道入门")).toBeGreaterThanOrEqual(0);
+    expect(lbHtml.indexOf("丹道入门")).toBeLessThan(lbHtml.indexOf("丹师名录"));
+    expect(lbHtml.indexOf("丹道晋升")).toBeLessThan(lbHtml.indexOf("丹师名录"));
+
+    const zfHtml = renderToStaticMarkup(createElement(ZhifuWindow, { ctx: fakeCtx(newSave()) as never }));
+    expect(zfHtml.indexOf("符道入门")).toBeGreaterThanOrEqual(0);
+    expect(zfHtml.indexOf("符道入门")).toBeLessThan(zfHtml.indexOf("符师分布"));
+    expect(zfHtml.indexOf("符道晋升")).toBeLessThan(zfHtml.indexOf("符师分布"));
+
+    const lqData = newSave();
+    addMember(lqData, { xing: "炼", ming: "初", stamp: 1, age: 20 });
+    const lqHtml = renderToStaticMarkup(createElement(LianqiWindow, { ctx: fakeCtx(lqData) as never }));
+    expect(lqHtml.indexOf("现任炼器师")).toBeGreaterThanOrEqual(0);
+    expect(lqHtml.indexOf("现任炼器师")).toBeLessThan(lqHtml.indexOf("品级分布"));
+    expect(lqHtml.indexOf("待入门")).toBeGreaterThanOrEqual(0);
+    expect(lqHtml.indexOf("待入门")).toBeLessThan(lqHtml.indexOf("品级分布"));
   });
 });
 

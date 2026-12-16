@@ -31,7 +31,7 @@ import { getRole1 } from "../../core/settlement.js";
 import {
   LILIAN_MAX_MEMBERS, activeRuns, dispatchBlockReason, dispatchLilian, ensureLilianState,
   dispatchRecommendedBatchLilian, lilianBatchSkipText, lilianCandidates, lilianGateText, lilianList,
-  lilianPower, planBatchLilian, recommendedLilianLineup, returnedRuns, settleAndRedispatchLilian,
+  lilianResourceReward, lilianPower, planBatchLilian, recommendedLilianLineup, returnedRuns, settleAndRedispatchLilian,
   settleLilian, type LilianRun,
 } from "../../core/lilian.js";
 import { playSfx } from "../audio/index.js";
@@ -281,7 +281,7 @@ export function LilianWindowView({ ctx, deps }: { ctx: WindowCtxLike; deps?: Set
           { label: "每队人数上限", value: LILIAN_MAX_MEMBERS + " 人" },
         ]}
       />
-      <p className="wx-bat-lead">历练派遣：天数每天递减，归零后归来结算；队伍出发后不能中途召回。</p>
+      <p className="wx-bat-lead">历练派遣：天数每天递减，归零后归来结算；队伍出发后不能中途召回。每次归来都会带回神源、灵石与仙晶（按历练地门槛与队伍人数计算）。</p>
       {msg ? (
         <Notice tone={bad ? "error" : "success"} testId="lilian-msg">{msg}</Notice>
       ) : null}
@@ -330,7 +330,7 @@ export function LilianWindowView({ ctx, deps }: { ctx: WindowCtxLike; deps?: Set
                 {returnedRows.map((v) => (
                   <div key={v.id} className="wx-bat-row-head" data-testid={"lilian-returned-row-" + v.id}>
                     <Tag tone="gold">{v.name}</Tag>
-                    <span className="wx-muted">{v.members.length + " 人 · 天资 +" + v.flair + " · 宝物 " + v.baoLow + "~" + v.baoHigh + " 件"}</span>
+                    <span className="wx-muted">{v.members.length + " 人 · 天资 +" + v.flair + " · 宝物 " + v.baoLow + "~" + v.baoHigh + " 件 · 灵石 +" + lilianResourceReward(v.row, v.members.length).gold + " / 仙晶 +" + lilianResourceReward(v.row, v.members.length).diamond + " / 神源 +" + lilianResourceReward(v.row, v.members.length).shenyuan}</span>
                     <WxButton size="sm" variant="primary" testId={"lilian-quick-settle-" + v.id} onClick={() => doSettle(v.id)}>
                       {"归来结算"}
                     </WxButton>
