@@ -33,7 +33,8 @@ function parseTokens(css: string): Map<string, string> {
   return tokens;
 }
 
-const tokens = parseTokens(readFileSync(TOKENS_CSS, "utf8"));
+const TOKENS_RAW = readFileSync(TOKENS_CSS, "utf8");
+const tokens = parseTokens(TOKENS_RAW);
 
 /** 按短名取 hex；找不到令牌直接抛错让用例失败。 */
 function token(name: string): string {
@@ -558,5 +559,13 @@ describe("第 37 批：战斗场景「战」分隔字达 AA（深金实色、去
     expect(bodies[0]).toContain("color: var(--wx-gold-ink)");
     expect(bodies[0]).not.toContain("color: var(--wx-gold)");
     expectPairAtLeastAA("gold-ink", "paper-deep");
+  });
+});
+
+describe("防浏览器自动深色：水墨主题固定 only light", () => {
+  it("tokens.css 的 :root 声明 color-scheme: only light（防止浅色卡片被算法压黑、正文翻浅）", () => {
+    const root = /:root\s*\{([\s\S]*?)\n\}/.exec(TOKENS_RAW);
+    expect(root).not.toBeNull();
+    expect(root![1]).toMatch(/color-scheme:\s*only light;/);
   });
 });

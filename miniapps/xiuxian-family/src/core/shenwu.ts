@@ -287,6 +287,87 @@ export function receiveShenwu(
   return { ok: true, text: shenwuGrantText(row, members ?? []), granted: number, members };
 }
 
+/** 一键迎请的单项成功结果（字段口径与 receiveShenwu 返回一致）。 */
+export interface ShenwuAutoWin {
+  id: number;
+  name: string;
+  grade: number;
+  type: number;
+  text: string;
+  granted: number;
+  members: number[];
+}
+
+export interface ShenwuAutoSkip {
+  id: number;
+  name: string;
+  reason: string;
+}
+
+export interface ShenwuAutoResult {
+  ok: boolean;
+  text: string;
+  wins: ShenwuAutoWin[];
+  skipped: ShenwuAutoSkip[];
+  /** 本次实际扣除的仙晶总数（六品免费档不计）。 */
+  spent: number;
+  /** 本次因仙晶不足用神源补差而实际扣除的神源总数。 */
+  spentShenyuan: number;
+}
+
+/**
+ * 一键迎请：按显物列表顺序，把所有未迎请且资源足够的神物逐件交给 receiveShenwu 结算。
+ * - 已迎请的跳过（不计入 skipped）；
+ * - 仙晶不足等失败只记 skipped 与原因，不中断后续（排在后面的免费六品天赐仍会迎请）；
+ * - 逐件调用 receiveShenwu，扣费、聚合、按 type 生效、type3 抽人（走注入 rng）与落盘口径完全一致。
+ */
+export function autoReceiveShenwu(data: SaveData, deps: ShenwuDeps): ShenwuAutoResult {
+  const offers = shenwuOffers(data, deps);
+  const wins: ShenwuAutoWin[] = [];
+  const skipped: ShenwuAutoSkip[] = [];
+  let spent = 0;
+  let spentShenyuan = 0;
+  for (const offer of offers) {
+    const row = offer.row;
+    if (num(offer.you) > 0) continue;
+    const name = row.name || "神物";
+    const beforeDiamond = data.base.diamond;
+    const beforeShenyuan = data.base.shenyuan;
+    const r = receiveShenwu(data, deps, row.id);
+    if (r.ok) {
+      // 付费档走 checkConst/useConst：仙晶够就扣仙晶，不足时用神源补差（并找零）。按实际差额统计两种消耗。
+      spent += Math.max(0, beforeDiamond - data.base.diamond);
+      spentShenyuan += Math.max(0, beforeShenyuan - data.base.shenyuan);
+      wins.push({
+        id: row.id, name, grade: num(row.grade), type: num(row.type),
+        text: r.text, granted: r.granted, members: r.members ?? [],
+      });
+    } else {
+      skipped.push({ id: row.id, name, reason: r.text });
+    }
+  }
+  if (wins.length === 0) {
+    if (skipped.length === 0) {
+      return {
+        ok: false,
+        text: offers.length === 0 ? "本年神物尚未显现，暂无可迎请的神物。" : "本年神物已全部迎请。",
+        wins, skipped, spent: 0, spentShenyuan: 0,
+      };
+    }
+    const detail = skipped.map((s) => s.name + "（" + s.reason + "）").join("；");
+    return { ok: false, text: "一键迎请未成：" + detail, wins, skipped, spent: 0, spentShenyuan: 0 };
+  }
+  const paid: string[] = [];
+  if (spent > 0) paid.push("仙晶 " + spent);
+  if (spentShenyuan > 0) paid.push("神源 " + spentShenyuan);
+  let text = "已迎请 " + wins.length + " 件：" + wins.map((w) => w.name).join("、") + "；" + (paid.length > 0 ? "共耗" + paid.join("、") : "未耗仙晶");
+  if (skipped.length > 0) {
+    text += "；跳过 " + skipped.length + " 件：" + skipped.map((s) => s.name + "（" + s.reason + "）").join("；");
+  }
+  text += "。";
+  return { ok: true, text, wins, skipped, spent, spentShenyuan };
+}
+
 /** 解锁判定：base.openIcon 含 100012（lz_open 行 type=0，不上功能栏）。 */
 export function isShenwuUnlocked(data: SaveData): boolean {
   const open = (data.base.openIcon ?? []) as unknown[];

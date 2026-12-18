@@ -27,6 +27,7 @@ import type { ConfigRow, GameConfig } from "./configRuntime.js";
 import { parseNeed } from "./configRuntime.js";
 import { resourceLabel } from "./resourceLabels.js";
 import type { RoleInfo1Row, SaveData } from "./types.js";
+import { bestLoadout } from "./loadoutOptimizer.js";
 import {
   addConst, addLifeRecord, changeRoleExpGet, checkConst, getRole1, randInt, useConst, type SettlementDeps,
 } from "./settlement.js";
@@ -535,6 +536,73 @@ export function sellDan(
     ? `${option.name} 出手「${option.tier.name}」丹药成功，得 ${price}（成功率 ${option.rate}%，掷 ${roll}）。`
     : `${option.name} 的丹药无人问津，只换得 ${price}（成功率 ${option.rate}%，掷 ${roll}）。`;
   return { ok: success, roll, rate: option.rate, award, text };
+}
+
+// ---------------- 一键最优配置 ----------------
+
+export interface PillOptimalSelection {
+  ids: number[];
+  cost: number;
+  total: number;
+  adds: LiandanAdds;
+}
+
+/**
+ * 纯计算：按当前丹力在 6 槽内求「五类加成合计最大」的丹方组合（不改存档）。
+ * 只统计有结算映射（type∈{9,1,2,3,4}）且 add>0 的丹方；并列规则见 loadoutOptimizer。
+ */
+export function bestPillSelection(config: GameConfig, danli: number): PillOptimalSelection {
+  const candidates = pillRows(config)
+    .filter((p) => pillEffectKey(p.type) !== null && p.add > 0)
+    .map((p) => ({ id: p.id, cost: p.cost, value: p.add, order: p.order }));
+  const pick = bestLoadout(candidates, danli, MAX_PILL_SLOTS);
+  const adds: LiandanAdds = { xlAdd: 0, attAdd: 0, defAdd: 0, hpAdd: 0, spAdd: 0 };
+  for (const id of pick.ids) {
+    const p = pillInfo(config, id);
+    if (!p) continue;
+    const key = pillEffectKey(p.type);
+    if (key) adds[key] += p.add;
+  }
+  return { ids: pick.ids, cost: pick.cost, total: pick.value, adds };
+}
+
+export interface OptimalPillResult extends LiandanOpResult {
+  ids: number[];
+  cost: number;
+  total: number;
+  adds?: LiandanAdds;
+  settle?: LiandanSettleResult;
+}
+
+/**
+ * 一键最优配置：把 pos 替换为最优组合并立即结算，
+ * 等价「清空手选 + 逐项点选最优丹方 + 点结算丹方」；丹力不足或无有效丹方时不改存档。
+ */
+export function autoPickPills(data: SaveData, deps: SettlementDeps): OptimalPillResult {
+  const state = ensureLiandanState(data);
+  const sel = bestPillSelection(deps.config, state.danli);
+  if (sel.ids.length === 0) {
+    const valid = pillRows(deps.config).filter((p) => pillEffectKey(p.type) !== null && p.add > 0);
+    if (valid.length === 0) {
+      return { ok: false, reason: "no-pill", ids: [], cost: 0, total: 0, text: "丹方表为空，暂无可配置丹方。" };
+    }
+    const cheapest = valid.reduce((m, p) => Math.min(m, p.cost), Infinity);
+    return {
+      ok: false, reason: "insufficient", ids: [], cost: 0, total: 0,
+      text: `丹力不足：当前丹力 ${state.danli}，至少需 ${cheapest} 才能选入丹方。`,
+    };
+  }
+  state.pos = [...sel.ids];
+  const settle = settleLiandan(data, deps);
+  return {
+    ok: true,
+    ids: sel.ids,
+    cost: sel.cost,
+    total: sel.total,
+    adds: settle.adds,
+    settle,
+    text: `已一键最优配置 ${sel.ids.length} 张丹方（丹力 ${sel.cost}/${state.danli}，合计加成 +${sel.total}%）；${settle.text}`,
+  };
 }
 
 // ---------------- 便捷读取（窗口用） ----------------

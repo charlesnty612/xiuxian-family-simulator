@@ -15,7 +15,7 @@ import {
   dazhenView, dimaiView, lingwenView, parseCost, upgradeDazhen, upgradeDimai, upgradeLingwen,
 } from "../../core/facility.js";
 import { gongfaPool, gongfaUpRows, upgradeGongfa } from "../../core/gongfa.js";
-import { estateFreeSlots, featureOpen } from "./badges.js";
+import { estateTodoSlots, featureOpen } from "./badges.js";
 
 /**
  * 待办汇总的「一键收菜」（V2.1 §1）：
@@ -114,7 +114,7 @@ export function planTodoActions(data: SaveData, deps: TodoDeps): TodoActionPlan[
   push("chengjiu", "成就奖励", pendingChengjiuIds(data, deps).length, false, "领取");
   push("mail", "邮件附件", claimableMails(data).length, false, "领取");
   push("lilian", "历练归来", settleableLilianIds(data).length, false, "结算并再派");
-  push("estate", "产业空岗", estateFreeSlots(data), true, "一键最优派工");
+  push("estate", "产业空岗", estateTodoSlots(data), true, "一键最优派工");
   return out;
 }
 
@@ -220,11 +220,11 @@ export function runTodoAction(data: SaveData, deps: TodoDeps, key: TodoActionKey
         : fail(key, label, res.text || "当前没有待结算的队伍。");
     }
     // estate：core 的一键安排会先清空现有派工再按加成降序重排（原作 initRoleset 口径）。
-    const freeBefore = estateFreeSlots(data);
-    if (freeBefore <= 0) return fail(key, label, "当前没有空闲岗位。");
+    const freeBefore = estateTodoSlots(data);
+    if (freeBefore <= 0) return fail(key, label, "当前没有可派的空闲岗位。");
     const res = initEstateRoleset(data, deps);
     if (!res.ok) return fail(key, label, res.reason ?? "一键派工未成功。");
-    const filled = Math.max(0, freeBefore - estateFreeSlots(data));
+    const filled = Math.max(0, freeBefore - estateTodoSlots(data));
     return {
       key, label, ok: true, done: 1, text: "已按加成最优重排全部产业岗位。",
       details: ["已按加成最优重排全部产业岗位（补上 " + filled + " 个空岗）。"],
@@ -274,7 +274,7 @@ export function todoToastText(out: readonly TodoActionResult[]): { text: string;
 }
 
 export interface TodoUpgradeOptions {
-  /** 是否允许一键升级消耗神源：付费连晋、灵纹升级与灵石/仙晶不足补差。默认不允许。 */
+  /** 是否允许一键升级消耗神源：付费连晋与灵纹升级。默认不允许。 */
   useShenyuan?: boolean;
 }
 
@@ -338,25 +338,22 @@ function runFacilityUpgrade(data: SaveData, deps: TodoDeps, useShenyuan: boolean
   const details: string[] = [];
   const skipped: string[] = [];
   let done = 0;
+  // 设施待办只处理基础资源直付够的项（神源补差留给设施窗口，不在地脉灵石不足时替它补差）。
   if (featureOpen(data, deps.config, 100007)) {
     const view = dimaiView(data, deps);
-    if (view.canUpgrade && view.next) {
-      if (!canPayUpgrade(data, view.next.cost, useShenyuan)) {
-        skipped.push("地脉需 " + view.next.costLabel + (useShenyuan ? "（资源不足）。" : "（勾选「可选使用神源」可用神源补差）。"));
-      } else {
-        const res = upgradeDimai(data, deps);
-        if (res.ok) { done += 1; details.push("地脉升至 " + view.next.label + "。"); }
-        else if (res.reason === "cannot-afford") skipped.push("地脉资源不足。");
-      }
+    const next = view.next;
+    if (next && next.baseAffordable) {
+      const res = upgradeDimai(data, deps);
+      if (res.ok) { done += 1; details.push("地脉升至 " + next.label + "。"); }
+      else if (res.reason === "cannot-afford") skipped.push("地脉资源不足。");
     }
   }
   if (featureOpen(data, deps.config, 100009)) {
     const view = lingwenView(data, deps);
-    if (view.canUpgrade && view.next) {
-      if (!useShenyuan && view.next.cost && view.next.cost[0] === 4) {
+    const next = view.next;
+    if (next && next.baseAffordable) {
+      if (!useShenyuan && next.cost && next.cost[0] === 4) {
         skipped.push("灵纹升级需消耗神源（勾选「可选使用神源」后才会消耗）。");
-      } else if (!canPayUpgrade(data, view.next.cost, useShenyuan)) {
-        skipped.push("灵纹资源不足。");
       } else {
         const res = upgradeLingwen(data, deps);
         if (res.ok) { done += 1; details.push("灵纹升至 " + res.lwid + " 阶（+" + res.count + "）。"); }
@@ -367,7 +364,8 @@ function runFacilityUpgrade(data: SaveData, deps: TodoDeps, useShenyuan: boolean
   if (featureOpen(data, deps.config, 100013)) {
     const dz = dazhenView(data, deps);
     for (const t of dz.types) {
-      if (!t.canUpgrade) continue;
+      const next = t.next;
+      if (!next || !next.baseAffordable) continue;
       const res = upgradeDazhen(data, deps, t.type);
       if (res.ok) { done += 1; details.push("大阵·" + t.name + " 升至 " + res.lv + " 级。"); }
       else if (res.reason === "cannot-afford") { skipped.push("大阵·" + t.name + " 黑曜宝玉不足。"); break; }
@@ -410,7 +408,8 @@ function runGongfaUpgrade(data: SaveData, deps: TodoDeps, useShenyuan: boolean):
 
 /**
  * 其余待办的一键升级（三师 / 设施 / 功法）：默认只走免费与自有资源；
- * opts.useShenyuan=true 时才允许三师付费连晋、灵纹消耗神源，以及地脉灵石不足时用神源补差。
+ * opts.useShenyuan=true 时才允许三师付费连晋与灵纹消耗神源；地脉等设施只在基础资源直付够时才处理，
+ * 不把神源补差算进待办。
  */
 export function runTodoUpgrade(
   data: SaveData, deps: TodoDeps, key: TodoUpgradeKey, opts: TodoUpgradeOptions = {},

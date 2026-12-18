@@ -8,8 +8,8 @@ import { Card, DescList, EmptyState, ListItem, Notice, Section, StatGrid, Sticky
 import { playSfx } from "../audio/index.js";
 import { toast } from "../feedback/index.js";
 import {
-  MAX_PILL_SLOTS, alchemistTier, beginLiandan, liandanCandidates, liandanRolePool, liandanSummary,
-  liandanUpCandidates, promoteLiandan, settleLiandan, tierNeedText, togglePill,
+  MAX_PILL_SLOTS, alchemistTier, autoPickPills, beginLiandan, liandanCandidates, liandanRolePool, liandanSummary,
+  liandanUpCandidates, pillEffectKey, promoteLiandan, settleLiandan, tierNeedText, togglePill,
   type PillInfo,
 } from "../../core/liandan.js";
 
@@ -66,6 +66,17 @@ export function LiandanWindow({ ctx }: { ctx: WindowCtxLike }) {
     say(text);
   };
 
+  const doOptimal = () => {
+    let text = "";
+    let ok = false;
+    ctx.mutate(() => {
+      const res = autoPickPills(data, deps);
+      text = res.text;
+      ok = res.ok;
+    });
+    say(text, !ok);
+  };
+
   const doBegin = (roleId: number) => {
     let text = "";
     let ok = false;
@@ -94,6 +105,7 @@ export function LiandanWindow({ ctx }: { ctx: WindowCtxLike }) {
   });
   const entrants = liandanCandidates(data);
   const upCandidates = liandanUpCandidates(data, cfg);
+  const canOptimal = summary.pills.some((p) => pillEffectKey(p.type) !== null && p.add > 0 && p.cost <= state.danli);
 
   return (
     <div className="wx-stack" data-testid="liandan-window" aria-label="炼丹">
@@ -222,6 +234,15 @@ export function LiandanWindow({ ctx }: { ctx: WindowCtxLike }) {
       </Section>
 
       <StickyFooter>
+        <WxButton
+          variant="secondary"
+          testId="liandan-optimal"
+          disabled={!canOptimal}
+          disabledReason={!canOptimal ? "当前丹力不足以选入任何丹方" : undefined}
+          onClick={doOptimal}
+        >
+          一键最优配置
+        </WxButton>
         <WxButton variant="primary" onClick={doSettle}>结算丹方</WxButton>
       </StickyFooter>
     </div>

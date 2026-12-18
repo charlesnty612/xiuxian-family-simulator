@@ -12,7 +12,7 @@ import { Card, DescList, EmptyState, StatGrid, formatNumber } from "../component
 const ROWS: Array<{ type: number; obtain: string; use: string }> = [
   { type: 1, obtain: "七产业月产（家族月收入）与出售库房/宝物；日常事件奖励。", use: "成员月耗修炼费、扩建付费岗等；不足时停修不踢人。" },
   { type: 2, obtain: "评价升阶奖励等直接发放来源；本游戏不提供充值入口。", use: "产业扩建付费岗、地脉与功法等养成消耗。" },
-  { type: 3, obtain: "图腾奇物祭供奉奇物产出；评价升阶奖励。", use: "气运推演等养成系统。" },
+  { type: 3, obtain: "历练归来、图腾奇物祭供奉奇物产出；评价升阶奖励。", use: "气运推演、功法升级等。" },
   { type: 4, obtain: "图腾牲祭（猎兽开启后）与事件奖励等。", use: "丹师/炼器晋升等养成消耗。" },
   { type: 5, obtain: "祖地每日产出区间 [3n, 5n]。", use: "大阵四型升级（每级消耗递增）。" },
 ];

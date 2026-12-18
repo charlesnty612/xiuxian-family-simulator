@@ -172,19 +172,21 @@ export function lootCandidates(config: GameConfig, step: number, pin: number): n
     .map((r) => num(r.id));
 }
 
-/** 每次历练归来的资源奖励（按成员逐人累计）：灵石 / 仙晶 / 神源。 */
+/** 每次历练归来的资源奖励（按成员逐人累计）：灵石 / 仙晶 / 推演点 / 神源。 */
 export interface LilianResourceReward {
   gold: number;
   diamond: number;
   shenyuan: number;
+  tuiyan: number;
 }
 
 /**
  * 历练归来资源奖励（确定性、不耗 RNG）：
  * - 灵石：max(100, 历练地境界门槛 × 100) × 人数；
  * - 仙晶：max(1, floor(境界门槛 / 5)) × 人数；
- * - 神源：max(1, floor(境界门槛 / 20)) × 人数（新增神源获取途径）。
- * 境界门槛越高、随行人数越多，带回的资源越多；每次归来必得三种资源。
+ * - 推演点：max(1, floor(境界门槛 / 10)) × 人数（新增推演点获取途径）；
+ * - 神源：max(1, floor(境界门槛 / 20)) × 人数。
+ * 境界门槛越高、随行人数越多，带回的资源越多；每次归来必得四种资源。
  */
 export function lilianResourceReward(row: ConfigRow, memberCount: number): LilianResourceReward {
   const realm = Math.max(1, num(row.realm_id));
@@ -193,6 +195,7 @@ export function lilianResourceReward(row: ConfigRow, memberCount: number): Lilia
     gold: Math.max(100, realm * 100) * members,
     diamond: Math.max(1, Math.floor(realm / 5)) * members,
     shenyuan: Math.max(1, Math.floor(realm / 20)) * members,
+    tuiyan: Math.max(1, Math.floor(realm / 10)) * members,
   };
 }
 
@@ -212,7 +215,7 @@ export interface LilianSettleResult {
 export function settleLilian(
   data: SaveData, deps: SettlementDeps, lilianId: number,
 ): LilianSettleResult {
-  const empty: LilianSettleResult = { ok: false, text: "", members: [], totalBao: 0, tiers: [], resources: { gold: 0, diamond: 0, shenyuan: 0 } };
+  const empty: LilianSettleResult = { ok: false, text: "", members: [], totalBao: 0, tiers: [], resources: { gold: 0, diamond: 0, shenyuan: 0, tuiyan: 0 } };
   const st = ensureLilianState(data);
   const run = st.objs[String(lilianId)];
   if (!run) return { ...empty, text: "该历练地没有可结算的队伍。" };
@@ -262,15 +265,16 @@ export function settleLilian(
     });
   }
   delete st.objs[String(lilianId)];
-  // 每次归来必得神源 / 灵石 / 仙晶（按历练地门槛与队伍人数确定性发放，不占随机序列）。
+  // 每次归来必得灵石 / 仙晶 / 推演点 / 神源（按历练地门槛与队伍人数确定性发放，不占随机序列）。
   const resources = lilianResourceReward(row, memberIds.length);
   addConst(data, [1, resources.gold]);
   addConst(data, [2, resources.diamond]);
+  addConst(data, [3, resources.tuiyan]);
   addConst(data, [4, resources.shenyuan]);
   const lines = members.map((m) => m.name + "：天资 +" + m.tianz + "，宝物 " + m.bao + " 件");
   return {
     ok: true,
-    text: "「" + String(row.name ?? "历练地") + "」归来：" + lines.join("；") + "（合计 " + loot.length + " 件宝物入仓；获得 灵石 +" + resources.gold + "、仙晶 +" + resources.diamond + "、神源 +" + resources.shenyuan + "）。",
+    text: "「" + String(row.name ?? "历练地") + "」归来：" + lines.join("；") + "（合计 " + loot.length + " 件宝物入仓；获得 灵石 +" + resources.gold + "、仙晶 +" + resources.diamond + "、推演点 +" + resources.tuiyan + "、神源 +" + resources.shenyuan + "）。",
     members,
     totalBao: loot.length,
     tiers,

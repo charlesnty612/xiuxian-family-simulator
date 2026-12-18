@@ -22,6 +22,7 @@
  */
 import type { GameConfig } from "./configRuntime.js";
 import { parseNeed } from "./configRuntime.js";
+import { bestLoadout } from "./loadoutOptimizer.js";
 import { addLifeRecord, checkConst, getRole1, useConst } from "./settlement.js";
 import type { RoleInfo1Row, SaveData } from "./types.js";
 
@@ -82,6 +83,14 @@ export interface ZhifuEffects {
   defDes: number;
   spDes: number;
 }
+
+/** 符箓 type → 结算字段（type 1→hpDes、2→attDes、3→defDes、4→spDes；其余类型无语义）。 */
+export const TALLY_EFFECT_KEY: Record<number, keyof ZhifuEffects> = {
+  1: "hpDes",
+  2: "attDes",
+  3: "defDes",
+  4: "spDes",
+};
 
 function numOf(v: unknown): number {
   return typeof v === "number" && Number.isFinite(v) ? v : 0;
@@ -345,12 +354,9 @@ export function tallyEffects(data: SaveData, deps: ZhifuDeps): ZhifuEffects {
     const row = tallyRow(deps, id);
     if (!row) continue;
     const add = numOf(row.add);
-    const type = numOf(row.type);
-    if (type === 1) out.hpDes += add;
-    else if (type === 2) out.attDes += add;
-    else if (type === 3) out.defDes += add;
-    else if (type === 4) out.spDes += add;
+    const key = TALLY_EFFECT_KEY[numOf(row.type)];
     // type 9（原文 endShow 里的局部变量死分支）：真表无此行，不赋任何语义。
+    if (key) out[key] += add;
   }
   return out;
 }
@@ -367,6 +373,71 @@ export function settleTally(data: SaveData, deps: ZhifuDeps): ZhifuEffects & { c
   state.defDes = fx.defDes;
   state.spDes = fx.spDes;
   return { ...fx, cost: tallyCost(data, deps), count: state.pos.length };
+}
+
+// ---------------- 一键最优配置 ----------------
+
+export interface TallyOptimalSelection {
+  ids: number[];
+  cost: number;
+  total: number;
+  effects: ZhifuEffects;
+}
+
+/**
+ * 纯计算：按当前符力在 6 槽内求「四类削弱合计最大」的符箓组合（不改存档）。
+ * 只统计有效类型（type∈{1,2,3,4}）且 add>0 的符箓；并列规则见 loadoutOptimizer。
+ */
+export function bestTallySelection(deps: ZhifuDeps, fuli: number): TallyOptimalSelection {
+  const candidates = tallyRows(deps)
+    .filter((r) => TALLY_EFFECT_KEY[numOf(r.type)] !== undefined && numOf(r.add) > 0)
+    .map((r) => ({ id: numOf(r.id), cost: numOf(r.need_fuli), value: numOf(r.add), order: numOf(r.order) }));
+  const pick = bestLoadout(candidates, fuli, ZHIFU_SLOT_MAX);
+  const effects: ZhifuEffects = { hpDes: 0, attDes: 0, defDes: 0, spDes: 0 };
+  for (const id of pick.ids) {
+    const row = tallyRow(deps, id);
+    if (!row) continue;
+    const key = TALLY_EFFECT_KEY[numOf(row.type)];
+    if (key) effects[key] += numOf(row.add);
+  }
+  return { ids: pick.ids, cost: pick.cost, total: pick.value, effects };
+}
+
+export interface OptimalTallyResult extends ZhifuOpResult {
+  ids: number[];
+  total: number;
+  effects?: ZhifuEffects;
+  text: string;
+}
+
+/**
+ * 一键最优配置：把 pos 替换为最优组合并立即结算（写入四类对敌削弱），
+ * 等价「清空手选 + 逐项点选最优符箓 + 点结算符箓」；符力不足或无有效符箓时不改存档。
+ */
+export function autoPickTally(data: SaveData, deps: ZhifuDeps): OptimalTallyResult {
+  const state = ensureZhifu(data);
+  const sel = bestTallySelection(deps, state.fuli);
+  if (sel.ids.length === 0) {
+    const valid = tallyRows(deps).filter((r) => TALLY_EFFECT_KEY[numOf(r.type)] !== undefined && numOf(r.add) > 0);
+    if (valid.length === 0) {
+      return { ok: false, reason: "符箓表为空", ids: [], cost: 0, total: 0, text: "符箓表为空，暂无可配置符箓。" };
+    }
+    const cheapest = valid.reduce((m, r) => Math.min(m, numOf(r.need_fuli)), Infinity);
+    return {
+      ok: false, reason: "符力不足", ids: [], cost: 0, total: 0,
+      text: `符力不足：当前符力 ${state.fuli}，至少需 ${cheapest} 才能运转符箓。`,
+    };
+  }
+  state.pos = [...sel.ids];
+  const settled = settleTally(data, deps);
+  return {
+    ok: true,
+    ids: sel.ids,
+    cost: settled.cost,
+    total: sel.total,
+    effects: { hpDes: settled.hpDes, attDes: settled.attDes, defDes: settled.defDes, spDes: settled.spDes },
+    text: `已一键最优配置 ${sel.ids.length} 道符箓（符力 ${settled.cost}/${state.fuli}，合计削弱 ${sel.total}%）：对敌削弱 生命 -${settled.hpDes}%、攻击 -${settled.attDes}%、防御 -${settled.defDes}%、速度 -${settled.spDes}%。`,
+  };
 }
 
 export interface ZhifuSummary {

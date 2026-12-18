@@ -12,6 +12,7 @@ import { zhifuUpCandidates } from "../../core/zhifu.js";
 import { returnedRuns } from "../../core/lilian.js";
 import { qualifiedCount } from "../../core/zudi.js";
 import { BAOWU_TYPES, equippedIdOf, listBaowuStock } from "../../core/baowu.js";
+import { estateCandidates } from "../../core/estate.js";
 import { dazhenView, dimaiView, lingwenView, parseCost } from "../../core/facility.js";
 import { gongfaPool, gongfaUpRows } from "../../core/gongfa.js";
 import { checkConst, findFamilyNoBaby } from "../../core/settlement.js";
@@ -64,7 +65,7 @@ export interface BadgeCounts {
   qiandao: number;
   /** 已达成未领取的成就数。 */
   chengjiu: number;
-  /** 已解锁但空闲的产业岗位数。 */
+  /** 已解锁空岗中现有人口还能补上的岗位数（可派候选为 0 时为 0）。 */
   estateFree: number;
   /** 可免费晋升的丹师 / 炼器师 / 符师数。 */
   danUp: number;
@@ -76,7 +77,7 @@ export interface BadgeCounts {
   zudiLeft: number;
   /** 有余量且家族有同类型空槽的高品宝物数。 */
   baowuSpare: number;
-  /** 地脉 / 灵纹 / 大阵可升级数。 */
+  /** 地脉 / 灵纹 / 大阵基础资源足够（可直付，不走神源补差）的可升级数。 */
   dimaiUp: number;
   lingwenUp: number;
   dazhenUp: number;
@@ -127,6 +128,21 @@ export function estateFreeSlots(data: SaveData): number {
   return free;
 }
 
+/**
+ * 产业可补空岗（待办口径）：已解锁空岗数按尚未派出的可派候选人数截断。
+ * 候选为 0（现有人口已全部派出 / 无人可派）时为 0，不再产生红点与待办。
+ */
+export function estateTodoSlots(data: SaveData): number {
+  const free = estateFreeSlots(data);
+  if (free <= 0) return 0;
+  try {
+    const candidates = estateCandidates(data).length;
+    return candidates > 0 ? Math.min(free, candidates) : 0;
+  } catch {
+    return 0;
+  }
+}
+
 /** 高品宝物余量 × 家族同类型空槽。 */
 export function baowuSpareCount(data: SaveData, deps: BadgeDeps): number {
   const stock = listBaowuStock(data, deps).filter((b) => b.spare > 0 && num(b.pin) >= HIGH_PIN);
@@ -173,7 +189,7 @@ export function computeBadges(data: SaveData, deps: BadgeDeps): BadgeCounts {
     }
     return n;
   });
-  const estateFree = safe(() => estateFreeSlots(data));
+  const estateFree = safe(() => estateTodoSlots(data));
   // 未解锁的功能不产生待办（按各功能入口 openId 同一口径判定）：炼丹 100004 / 炼器 100008 / 制符 100006 /
   // 历练 100011 / 祖地 100014 / 地脉 100007 / 灵纹 100009 / 大阵 100013。
   const danUp = featureOpen(data, deps.config, 100004) ? safe(() => liandanUpCandidates(data, deps.config).length) : 0;
@@ -184,10 +200,15 @@ export function computeBadges(data: SaveData, deps: BadgeDeps): BadgeCounts {
     ? safe(() => (num(data.zudiInfo?.state) === 0 && qualifiedCount(data) > 0 ? 1 : 0))
     : 0;
   const baowuSpare = safe(() => baowuSpareCount(data, deps));
-  const dimaiUp = featureOpen(data, deps.config, 100007) ? safe(() => (dimaiView(data, deps).canUpgrade ? 1 : 0)) : 0;
-  const lingwenUp = featureOpen(data, deps.config, 100009) ? safe(() => (lingwenView(data, deps).canUpgrade ? 1 : 0)) : 0;
+  // 设施待办按「基础资源直付」判定：神源补差仍可在设施窗内使用，但灵石不足的地脉不进待办。
+  const dimaiUp = featureOpen(data, deps.config, 100007)
+    ? safe(() => (dimaiView(data, deps).next?.baseAffordable ? 1 : 0))
+    : 0;
+  const lingwenUp = featureOpen(data, deps.config, 100009)
+    ? safe(() => (lingwenView(data, deps).next?.baseAffordable ? 1 : 0))
+    : 0;
   const dazhenUp = featureOpen(data, deps.config, 100013)
-    ? safe(() => dazhenView(data, deps).types.filter((t) => t.canUpgrade).length)
+    ? safe(() => dazhenView(data, deps).types.filter((t) => t.next?.baseAffordable === true).length)
     : 0;
   const gongfaUp = safe(() => gongfaUpCount(data, deps));
   // 第 4 批 R19：百年大劫是玩家必须亲自取舍的事，这里只给红点与入口，不进一键收菜。
@@ -318,20 +339,23 @@ export function todoItemDetails(data: SaveData, deps: BadgeDeps, counts: BadgeCo
       const lines: string[] = [];
       if (featureOpen(data, deps.config, 100007)) {
         const dm = dimaiView(data, deps);
-        if (dm.canUpgrade && dm.next) {
+        const dmNext = dm.next;
+        if (dmNext && dmNext.baseAffordable) {
           // 首阶地脉行没有标题（label="无"），直接写「地脉 → 黄阶 1 级」，避免「无 → …」读着别扭。
           const hasCur = !!dm.label && dm.label !== "无" && dm.label !== "未建";
-          lines.push(hasCur ? "地脉：" + dm.label + " → " + dm.next.label : "地脉 → " + dm.next.label);
+          lines.push(hasCur ? "地脉：" + dm.label + " → " + dmNext.label : "地脉 → " + dmNext.label);
         }
       }
       if (featureOpen(data, deps.config, 100009)) {
         const lw = lingwenView(data, deps);
-        if (lw.canUpgrade && lw.next) lines.push("灵纹 → " + lw.next.label);
+        const lwNext = lw.next;
+        if (lwNext && lwNext.baseAffordable) lines.push("灵纹 → " + lwNext.label);
       }
       if (featureOpen(data, deps.config, 100013)) {
         const dz = dazhenView(data, deps);
         for (const t of dz.types) {
-          if (t.canUpgrade && t.next) lines.push("大阵·" + t.name + "：" + t.lv + " 级 → " + t.next.lv + " 级");
+          const tNext = t.next;
+          if (tNext && tNext.baseAffordable) lines.push("大阵·" + t.name + "：" + t.lv + " 级 → " + tNext.lv + " 级");
         }
       }
       return lines;

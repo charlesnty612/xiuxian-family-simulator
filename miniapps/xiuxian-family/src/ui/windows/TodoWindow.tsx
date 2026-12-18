@@ -18,6 +18,7 @@ import {
   type TodoUpgradeKey,
   type TodoDeps,
 } from "../shell/todoActions.js";
+import { updateUiPrefs, useUiPrefs } from "../shell/uiPrefs.js";
 import type { WindowContext } from "../shell/types.js";
 
 /**
@@ -77,7 +78,8 @@ export function TodoWindow({ ctx }: { ctx: WindowContext }): ReactElement {
   const deps = useMemo<TodoDeps>(() => ({ config: defaultGameConfig, rng: createSeededRandom(20261213) }), []);
   const [results, setResults] = useState<TodoActionResult[]>([]);
   const [upgradeResults, setUpgradeResults] = useState<TodoActionResult[]>([]);
-  const [useShenyuan, setUseShenyuan] = useState(false);
+  const prefs = useUiPrefs();
+  const useShenyuan = prefs.todoUseShenyuan;
   const [version, setVersion] = useState(0);
   void version;
 
@@ -191,7 +193,7 @@ export function TodoWindow({ ctx }: { ctx: WindowContext }): ReactElement {
                   aria-label="可选使用神源"
                   onChange={(e) => {
                     playSfx("click");
-                    setUseShenyuan(e.target.checked);
+                    updateUiPrefs({ todoUseShenyuan: e.target.checked });
                   }}
                 />
                 <span className="wx-todo-shenyuan-text">

@@ -3,6 +3,7 @@ import type { GameConfig } from "../../core/configRuntime.js";
 import {
   canPromotePrestige, currentTitleRow, nextTitleRow, parseTitleAward, prestigeStars, promotePrestige,
 } from "../../core/prestige.js";
+import { autoPrestigeEnabled } from "../../core/balance.js";
 import { RESOURCE_LABELS } from "../../core/resourceLabels.js";
 import type { EconomyWindowCtx } from "./EstateWindow.js";
 import { Card, DescList, Progress, StatGrid, StickyFooter, WxButton, formatNumber } from "../components/index.js";
@@ -110,6 +111,10 @@ export function PrestigeWindowView(props: { ctx: EconomyWindowCtx; deps: { confi
             ]}
           />
         </Card>
+      ) : null}
+
+      {autoPrestigeEnabled() ? (
+        <p className="wx-muted" data-testid="prestige-auto-hint">声势达标后会在次日自动升阶并发放奖励，主屏动态会给出提示；也可现在点「升阶领奖」立即升阶。</p>
       ) : null}
 
       <StickyFooter>

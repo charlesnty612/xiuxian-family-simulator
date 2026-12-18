@@ -59,11 +59,35 @@ export interface BalanceOptions {
    * 印记/推演/除恶/功法/访敌等核心与高纠结事件。
    */
   eventChainSkipExempt: number[];
+  /**
+   * 声势达标自动升阶并领奖（每日结算时连升到底，奖励按阶直接发放）。
+   * false = 原作口径（需在评价窗手动点「升阶领奖」）；PLAYABLE 开启，避免名气够了却永远卡在 1 阶。
+   */
+  autoPrestige: boolean;
+  /**
+   * 产业保底解锁日程（lz_estate_event.kind → 总月数）：
+   * 到月仍未建成的产业，下一次概率链日必出一次该 kind 的产业机缘（忽略评价阶与成员年龄/境界门槛，
+   * 选项只保留能成功获得该产业的档位；成功后恢复原作概率与门槛，继续随机获得更多场所）。
+   * 空对象 = 原作口径。
+   */
+  estateUnlockMonths: Record<number, number>;
+  /**
+   * 功法坊市（lz_gong_buy 通用功法）图腾等级压缩除数：
+   * >1 时所需图腾等级 = ceil(lz_gong.lv / div)（5 级一档：5/10/.../50 → 1/2/.../10）；
+   * 1 = 原作口径（逐部按 lz_gong.lv 门控，神柳需图腾 5–50 级才买得到全部 50 部）。
+   */
+  shopGongfaLvDiv: number;
+  /**
+   * 境界提升一级后自动清空暗疾（roleInfo1.anji = 0）。
+   * false = 原作口径（暗疾只能靠图腾 6 级「消除暗疾」事件祛除）；PLAYABLE 开启，给前期暗疾一个自然消退路径。
+   */
+  clearAnjiOnRealmUp: boolean;
 }
 
 const DEFAULTS: BalanceOptions = {
   expCurve: false, expSpeed: 1, familyCap: 0, useScale: 1, incomeScale: 1, expBands: [], openMonths: {},
   evilRealmShift: 0, evilRealmShiftDiv: 0, visitMaxRealmOver: 0, eventChainSkipDays: [], eventChainSkipExempt: [],
+  autoPrestige: false, estateUnlockMonths: {}, shopGongfaLvDiv: 1, clearAnjiOnRealmUp: false,
 };
 
 /**
@@ -108,6 +132,18 @@ export const PLAYABLE_BALANCE: Readonly<BalanceOptions> = {
   // 定时型（7/10/21/28/33 与出生公告）不受影响；DEFAULTS 为空数组 = 原作口径逐字不变。
   eventChainSkipDays: [11, 21],
   eventChainSkipExempt: [1, 2, 3, 5, 6, 8, 9, 14, 15, 16, 17, 18, 19, 20, 22, 23, 27, 29, 30, 31, 32],
+  // 第 7 轮：评价阶/产业/功法三处进度卡点修复。
+  // - 评价阶原需手动点「升阶领奖」，35 年攒 540 声势仍停在 1 阶 → 每日自动升阶发奖；
+  // - 产业原按 last_lv≤评价阶 + 表内 100~1800 月 / 0.33% 概率门控，灵市/仙坊/神宝阁要 58/100/150 年 →
+  //   第 5/10/15/20/25/30 年各给一次未建成产业的保底机缘（只触发尚未建成的那一座，建成后照旧走随机）；
+  // - 功法坊市 50 部通用功法表内要求图腾 5..50 级，图腾 4 级时候选为空、35 年功法池只有 4 部 →
+  //   通用功法图腾门槛压缩为 5 级一档（1..10 级），图腾 4 级即可购买 20 部中的任一部，图腾专属池仍按原等级逐部解锁。
+  autoPrestige: true,
+  estateUnlockMonths: { 3: 49, 4: 109, 5: 169, 6: 229, 7: 289, 8: 349 },
+  shopGongfaLvDiv: 5,
+  // 暗疾原只靠图腾 6 级概率触发「消除暗疾」事件祛除，前期图腾远不到 6 级且还要求至少 3 人暗疾≥10 → 实际无解；
+  // 开启后每提升一级境界自动清空该成员暗疾。
+  clearAnjiOnRealmUp: true,
 };
 let options: BalanceOptions = { ...DEFAULTS };
 
@@ -138,16 +174,37 @@ export function configureBalance(next: Partial<BalanceOptions>): void {
   const skipExempt = hasOwnKey(next, "eventChainSkipExempt")
     ? clampIntList(next.eventChainSkipExempt, 1, 32)
     : [...options.eventChainSkipExempt];
+  const estateUnlockMonths: Record<number, number> = {};
+  if (hasOwnKey(next, "estateUnlockMonths")) {
+    const raw = next.estateUnlockMonths;
+    if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+      for (const [k, v] of Object.entries(raw)) {
+        const kind = Math.trunc(Number(k));
+        const month = Math.trunc(Number(v));
+        if (Number.isFinite(kind) && kind >= 2 && kind <= 8 && Number.isFinite(month) && month > 0) {
+          estateUnlockMonths[kind] = month;
+        }
+      }
+    }
+  } else {
+    for (const [k, v] of Object.entries(options.estateUnlockMonths)) estateUnlockMonths[Number(k)] = v;
+  }
+  const rawDiv = hasOwnKey(next, "shopGongfaLvDiv") ? Number(next.shopGongfaLvDiv) : options.shopGongfaLvDiv;
+  const shopGongfaLvDiv = Number.isFinite(rawDiv) && rawDiv >= 1 ? Math.floor(rawDiv) : 1;
   options = {
     ...options, ...next,
     openMonths: { ...(next.openMonths ?? options.openMonths) },
     eventChainSkipDays: skipDays,
     eventChainSkipExempt: skipExempt,
+    autoPrestige: hasOwnKey(next, "autoPrestige") ? next.autoPrestige === true : options.autoPrestige,
+    estateUnlockMonths,
+    shopGongfaLvDiv,
+    clearAnjiOnRealmUp: hasOwnKey(next, "clearAnjiOnRealmUp") ? next.clearAnjiOnRealmUp === true : options.clearAnjiOnRealmUp,
   };
 }
 
 export function resetBalance(): void {
-  options = { ...DEFAULTS, openMonths: {}, eventChainSkipDays: [], eventChainSkipExempt: [] };
+  options = { ...DEFAULTS, openMonths: {}, eventChainSkipDays: [], eventChainSkipExempt: [], estateUnlockMonths: {} };
 }
 
 export function balanceSnapshot(): BalanceOptions {
@@ -156,6 +213,7 @@ export function balanceSnapshot(): BalanceOptions {
     openMonths: { ...options.openMonths },
     eventChainSkipDays: [...options.eventChainSkipDays],
     eventChainSkipExempt: [...options.eventChainSkipExempt],
+    estateUnlockMonths: { ...options.estateUnlockMonths },
   };
 }
 
@@ -172,6 +230,28 @@ export function eventChainRule(): EventChainRule {
     skipDays: clampIntList(options.eventChainSkipDays, 1, 30),
     exempt: clampIntList(options.eventChainSkipExempt, 1, 32),
   };
+}
+
+/** 是否启用声势达标自动升阶领奖（默认 false = 原作手动）。 */
+export function autoPrestigeEnabled(): boolean {
+  return options.autoPrestige === true;
+}
+
+/** 产业 kind 的保底解锁总月数；未配置返回 0。 */
+export function estateGuaranteeMonth(kind: number): number {
+  const v = options.estateUnlockMonths[Math.trunc(kind)];
+  return typeof v === "number" && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
+}
+
+/** 功法坊市通用功法图腾等级压缩除数；未配置/非法返回 1（原作口径）。 */
+export function shopGongfaLvDivisor(): number {
+  const v = Math.floor(num(options.shopGongfaLvDiv));
+  return v > 1 ? v : 1;
+}
+
+/** 境界提升后是否自动清空暗疾（默认 false = 原作仅图腾守护事件可祛疾）。 */
+export function clearAnjiOnRealmUpEnabled(): boolean {
+  return options.clearAnjiOnRealmUp === true;
 }
 
 /** 某功能实际生效的解锁总月数：命中 openMonths 覆盖则用覆盖值，否则返回表值。 */

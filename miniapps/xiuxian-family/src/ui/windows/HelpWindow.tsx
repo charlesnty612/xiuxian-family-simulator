@@ -25,7 +25,7 @@ function HelpParagraph(props: { children: ReactNode }): ReactNode {
 const RESOURCE_ROWS: { label: string; value: string }[] = [
   { label: "灵石", value: "家族日常开销与产业往来的通用货币。" },
   { label: "仙晶", value: "较为珍贵的储备资源，加速与部分进阶操作要花它。" },
-  { label: "推演点", value: "参悟与强化功法时使用。" },
+  { label: "推演点", value: "功法升级、气运推演等使用；历练归来、图腾奇物祭与评价升阶可产出。" },
   { label: "神源", value: "历练归来、签到、离线结算与祭祀图腾等途径产出；灵石或仙晶不足时自动用神源替代（1 神源 = 100 仙晶 = 1000 灵石）。" },
   { label: "黑曜宝玉", value: "大阵升级所需的材料，由「外界 · 祖地」的每日探索带回。" },
 ];

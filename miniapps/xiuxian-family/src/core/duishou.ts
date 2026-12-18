@@ -28,7 +28,7 @@ import { addProp } from "./propStore.js";
 import { addBaowu } from "./marriage.js";
 import { addImpetus } from "./prestige.js";
 import { ensureEstateRow } from "./estate.js";
-import type { BattleEnemySpec } from "./battleFlow.js";
+import { runBattle, type BattleEnemySpec } from "./battleFlow.js";
 import lzEnmityMemberJson from "../data/generated/tables/lz_enmity_member.json";
 import lzChitaJson from "../data/generated/tables/lz_chita.json";
 
@@ -815,6 +815,112 @@ export function settleDuishouBattle(
     duishouAdd: numOf(data.base.duishouAdd),
     peakId,
   };
+}
+
+export interface DuishouAutoWin {
+  clanId: number;
+  name: string;
+  range: number;
+  mode: 1 | 2;
+  text: string;
+}
+
+export interface DuishouAutoBlock {
+  clanId: number;
+  name: string;
+  range: number;
+  reason: string;
+}
+
+export interface DuishouAutoResult {
+  ok: boolean;
+  wins: number;
+  conquered: DuishouAutoWin[];
+  blocked: DuishouAutoBlock[];
+  text: string;
+}
+
+/**
+ * 一键交涉（平推）：从各已解锁地域的「当前可交涉」家族起，按与手动征讨相同的
+ * 出战名单（autoDefenders）与战斗数值面（battleFlow.runBattle）逐个试打。
+ * 打得过就按该家族 mode 收服/剿灭并继续推进（胜利可能解锁新地域，随后一并纳入）；
+ * 打不过 / 无法开战则不结算败局，记下停手原因并结束该家族。
+ * 同一次点击内每家只判定一次；全部可打的打完即止。
+ */
+export function autoNegotiateDuishou(data: SaveData, deps: DuishouDeps): DuishouAutoResult {
+  ensureDuishouData(data, deps);
+  const conquered: DuishouAutoWin[] = [];
+  const blocked: DuishouAutoBlock[] = [];
+  const failed = new Set<number>();
+  for (let guard = 0; guard < 256; guard++) {
+    let progressed = false;
+    const ranges = rangeKeys(deps).filter((rk) => rangeUnlock(data, deps, rk).unlocked);
+    for (const range of ranges) {
+      const clanId = frontierClanId(data, deps, range);
+      if (clanId === null || failed.has(clanId)) continue;
+      const clan = clanRowOf(deps, clanId);
+      if (!clan) continue;
+      // 成员惰性生成：与窗口详情同路径（否则首次开战会误判「其族中已无可战之人」）。
+      clanWithMembers(data, deps, clanId);
+      const option = battleOptionOf(data, deps, clanId);
+      if (!option) continue;
+      if (!option.enabled) {
+        failed.add(clanId);
+        blocked.push({ clanId, name: clan.name, range, reason: option.reason ?? "无法交涉" });
+        continue;
+      }
+      const defenders = autoDefenders(data, deps, 6);
+      const enemies = battleEnemiesOf(data, deps, clanId);
+      if (defenders.length === 0 || enemies.length === 0) {
+        failed.add(clanId);
+        blocked.push({
+          clanId, name: clan.name, range,
+          reason: defenders.length === 0 ? "族中无可出战之人" : "其族中已无可战之人",
+        });
+        continue;
+      }
+      let outcome: ReturnType<typeof runBattle>;
+      try {
+        outcome = runBattle(data, deps, { kind: "duishou", roleIds: defenders, enemies }, deps.rng);
+      } catch {
+        failed.add(clanId);
+        blocked.push({ clanId, name: clan.name, range, reason: "战斗数据不可用" });
+        continue;
+      }
+      if (outcome.winner !== "role") {
+        failed.add(clanId);
+        blocked.push({ clanId, name: clan.name, range, reason: "打不过" });
+        continue;
+      }
+      const settled = settleDuishouBattle(data, deps, clanId, option.mode, true, defenders);
+      if (!settled.ok) {
+        failed.add(clanId);
+        blocked.push({ clanId, name: clan.name, range, reason: "结算未成" });
+        continue;
+      }
+      conquered.push({ clanId, name: clan.name, range, mode: option.mode, text: settled.text });
+      progressed = true;
+      break; // 重算解锁地域与新的当前可交涉家族
+    }
+    if (!progressed) break;
+  }
+  const wins = conquered.length;
+  const fmtBlocked = (list: DuishouAutoBlock[]): string =>
+    list.slice(0, 3).map((b) => "「" + b.name + "」" + b.reason).join("、")
+      + (list.length > 3 ? " 等 " + list.length + " 家" : "");
+  let text: string;
+  if (wins > 0) {
+    const names = conquered.slice(0, 3)
+      .map((c) => (c.mode === 1 ? "收服" : "剿灭") + "「" + c.name + "」")
+      .join("、");
+    text = "一键交涉成功 " + wins + " 家：" + names + (wins > 3 ? " 等" : "") + "。";
+    if (blocked.length > 0) text += "未继续：" + fmtBlocked(blocked) + "。";
+  } else if (blocked.length > 0) {
+    text = "一键交涉未出手：" + fmtBlocked(blocked) + "。";
+  } else {
+    text = "当前没有可交涉的家族。";
+  }
+  return { ok: wins > 0, wins, conquered, blocked, text };
 }
 
 // ---------------------------------------------------------------------------

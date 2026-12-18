@@ -7,8 +7,8 @@ import { Card, DescList, EmptyState, ListItem, Notice, Section, StatGrid, Sticky
 import { playSfx } from "../audio/index.js";
 import { toast } from "../feedback/index.js";
 import {
-  ZHIFU_SLOT_MAX, canPayZhifuUp, ensureZhifu, grantZhifu, settleTally, tallyCost, tallyOrdered, tallyRow,
-  toggleTally, upZhifu, zhifuCandidates, zhifuRoleGroups, zhifuTier, zhifuTiers, zhifuUpCandidates,
+  TALLY_EFFECT_KEY, ZHIFU_SLOT_MAX, autoPickTally, canPayZhifuUp, ensureZhifu, grantZhifu, settleTally, tallyCost,
+  tallyOrdered, tallyRow, toggleTally, upZhifu, zhifuCandidates, zhifuRoleGroups, zhifuTier, zhifuTiers, zhifuUpCandidates,
 } from "../../core/zhifu.js";
 
 export interface WindowCtxLike {
@@ -53,6 +53,7 @@ export function ZhifuWindow({ ctx }: { ctx: WindowCtxLike }) {
   const groups = zhifuRoleGroups(data);
   const entrants = zhifuCandidates(data);
   const uppers = zhifuUpCandidates(data, deps);
+  const canOptimal = ordered.some((r) => TALLY_EFFECT_KEY[numRow(r.type)] !== undefined && numRow(r.add) > 0 && numRow(r.need_fuli) <= state.fuli);
   const slots: Array<{ id: number; name: string } | undefined> = Array.from({ length: ZHIFU_SLOT_MAX }, (_, i) => {
     const id = state.pos[i];
     if (id === undefined) return undefined;
@@ -78,6 +79,17 @@ export function ZhifuWindow({ ctx }: { ctx: WindowCtxLike }) {
       text = "已结算 " + r.count + " 道符箓（符力 " + r.cost + "）：对敌削弱 生命 -" + r.hpDes + "%、攻击 -" + r.attDes + "%、防御 -" + r.defDes + "%、速度 -" + r.spDes + "%。";
     });
     say(text);
+  };
+
+  const doOptimal = () => {
+    let text = "";
+    let ok = false;
+    ctx.mutate(() => {
+      const res = autoPickTally(data, deps);
+      text = res.text;
+      ok = res.ok;
+    });
+    say(text, !ok);
   };
 
   const doBegin = (roleId: number) => {
@@ -230,6 +242,15 @@ export function ZhifuWindow({ ctx }: { ctx: WindowCtxLike }) {
       </Section>
 
       <StickyFooter>
+        <WxButton
+          variant="secondary"
+          testId="zhifu-optimal"
+          disabled={!canOptimal}
+          disabledReason={!canOptimal ? "当前符力不足以运转任何符箓" : undefined}
+          onClick={doOptimal}
+        >
+          一键最优配置
+        </WxButton>
         <WxButton variant="primary" onClick={doSettle}>结算符箓</WxButton>
       </StickyFooter>
     </div>

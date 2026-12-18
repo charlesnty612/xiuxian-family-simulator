@@ -31,8 +31,8 @@ import type { ReactElement } from "react";
 import { resourceLabel } from "../../core/resourceLabels.js";
 import { checkConst } from "../../core/settlement.js";
 import {
-  isShenwuUnlocked, receiveShenwu, shenwuCost, shenwuEffectText, shenwuGradeLabel,
-  shenwuOffers, shenwuTypeLabel, type ShenwuDeps,
+  autoReceiveShenwu, isShenwuUnlocked, receiveShenwu, shenwuCost, shenwuEffectText, shenwuGradeLabel,
+  shenwuOffers, shenwuTypeLabel, type ShenwuAutoResult, type ShenwuAutoWin, type ShenwuDeps,
 } from "../../core/shenwu.js";
 import type { SaveData } from "../../core/types.js";
 import { iconForOpen, inferArt } from "../assets/index.js";
@@ -141,12 +141,26 @@ export function ShenwuWindowView(props: { ctx: ShenwuWindowCtx; deps: ShenwuDeps
   const data = ctx.data;
   const offers = shenwuOffers(data, deps);
   const bag = data.tjshenwuInfo as unknown as Record<string, number>;
-  const [hint, setHint] = useState<{ text: string; error: boolean }>({ text: "", error: false });
+  const [hint, setHint] = useState<{ text: string; tone: "success" | "warn" | "error" }>({ text: "", tone: "success" });
   const unlocked = isShenwuUnlocked(data);
   const speed = bag[1] || 0;
   const expFix = bag[2] || 0;
   const tianzPool = bag[3] || 0;
   const claimedCount = offers.filter((o) => o.you > 0).length;
+  const pendingOffers = offers.filter((o) => o.you <= 0);
+  const affordableOffers = pendingOffers.filter((o) => {
+    const cost = shenwuCost(data, deps, o.row.id);
+    return cost === null || checkConst(data, [cost.type, cost.amount]);
+  });
+  let autoDisabledReason: string | undefined;
+  if (offers.length === 0) autoDisabledReason = "本年神物尚未显现";
+  else if (pendingOffers.length === 0) autoDisabledReason = "本年神物已全部迎请";
+  else if (affordableOffers.length === 0) {
+    const cost = shenwuCost(data, deps, pendingOffers[0].row.id);
+    autoDisabledReason = cost
+      ? resourceLabel(cost.type) + "不足：现有 " + heldOf(data, cost.type) + "，需 " + cost.amount
+      : "现有资源不足，暂无可迎请的神物";
+  }
 
   const doReceive = (id: number): void => {
     playSfx("click");
@@ -162,9 +176,9 @@ export function ShenwuWindowView(props: { ctx: ShenwuWindowCtx; deps: ShenwuDeps
       members = r.ok && Array.isArray(r.members) ? r.members : [];
       if (ok) {
         // 成功去重：只留全局 toast（固定在顶部，滚到第 6 张卡也看得见），窗内 Notice 收起。
-        setHint({ text: "", error: false });
+        setHint({ text: "", tone: "success" });
       } else {
-        setHint({ text, error: true });
+        setHint({ text, tone: "error" });
       }
       ctx.refresh();
     });
@@ -177,6 +191,42 @@ export function ShenwuWindowView(props: { ctx: ShenwuWindowCtx; deps: ShenwuDeps
     if (isShenwuHighlight(grade)) {
       const copy = offer ? shenwuCelebrateCopy(offer.row, members.length) : { title: "迎请神物", detail: "已入族中" };
       celebrate(copy.title, copy.detail);
+      playSfx("award");
+    } else {
+      playSfx("confirm");
+    }
+  };
+
+  const doAuto = (): void => {
+    playSfx("click");
+    let res: ShenwuAutoResult = { ok: false, text: "", wins: [], skipped: [], spent: 0, spentShenyuan: 0 };
+    ctx.mutate(() => {
+      res = autoReceiveShenwu(data, deps);
+      if (!res.ok) {
+        setHint({ text: res.text, tone: "error" });
+      } else if (res.skipped.length > 0) {
+        // 成功但有的买不起：toast 报总结果，窗内 Notice 常驻列出被跳过的神物与原因。
+        setHint({
+          text: "已迎请 " + res.wins.length + " 件；未迎请：" + res.skipped.map((s) => s.name + "（" + s.reason + "）").join("；"),
+          tone: "warn",
+        });
+      } else {
+        setHint({ text: "", tone: "success" });
+      }
+      ctx.refresh();
+    });
+    toast(res.text, res.ok ? "success" : "error");
+    if (!res.ok) {
+      playSfx("error");
+      return;
+    }
+    let top: ShenwuAutoWin | null = null;
+    for (const w of res.wins) {
+      if (!top || w.grade > top.grade) top = w;
+    }
+    if (top && isShenwuHighlight(top.grade)) {
+      const copy = shenwuCelebrateCopy(top, top.members.length);
+      celebrate(copy.title, copy.detail + (res.wins.length > 1 ? " · 共迎请 " + res.wins.length + " 件" : ""));
       playSfx("award");
     } else {
       playSfx("confirm");
@@ -205,8 +255,23 @@ export function ShenwuWindowView(props: { ctx: ShenwuWindowCtx; deps: ShenwuDeps
         修炼增益与修为定额在当月结算生效；天资福泽迎请时已即时派发给族人，此计数仅供查看。
       </p>
 
+      <div className="wx-bat-actions">
+        <WxButton
+          variant="primary"
+          testId="shenwu-auto"
+          disabled={autoDisabledReason !== undefined}
+          disabledReason={autoDisabledReason}
+          onClick={doAuto}
+        >
+          一键迎请
+        </WxButton>
+        <span className="wx-bat-lead">
+          {"按列表顺序迎请所有未领且资源足够的神物；仙晶不足的会跳过，免费天赐仍会迎请。"}
+        </span>
+      </div>
+
       {hint.text ? (
-        <Notice tone={hint.error ? "error" : "success"} testId="shenwu-hint">{hint.text}</Notice>
+        <Notice tone={hint.tone} testId="shenwu-hint">{hint.text}</Notice>
       ) : null}
 
       {offers.length === 0 ? (

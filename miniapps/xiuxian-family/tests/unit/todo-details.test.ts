@@ -132,6 +132,7 @@ describe("一键收菜：结果逐项带回具体内容", () => {
 
   it("产业：明细写出补上的空岗数", () => {
     const data = newSave();
+    addMember(data, { stamp: 1, xing: "工", ming: "匠" });
     const firstKey = Object.keys(data.chanyInfo.objs)[0] ?? "1";
     data.chanyInfo.objs[firstKey] = { id: Number(firstKey), count: 1, add: 0, lock: [0] };
     const res = runTodoAction(data, deps, "estate");

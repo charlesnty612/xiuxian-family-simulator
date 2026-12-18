@@ -13,6 +13,7 @@ import type { ConfigRow } from "../../configRuntime.js";
 import { randInt, checkConstAll, useConstAll, findFamilyNoBaby } from "../../settlement.js";
 import { ensureGongfaOwned, gongfaRowFor, gongfaUpRowFor, isGongfaOwned } from "../../gongfa.js";
 import { costOf, needCosts, num, passGate, roleName } from "../helpers.js";
+import { shopGongfaLvDivisor } from "../../balance.js";
 import lzGongBuy from "../../../data/generated/tables/lz_gong_buy.json";
 import type {
   DomainApplier, EventContext, EventHandler, EventOption, EventPacket, EventPayload,
@@ -50,12 +51,19 @@ export function gongfaNameOf(config: EventContext["deps"]["config"], gongId: num
 export function buyGongfaCandidates(ctx: EventContext): ConfigRow[] {
   const out: ConfigRow[] = [];
   const totemLv = num(ctx.data.jzttInfo.lv);
+  const lvDiv = shopGongfaLvDivisor();
   for (let type = 1; type <= 5; type++) {
     const rows = ctx.deps.config.group("lz_gong", type, "type") as unknown as ConfigRow[];
     for (const g of rows) {
       const gid = num(g.id);
       if (isGongfaOwned(ctx.data, gid)) continue;
-      if (totemLv < num((g as unknown as { lv?: unknown }).lv)) continue;
+      const rowLv = num((g as unknown as { lv?: unknown }).lv);
+      // 平衡层压缩：通用功法池（kind=2）所需图腾等级 = ceil(lv / 5)（5/10/.../50 → 1/2/.../10）；
+      // 默认 div=1 时退化为原作逐部按 lv 门控，其它 kind 不受影响。
+      const needLv = lvDiv > 1 && num((g as unknown as { kind?: unknown }).kind) === 2
+        ? Math.max(1, Math.ceil(rowLv / lvDiv))
+        : rowLv;
+      if (totemLv < needLv) continue;
       if (gongBuyRows(ctx.deps.config, gid).length === 0) continue;
       out.push(g);
     }

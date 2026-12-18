@@ -12,6 +12,8 @@ import {
   xxGtStage, tufaChainDay, monthLsUseSettle, addLifeRecord,
 } from "./settlement.js";
 import { WUBI_PAIR_DAY, WUBI_PAIR_MONTHS, checkWubiInfoAdd } from "./wubi.js";
+import { autoPrestigeEnabled } from "./balance.js";
+import { autoPromotePrestige } from "./prestige.js";
 
 export interface SettlementEvents {
   msgs: Array<{ code: number; payload?: unknown }>;
@@ -228,5 +230,8 @@ export function settleOneDay(ctx: DayContext, newDate: GameDate): { chain: Retur
   if (newDate.month === 3 && newDate.day === 3) events.tufa.push("dealTufa5:1101(28)");
   // 年/月钩子由时钟 advanceOneDay 先行触发，此处仅承载每日面；调用方若直接调用本函数须自行保证顺序。
   dayRefresh(data, deps, newDate, events);
+  // 可玩性平衡层：声势达标自动升阶并领奖（默认关闭 = 原作手动点「升阶领奖」）。
+  // 放在 dayRefresh 之后，事件/婚礼等当日新增声势要到次日才自动升阶，与手动操作窗口不冲突。
+  if (autoPrestigeEnabled()) autoPromotePrestige(data, deps as never);
   return { chain, tufa6Cleared };
 }

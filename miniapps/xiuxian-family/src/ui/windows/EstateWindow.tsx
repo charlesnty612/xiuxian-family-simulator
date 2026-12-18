@@ -253,7 +253,7 @@ export function EstateWindowView(props: { ctx: EconomyWindowCtx; deps: { config:
             <section className="wx-eco-unbuilt" data-testid="estate-unbuilt-group" aria-label="未建成产业">
               <div className="wx-eco-unbuilt-head">
                 <h3 className="wx-eco-unbuilt-title">未建成产业</h3>
-                <span className="wx-eco-unbuilt-count">{unbuilt.length + " 座 · 待家族事件中获得场所"}</span>
+                <span className="wx-eco-unbuilt-count">{unbuilt.length + " 座 · 随家族发展陆续开启"}</span>
               </div>
               <ul className="wx-eco-unbuilt-list">
                 {unbuilt.map((e) => (
@@ -266,7 +266,7 @@ export function EstateWindowView(props: { ctx: EconomyWindowCtx; deps: { config:
                   </li>
                 ))}
               </ul>
-              <p className="wx-eco-unbuilt-note">该产业尚未建成：先在家族事件中获得这座产业场所，建成后再来派人经营、扩建岗位。</p>
+              <p className="wx-eco-unbuilt-note">该产业尚未建成：家族发展到一定阶段会遇到产业机缘，获得场所后即可派人经营、扩建岗位；建成后仍可能在家族事件中获得更多场所。</p>
             </section>
           ) : null}
         </ScrollRegion>

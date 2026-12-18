@@ -20,7 +20,7 @@ import { createSeededRandom } from "../../core/random.js";
 import { checkConst, getRole1 } from "../../core/settlement.js";
 import {
   assignPeakMember, fenpeiXianfengSorted, num, onekeyCancelPeak, peakCandidates,
-  peakOccupantsOf, peakRowFor, peakNextRowFor, removePeakMember, upgradePeak,
+  peakOccupantsOf, peakRowFor, peakNextRowFor, peakRowsFor, removePeakMember, upgradePeak,
 } from "../../core/peak.js";
 
 export interface WindowCtxLike {
@@ -42,7 +42,22 @@ export function PeakWindow({ ctx }: { ctx: WindowCtxLike }): ReactElement {
   const [selPeak, setSelPeak] = useState<number>(0);
   const [selSlot, setSelSlot] = useState<number>(0);
   const peaks = Object.values(data.xFInfo.objs).sort((a, b) => a.id - b.id);
-  const peakId = peaks.some((p) => p.id === selPeak) ? selPeak : (peaks[0]?.id ?? 0);
+  /**
+   * 选择态归一：升级会按行-id 口径把峰键改名（如 30201 → 30202，同一个 order 内逐级进位），
+   * 若只按旧键匹配会落空并回退到列表第一座，表现为「每升一级就跳回第一座峰」。
+   * 因此先把已选键映射回该峰当前（同 order 分组内已存在的）行键，再回退到列表首座。
+   */
+  const peakIdOfSel = (() => {
+    if (!selPeak) return 0;
+    const rows = peakRowsFor(deps.config, selPeak);
+    if (rows.length === 0) return peaks.some((p) => p.id === selPeak) ? selPeak : 0;
+    for (const r of rows) {
+      const id = num(r.id);
+      if (data.xFInfo.objs[String(id)]) return id;
+    }
+    return 0;
+  })();
+  const peakId = peakIdOfSel || (peaks[0]?.id ?? 0);
   const xf = peakId ? data.xFInfo.objs[String(peakId)] : undefined;
   const curRow = xf ? peakRowFor(deps.config, xf.id, xf.lv) : undefined;
   const nextRow = xf ? peakNextRowFor(deps.config, xf.id, xf.lv) : undefined;
@@ -113,7 +128,8 @@ export function PeakWindow({ ctx }: { ctx: WindowCtxLike }): ReactElement {
                 <ListItem
                   key={p.id}
                   avatar={iconForTop("chengjiu")}
-                  title={String(r?.name ?? p.id) + "（" + p.lv + "级）"}
+                  // 等级取当前行的 grade：行-id 口径升级只把键改名、lv 恒为 1，用 lv 会永远显示「1级」。
+                  title={String(r?.name ?? p.id) + "（" + (r ? num(r.grade) : p.lv) + "级）"}
                   value={peakOccupantsOf(data, p.id).length + "/" + (r ? num(r.num) : 0)}
                   selected={p.id === peakId}
                   onClick={() => { setSelPeak(p.id); setSelSlot(0); playSfx("click"); }}

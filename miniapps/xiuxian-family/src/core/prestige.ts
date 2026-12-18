@@ -87,3 +87,29 @@ export function promotePrestige(data: SaveData, deps: PrestigeDeps): PromoteResu
   for (const [t, d] of diffs) if (d !== 0) gained.push([t, d]);
   return { upped: true, gained, awardText: r.awardText };
 }
+
+export interface AutoPromoteResult {
+  /** 本次自动升阶的次数（0 = 声势未达下一阶门槛或已满阶）。 */
+  ups: number;
+  /** 升阶后的评价阶。 */
+  titId: number;
+  /** 各阶奖励合并后的资源增量。 */
+  gained: Array<[number, number]>;
+}
+
+/**
+ * 声势达标自动连升并领奖（PLAYABLE_BALANCE.autoPrestige 开启时由每日结算调用）：
+ * 反复复用 promotePrestige，直到声势不足下一阶门槛或已至最高阶；不扣声势、奖励按阶直发。
+ * 上限 60 次防止任何异常数据导致死循环（表内共 30 阶）。
+ */
+export function autoPromotePrestige(data: SaveData, deps: PrestigeDeps): AutoPromoteResult {
+  let ups = 0;
+  const gained: Array<[number, number]> = [];
+  for (let i = 0; i < 60; i++) {
+    const r = promotePrestige(data, deps);
+    if (!r.upped) break;
+    ups += 1;
+    if (r.gained) for (const [t, c] of r.gained) gained.push([t, c]);
+  }
+  return { ups, titId: numOf(data.shijiaInfo.titId), gained };
+}

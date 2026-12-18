@@ -9,7 +9,7 @@ import { parseNeed } from "./configRuntime.js";
 import type { RandomSource } from "./random.js";
 import type { SaveData, RoleInfo1Row, RoleInfo3Row } from "./types.js";
 import type { GameDate } from "./clock.js";
-import { expGainScale, incomeScale, monthlyUseScale } from "./balance.js";
+import { clearAnjiOnRealmUpEnabled, expGainScale, incomeScale, monthlyUseScale } from "./balance.js";
 // 第 4 批 R20：家族志向倍率（叶模块，无循环依赖；未定志时返回 null → 原始表达式零改动）。
 import { factionExpScale, factionIncomeScale, factionStatsScale } from "./factionRules.js";
 
@@ -207,7 +207,11 @@ export function upJingjie(data: SaveData, deps: SettlementDeps, roleId: number, 
   }
   if (leveled && !dry) {
     const cur = getRole1(data, roleId);
-    if (cur) addLifeRecord(data, cur.id, [1, cur.age, curjj, nexjj]);
+    if (cur) {
+      addLifeRecord(data, cur.id, [1, cur.age, curjj, nexjj]);
+      // 可玩平衡：境界每提升一级自动清空暗疾（默认关闭 = 原作仅图腾 6 级消除暗疾事件）。
+      if (clearAnjiOnRealmUpEnabled() && num(cur.anji) > 0) cur.anji = 0;
+    }
   }
   if (!dry) {
     // applyRolePage/lingshiCostRole 已直写 data 行；r1/r3 与之同引用时无额外动作。

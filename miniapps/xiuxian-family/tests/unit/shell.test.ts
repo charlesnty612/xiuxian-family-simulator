@@ -1154,8 +1154,10 @@ describe("V2 阶段一：全站红点 / 动态流 / 月净增率", () => {
 
     // 未读未领邮件
     (data.youjian.arr1 as unknown[]).push({ id: 1, title: "测试", content: "正文", create_time: 0, state: 1, enclosure: "1|100" });
-    // 已获得产业里两个空闲岗位
+    // 已获得产业里两个空闲岗位，并有两名可派候选（否则不计入待办）
     data.chanyInfo.objs["1"] = { id: 1, count: 1, lock: [0, 0, -1], add: 0 };
+    data.roleInfo1.objs["1"] = makeRole(1, { stamp: 1 });
+    data.roleInfo1.objs["2"] = makeRole(2, { stamp: 1 });
     // 历练（100011）需 900 个月才解锁：先推进时间到已解锁，再写入归来队伍
     data.base.year = 100;
     data.base.month = 1;

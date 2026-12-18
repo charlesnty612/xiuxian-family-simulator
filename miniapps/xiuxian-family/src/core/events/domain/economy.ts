@@ -20,6 +20,7 @@ import {
 } from "../../settlement.js";
 import type { RoleInfo1Row, SaveData } from "../../types.js";
 import { ensureEstateRow } from "../../estate.js";
+import { estateGuaranteeMonth } from "../../balance.js";
 import { addProp } from "../../propStore.js";
 import { addImpetus } from "../../prestige.js";
 import type { ApplyEventResult, DomainApplier, EventContext, EventHandler, EventOption, EventPacket, EventPayload, EventResourceCost } from "../types.js";
@@ -188,6 +189,42 @@ function parseEstateAward(v: unknown): EstateAwardSpec | null {
   return { type: p[0] ?? 0, estateId: p[1] ?? 0, addCount: p[2] ?? 0, impetus: p.length >= 6 ? (p[5] ?? 0) : 0, parts: p };
 }
 
+/** kind 2..8 对应的主产业 id（lz_estate 101..107）。 */
+const ESTATE_ID_BY_KIND: Record<number, number> = { 2: 101, 3: 102, 4: 103, 5: 104, 6: 105, 7: 106, 8: 107 };
+
+/** 该产业是否已建成（count > 0 即为已获得场所）。 */
+function estateOwned(data: SaveData, estateId: number): boolean {
+  const row = data.chanyInfo.objs[String(estateId)];
+  return !!row && numOf(row.count) > 0;
+}
+
+/** 该行是否存在能成功获得目标产业的选项（用于保底解锁时排除死路行）。 */
+function hasUnlockChoice(row: EstateEventRow, targetEstateId: number): boolean {
+  for (const answer of [1, 2] as const) {
+    const choice = answer === 1 ? row.choice1 : row.choice2;
+    if (choice === undefined || choice === null || choice === 0 || choice === "0") continue;
+    const rate = answer === 1 ? numOf(row.rate1) : numOf(row.rate2);
+    if (rate <= 0) continue;
+    const award = parseEstateAward(answer === 1 ? row.award1_s : row.award2_s);
+    if (award && award.type === 3 && award.estateId === targetEstateId) return true;
+  }
+  return false;
+}
+
+/** 该行是否存在当前资源付得起、且能获得目标产业的选项（保底优先选，避免弹出全禁用死路）。 */
+function hasAffordableUnlockChoice(row: EstateEventRow, targetEstateId: number, data: SaveData): boolean {
+  for (const answer of [1, 2] as const) {
+    const choice = answer === 1 ? row.choice1 : row.choice2;
+    if (choice === undefined || choice === null || choice === 0 || choice === "0") continue;
+    const rate = answer === 1 ? numOf(row.rate1) : numOf(row.rate2);
+    if (rate <= 0) continue;
+    const award = parseEstateAward(answer === 1 ? row.award1_s : row.award2_s);
+    if (!award || award.type !== 3 || award.estateId !== targetEstateId) continue;
+    if (afford(data, costArr(answer === 1 ? row.need1 : row.need2))) return true;
+  }
+  return false;
+}
+
 /**
  * 产业事件处理器（原作 dealChanye）：按 kind 2..8 依次（对应 rate 502..508）掷门槛，
  * 命中后按 last_lv 过滤行组再按成员二次过滤选行，不写盘。
@@ -195,21 +232,49 @@ function parseEstateAward(v: unknown): EstateAwardSpec | null {
  */
 export const estateEventHandler: EventHandler = (ctx) => {
   const data = ctx.data;
+  const totalMonthsNow = totalMonths(ctx);
   for (let kind = 2; kind <= 8; kind++) {
     const rateId = kind + 500;
-    if (!passGate(ctx, rateId)) continue;
     const group = tableGroupOf(ctx, "lz_estate_event", kind, "kind") as unknown as EstateEventRow[];
-    const rows = group.filter((r) => numOf(r.last_lv) <= numOf(data.shijiaInfo.titId));
-    if (rows.length === 0) continue;
-    const minAge = Math.min(...rows.map((r) => numOf(r.last_age)));
-    const minRealm = Math.min(...rows.map((r) => numOf(r.last_realm)));
-    const pool = findFamilyNoBaby(data).filter((r) => minAge <= r.age && minRealm <= r.jinjie);
-    if (pool.length === 0) continue;
-    const target = pickOne(ctx.deps.rng, pool);
+    const targetEstateId = ESTATE_ID_BY_KIND[kind] ?? 0;
+    // 平衡层保底：到月仍未建成的产业，下一次概率链日必出一次该 kind 的产业机缘。
+    // 保底只作用于「首次获得」：忽略评价阶与成员年龄/境界门槛，选项也只保留真正能拿到该产业的档位；
+    // 建成后恢复原作口径（三门槛 + last_lv ≤ 评价阶 + 年龄/境界筛选），继续随机获得更多场所。
+    const guaranteeMonth = estateGuaranteeMonth(kind);
+    const forced = guaranteeMonth > 0
+      && totalMonthsNow >= guaranteeMonth
+      && targetEstateId > 0
+      && !estateOwned(data, targetEstateId);
+    if (!forced && !passGate(ctx, rateId)) continue;
+    let rows: EstateEventRow[];
+    let target: SaveData["roleInfo1"]["objs"][string] | undefined;
+    let fit: EstateEventRow[];
+    if (forced) {
+      const unlockRows = group.filter((r) => hasUnlockChoice(r, targetEstateId));
+      if (unlockRows.length === 0) continue;
+      const affordableRows = unlockRows.filter((r) => hasAffordableUnlockChoice(r, targetEstateId, data));
+      rows = affordableRows.length > 0 ? affordableRows : unlockRows;
+      const pool = findFamilyNoBaby(data);
+      if (pool.length === 0) continue;
+      target = pickOne(ctx.deps.rng, pool);
+      if (!target) continue;
+      fit = rows;
+    } else {
+      rows = group.filter((r) => numOf(r.last_lv) <= numOf(data.shijiaInfo.titId));
+      if (rows.length === 0) continue;
+      const minAge = Math.min(...rows.map((r) => numOf(r.last_age)));
+      const minRealm = Math.min(...rows.map((r) => numOf(r.last_realm)));
+      const pool = findFamilyNoBaby(data).filter((r) => minAge <= r.age && minRealm <= r.jinjie);
+      if (pool.length === 0) continue;
+      const picked = pickOne(ctx.deps.rng, pool);
+      if (!picked) continue;
+      target = picked;
+      fit = rows.filter((r) => numOf(r.last_age) <= picked.age && numOf(r.last_realm) <= picked.jinjie);
+      if (fit.length === 0) continue;
+    }
     if (!target) continue;
-    const fit = rows.filter((r) => numOf(r.last_age) <= target.age && numOf(r.last_realm) <= target.jinjie);
-    if (fit.length === 0) continue;
     const row = fit[randInt(ctx.deps.rng, 0, fit.length - 1)] as EstateEventRow;
+    if (!row) continue;
     const makeOption = (answer: 1 | 2, choice: unknown, need: unknown) => {
       const rate = answer === 1 ? numOf(row.rate1) : numOf(row.rate2);
       const costs = costArr(need);
@@ -224,10 +289,25 @@ export const estateEventHandler: EventHandler = (ctx) => {
         applySpec: { eventId: row.id, kind, answer, rate },
       };
     };
-    const options: EventPayload["options"] = [makeOption(1, row.choice1, row.need1)];
-    if (row.choice2 !== undefined && row.choice2 !== null && row.choice2 !== 0 && row.choice2 !== "0") {
-      options.push(makeOption(2, row.choice2, row.need2));
+    let options: EventPayload["options"];
+    if (forced) {
+      options = [];
+      for (const answer of [1, 2] as const) {
+        const choice = answer === 1 ? row.choice1 : row.choice2;
+        if (choice === undefined || choice === null || choice === 0 || choice === "0") continue;
+        const rate = answer === 1 ? numOf(row.rate1) : numOf(row.rate2);
+        if (rate <= 0) continue;
+        const award = parseEstateAward(answer === 1 ? row.award1_s : row.award2_s);
+        if (!award || award.type !== 3 || award.estateId !== targetEstateId) continue;
+        options.push(makeOption(answer, choice, answer === 1 ? row.need1 : row.need2));
+      }
+    } else {
+      options = [makeOption(1, row.choice1, row.need1)];
+      if (row.choice2 !== undefined && row.choice2 !== null && row.choice2 !== 0 && row.choice2 !== "0") {
+        options.push(makeOption(2, row.choice2, row.need2));
+      }
     }
+    if (options.length === 0) continue;
     const rateRow = ctx.deps.config.row("lz_event_rate", rateId) as Row | undefined;
     const payload: EventPayload = {
       title: strOf(rateRow?.name) || "产业机缘",
@@ -236,7 +316,7 @@ export const estateEventHandler: EventHandler = (ctx) => {
       options,
       successText: "产业机缘落定。",
       failureText: "此事未成，些许挫折。",
-      details: { targetId: target.id, estateKind: kind, eventId: row.id, title: strOf(row.title) },
+      details: { targetId: target.id, estateKind: kind, eventId: row.id, title: strOf(row.title), guaranteed: forced },
     };
     return { type: 2, kind, roleIds: [target.id], payload };
   }

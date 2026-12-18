@@ -132,7 +132,11 @@ describe("去说明书化：windowHelp 是常驻规则说明的唯一出处", ()
     for (const id of ["family.faction"]) {
       expect(windowHelpFor(id).length, id).toBeGreaterThan(0);
     }
-    expect(Object.keys(WINDOW_HELP)).toHaveLength(34);
+    // 第 27 轮：天降神物补齐 `?` 帮助。
+    for (const id of ["shenwu.panel"]) {
+      expect(windowHelpFor(id).length, id).toBeGreaterThan(0);
+    }
+    expect(Object.keys(WINDOW_HELP)).toHaveLength(35);
     expect(windowHelpFor("nope.window")).toEqual([]);
   });
 

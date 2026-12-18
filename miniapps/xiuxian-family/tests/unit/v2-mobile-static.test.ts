@@ -18,6 +18,8 @@ describe("移动端静态口径（index.html / 样式表）", () => {
     expect(INDEX).toMatch(/name="theme-color"/);
     expect(INDEX).toMatch(/rel="icon"[^>]*href="\/favicon\.svg"/);
     expect(INDEX).toMatch(/name="format-detection"/);
+    // 固定浅色主题：阻止手机浏览器 / WebView 自动深色改色破坏对比度
+    expect(INDEX).toMatch(/name="color-scheme"\s+content="only light"/);
   });
 
   it("窄屏（≤520）资源 chip 改列式五等分；手机横屏（≤440 高）顶栏压成一行", () => {

@@ -31,6 +31,8 @@ export interface UiPrefs {
    * 关键战（首次猎兽强敌 / 高危除恶 / 兽潮）仍切手操战斗窗，并在选项上标「需手操」。
    */
   battleQuickResolve: boolean;
+  /** 待办汇总「可选使用神源」：勾选后三师付费连晋、灵纹升级与灵石/仙晶不足补差才消耗神源（记住选择）。 */
+  todoUseShenyuan: boolean;
 }
 
 const DEFAULT_PREFS: UiPrefs = {
@@ -41,6 +43,7 @@ const DEFAULT_PREFS: UiPrefs = {
   keepTimeFlow: false,
   hideDead: false,
   battleQuickResolve: false,
+  todoUseShenyuan: false,
 };
 
 function storage(): Storage | null {
@@ -66,7 +69,7 @@ function sanitize(raw: unknown): UiPrefs {
       ),
     );
   }
-  for (const key of ["silentEvents", "autoPickEvents", "keepTimeFlow", "hideDead", "battleQuickResolve"] as const) {
+  for (const key of ["silentEvents", "autoPickEvents", "keepTimeFlow", "hideDead", "battleQuickResolve", "todoUseShenyuan"] as const) {
     if (typeof r[key] === "boolean") out[key] = r[key] as boolean;
   }
   if (typeof r.autoPickTier === "number" && Number.isFinite(r.autoPickTier) && r.autoPickTier >= 1) {

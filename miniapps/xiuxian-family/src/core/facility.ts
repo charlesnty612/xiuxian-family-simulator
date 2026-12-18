@@ -91,6 +91,15 @@ export function resourceHeld(data: SaveData, type: number): number {
   }
 }
 
+/**
+ * 基础资源直付判定（不走神源补差）：只比较该项原始资源的持有量是否足额，
+ * 供待办纳入 / 明细等「基础资源不够就不提示」的场景使用；无费用视为免费通过。
+ */
+export function baseCostAffordable(data: SaveData, cost: [number, number] | null): boolean {
+  if (!cost) return true;
+  return resourceHeld(data, cost[0]) >= cost[1];
+}
+
 function shortfall(data: SaveData, cost: [number, number]): string {
   return resourceLabel(cost[0]) + "不足（需 " + formatNumber(cost[1]) +
     "，现有 " + formatNumber(resourceHeld(data, cost[0])) + "）";
@@ -140,6 +149,8 @@ export interface FacilityStep {
   need: string;
   cost: [number, number] | null;
   costLabel: string;
+  /** 原始资源是否够付（不把神源补差算入）。 */
+  baseAffordable: boolean;
 }
 
 export interface DimaiView {
@@ -176,6 +187,7 @@ export function dimaiView(data: SaveData, deps: FacilityDeps): DimaiView {
       need: typeof nextRow.need === "string" ? nextRow.need : "",
       cost,
       costLabel: formatNeed(nextRow.need),
+      baseAffordable: baseCostAffordable(data, cost),
     };
     view.canUpgrade = !cost || checkConst(data, cost);
     if (!view.canUpgrade && cost) view.blockReason = shortfall(data, cost);
@@ -263,6 +275,7 @@ export function lingwenView(data: SaveData, deps: FacilityDeps): LingwenView {
       need: typeof nextRow.need === "string" ? nextRow.need : "",
       cost,
       costLabel: formatNeed(nextRow.need),
+      baseAffordable: baseCostAffordable(data, cost),
     };
     view.canUpgrade = !cost || checkConst(data, cost);
     if (!view.canUpgrade && cost) view.blockReason = shortfall(data, cost);
@@ -338,7 +351,7 @@ export interface DazhenTypeView {
   attrLabel: string;
   lv: number;
   add: number;
-  next?: { lv: number; add: number; gain: number; need: number; costLabel: string };
+  next?: { lv: number; add: number; gain: number; need: number; costLabel: string; baseAffordable: boolean };
   maxed: boolean;
   canUpgrade: boolean;
   blockReason?: string;
@@ -374,7 +387,7 @@ export function dazhenView(data: SaveData, deps: FacilityDeps): DazhenView {
     if (nextRow) {
       const need = num(nextRow.need);
       const cost: [number, number] = [5, need];
-      v.next = { lv: num(nextRow.lv), add: num(nextRow.add), gain: num(nextRow.add) - add, need, costLabel: formatNeed(cost) };
+      v.next = { lv: num(nextRow.lv), add: num(nextRow.add), gain: num(nextRow.add) - add, need, costLabel: formatNeed(cost), baseAffordable: baseCostAffordable(data, cost) };
       v.canUpgrade = checkConst(data, cost);
       if (!v.canUpgrade) v.blockReason = shortfall(data, cost);
     } else {

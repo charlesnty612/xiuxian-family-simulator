@@ -117,7 +117,23 @@ export class GameSession {
             this.settlementEvents.bornIds.length = 0;
             // settleOneDay 只承载每日面（突发链判定 + dayRefresh）；年/月已由上方钩子按新日期结算，
             // 与时钟 year->month->day 序一致；isDeathUp 复位语义在时钟 tick 尾完成，本层不重复。
+            const titBefore = Number(this.store.data.shijiaInfo.titId) || 0;
             settleOneDay({ data: this.store.data, deps, events: this.settlementEvents }, d);
+            // 自动升阶提示（PLAYABLE_BALANCE.autoPrestige）：把升阶结果写进主屏动态，免得玩家不知道评价阶变了。
+            const titAfter = Number(this.store.data.shijiaInfo.titId) || 0;
+            if (titAfter > titBefore) {
+              const row = this.config.row("lz_clan_title", titAfter) as unknown as { title?: unknown; star?: unknown } | undefined;
+              const titleName = typeof row?.title === "string" && row.title.length > 0 ? row.title : ("评价 " + titAfter + " 阶");
+              pushFeed({
+                kind: "event",
+                tone: "gold",
+                text: "家族声势达标，评价自动晋升至「" + titleName + "」（" + titAfter + " 阶），升阶奖励已发放",
+                windowId: "economy.prestige",
+                year: d.year,
+                month: d.month,
+                day: d.day,
+              });
+            }
             // P1 集成：事件链挂载（契约 §5）。结算之后跑每日事件链，事件包经壳层总线
             // 交给主界面打开 events.popup；payload.onApply 绑定本会话的 config/rng，
             // 使弹窗走注入结算器（窗口自身亦有确定性回退，绑定在前优先）。

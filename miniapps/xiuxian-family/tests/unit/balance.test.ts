@@ -21,7 +21,7 @@ afterEach(() => resetBalance());
 
 describe("平衡层：修为曲线", () => {
   it("默认关闭：任何境界倍率都是 1（原作数值逐字不变）", () => {
-    expect(balanceSnapshot()).toEqual({ expCurve: false, expSpeed: 1, familyCap: 0, useScale: 1, incomeScale: 1, expBands: [], openMonths: {}, evilRealmShift: 0, evilRealmShiftDiv: 0, visitMaxRealmOver: 0, eventChainSkipDays: [], eventChainSkipExempt: [] });
+    expect(balanceSnapshot()).toEqual({ expCurve: false, expSpeed: 1, familyCap: 0, useScale: 1, incomeScale: 1, expBands: [], openMonths: {}, evilRealmShift: 0, evilRealmShiftDiv: 0, visitMaxRealmOver: 0, eventChainSkipDays: [], eventChainSkipExempt: [], autoPrestige: false, estateUnlockMonths: {}, shopGongfaLvDiv: 1, clearAnjiOnRealmUp: false });
     for (const j of [1, 2, 9, 20, 40]) expect(expGainScale(cfg, j)).toBe(1);
   });
 

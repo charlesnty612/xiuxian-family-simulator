@@ -20,7 +20,7 @@
 import { useState } from "react";
 import type { ReactElement } from "react";
 import {
-  ACTION_LABEL, autoDefenders, battleEnemiesOf, clanDetail, doAction,
+  ACTION_LABEL, autoDefenders, autoNegotiateDuishou, battleEnemiesOf, clanDetail, doAction,
   duishouOverview, frontierClanId, settleDuishouBattle,
   type DuishouActionKey, type DuishouDeps,
 } from "../../core/duishou.js";
@@ -113,6 +113,23 @@ export function DuishouWindowView(props: DuishouWindowProps): ReactElement {
     playSfx(ok ? "confirm" : "error");
   };
 
+  const runAuto = (): void => {
+    playSfx("click");
+    let text = "";
+    let ok = false;
+    ctx.mutate(() => {
+      const result = autoNegotiateDuishou(data, deps);
+      text = result.text;
+      ok = result.ok;
+      ctx.refresh();
+    });
+    const next = frontierClanId(data, deps, range);
+    if (next !== null) setClanId(next);
+    setHint({ text, isError: !ok });
+    toast(text, ok ? "success" : "error");
+    playSfx(ok ? "confirm" : "error");
+  };
+
   const startBattle = (): void => {
     if (!detail || !detail.battle || !detail.battle.enabled) return;
     playSfx("click");
@@ -169,6 +186,30 @@ export function DuishouWindowView(props: DuishouWindowProps): ReactElement {
           { label: "当前可交涉", value: frontierCount + " 家" },
         ]}
       />
+
+      {(() => {
+        const hasFrontier = overview.ranges.some((r) => r.unlocked && r.clans.some((c) => c.frontier));
+        const hasDefenders = autoDefenders(data, deps, 6).length > 0;
+        const disabledReason = !hasFrontier
+          ? "当前没有可交涉的家族"
+          : (!hasDefenders ? "族中无可出战之人" : undefined);
+        return (
+          <div className="wx-bat-actions">
+            <WxButton
+              variant="primary"
+              testId="duishou-auto"
+              disabled={disabledReason !== undefined}
+              disabledReason={disabledReason}
+              onClick={runAuto}
+            >
+              一键交涉
+            </WxButton>
+            <span className="wx-bat-lead">
+              {"自动迎战所有当前可交涉且打得过的家族，打不过即停；不结算败局，胜利可解锁新地域。"}
+            </span>
+          </div>
+        );
+      })()}
 
       {/* 地域分页：6 页每页一个锚点（data-testid="duishou-range"）；容器不挂该 testId。 */}
       <Tabs

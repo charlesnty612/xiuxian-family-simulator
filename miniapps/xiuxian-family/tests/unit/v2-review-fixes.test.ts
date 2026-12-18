@@ -118,6 +118,9 @@ describe("V2 review fixes", () => {
   it("TodoWindow 安全动作不足两项时不渲染重复的「全部领取 / 结算」按钮", () => {
     const { data } = makeOpenedSave();
     ensureQiandao(data);
+    // 让存档里的成员成为可派候选（stamp>0），否则产业空岗不计入待办
+    const onlyMember = data.roleInfo1.objs["1"];
+    if (onlyMember) onlyMember.stamp = 1;
     // 清空签到、成就、邮件、历练，仅制造一个产业空岗
     data.qiandaoInfo.dayy = 1;
     data.qiandaoInfo.award = Array(8).fill(1);

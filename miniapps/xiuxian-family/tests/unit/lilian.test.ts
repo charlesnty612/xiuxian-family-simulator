@@ -197,23 +197,40 @@ describe("历练归来结算", () => {
     expect(cands.length).toBeGreaterThan(0);
   });
 
-  it("每次归来都发放神源/灵石/仙晶：按门槛×人数进账，并写进结算文案", () => {
+  it("每次归来都发放神源/灵石/仙晶/推演点：按门槛×人数进账，并写进结算文案", () => {
     const one = dispatched([1, 0, 0, 0, 0], 2);
     const row = lilianRows.find((r) => Number(r.id) === LOW_LILIAN_ID)!;
     const expected = lilianResourceReward(row, 2);
     expect(expected.gold).toBeGreaterThan(0);
     expect(expected.diamond).toBeGreaterThan(0);
     expect(expected.shenyuan).toBeGreaterThan(0);
-    const before = { gold: num(one.data.base.gold), diamond: num(one.data.base.diamond), shenyuan: num(one.data.base.shenyuan) };
+    expect(expected.tuiyan).toBeGreaterThan(0);
+    const before = {
+      gold: num(one.data.base.gold), diamond: num(one.data.base.diamond),
+      shenyuan: num(one.data.base.shenyuan), tuiyan: num(one.data.base.tuiyan),
+    };
     const res = settleLilian(one.data, one.deps, LOW_LILIAN_ID);
     expect(res.ok).toBe(true);
     expect(res.resources).toEqual(expected);
     expect(num(one.data.base.gold)).toBe(before.gold + expected.gold);
     expect(num(one.data.base.diamond)).toBe(before.diamond + expected.diamond);
     expect(num(one.data.base.shenyuan)).toBe(before.shenyuan + expected.shenyuan);
+    expect(num(one.data.base.tuiyan)).toBe(before.tuiyan + expected.tuiyan);
     expect(res.text).toContain("灵石 +" + expected.gold);
     expect(res.text).toContain("仙晶 +" + expected.diamond);
+    expect(res.text).toContain("推演点 +" + expected.tuiyan);
     expect(res.text).toContain("神源 +" + expected.shenyuan);
+  });
+
+  it("推演点奖励按门槛×人数递增：低阶每人保底 1，高阶按 floor(realm/10)", () => {
+    const low = lilianResourceReward(LOW_LILIAN, 1);
+    expect(low.tuiyan).toBe(1); // 低门槛 5：max(1, floor(5/10)) = 1
+    expect(lilianResourceReward(LOW_LILIAN, 3).tuiyan).toBe(3);
+    const highRow = [...lilianRows].sort((a, b) => num(b.realm_id) - num(a.realm_id))[0];
+    const per = Math.max(1, Math.floor(num(highRow.realm_id) / 10));
+    expect(per).toBeGreaterThan(1);
+    expect(lilianResourceReward(highRow, 1).tuiyan).toBe(per);
+    expect(lilianResourceReward(highRow, 3).tuiyan).toBe(per * 3);
   });
 
   it("结算真的把宝物写进 baowuInfo，并给得宝者写生平 sp2", () => {
@@ -564,6 +581,7 @@ describe("历练批量调度（第 11 轮 M4-1）", () => {
     expect(html).toContain('data-testid="lilian-batch-preview-dispatch"');
     expect(html).toContain("将派 1 人");
     expect(html).toContain("结算并再派（1 支）");
+    expect(html).toContain("推演点 +");
     expect(html).toContain('data-testid="lilian-batch-dispatch"');
     expect(b).toBeGreaterThan(0);
 

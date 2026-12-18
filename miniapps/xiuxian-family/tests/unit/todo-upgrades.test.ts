@@ -94,7 +94,7 @@ describe("其余待办一键升级：设施（地脉灵石 / 灵纹神源 / 大�
     expect(withShen.done).toBeGreaterThan(noShen.done);
   });
 
-  it("地脉灵石不足：不勾选不升级也不耗神源；勾选后神源补差并升级，找零零头留在灵石", () => {
+  it("地脉灵石不足：即使勾选使用神源，待办也不替它补差升级（资源与地脉不动）", () => {
     const make = () => {
       const data = newSave();
       data.base.year = 8; // 只解锁地脉
@@ -106,17 +106,17 @@ describe("其余待办一键升级：设施（地脉灵石 / 灵纹神源 / 大�
     const a = make();
     const denied = runTodoUpgrade(a, mkDeps(), "facility", { useShenyuan: false });
     expect(denied.ok).toBe(false);
-    expect(denied.text).toContain("神源");
     expect(a.diMaiInfo.id).toBe(1);
     expect(a.base.gold).toBe(0);
     expect(a.base.shenyuan).toBe(1000);
 
     const b = make();
-    const ok = runTodoUpgrade(b, mkDeps(), "facility", { useShenyuan: true });
-    expect(ok.ok).toBe(true);
-    expect(b.diMaiInfo.id).toBe(2);
-    expect(b.base.shenyuan).toBeLessThan(1000);
-    expect(b.base.gold).toBeGreaterThan(0);
+    const stillDenied = runTodoUpgrade(b, mkDeps(), "facility", { useShenyuan: true });
+    expect(stillDenied.ok).toBe(false);
+    expect(stillDenied.text).not.toContain("地脉");
+    expect(b.diMaiInfo.id).toBe(1);
+    expect(b.base.gold).toBe(0);
+    expect(b.base.shenyuan).toBe(1000);
   });
 });
 
