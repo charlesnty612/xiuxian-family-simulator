@@ -1252,3 +1252,161 @@ type 6 猎兽是最高频战斗事件（r6 active 150 年 204 场），但弹窗
 6. **红点只在 30–34 年亮**：第 35 年之后未定志的玩家没有任何系统提示（只有页签一直在），「忘了定志」直到想起来的玩家可能到 100 年才发现自己没志向——这是为了让红点别成为长期骚扰的取舍，试玩若觉得容易遗忘可改为岁首提示。
 7. **志向没有中途改宗的回头路**：不可更改是设计核心；若试玩觉得「选错想重来」的挫败大于取舍的重量，可考虑在大劫成功 / 散财避劫等大节点给一次改志机会（未做）。
 8. 其余同第 19 轮遗留（祭天祈福 / 散财避劫 150 仙晶门槛、焚修净 +9% / +12% 差距偏小、失败只跌境不死人、三档 EV 曲线未写给玩家看、确定性种子依赖灵石余额、大劫后窗口停在「劫云已过境」、编年史未写大劫、速战无单场手操入口等）。
+
+## 第 21 轮：评价阶 / 产业 / 功法三处中期进度卡点修复
+
+### 1. 发现的「无聊点」
+
+1. **第 34 年仍卡在 1 阶、看不到新产业与新功法**：第 20 轮试玩遗留的卡点——评价阶要在评价窗手动点「升阶领奖」，35 年攒下的声势一直停在 1 阶；产业门控按表内 100~1800 月与万分之 33~666 概率 + `last_lv ≤ 评价阶` 逐层收紧，前 34 年大概率只有灵田；功法坊市候选要求 `jzttInfo.lv ≥ lz_gong.lv`（5~50 级），图腾等级低时候选为空（旧 150 年基线 `bot-active.json` 的 `eventFrequency.byType` 里 type 29 为 0 次）。
+
+### 2. 改动假设
+
+1. **评价自动升阶（`PLAYABLE_BALANCE.autoPrestige`）**：每日 `settleOneDay` 末尾 `autoPromotePrestige` 反复调用 `promotePrestige` 连升到声势不足下一阶为止，按阶直发奖励；`GameSession` 在 `titId` 变化时向主屏动态推一条升阶提示；评价窗加「次日自动升阶」说明，仍可手动立即升阶。默认 `false` = 原作手动口径。
+2. **产业首次解锁保底（`estateUnlockMonths`）**：kind 3..8 对应药园/矿脉/宝楼/灵市/仙坊/神宝阁，分别在总月数 49 / 109 / 169 / 229 / 289 / 349（第 5 / 10 / 15 / 20 / 25 / 30 年）起，若该产业尚未建成（`chanyInfo.objs[id].count === 0`），下一次概率链日必出一次该 kind 的产业机缘：忽略评价阶与成员年龄/境界门槛；保底行只保留「能成功获得该产业」的选项，并优先挑至少有一个资源可负担选项的行（避免弹出全禁用选项）；建成后恢复原作三门槛与随机获取。灵田（kind 2）不在保底日程内（原有 666/10000、无月数门槛，开局即可自然触发）。
+3. **功法坊市通用池图腾压缩（`shopGongfaLvDiv = 5`）**：仅 `lz_gong.kind === 2` 的 50 部通用功法把所需图腾等级从 `lv` 压成 `ceil(lv / 5)`（5/10/…/50 → 1/2/…/10 级，每档 5 部）；图腾 1 级可买第一档 5 部，4 级 20 部，5 级 25 部，10 级 50 部。图腾专属池（`kind === 1`）仍按原等级逐部解锁。帮助文案同步改为「每 5 级图腾开放一档（每档 5 部）」。
+4. **三项默认值均为关闭 / 空 / 1**：不开启 `PLAYABLE_BALANCE` 时逐字保持原作口径（单测锁定）。
+
+### 3. 验证数据
+
+- **单测**：新增 `tests/unit/progression-unlock.test.ts` **11 条**（默认口径不变 / `configureBalance` 校验 / 线上 `PLAYABLE_BALANCE` 落位 / 自动升阶连升 7 阶发奖与每日结算开关 / 产业保底未到月不触发·到月必出·建成后恢复原门槛·可结算落盘·资源清零时仍选出有可用选项的行 / 功法坊市图腾 1 级 5 部、4 级 20 部、5 级 25 部、10 级 50 部与图腾 4 级可产出事件包）；全量 `npx vitest run` → **89 files / 1713 tests 全通过**；`npx tsc -b --noEmit` **0 错误**；`npm run build` 成功。
+- **突变验证**：临时去掉保底行的资源可负担过滤，新增「资源清零」用例变红（`options.some(!disabled) === false`），恢复后转绿。
+- **Bot 实测（active 策略，默认种子，`PLAYABLE_BALANCE`）**：
+  - 0→34 年（第 34 年末存档，`base.year=35/1/1`）：`titId=6`、`impetus=345`、`totemId=201 / lv=1`；功法池新增通用功法 **4001–4005 共 5 部**（开局 40 部专属保留）；产业 `101:65 / 102:5 / 103:1 / 104:1 / 105:1 / 106:1 / 107:1`（七类全部建成）；事件 type 29 触发 5 次、type 2 触发 85 次；灵石 106,398。
+  - 0→40 年复核：`titId=7`，功法池仍为 40 专属 + 5 通用（图腾 1 级第一档上限），七类产业全部有场所。
+  - 对照旧 150 年基线：type 29 为 0 次（功法坊市候选为空从未触发）。
+- **构建与同步**：`index-BD8Emn-g.js`（673,009 B）+ `index-B3UM3PPo.css`（141,695 B，样式未变沿用旧 hash）；删除旧入口 `index-DomHeZPr.js`（miniapp 与 publish 各一份），同步 `publish-xiuxian-family/miniapp/client`，`diff -rq` 两份目录 **EXIT=0**（一致）。
+
+### 4. 真实浏览器试玩证据
+
+本轮未做真实浏览器复测（改动集中在每日结算 / 事件判定与两处说明文案，已由单测 + Bot 存档覆盖）；上线前建议按第 20 轮流程补一轮 390/1280 复核。
+
+### 5. 遗留痛点（第 21 轮更新）
+
+1. **图腾等级仍是功法上限的真正瓶颈**：Bot 不执行供奉奇物，图腾长期停在 1 级，压缩后通用功法只能买到第一档 5 部（4001–4005），其余 45 部与多数图腾专属功法仍要玩家自己升图腾；若真实玩家也不升图腾，第 34 年后功法获取仍会停在这 5 部。
+2. **功法坊市事件触发频率偏低**：门槛 536 为 222/10000，且 type 29 排在概率链 1..32 的后段，40 年只命中 5 次（刚好买完第一档 5 部）；若要更多新功法，可再评估门槛或加保底。
+3. **产业保底只覆盖首次获得**：建成后回到原概率门控（灵市/仙坊/神宝阁分别为 33/10000 且 700/1200/1800 月起），额外场所仍可能长时间不出；这是刻意保留的原作成长节奏。
+4. **自动升阶无 UI 开关**：`autoPrestige` 只由 `PLAYABLE_BALANCE` 控制；玩家想保留手动「升阶领奖」仪式感目前无法在界面切回（默认开启正是为解决卡阶）。
+5. 其余同第 20 轮遗留。
+
+### 第 21 轮补充：暗疾在境界提升后自动清除
+
+- **问题**：角色获得暗疾（`roleInfo1.anji`）后没有可行解除路径——原作只有图腾 6 级才开放的「消除暗疾」事件，且还要求至少 3 名成员暗疾 ≥10。
+- **改动**：`BalanceOptions.clearAnjiOnRealmUp`（`PLAYABLE_BALANCE` 开启，默认关闭保持原作口径）；`upJingjie` 升境成功时自动将该成员 `anji` 清零（dry 试算不写盘）。由于每日 10 日升境扫描、事件加修为、守护/炼化等所有涨修为入口都汇聚到 `upJingjie`，每提升一级境界都会自动清空暗疾。
+- **验证**：新增 `tests/unit/anji-clear.test.ts` 4 条（默认关闭保留暗疾 / PLAYABLE 开启 / 升境清零且履历照写 / 未升境与 dry 试算不清）；全量 `vitest run` **90 files / 1718 tests 通过**，`npm run build` 成功（入口 `index-DEjNumsf.js` + `index-CNBsGr3z.css`），已同步 `publish-xiuxian-family` 并原地更新公网 node `473925832172831`。
+
+### 第 22 轮：丹方与符箓一键最优配置
+
+- **需求**：丹方（炼丹窗）与符箓（制符窗）各增加「一键最优配置」，自动在当前丹力/符力与 6 槽限制内选出总加成最高的一组，并立即结算。
+- **实现**：
+  - 新增 `src/core/loadoutOptimizer.ts` 的 `bestLoadout`：0/1 组合穷举（件数 ≤ maxSlots、总成本 ≤ budget），主目标 value 合计最大；并列优先件数少 → 成本低 → 按展示序（order、id 升序）靠前，结果确定可复现。
+  - `src/core/liandan.ts`：新增 `bestPillSelection` / `autoPickPills`；只统计有效类型（type 9/1/2/3/4）且 add>0 的丹方，`autoPickPills` 替换 `pos` 并立即 `settleLiandan`（xlAdd 变化照常重算全族在修月修）；丹力不足或表为空时拒绝且不改存档。
+  - `src/core/zhifu.ts`：抽出 `TALLY_EFFECT_KEY` 供 `tallyEffects` 与最优选择共用；新增 `bestTallySelection` / `autoPickTally`；只统计 type 1–4 且 add>0（type9 仍无语义），`autoPickTally` 替换 `pos` 并立即 `settleTally`；符力不足或表为空时拒绝且不改存档。
+  - 窗口：`LiandanWindow` / `ZhifuWindow` 底栏在结算按钮左侧加入「一键最优配置」按钮（`data-testid` 分别为 `liandan-optimal` / `zhifu-optimal`），无可负担丹方/符箓时禁用并显示原因；`windowHelp.ts` 两窗帮助补充重排与立即结算口径。
+- **验证**：
+  - 新增 `tests/unit/optimal-loadout.test.ts` 9 条：丹方 17 档 / 符箓 20 档资源与独立穷举基准逐项一致（含 6 槽与总加成校验）、一键替换手选并立即结算与月修重算、资源不足/空表不改存档、未知类型与 add≤0 假表行被忽略、两窗按钮与帮助文案渲染。
+  - **突变验证**：① 将 `bestLoadout` 的 6 槽判定 `>=` 临时改为 `>` → 3 条变红（丹方 80 / 符箓 80 / 符箓一键替换），还原复绿；② 去掉丹方与符箓最优候选的有效类型过滤 → 2 条假表用例变红（选中 type7 / type9 假行），还原复绿。
+  - **门禁**：`npx tsc -b --noEmit` 0 错误；全量 `npx vitest run` **91 files / 1727 tests 通过**；`npm run build` 成功（入口 `index-BF9DmRCI.js` 677,230 B + `index-CNBsGr3z.css` 141,719 B）。
+  - **同步与发布**：删除两端旧入口 `index-DEjNumsf.js`，同步 `publish-xiuxian-family/miniapp/client`，`diff -rq` **EXIT=0**；经确认选择原地更新公网 node `473925832172831`（https://crp1zngfrcamu.space.mcode.cn ），带 `Cache-Control: no-cache` 复核首页已指向 `assets/index-BF9DmRCI.js`，新 JS HTTP 200（677,230 B）且含「一键最优配置」等文案，`color-scheme only light` 仍在。
+
+### 第 23 轮：待办设施只纳入基础资源足够的项
+
+- **问题**：待办里的「地脉 / 灵纹 / 大阵」用设施视图的 `canUpgrade` 判定，而 `checkConst` 对灵石允许神源补差，导致灵石不足时地脉仍被列为可升级并计入红点；明细与一键升级各用一套判定，容易与计数不一致。
+- **改动**：
+  - `src/core/facility.ts`：新增 `baseCostAffordable(data, cost)`（按原始资源持有量直付判定，不把神源补差算入）；`FacilityStep` 与 `DazhenTypeView.next` 增加 `baseAffordable`。设施窗 `canUpgrade` / `upgrade*` 口径不变，仍可在窗内用神源补地脉灵石差。
+  - `src/ui/shell/badges.ts`：`dimaiUp / lingwenUp / dazhenUp` 及 `todoItemDetails.facility` 全部改看 `baseAffordable`（地脉看灵石、灵纹看神源、大阵看黑曜宝玉），不满足就不进待办 / 明细 / 红点。
+  - `src/ui/shell/todoActions.ts`：`runFacilityUpgrade` 只处理 `baseAffordable` 的设施，勾选「可选使用神源」也不会暗中替地脉补差；`windowHelp.ts` 的 `shell.todo` 帮助同步规则。
+- **验证**：
+  - 新增 `tests/unit/todo-facility-resources.test.ts` 5 条（地脉灵石不足但神源充足不进待办且窗口仍可补差 / 灵石足够计入并一键升级扣灵石 / 混合场景只升灵纹不补地脉 / 大阵宝玉不足不纳入 / 帮助文案）；更新 `todo-upgrades.test.ts` 地脉灵石不足用例为「勾选神源也不补差」。
+  - **突变验证**：① 明细改回 `canUpgrade` → 1 条变红；② 计数改回 `canUpgrade` → 2 条变红；③ 一键升级去掉 `baseAffordable` 门槛 → 2 条变红；均还原复绿。
+  - **门禁**：`npx tsc -b --noEmit` 0 错误；全量 `npx vitest run` **92 files / 1732 tests 通过**；`npm run build` 成功（入口 `index-CS6qNhvE.js` 677,457 B + `index-CNBsGr3z.css` 141,719 B）。
+  - **同步与发布**：删除两端旧入口 `index-BF9DmRCI.js`，同步 `publish-xiuxian-family/miniapp/client`，`diff -rq` **EXIT=0**；经确认选择原地更新公网 node `473925832172831`（https://crp1zngfrcamu.space.mcode.cn ），带 `Cache-Control: no-cache` 复核首页指向 `assets/index-CS6qNhvE.js`，新 JS HTTP 200（677,457 B）且含「地脉 / 灵纹 / 大阵只在基础资源足够时计入待办」等文案，`color-scheme only light` 仍在。
+### 第 24 轮：产业空岗在现有人口全部派出后不再提示待办
+
+- **问题**：产业空岗只看已获得产业里 lock===0 的空闲槽位；当符合条件的人口已全部在岗（rolelock 占满）或根本没有可派候选时，只要还有空闲槽位就会一直亮红点并出现在待办 / 一键收菜里，点击「一键最优派工」只能补上 0 个空岗。
+- **改动**：
+  - src/ui/shell/badges.ts：保留 estateFreeSlots 为原始已解锁空岗计数；新增 estateTodoSlots(data)，按 estateCandidates(data).length 截断（min(空岗, 可派候选)），候选为 0（现有人口已全部派出 / 未觉醒·胚胎·已故均不可派）时返回 0；computeBadges 的 estateFree 改用它，红点、badgeForWindow(economy.estate)、badgeForDomain(industry) 与待办条目口径统一。
+  - src/ui/shell/todoActions.ts：planTodoActions 的「产业空岗」计数与 runTodoAction(estate) 的前后空岗差（补上几个空岗）都改用 estateTodoSlots；无可补空岗时如实失败并提示「当前没有可派的空闲岗位。」；windowHelp.ts 的 shell.todo 补充「产业空岗只按尚未派出的可派候选计入（空岗按候选人数截断），现有人口全部派出后不再提示红点与待办。」。
+- **验证**：
+  - 新增 tests/unit/todo-estate-candidates.test.ts 4 条：4 空岗 3 候选截断为 3 且一键派工后补 3 个、候选耗尽归零且红点/待办/计划全部消失；现有人口全部在岗仍有 2 空岗时为 0；未觉醒印记 / 胚胎 / 已故不算候选；候选多于空岗时按空岗数计（-1 未解锁不算）。
+  - 更新既有夹具：shell.test.ts 默认档待办用例补两名 stamp:1 候选；v2-review-fixes.test.ts TodoWindow 产业空岗用例把成员置为可派；todo-details.test.ts 产业明细用例补一名可派候选。
+  - **突变验证**：① 去掉候选门槛直接返回全部空岗 → 3 条变红；② 只做有/无候选归零、不按候选截断 → 1 条变红；③ computeBadges 回退为原始空岗数 → 3 条变红；均还原复绿。
+  - **门禁**：npx tsc -b --noEmit 0 错误；全量 npx vitest run **93 files / 1736 tests 通过**；npm run build 成功（入口 index-FER0IJlr.js 677,727 B + index-CNBsGr3z.css 141,719 B 未变）。
+  - **同步**：删除两端旧入口 index-CS6qNhvE.js，同步 publish-xiuxian-family/miniapp/client，diff -rq **EXIT=0**；构建产物含新文案「产业空岗只按尚未派出的可派候选计入」「当前没有可派的空闲岗位」。
+  - **公网**：经确认选择原地更新公网 node 473925832172831（https://crp1zngfrcamu.space.mcode.cn ），带 Cache-Control: no-cache 复核首页指向 assets/index-FER0IJlr.js（index-CNBsGr3z.css 未变），新 JS HTTP 200（677,727 B）且含「产业空岗只按尚未派出的可派候选计入」「当前没有可派的空闲岗位」文案，color-scheme only light 仍在。
+### 第 25 轮：对手家族增加「一键交涉」平推
+
+- **需求**：对手家族窗口增加「一键交涉」，只要打得过就一键平推。
+- **改动**：
+  - src/core/duishou.ts：新增 autoNegotiateDuishou（DuishouAutoWin / DuishouAutoBlock / DuishouAutoResult）。先 ensureDuishouData；从每个已解锁地域的当前可交涉家族（frontierClanId）起，惰性生成对手成员（clanWithMembers），沿用与手动征讨一致的 autoDefenders 6 人、battleEnemiesOf 与 battleFlow.runBattle（kind duishou）逐个试打；判定胜（winner=role）才按 clan.mode 调 settleDuishouBattle 收服/剿灭（占峰、岁入、生平、参战属性均走原口径），胜利后重算已解锁地域继续平推（可跨新解锁地域）；打不过 / 无法开战则不结算败局、不扣声势，只记停手原因；同一次点击每家只判定一次。返回 wins / conquered / blocked / text 汇总。
+  - src/ui/windows/DuishouWindow.tsx：统计卡下方新增「一键交涉」按钮（testId duishou-auto）；当前没有可交涉家族或族中无可出战之人时禁用并给原因；点击后经 ctx.mutate 调核心、刷新当前可交涉选中项，并用 Notice + toast 汇总成功收服/剿灭的家族与停手对象。
+  - src/ui/shell/windowHelp.ts：duishou.panel 帮助补充「一键交涉」规则（打得过就收服/剿灭并继续平推，打不过即停手且不结算败局）。
+- **验证**：
+  - 新增 tests/unit/duishou-auto.test.ts 5 条：能连推前两家（1001 收服占峰 30401、1002 剿灭岁入 +20）、第三家打不过即停且不写败局不扣声势；全胜时平推 96 家跨地域解锁、再次调用返回当前没有可交涉的家族；无出战族人不结算并提示未出手；出战太弱打不过第一家时不扣声势；窗口渲染一键交涉按钮与帮助文案。
+  - **突变验证**：① 去掉胜负判定 → 2 条变红；② 败局也结算扣声势 → 2 条变红；③ 只处理第一地域、不平推后续解锁地域 → 3 条变红；均还原复绿。
+  - **门禁**：npx tsc -b --noEmit 0 错误；全量 npx vitest run **94 files / 1741 tests 通过**；npm run build 成功（入口 index-Bd5M6ilu.js 680,149 B + index-CNBsGr3z.css 141,719 B 未变）。
+  - **同步**：删除两端旧入口 index-FER0IJlr.js，同步 publish-xiuxian-family/miniapp/client，diff -rq **EXIT=0**；构建产物含「一键交涉」与 duishou-auto。
+  - **公网**：经确认选择原地更新公网 node 473925832172831（https://crp1zngfrcamu.space.mcode.cn ），带 Cache-Control: no-cache 复核首页指向 assets/index-Bd5M6ilu.js（index-CNBsGr3z.css 未变），新 JS HTTP 200（680,149 B）且含「一键交涉」、duishou-auto 与「打不过即停手且不结算败局」文案，color-scheme only light 仍在。
+
+### 第 26 轮：历练收获增加推演点
+
+- **需求**：历练收获增加推演点。
+- **改动**：
+  - src/core/lilian.ts：LilianResourceReward 新增 tuiyan 字段；lilianResourceReward 按 realm 与随行人数计算推演点 tuiyan = max(1, floor(realm / 10)) * members（灵石 / 仙晶 / 神源原口径不变）。settleLilian 空结果补 tuiyan: 0，发放处新增 addConst(data, [3, resources.tuiyan])，文案改为「获得 灵石 +X、仙晶 +Y、推演点 +Z、神源 +W」；settleAndRedispatchLilian 详情复用结算文案，自动带出推演点。
+  - src/ui/windows/LilianWindow.tsx：说明文案改为「每次归来都会带回灵石、仙晶、推演点与神源」；待结算行预览在仙晶后追加「/ 推演点 +N」。
+  - src/ui/shell/windowHelp.ts：lilian.panel 帮助改为「领取天资、宝物与灵石/仙晶/推演点/神源奖励」。
+  - src/ui/windows/HelpWindow.tsx：推演点说明改为「功法升级、气运推演等使用；历练归来、图腾奇物祭与评价升阶可产出。」
+  - src/ui/windows/ResourceWindow.tsx：推演点产出说明改为「历练归来、图腾奇物祭供奉奇物产出；评价升阶奖励。」，用途改为「气运推演、功法升级等。」
+- **验证**：
+  - tests/unit/lilian.test.ts：更新资源奖励用例覆盖 tuiyan 字段、入账与结算文案；新增 1 条公式用例（低门槛 5 每人保底 1、3 人共 3；最高门槛按 floor(realm / 10) 递增且 3 人×3 倍）；窗口批量预览断言包含「推演点 +」；lilian.test 现有 21 条通过。
+  - **突变验证**：① 去掉 addConst(data, [3, resources.tuiyan]) 发放 → 1 条变红；② 推演点公式 /10 改 /20 → 1 条变红；均已还原复绿。
+  - **门禁**：npx tsc -b --noEmit 0 错误；全量 npx vitest run **94 files / 1742 tests 通过**；npm run build 成功（入口 index-DsdRbXXA.js 680,395 B + index-CNBsGr3z.css 141,719 B 未变）。
+  - **同步**：删除两端旧入口 index-Bd5M6ilu.js，同步 publish-xiuxian-family/miniapp/client，diff -rq **EXIT=0**；构建产物含「推演点 +」「推演点/神源奖励」「历练归来、图腾奇物祭供奉奇物产出」文案。
+  - **公网**：直接原地更新公网 node 473925832172831（https://crp1zngfrcamu.space.mcode.cn ），带 Cache-Control: no-cache 复核首页指向 assets/index-DsdRbXXA.js（index-CNBsGr3z.css 未变），新 JS HTTP 200（680,395 B）且 SHA256 与本地发布文件一致，含「推演点 +」「推演点/神源奖励」「历练归来、图腾奇物祭供奉奇物产出」文案，旧入口 index-Bd5M6ilu.js 返回 404，color-scheme only light 仍在。
+
+### 第 27 轮：待办记住可选使用神源 + 天降神物一键迎请
+
+- **需求**：① 待办汇总勾选「可选使用神源」后记住玩家的选择；② 天降神物窗口增加「一键迎请」。
+- **改动**：
+  - src/ui/shell/uiPrefs.ts：UiPrefs 新增 todoUseShenyuan（默认 false），sanitize 的布尔键加入 todoUseShenyuan；偏好写入本机 UI 偏好存储（不写存档）。
+  - src/ui/windows/TodoWindow.tsx：勾选框由本地 useState(false) 改为读取 useUiPrefs().todoUseShenyuan，切换时 updateUiPrefs({ todoUseShenyuan }) 持久化；重开窗口/刷新后保持选择，一键升级按该值决定是否可使用神源。
+  - src/core/shenwu.ts：新增 ShenwuAutoWin / ShenwuAutoSkip / ShenwuAutoResult 与 autoReceiveShenwu：按 shenwuOffers 列表顺序跳过已迎请（you>0），其余逐件复用 receiveShenwu（仙晶扣费、checkConst/useConst 神源补差与找零、年度聚合、按 type 生效、type3 抽人落盘口径一致）；资源不足只记入 skipped 不中断，排在后面的免费六品天赐仍会迎请；按逐件仙晶/神源实际差额统计 spent / spentShenyuan 并生成汇总文案。
+  - src/ui/windows/ShenwuWindow.tsx：新增「一键迎请」按钮（testId shenwu-auto）与说明；无显物 / 已全部迎请 / 仙晶与神源均不足时禁用并给出原因；点击经 ctx.mutate 调用核心并刷新；全部成功时只留 toast（不重复窗内 Notice），有跳过时用 warn Notice 常驻列出未迎请名单与原因；最高品阶为五/六品时高光庆祝一次，多件时标注「共迎请 N 件」。
+  - src/ui/shell/windowHelp.ts：新增 shenwu.panel 两条帮助（年度 6 件神物 / 品阶消耗 / 每件每年一次；一键迎请按列表顺序、跳过资源不足并保留免费天赐）。
+  - tests/unit/v2-phase3.test.ts：帮助总数断言 34→35，并登记 shenwu.panel。
+- **验证**：
+  - 新增 tests/unit/todo-shenyuan-pref.test.ts 5 条：默认未勾选；勾选写入 localStorage 且清缓存重开仍勾选；取消勾选被记住；非法存值回落 false；不勾选一键升级不扣神源、勾选后同一按钮实际扣神源连晋。
+  - 新增 tests/unit/shenwu-auto.test.ts 10 条：资源充足全领并复验再次调用提示全已领；仙晶与神源都为 0 时跳过付费件仍迎请免费六品；只够第一件付费件时第二件跳过；神源补差与找零统计；六品 type3 抽人落盘；无显物不改档；窗口全成 / 部分不足 / 全买不起 / 无显物的按钮禁用、toast、warn Notice 与高光只播一次；帮助文案。
+  - **突变验证**：① sanitize 漏掉 todoUseShenyuan → 3 条红；② TodoWindow 固定 useShenyuan=false → 3 条红；③ 一键迎请遇失败即 break → 2 条红；④ 不跳过已迎请项 → 1 条红；⑤ spentShenyuan 不计实际神源差额 → 1 条红；⑥ 按钮不随禁用原因禁用 → 3 条红；⑦ 一键迎请点击不执行 → 2 条红；⑧ 移除 shenwu.panel 帮助键 → 2 条红；均还原且源码哈希一致复绿。
+  - **门禁**：npx tsc -b --noEmit 0 错误；全量 npx vitest run **96 files / 1757 tests 通过**；npm run build 成功（入口 index-B_gBZD-6.js 683,151 B + index-CNBsGr3z.css 141,719 B 未变）。
+  - **同步**：删除两端旧入口 index-DsdRbXXA.js，同步 publish-xiuxian-family/miniapp/client，diff -rq **EXIT=0**；构建产物含「一键迎请」2 处、shenwu-auto、todo-use-shenyuan、todoUseShenyuan 与「未迎请」文案。
+  - **公网**：直接原地更新公网 node 473925832172831（https://crp1zngfrcamu.space.mcode.cn ），带 Cache-Control: no-cache 复核首页指向 assets/index-B_gBZD-6.js（index-CNBsGr3z.css 未变），新 JS HTTP 200（683,151 B）且 SHA256 `1628417c3ef3c74f092fd159021df5fc43fca0199b47af413ffddeab8fab99ca` 与本地发布文件一致，旧入口 index-DsdRbXXA.js 返回 404，color-scheme only light 仍在。
+
+### 补充：补齐 MIT 开源许可证
+
+- **需求**：公网网页版上线后确认不等同开源；按用户指令为仓库补齐 MIT 许可证。
+- **改动**：
+  - 仓库根目录新增 `LICENSE`（MIT 标准全文，Copyright (c) 2026 Charles）。
+  - `miniapps/xiuxian-family/package.json` 与 `publish-xiuxian-family/package.json` 增加 `"license": "MIT"`；保留 `"private": true`（仅阻止误发布到 npm，不影响开源）。
+  - `README.md` 末尾新增「## 许可证」节并链接 `LICENSE`。
+- **验证**：两个 package.json 均可被 `node -e JSON.parse` 正常解析；`LICENSE` 为 MIT 标准文本。未改动业务代码，无需重跑类型检查/单测/构建。
+- **说明**：未提交、未推送；GitHub 公开仓库需推送后才显示 LICENSE。
+
+### 补充：重新构建并原地发布最新版 Miniapp
+
+- **需求**：按用户指令重新构建并发布最新版 Miniapp。
+- **门禁**：`npx tsc -b --noEmit` TSC=0；全量 `npx vitest run` 96 files / 1757 tests 全绿；`npm run build` 成功。自第 27 轮后未改业务源码，构建产物哈希与上轮一致（入口 `index-B_gBZD-6.js` 683,151 B、CSS `index-CNBsGr3z.css` 141,719 B，其余分包同名同大小，无过期资源）。
+- **同步**：`cp -a` 覆盖到 `publish-xiuxian-family/miniapp/client`，两端 `diff -rq` EXIT=0；两端入口 SHA256 均为 `1628417c3ef3c74f092fd159021df5fc43fca0199b47af413ffddeab8fab99ca`。
+- **公网**：直接原地更新 node 473925832172831 成功（website_deploy 返回 "Website updated"）。带 Cache-Control: no-cache 复核：首页 HTTP 200（8005 B）指向 `assets/index-B_gBZD-6.js` 与 `assets/index-CNBsGr3z.css`；新 JS HTTP 200 / 683,151 B 且 SHA256 与本地发布文件一致；CSS HTTP 200 / 141,719 B；线上 JS 标记计数「一键迎请」2、shenwu-auto 1、todo-use-shenyuan 1、todoUseShenyuan 2、未迎请 1；旧入口 index-DsdRbXXA.js 返回 404；`name="color-scheme" content="only light"` 仍在。
+
+### 第 28 轮：仙峰升级后选中态回退到第一座峰
+
+- **问题**：玩家在仙峰窗选中第二座及以后的峰点「升级」，每升一级窗口就跳回列表第一座峰（截图：狼谷峰高亮，升级后回到寒月峰）。
+- **根因**：`core/peak.ts` 的 `upgradePeak` 按行-id 口径升级——把 `xFInfo.objs` 的键从当前行改名到同 order 的下一行（如 30201 → 30202），并把 `xf.id` 改为新行 id、`lv` 保持 1；而 `PeakWindow` 的选择态 `selPeak` 存的是旧行键，`peaks.some(p => p.id === selPeak)` 落空后回退 `peaks[0].id`，于是表现为每升一级跳回第一座。
+- **顺带修掉的显示缺陷**：同一口径下 `lv` 恒为 1，列表标题 `（" + p.lv + "级）` 会永远显示「1级」（截图「寒月峰（1级）0/6」容量已是 6）。改为取当前行的 `grade` 显示等级，`lv` 仍按原口径参与核心查询。
+- **改动**：
+  - `src/ui/windows/PeakWindow.tsx`：新增选择态归一 `peakIdOfSel`——先用 `peakRowsFor(config, selPeak)` 取该峰同 order 的全部等级行，按行序找到当前实际存在的键（即改名后的新键）作为 `peakId`；找不到才回退 `peaks[0].id`。列表标题等级改为 `num(r.grade)`。
+- **测试**：新增 `tests/unit/peak-select-persist.test.ts`（jsdom 3 条）：选中寒月峰升级一级后键变 30202 且选中态仍是寒月峰且显示 2 级；狼谷峰连升两级（30402 → 30403）保持选中且显示 3 级；未升级时点其它峰仍能正常切换。夹具的 `ctx.refresh` 按真实外壳行为重渲染同一实例（不重新挂载），确保组件 state 语义与线上一致。
+- **突变验证**：M1 选择态退回只按旧键匹配 → 2 条红；M2 等级显示退回 `p.lv` → 2 条红；还原后源码 SHA256 与突变前一致（`eebb4261…b9522`）。
+- **门禁**：`npx tsc -b --noEmit` TSC=0；全量 `npx vitest run` 97 files / 1760 tests 全绿；`npm run build` 成功，新入口 `index-B-Kp0aN5.js`（683,330 B），CSS `index-CNBsGr3z.css` 未变。
+- **同步**：两端删除旧入口 `index-B_gBZD-6.js`，`cp -a` 同步到 `publish-xiuxian-family/miniapp/client`，`diff -rq` EXIT=0。
+- **公网**：原地更新 node 473925832172831 成功。复核：首页 HTTP 200（8005 B）指向 `assets/index-B-Kp0aN5.js` 与 `assets/index-CNBsGr3z.css`；新 JS HTTP 200 / 683,330 B 且 SHA256 `f448af70c670ea6c5725e30a1438b3dac02d4c77203094c294e32858d8bc4bf3` 与本地发布文件一致；旧入口 index-B_gBZD-6.js 返回 404，color-scheme only light 仍在。
