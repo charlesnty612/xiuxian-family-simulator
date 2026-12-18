@@ -51,3 +51,6 @@ Desktop.ini
 # 自检探针与过程日志（仓库根，不入库）
 .selfcheck/
 .selfcheck2/
+
+# 对外投稿素材与生成中间产物（视频/截图/录音，体积大且可重生成，不入库）
+submission-*/
